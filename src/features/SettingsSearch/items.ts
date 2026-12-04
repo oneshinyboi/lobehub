@@ -887,6 +887,14 @@ export const SETTINGS_SEARCH_ITEMS: SettingsSearchItem[] = [
     visible: (ctx) => ctx.isDesktop,
   },
   {
+    anchor: 'notification-web-permission',
+    descKey: 'webNotification.desc',
+    keywords: ['browser', 'web', 'system notification', 'permission'],
+    labelKey: 'webNotification.title',
+    tab: SettingsTabs.Notification,
+    visible: (ctx) => !ctx.isDesktop,
+  },
+  {
     anchor: 'notification-inbox',
     keywords: ['inbox', 'in-app notification'],
     labelKey: 'notification.inbox.title',

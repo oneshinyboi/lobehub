@@ -5377,6 +5377,22 @@ When I am ___, I need ___
   'taskLabels.usage': '{{count}} tasks',
   'taskLabels.actions.more': 'More actions',
   'tab.automations': 'Automations',
+  'webNotification.desc':
+    'Show a system notification when an agent finishes, fails, or needs your approval — even while this tab is in the background. The same permission covers workspace mentions.',
+  'webNotification.deniedHint':
+    "Notifications are blocked for this site. Allow them in your browser's site settings, then reload this page.",
+  'webNotification.label': 'System notifications',
+  'webNotification.permission.default': 'Not enabled',
+  'webNotification.permission.denied': 'Blocked',
+  'webNotification.permission.granted': 'Allowed',
+  'webNotification.permission.unsupported': 'Not supported',
+  'webNotification.preview': 'Send test notification',
+  'webNotification.previewBody': 'If you can see this, browser notifications are working.',
+  'webNotification.previewTitle': 'LobeHub test notification',
+  'webNotification.request': 'Enable notifications',
+  'webNotification.title': 'Browser notifications',
+  'webNotification.unsupportedHint':
+    "This browser does not support system notifications. On iPhone or iPad, add LobeHub to your Home Screen and use the mobile app's push notifications instead.",
   'webhooks.empty.desc':
     'Open an agent and go to Agent Profile → Webhook to create one. Every agent’s webhooks are listed here.',
   'webhooks.empty.title': 'No webhooks yet',

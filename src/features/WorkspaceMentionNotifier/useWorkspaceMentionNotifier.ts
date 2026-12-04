@@ -1,3 +1,4 @@
+import { isDesktop } from '@lobechat/const';
 import { useEffect } from 'react';
 
 import { useActiveWorkspaceId } from '@/business/client/hooks/useActiveWorkspaceId';
@@ -5,6 +6,7 @@ import { getActiveWorkspaceSlug } from '@/business/client/hooks/useActiveWorkspa
 import { useSingleton } from '@/hooks/useSingleton';
 import { useClientPollingSWR } from '@/libs/swr';
 import { inboxKeys } from '@/libs/swr/keys';
+import { showBrowserNotification } from '@/services/browserNotification';
 import { desktopNotificationService } from '@/services/electron/desktopNotification';
 import { notificationService } from '@/services/notification';
 import { serverConfigSelectors, useServerConfigStore } from '@/store/serverConfig';
@@ -24,14 +26,15 @@ export const MENTION_POLL_INTERVAL = 30_000;
 const MENTION_PAGE_SIZE = MAX_MENTION_BANNERS_PER_POLL * 5;
 
 /**
- * Raises an OS notification when another workspace member @-mentions the user.
+ * Raises a system notification when another workspace member @-mentions the user.
  *
  * Mentions land in the active workspace's inbox under the `mention` category;
  * this polls the unread ones and announces each one created after the newest
- * mention it has already seen.
- * The main process decides whether to show the banner (only while the window
- * is hidden or unfocused), so a user already looking at the app is not pinged
- * twice — the inbox bell still carries the mention.
+ * mention it has already seen. On desktop the main process decides whether to
+ * show the banner (only while the window is hidden or unfocused); the browser
+ * path applies the same rule in {@link showBrowserNotification}, so a user
+ * already looking at the app is not pinged twice — the inbox bell still carries
+ * the mention.
  */
 export const useWorkspaceMentionNotifier = (): void => {
   const enableBusinessFeatures = useServerConfigStore(serverConfigSelectors.enableBusinessFeatures);
@@ -63,9 +66,20 @@ export const useWorkspaceMentionNotifier = (): void => {
 
     const workspaceSlug = getActiveWorkspaceSlug();
     for (const row of fresh) {
-      desktopNotificationService
-        .showNotification(toMentionNotificationParams(row, workspaceSlug))
-        .catch((error) => console.error('Workspace mention desktop notification failed:', error));
+      const params = toMentionNotificationParams(row, workspaceSlug);
+
+      if (isDesktop) {
+        desktopNotificationService
+          .showNotification(params)
+          .catch((error) => console.error('Workspace mention desktop notification failed:', error));
+      } else {
+        showBrowserNotification({
+          body: params.body,
+          navigate: params.navigate,
+          tag: `lobehub:mention:${row.id}`,
+          title: params.title,
+        });
+      }
     }
   }, [data, watermarkByWorkspace, workspaceId]);
 };

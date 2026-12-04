@@ -1,3 +1,4 @@
+import type * as Constants from '@lobechat/const';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +15,10 @@ const mocks = vi.hoisted(() => ({
   workspaceId: 'ws_1' as string | null,
 }));
 
+vi.mock('@lobechat/const', async (importOriginal) => ({
+  ...(await importOriginal<typeof Constants>()),
+  isDesktop: true,
+}));
 vi.mock('@/business/client/hooks/useActiveWorkspaceId', () => ({
   useActiveWorkspaceId: () => mocks.workspaceId,
 }));
@@ -81,7 +86,7 @@ describe('useWorkspaceMentionNotifier', () => {
     expect(mocks.showNotification).not.toHaveBeenCalled();
   });
 
-  it('shows an OS notification for a mention that arrives after the baseline', async () => {
+  it('shows a desktop notification for a mention that arrives after the baseline', async () => {
     mocks.rows = [row('n1')];
     renderHook(() => useWorkspaceMentionNotifier());
 
