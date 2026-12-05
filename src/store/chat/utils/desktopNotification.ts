@@ -14,6 +14,7 @@ import type { ChatMessageError, ConversationContext } from '@lobechat/types';
 import { agentDisplayName } from '@lobechat/types';
 import { t } from 'i18next';
 
+import { setBrowserBadgeCount, showBrowserNotification } from '@/services/browserNotification';
 import { getAgentStoreState } from '@/store/agent';
 import { agentSelectors } from '@/store/agent/selectors';
 import type { ChatStore } from '@/store/chat/store';
@@ -34,6 +35,10 @@ const NOTIFICATION_BODY_MAX_LENGTH = 256;
 
 const applyWorkspaceSlug = (path: string, workspaceSlug?: string): string =>
   workspaceSlug ? `/${workspaceSlug}${path}` : path;
+
+/** Stable per-conversation tag so a newer banner replaces the older one in place. */
+const notificationTag = (kind: string, context: DesktopNotificationContext): string =>
+  ['lobehub', kind, context.groupId ?? context.agentId, context.topicId].filter(Boolean).join(':');
 
 /**
  * Resolve the SPA path that should be opened when the user clicks a desktop
@@ -140,23 +145,35 @@ export const notifyDesktopHumanApprovalRequired = async (
   get: () => ChatStore,
   context: DesktopNotificationContext,
 ): Promise<void> => {
-  if (!isDesktop) return;
+  const title = resolveNotificationTitle(
+    get,
+    context,
+    t('desktopNotification.humanApprovalRequired.title', { ns: 'chat' }),
+  );
+  const body = t('desktopNotification.humanApprovalRequired.body', { ns: 'chat' });
+  const navigate = resolveNotificationNavigate(context);
+
+  if (!isDesktop) {
+    setBrowserBadgeCount(1);
+    showBrowserNotification({
+      body,
+      force: true,
+      navigate,
+      tag: notificationTag('approval', context),
+      title,
+    });
+
+    return;
+  }
 
   try {
     const { desktopNotificationService } = await import('@/services/electron/desktopNotification');
-    const title = resolveNotificationTitle(
-      get,
-      context,
-      t('desktopNotification.humanApprovalRequired.title', { ns: 'chat' }),
-    );
-
-    const navigate = resolveNotificationNavigate(context);
     const sender = await buildNotificationSender(context);
 
     await Promise.allSettled([
       desktopNotificationService.setBadgeCount(1),
       desktopNotificationService.showNotification({
-        body: t('desktopNotification.humanApprovalRequired.body', { ns: 'chat' }),
+        body,
         force: true,
         navigate,
         requestAttention: true,
@@ -178,9 +195,9 @@ export interface AgentCompletedNotificationOptions {
 }
 
 /**
- * Unified "agent run finished" desktop notification — the single injection point
- * every run path (client / gateway / hetero / group orchestration) calls so each
- * completion notification stays consistent:
+ * Unified "agent run finished" notification — the single injection point every
+ * run path (client / gateway / hetero / group orchestration) calls so each
+ * completion notification stays consistent on desktop and in the browser:
  *
  * - **title** = topic title → agent name → generic fallback,
  * - **body** = the actual reply (markdown stripped + length-capped),
@@ -193,13 +210,26 @@ export const notifyDesktopAgentCompleted = async (
   get: () => ChatStore,
   { context, content, badge }: AgentCompletedNotificationOptions,
 ): Promise<void> => {
-  if (!isDesktop) return;
+  const fallback = t('notification.finishChatGeneration', { ns: 'electron' });
+  const title = resolveNotificationTitle(get, context, fallback);
+  const body = buildNotificationBody(content, fallback);
+  const navigate = resolveNotificationNavigate(context);
+
+  if (!isDesktop) {
+    if (badge) setBrowserBadgeCount(1);
+    showBrowserNotification({
+      body,
+      navigate,
+      tag: notificationTag('completed', context),
+      title,
+    });
+
+    return;
+  }
 
   try {
     const { desktopNotificationService } = await import('@/services/electron/desktopNotification');
     const { completionSoundService } = await import('@/services/electron/completionSound');
-    const fallback = t('notification.finishChatGeneration', { ns: 'electron' });
-    const navigate = resolveNotificationNavigate(context);
     const [sender, soundName] = await Promise.all([
       buildNotificationSender(context),
       completionSoundService.getNotificationSoundFile(),
@@ -212,11 +242,11 @@ export const notifyDesktopAgentCompleted = async (
     // skipped (or failed) hands the completion chime back to the renderer. Asking here
     // instead of checking focus twice is what keeps them from doubling up.
     const result = await desktopNotificationService.showNotification({
-      body: buildNotificationBody(content, fallback),
+      body,
       navigate,
       sender,
       soundName,
-      title: resolveNotificationTitle(get, context, fallback),
+      title,
     });
 
     if (result?.success && !result.skipped) return;
@@ -265,25 +295,38 @@ export interface AgentFailedNotificationOptions {
 }
 
 /**
- * "Agent run failed" desktop notification. Shares the completion notification's
- * sender and click-through, so a failure in a background conversation is
- * announced instead of staying silent (or reading as a finished, empty reply).
+ * "Agent run failed" notification. Shares the completion notification's sender
+ * and click-through, so a failure in a background conversation is announced
+ * instead of staying silent (or reading as a finished, empty reply).
  */
 export const notifyDesktopAgentFailed = async (
   _get: () => ChatStore,
   { context, error }: AgentFailedNotificationOptions,
 ): Promise<void> => {
-  if (!isDesktop) return;
+  const title = buildFailureNotificationTitle(context);
+  const body = buildFailureNotificationBody(error);
+  const navigate = resolveNotificationNavigate(context);
+
+  if (!isDesktop) {
+    showBrowserNotification({
+      body,
+      navigate,
+      tag: notificationTag('failed', context),
+      title,
+    });
+
+    return;
+  }
 
   try {
     const { desktopNotificationService } = await import('@/services/electron/desktopNotification');
     const sender = await buildNotificationSender(context);
 
     await desktopNotificationService.showNotification({
-      body: buildFailureNotificationBody(error),
-      navigate: resolveNotificationNavigate(context),
+      body,
+      navigate,
       sender,
-      title: buildFailureNotificationTitle(context),
+      title,
     });
   } catch (err) {
     console.error('Agent failure desktop notification failed:', err);

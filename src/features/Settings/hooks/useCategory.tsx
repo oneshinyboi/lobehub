@@ -121,7 +121,7 @@ export const useCategory = () => {
         key: SettingsTabs.Hotkey,
         label: t('tab.hotkey'),
       },
-      (enableBusinessFeatures || isDesktop) && {
+      (!mobile || enableBusinessFeatures || isDesktop) && {
         icon: BellIcon,
         key: SettingsTabs.Notification,
         label: t('tab.notification'),

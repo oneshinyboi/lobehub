@@ -4,7 +4,7 @@ import { memo } from 'react';
 
 import { useWorkspaceMentionNotifier } from './useWorkspaceMentionNotifier';
 
-/** Desktop-only: pops an OS notification when a workspace member @-mentions the user. */
+/** Pops a system or browser notification when a workspace member @-mentions the user. */
 const WorkspaceMentionNotifier = memo(() => {
   useWorkspaceMentionNotifier();
 

@@ -98,8 +98,16 @@ describe('settings search index', () => {
     }
   });
 
-  it('indexes the inbox notification channel', () => {
-    expect(SETTINGS_SEARCH_ITEMS.some((item) => item.anchor === 'notification-inbox')).toBe(true);
+  it('indexes the business notification channels only with business features', () => {
+    for (const anchor of ['notification-inbox', 'notification-email', 'notification-push']) {
+      const item = SETTINGS_SEARCH_ITEMS.find((entry) => entry.anchor === anchor)!;
+
+      expect(item, anchor).toBeDefined();
+      expect(item.visible?.(webContext) ?? true, anchor).toBe(true);
+      expect(item.visible?.({ ...webContext, enableBusinessFeatures: false }) ?? true, anchor).toBe(
+        false,
+      );
+    }
   });
 
   it('does not offer the retired TTS setting in search', () => {
