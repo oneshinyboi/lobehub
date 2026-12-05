@@ -80,8 +80,11 @@ export const setBrowserBadgeCount = (count: number): void => {
   const badging = navigator as BadgingNavigator;
 
   try {
-    if (count > 0) void badging.setAppBadge?.(count);
-    else void badging.clearAppBadge?.();
+    const update = count > 0 ? badging.setAppBadge?.(count) : badging.clearAppBadge?.();
+
+    void update?.catch((error) => {
+      console.error('Failed to update the browser badge:', error);
+    });
   } catch (error) {
     console.error('Failed to update the browser badge:', error);
   }

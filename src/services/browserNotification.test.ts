@@ -104,4 +104,19 @@ describe('browserNotification', () => {
     delete (navigator as { setAppBadge?: unknown }).setAppBadge;
     delete (navigator as { clearAppBadge?: unknown }).clearAppBadge;
   });
+
+  it('logs a rejected badge update instead of leaving it unhandled', async () => {
+    const error = new Error('badge refused');
+    const setAppBadge = vi.fn().mockRejectedValue(error);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    Object.defineProperty(navigator, 'setAppBadge', { configurable: true, value: setAppBadge });
+
+    setBrowserBadgeCount(1);
+
+    await vi.waitFor(() =>
+      expect(consoleError).toHaveBeenCalledWith('Failed to update the browser badge:', error),
+    );
+
+    delete (navigator as { setAppBadge?: unknown }).setAppBadge;
+  });
 });
