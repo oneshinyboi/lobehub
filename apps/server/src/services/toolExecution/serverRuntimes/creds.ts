@@ -6,6 +6,10 @@ import debug from 'debug';
 import { UserModel } from '@/database/models/user';
 import { WorkspaceMemberModel } from '@/database/models/workspaceMember';
 import { injectCredsIntoOnlyboxesSandbox } from '@/server/services/creds/onlyboxesInjection';
+import {
+  authorizeDeviceCredential,
+  checkDeviceCredential,
+} from '@/server/services/managedDeviceCredential/tools';
 import type { MarketService } from '@/server/services/market';
 import {
   createSandboxService,
@@ -412,11 +416,17 @@ export const credsRuntime: ServerRuntimeRegistration = {
       workspaceId,
     });
 
-    return new CredsExecutionRuntime(credsService, {
-      sandboxReachable: isCredsSandboxReachable(context),
-      topicId: context.topicId,
-      userId: context.userId,
-    });
+    return Object.assign(
+      new CredsExecutionRuntime(credsService, {
+        sandboxReachable: !sandbox.executionBlocked && isCredsSandboxReachable(context),
+        topicId: context.topicId,
+        userId: context.userId,
+      }),
+      {
+        authorizeDeviceCredential: (args: unknown) => authorizeDeviceCredential(context, args),
+        checkDeviceCredential: (args: { key: string }) => checkDeviceCredential(context, args),
+      },
+    );
   },
   identifier: CredsIdentifier,
 };

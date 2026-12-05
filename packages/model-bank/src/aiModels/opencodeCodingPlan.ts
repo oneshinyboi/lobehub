@@ -396,8 +396,7 @@ const opencodeCodingPlanChatModels: AIChatModelCard[] = [
   {
     abilities: { functionCall: true, reasoning: true },
     contextWindowTokens: 262_144,
-    description:
-      'Iceman Contributor Free by OpenCode — Stealth model, free for a limited time.',
+    description: 'Iceman Contributor Free by OpenCode — Stealth model, free for a limited time.',
     displayName: 'Iceman Contributor Free',
     enabled: true,
     family: 'iceman',
