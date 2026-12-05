@@ -1,5 +1,4 @@
 import type { AgentState } from '@lobechat/agent-runtime';
-import { isDesktop } from '@lobechat/const';
 import type { ConversationContext, UIChatMessage } from '@lobechat/types';
 import debug from 'debug';
 import { t } from 'i18next';
@@ -328,14 +327,13 @@ export const buildRunLifecycle = (
       // title request fails instead of turning the sidebar row blank.
       summarizeVoiceTopicTitleAfterCompletion();
 
-      // Desktop notification + dock badge. Single home for all runtimes'
-      // completion notification — every transport funnels through the shared
+      // Notification + badge. Single home for all runtimes' completion
+      // notification — every transport funnels through the shared
       // `notifyDesktopAgentCompleted` helper, so title (topic/agent name), body
       // (the actual reply) and click-to-deep-link stay identical across them.
       // Top-level-only: a nested sub-agent finishing is not a user-facing run
       // completion — the parent run is still going, so it must not fire a
       // "generation finished" notification / badge. See RunScope.
-      if (!isDesktop) return;
       if (!claimServerRunNotification(serverOperationId)) return;
 
       const notificationContext = { agentId, groupId, topicId, workspaceSlug };
