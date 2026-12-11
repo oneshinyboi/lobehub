@@ -57,6 +57,7 @@ interface TerminalExecResult {
 export class OnlyboxesSandboxProvider implements SandboxProvider {
   readonly capabilities = {
     backgroundCommands: true,
+    commandOutputPeek: true,
     exportFile: true,
     files: true,
     languages: ['python', 'javascript', 'typescript'],
