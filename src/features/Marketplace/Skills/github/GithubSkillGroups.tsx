@@ -24,7 +24,7 @@ const styles = stylex.create({
 
 /** Skills in the library that were installed from GitHub, with the address each tracks. */
 export const useInstalledGithubSkills = (query = '') => {
-  const skills = useToolStore(agentSkillsSelectors.getUserAgentSkills);
+  const skills = useToolStore(agentSkillsSelectors.getAgentSkills);
   return useMemo(() => {
     const q = query.trim().toLowerCase();
     return skills.flatMap((skill) => {

@@ -22,8 +22,6 @@ import { usePermission } from '@/hooks/usePermission';
 import { SCROLL_PARENT_ID } from '@/routes/(main)/community/features/const';
 import { useDiscoverStore } from '@/store/discover';
 import { skillSelectors } from '@/store/discover/selectors';
-import { useToolStore } from '@/store/tool';
-import { agentSkillsSelectors } from '@/store/tool/selectors';
 import { SkillCategory, SkillSorts } from '@/types/discover';
 import { isMobileSurface } from '@/utils/mobileSurface';
 
@@ -42,6 +40,7 @@ import { parseGithubSource } from './github/githubSource';
 import { RowGridSkeleton, SectionSkeleton } from './MarketSkeleton';
 import { type MarketSkillImportChoice, selectMarketSkillImport } from './skillImportMenu';
 import SkillRow, { type SkillSummary } from './SkillRow';
+import { useInstalledSkills } from './useInstalledSkills';
 import { useSkillsNav } from './useSkillsNav';
 import VirtualGrid, { MarketScrollProvider } from './VirtualGrid';
 
@@ -75,22 +74,6 @@ const matches = (skill: SkillSummary, query: string) => {
   if (!q) return true;
   return [skill.name, skill.identifier, skill.description ?? ''].some((text) =>
     text.toLowerCase().includes(q),
-  );
-};
-
-/** The market skills already in the library, as rows. */
-const useInstalledSkills = () => {
-  const useFetchAgentSkills = useToolStore((s) => s.useFetchAgentSkills);
-  useFetchAgentSkills(true);
-  const installed = useToolStore(agentSkillsSelectors.getMarketAgentSkills);
-  return useMemo<SkillSummary[]>(
-    () =>
-      installed.map((skill) => ({
-        description: skill.description,
-        identifier: skill.identifier,
-        name: skill.name,
-      })),
-    [installed],
   );
 };
 

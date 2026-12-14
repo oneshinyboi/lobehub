@@ -6,7 +6,7 @@ type InstalledSkill = Pick<SkillListItem, 'manifest' | 'source' | 'upstream'>;
 
 /** The `https://github.com/…` folder a skill installed from GitHub tracks, or `null`. */
 export const githubSkillUrl = (skill: InstalledSkill): string | null => {
-  if (skill.source !== 'user') return null;
+  if (skill.source !== 'user' && skill.source !== 'market') return null;
   const upstream: GitHubSkillUpstream | null | undefined = skill.upstream;
   if (upstream) {
     const base = `https://github.com/${upstream.owner}/${upstream.repo}`;
