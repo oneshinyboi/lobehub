@@ -197,11 +197,53 @@
       "id": "F-004",
       "title": "Git sync settings surface",
       "description": "The owner's Git sync view on the Skills page: shows the webhook endpoint and wiring, mints and revokes sync tokens, and lists recent deliveries. Needs a listSyncDeliveries procedure plus the SkillSyncDeliveryModel.list method, client service methods, a URL-addressed sub-view and en-US/zh-CN copy. Design: .loop/design/skill-git-sync.md (slice S3)",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "e3a627366174f06100688c6407b030d645fbee7c",
+        "mergeSha": "e3a627366174f06100688c6407b030d645fbee7c",
+        "receipt": ".loop/evaluations/F-004-a1-e3a627366174.json"
+      },
       "contract": ".loop/contracts/F-004.json",
-      "branch": "feature/F-004-a1"
+      "branch": "feature/F-004-a1",
+      "attempts": [
+        {
+          "id": "F-004-a1",
+          "number": 1,
+          "base": "3f6333908dcfbf723a27a44fad2fabaeab4abe91",
+          "branch": "feature/F-004-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-004-a1",
+          "contractHash": "a3b3b1923691081144866c0a0037a8c54f31f284a223b6dd8077f73df31050f7",
+          "state": "landed",
+          "createdAt": "2026-12-14T22:36:40.300Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_ZSmJVQgSqDai",
+          "implementTaskIdentifier": "T-62",
+          "head": "e3a627366174f06100688c6407b030d645fbee7c",
+          "candidate": ".loop/candidates/F-004-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_A5xxUWMRAamq",
+              "taskIdentifier": "T-63",
+              "sha": "e3a627366174f06100688c6407b030d645fbee7c",
+              "at": "2026-12-14T23:34:55.512Z"
+            }
+          ],
+          "evaluatorTaskId": "task_A5xxUWMRAamq",
+          "evaluatorTaskIdentifier": "T-63",
+          "verificationRound": 1,
+          "mergeSha": "e3a627366174f06100688c6407b030d645fbee7c",
+          "receipt": ".loop/evaluations/F-004-a1-e3a627366174.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-004 a1: PASS at e3a627366174f06100688c6407b030d645fbee7c. All acceptance commands and manual product checks pass: Git sync view is URL-addressed, shows endpoint/wiring, mints a once-only token, revokes, lists deliveries newest-first with failed error, and is owner-scoped; diff is in scope.\n\n# F-004 evaluation observations (candidate e3a627366174f06100688c6407b030d645fbee7c)\n\n## Automated acceptance (own detached worktree at the exact SHA, deps copied via .loop/link-deps.sh)\n- Command 1: `packages/database/src/models/skillSyncDelivery.list.test.ts` — 2 tests ran and passed.\n- Command 2: `apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts` — 2 tests; `src/features/Marketplace/Skills/github/GitSyncPage.test.tsx` — 5 tests; all passed.\n- Command 3: `.loop/gates.sh F-004 - ...` passed. Lint clean (1 non-failing advisory about a new .test.tsx; the contract itself requires GitSyncPage.test.tsx). Type-check exit 2 with 6 pre-existing baseline errors total, 0 naming this feature's files.\n\n## Manual/product checks (candidate `bun run dev` full stack, signed in as seeded agent-testing@lobehub.com; test user had 0 sync credentials at start)\n1. /marketplace/skill loaded with a \"Git sync\" entry in the Skills page header. Clicking it opened the Git sync view at `/marketplace/skill?gitSync=` showing `POST /api/webhooks/skills/github`, the two-step wiring (mint token; add SKILL_SYNC_TOKEN secret with `Authorization: Bearer <token>` on push), the mint form, and empty credential/delivery states. No error shown.\n2. Entered label `personal-skills` and clicked Mint token. `POST agentSkills.mintSyncCredential` returned 200; the plaintext token `lhsk_` + 43 chars (matched ^lhsk_[A-Za-z0-9_-]{43}$) appeared with Copy action and the once-only warning; list refreshed to show `personal-skills` / Active with Created and Last used. After reload, the credential remained listed but the token was absent from page text and from localStorage/sessionStorage. No error shown.\n3. Clicked Revoke on the live credential. `POST agentSkills.revokeSyncCredential` returned 200; the row changed to Revoked and the Revoke button disappeared; no error shown; DB `revoked_at` was set.\n4. Seeded two skill_sync_deliveries rows for the user (newer failed: repo acme-org/agent-skills, branch main, commit bbbbbbb..., error \"SKILL.md is malformed: missing name\"; older applied: branch release, commit aaaaaaa...). Reloaded the view: both rows appeared newest first, each with repo, branch, 7-char short commit and readable status label (Failed/Applied), and the failed row showed its error message.\n5. Browser Back returned to `/marketplace/skill` and rendered the Skills catalog. Browser Forward returned to `/marketplace/skill?gitSync=`; reload at that URL kept the Git sync view open with endpoint and lists rendered. Direct URL linking works.\n\n## Diff review\n- 16 changed files, all within the contract paths; no unrelated changes.\n- No existing test modified/deleted; new tests only. No .skip/.only/debug bypass/auth weakening.\n- 36 new locale keys present with values in packages/locales/src/default/setting.ts, locales/en-US/setting.json and locales/zh-CN/setting.json.\n- listSyncDeliveries is a skillProcedure read scoped by userId + nullable workspaceId like the credential model; limit defaults 50, caps 200. Plaintext token exists only in mint reply/component state, never in list/read or storage. Schema, credential procedures, webhook, delivery pipeline untouched.\n Landed as e3a627366174f06100688c6407b030d645fbee7c.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "a3b3b1923691081144866c0a0037a8c54f31f284a223b6dd8077f73df31050f7",
+      "currentAttempt": 1
     }
   ]
 }

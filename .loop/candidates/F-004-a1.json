@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "feature": "F-004",
+  "attempt": 1,
+  "attemptId": "F-004-a1",
+  "base": "3f6333908dcfbf723a27a44fad2fabaeab4abe91",
+  "head": "e3a627366174f06100688c6407b030d645fbee7c",
+  "branch": "feature/F-004-a1",
+  "contractHash": "a3b3b1923691081144866c0a0037a8c54f31f284a223b6dd8077f73df31050f7",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts",
+    "apps/server/src/routers/lambda/agentSkills.ts",
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json",
+    "packages/database/src/models/skillSyncDelivery.list.test.ts",
+    "packages/database/src/models/skillSyncDelivery.ts",
+    "packages/locales/src/default/setting.ts",
+    "packages/types/src/skill/index.ts",
+    "src/features/Marketplace/Skills/SkillsPage.tsx",
+    "src/features/Marketplace/Skills/github/GitSyncPage.test.tsx",
+    "src/features/Marketplace/Skills/github/GitSyncPage.tsx",
+    "src/features/Marketplace/Skills/github/gitSyncFormat.ts",
+    "src/features/Marketplace/Skills/github/useGitSyncCredentials.ts",
+    "src/features/Marketplace/Skills/github/useGitSyncDeliveries.ts",
+    "src/features/Marketplace/Skills/useSkillsNav.ts",
+    "src/services/skill/index.ts"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/agentSkills.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/en-US/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/zh-CN/setting.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/src/models/skillSyncDelivery.list.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/database/src/models/skillSyncDelivery.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/locales/src/default/setting.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/types/src/skill/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/SkillsPage.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/GitSyncPage.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/GitSyncPage.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/gitSyncFormat.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/useGitSyncCredentials.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/useGitSyncDeliveries.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/useSkillsNav.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/services/skill/index.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-14T23:34:52.645Z"
+}
