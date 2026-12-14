@@ -15,6 +15,7 @@ import { memoryUserMemoryChatTopicCancel } from './handlers/memoryUserMemoryChat
 import { memoryUserMemoryConsolidation } from './handlers/memoryUserMemoryConsolidation';
 import { memoryUserMemoryPersonaUpdateWriting } from './handlers/memoryUserMemoryPersonaUpdateWriting';
 import { musicWebhook } from './handlers/music';
+import { skillSyncWebhook } from './handlers/skillSync';
 import { videoWebhook } from './handlers/video';
 import { memoryWebhookAuth } from './middlewares/memoryWebhookAuth';
 
@@ -51,6 +52,9 @@ app.post('/video/:provider', videoWebhook);
 
 // Music gateway callback; acknowledged only, completion is polled by the async music router.
 app.post('/music/:provider', musicWebhook);
+
+// GitHub Action push deliveries for git-synced skills; bearer-token authenticated.
+app.post('/skills/github', skillSyncWebhook);
 
 // GitHub App: signed event ingress plus the install / setup redirects GitHub
 // sends the user through. The GET routes share the prefix because the App's

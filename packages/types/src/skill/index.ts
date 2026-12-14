@@ -141,6 +141,19 @@ export interface MintedSkillSyncCredential {
   token: string;
 }
 
+// ===== Skill sync deliveries =====
+
+export const SKILL_SYNC_DELIVERY_STATUSES = [
+  'applied',
+  'unchanged',
+  'skipped_local_changes',
+  'conflict',
+  'failed',
+  'ignored',
+] as const;
+
+export type SkillSyncDeliveryStatus = (typeof SKILL_SYNC_DELIVERY_STATUSES)[number];
+
 // ===== Parsed Skill =====
 
 export interface ParsedSkill {

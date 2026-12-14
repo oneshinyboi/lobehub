@@ -1,7 +1,9 @@
-import { index, pgTable, text, varchar } from 'drizzle-orm/pg-core';
+import type { SkillSyncDeliveryStatus } from '@lobechat/types';
+import { index, pgTable, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 
 import { createNanoId } from '../utils/idGenerator';
 import { createdAt, timestamptz, updatedAt } from './_helpers';
+import { agentSkills } from './agentSkill';
 import { users } from './user';
 import { workspaces } from './workspace';
 
@@ -50,5 +52,57 @@ export const skillSyncCredentials = pgTable(
   ],
 );
 
+/**
+ * One row per skill a GitHub push delivery touched (or intentionally ignored).
+ *
+ * The unique key makes a redelivered push idempotent: the same repository,
+ * branch, commit and skill is recorded only once, so an Action retry cannot
+ * apply the update twice.
+ */
+export const skillSyncDeliveries = pgTable(
+  'skill_sync_deliveries',
+  {
+    id: text('id')
+      .$defaultFn(() => createNanoId(16)())
+      .notNull()
+      .primaryKey(),
+
+    credentialId: text('credential_id')
+      .references(() => skillSyncCredentials.id, { onDelete: 'cascade' })
+      .notNull(),
+    userId: text('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    workspaceId: text('workspace_id').references(() => workspaces.id, { onDelete: 'cascade' }),
+
+    /** `owner/name`, lowercased. */
+    repo: text('repo').notNull(),
+    /** Branch name without the `refs/heads/` prefix. */
+    ref: text('ref').notNull(),
+    /** The received `after` commit; kept verbatim even when ignored as malformed. */
+    commit: text('commit').notNull(),
+    skillId: text('skill_id').references(() => agentSkills.id, { onDelete: 'cascade' }),
+
+    status: text('status').$type<SkillSyncDeliveryStatus>().notNull(),
+    error: text('error'),
+
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('skill_sync_deliveries_repo_ref_commit_skill_id_unique').on(
+      t.repo,
+      t.ref,
+      t.commit,
+      t.skillId,
+    ),
+    index('skill_sync_deliveries_credential_id_idx').on(t.credentialId),
+    index('skill_sync_deliveries_user_id_idx').on(t.userId),
+    index('skill_sync_deliveries_workspace_id_idx').on(t.workspaceId),
+    index('skill_sync_deliveries_skill_id_idx').on(t.skillId),
+  ],
+);
+
 export type NewSkillSyncCredential = typeof skillSyncCredentials.$inferInsert;
 export type SkillSyncCredentialRecord = typeof skillSyncCredentials.$inferSelect;
+export type NewSkillSyncDelivery = typeof skillSyncDeliveries.$inferInsert;
+export type SkillSyncDeliveryRecord = typeof skillSyncDeliveries.$inferSelect;

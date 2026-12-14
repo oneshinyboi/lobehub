@@ -1701,6 +1701,13 @@
       "when": 1797223115522,
       "tag": "0242_skill_sync_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1797281108815,
+      "tag": "0243_sour_dazzler",
+      "breakpoints": true
     }
   ],
   "version": "6"
