@@ -2,23 +2,52 @@
   "version": 1,
   "id": "F-002",
   "title": "Group GitHub-installed skills under From GitHub",
-  "description": "A skill installed from GitHub appears in the 'From GitHub' group with its repo address and Update row, and not in the store's Installed grid. Client-only: a skill's tracked GitHub address decides its group, not its source field. Design: .loop/decisions/002-github-skill-grouping.md",
-  "base": "99a811aeec212bbfe50ff2731547317ac521c1c7",
+  "description": "A skill installed from GitHub is stored with source 'market' and an `upstream` address, but the client only recognises a GitHub skill when source is 'user'. So it lands in the store's Installed grid with no repo address and no Update row. Make the client group by the tracked GitHub address instead, in three places: (1) `githubSkillUrl` returns the address for a 'market' row that has `upstream` or a GitHub `manifest.sourceUrl`; (2) `useInstalledGithubSkills` reads the whole installed list, not only user rows; (3) the store's Installed grid (the `useInstalledSkills` hook in SkillsPage.tsx) leaves out rows that have a GitHub address, so no skill is listed twice. HARD CONSTRAINT: do not change the selectors `getMarketAgentSkills` / `getUserAgentSkills` in src/store/tool/slices/agentSkills/selectors.ts, and do not change any server code. `ensureAgentMarketSkills` and `useMarketSkillInstall` depend on GitHub skills staying in the market list; removing them there stops agents loading them. Change 3 is a filter inside the hook only. Read .loop/decisions/002-github-skill-grouping.md and .loop/repo-notes.md first. Extract `useInstalledSkills` into its own exported hook file so it can be tested with renderHook, following the pattern in useUninstallLibrarySkill.test.ts. The existing assertion in githubInstalled.test.ts that a 'market' skill is null must change: a 'market' skill WITH a GitHub address is now recognised, while a plain store install with no address stays null. The lint gate runs the repo check with autofix and then FAILS if that rewrote anything, because a candidate must already be formatted. Run `bun run check <changed files> --lint` in the attempt worktree, review and commit the result, before you submit.",
+  "base": "8a27fd9e22f67d4ab05dbc2791b376cb1dc99044",
   "branch": "feature/F-002-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "src/features/Marketplace/Skills/**"
+  ],
+  "provides": [
+    "When a skill stored with source 'market' has an `upstream` address, then `githubSkillUrl` shall return its `https://github.com/<owner>/<repo>` folder URL and `githubSkillRepo` shall return `<owner>/<repo>`.",
+    "When a skill stored with source 'market' has no `upstream` but a GitHub `manifest.sourceUrl`, then `githubSkillUrl` shall return that address.",
+    "When the installed skill list holds a GitHub-tracked skill with source 'market', then `useInstalledGithubSkills` shall return it with its address.",
+    "When the store's Installed grid is built, then it shall leave out every skill that has a GitHub address, and shall keep every market skill that has none."
+  ],
+  "invariants": [
+    "A skill with source 'market' and no GitHub address shall keep returning null from `githubSkillUrl`, so store installs are not misfiled.",
+    "A skill with source 'user' and no GitHub address shall keep being returned by `customSkillsOf`, so hand-written skills stay in the custom group.",
+    "The selectors `getMarketAgentSkills` and `getUserAgentSkills` shall be unchanged, so every runtime consumer (chat input tool picker, agent editor, settings skill list, `ensureAgentMarketSkills`, `useMarketSkillInstall`) sees the same lists as before.",
+    "No file under apps/server, packages/database or src/store/tool/slices/agentSkills shall change."
+  ],
   "acceptance": {
-    "commands": [],
-    "manual": []
+    "commands": [
+      "rm -f /tmp/f002-vitest.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f002-vitest.json src/features/Marketplace/Skills/github/githubInstalled.test.ts src/features/Marketplace/Skills/customSkillFilter.test.ts src/features/Marketplace/Skills/useInstalledSkills.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f002-vitest.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f002-vitest.json','utf8'));const ran=r.testResults.map(t=>t.name);const need=process.argv[1];const hit=ran.find(n=>n.endsWith('/'+need));if(!hit){console.error('did not run: '+need);process.exit(1)}const t=r.testResults.find(x=>x.name===hit);if(t.assertionResults.length===0){console.error('ran no tests: '+need);process.exit(1)}console.log('ran '+need+' ('+t.assertionResults.length+' tests)');\" src/features/Marketplace/Skills/useInstalledSkills.test.ts",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-002 - 'Marketplace/Skills' src/features/Marketplace/Skills/github/githubInstalled.ts src/features/Marketplace/Skills/github/githubInstalled.test.ts src/features/Marketplace/Skills/github/GithubSkillGroups.tsx src/features/Marketplace/Skills/SkillsPage.tsx src/features/Marketplace/Skills/useInstalledSkills.ts src/features/Marketplace/Skills/useInstalledSkills.test.ts"
+    ],
+    "manual": [
+      "Setup: a skill imported from a GitHub repository, visible on the Skills page before the change under the store's Installed group. Action: open the Skills page. Expect: the skill is listed under From GitHub with its `owner/repo` address, and it is NOT listed under the store's Installed group. Fail if: it appears in both groups, or in neither.",
+      "Setup: the same page. Action: open the chat input's tool picker and the agent editor's skill list. Expect: the GitHub-imported skill is still offered and can be enabled for an agent, exactly as before. Fail if: the skill is missing or cannot be enabled. This is the check that the display-only change did not break the runtime.",
+      "Setup: the same page, with the GitHub skill listed under From GitHub. Action: click the skill row, then click its repository address. Expect: the row opens the GitHub import page for exactly the repository and folder the skill tracks, and the row shows the repo address in owner/repo form. Fail if: the row does not open, opens a different repository or folder, or shows no address."
+    ]
   },
   "testPolicy": {
     "newTests": "allowed",
     "modifyExisting": "needs_approval",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "src/features/Marketplace/Skills/github/githubInstalled.test.ts: the case 'is null for market skills and skills written by hand' pins the bug. Split it so a market skill WITH a GitHub address is recognised and a market skill with none stays null; keep every other case."
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "src/store/tool/slices/agentSkills/selectors.ts (the getMarketAgentSkills / getUserAgentSkills selectors)",
+    "any server code: apps/server/**, packages/database/**, packages/types/**",
+    "the source value a GitHub import is stored with",
+    "the chat input tool picker (src/features/ChatInput/**) and the agent editor (src/features/ProfileEditor/**)",
+    "the settings skill list (src/features/Settings/skill/**)",
+    "the GitHub import page, update check and update apply flows",
+    "i18n: no new user-facing strings are needed"
+  ]
 }

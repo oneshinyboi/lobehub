@@ -91,9 +91,19 @@ index_tree="$(git -C "$worktree" write-tree 2>/dev/null)" || die "cannot read th
 echo "gates: checking $sha in $worktree"
 
 # ---- lint -------------------------------------------------------------------
+# `bun run check --lint` AUTOFIXES. It must never leave the candidate edited:
+# the tree was proven identical to the commit above, and a second run of this
+# gate on the same candidate (a re-verification) would then fail that proof.
+# So if lint changed anything, that is a failure with a next step, and the edit
+# is undone so the worktree still matches the commit.
 status=0
 (cd "$worktree" && bun run check "$@" --lint) || status=$?
 [ "$status" = 0 ] || die "lint exited $status"
+fixed="$(git -C "$worktree" status --porcelain -uno)"
+if [ -n "$fixed" ]; then
+  git -C "$worktree" checkout -- . 2>/dev/null
+  die "lint rewrote files, so the candidate is not formatted as the repo requires:"$'\n'"$fixed"$'\n'"Run \`bun run check <these files> --lint\` in the attempt worktree, commit the result, and submit again."
+fi
 echo "gates: lint clean"
 
 # ---- type-check -------------------------------------------------------------

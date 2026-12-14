@@ -37,6 +37,24 @@ Three client changes, all of which are needed:
 3. The store's "Installed" grid excludes rows with a GitHub address, so a skill
    is not listed in two groups.
 
+### The selectors must not change
+
+`getMarketAgentSkills` is not only the store's "Installed" grid. It is read in
+eight places, and two of them make it load-bearing for the runtime:
+
+- `ensureAgentMarketSkills` adds every market skill's identifier to the set an
+  agent may load. A GitHub skill removed from that list can no longer be used
+  by an agent.
+- `useMarketSkillInstall` decides "installed", and finds the row id for
+  uninstall, only by looking in the market list. `SkillDetail` looks the skill
+  up there too.
+
+So `getMarketAgentSkills` and `getUserAgentSkills` keep returning what they
+return today. Change 3 is a filter applied where the grid draws its rows
+(`useInstalledSkills` in `SkillsPage.tsx`), not a change to the selector.
+The chat input's tool picker, the agent editor and the settings skill list are
+not touched.
+
 ## Consequences
 
 - No migration. Existing rows are already right; only the reading of them was.

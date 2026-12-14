@@ -33,10 +33,16 @@ Durable knowledge for every implementer session. Keep it short.
 
 - Unit tests work as-is: bun walks up to the main checkout's `node_modules`.
 - `bun run check --lint` and `bun run type-check` **do not** work there. The check CLI resolves tools from its own repo root only, and type-check resolves `@lobechat/*` to the main checkout's packages.
-- Use the gate instead, which runs both in the attempt worktree, where the implementer's `bun install` lives, after proving that worktree is exactly the candidate:
+- So the attempt worktree needs a dependency tree of its own. Do not `bun install` there: no lockfile is tracked, so it re-resolves from the registry and may differ from the tree being verified. Instead copy `main`'s tree by reflink, which takes about 20 seconds and no disk:
+  `"<repo root>"/.loop/link-deps.sh "<repo root>" "<attempt worktree>"` (both paths absolute)
+  It copies the root `node_modules` and every per-package `node_modules`, then proves `@lobechat/database` resolves inside the worktree.
+- Use the gate instead, which runs both in the attempt worktree after proving that worktree is exactly the candidate:
   `"$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"/.loop/gates.sh <F-xxx> - '<ere naming feature paths>' <lint paths…>`
+- The gate's lint step **fails if lint rewrites anything**, because `bun run check --lint` autofixes and a candidate must already be formatted. Before submitting, run `bun run check <changed files> --lint` in the attempt worktree, review the diff, and commit it. Otherwise the gate tells you which files it would have changed.
 - Do not write `cmd > log; ! grep … <log>`: acceptance runs under `bash -e`, so a non-zero `cmd` stops the command before the `grep` ever runs.
 - A command that exits non-zero because a tool is missing is recorded as a plain `fail` and spends an attempt. It is not an `error`.
+- **Vitest passes when a named test file does not exist.** Given a mix of real and missing files it runs the real ones, exits 0 and says nothing about the rest. So a command that names a new test file proves nothing on the base. Use the JSON reporter and assert the file is in `r.testResults`, remove the report file before the run, and use `&&` so a failed run never reaches the check. See F-002's first command for the exact shape.
+- Prove every acceptance command in three states before dispatching: on the base it must **fail**, with a candidate that has the test but not the fix it must **fail on the assertion**, and with the full fix it must **pass**. A command that passes on the base is not a gate.
 
 ## Known baseline
 
