@@ -12,7 +12,7 @@ import { GithubIcon } from '@lobehub/ui/icons';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { useInViewport, useMemoizedFn } from 'ahooks';
-import { ChevronDown, ChevronRight, FileArchive, Link } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileArchive, GitBranch, Link } from 'lucide-react';
 import { memo, type ReactNode, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -37,6 +37,7 @@ import {
   useInstalledGithubSkills,
 } from './github/GithubSkillGroups';
 import { parseGithubSource } from './github/githubSource';
+import GitSyncPage from './github/GitSyncPage';
 import { RowGridSkeleton, SectionSkeleton } from './MarketSkeleton';
 import { type MarketSkillImportChoice, selectMarketSkillImport } from './skillImportMenu';
 import SkillRow, { type SkillSummary } from './SkillRow';
@@ -438,21 +439,36 @@ const SkillImportMenu = ({ onOpenGithub }: { onOpenGithub: () => void }) => {
  */
 const SkillsPageContent = memo(() => {
   // The shared catalog header keeps the (debounced) search in `?q=`.
+  const { t } = useTranslation('setting');
   const [params] = useSearchParams();
   const q = params.get('q')?.trim() ?? '';
-  const { githubUrl, group: skillGroup, setGithubUrl } = useSkillsNav();
+  const {
+    gitSyncOpen,
+    githubUrl,
+    group: skillGroup,
+    setGitSyncOpen,
+    setGithubUrl,
+  } = useSkillsNav();
 
   if (githubUrl !== null)
     return (
       <GithubImportPage initialUrl={githubUrl} key={githubUrl} onBack={() => setGithubUrl(null)} />
     );
+  if (gitSyncOpen) return <GitSyncPage onBack={() => setGitSyncOpen(false)} />;
   if (skillGroup) return <GroupPage group={skillGroup} />;
 
   return (
     <>
       <DiscoverCatalogHeader
-        action={<SkillImportMenu onOpenGithub={() => setGithubUrl('')} />}
         kind={'skill'}
+        action={
+          <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
+            <Button icon={GitBranch} variant={'secondary'} onClick={() => setGitSyncOpen(true)}>
+              {t('market.skills.gitSync.entry')}
+            </Button>
+            <SkillImportMenu onOpenGithub={() => setGithubUrl('')} />
+          </Flexbox>
+        }
       />
       <Flexbox gap={20}>{q ? <SearchResults query={q} /> : <Catalog />}</Flexbox>
     </>
@@ -463,9 +479,9 @@ SkillsPageContent.displayName = 'MarketSkillsPageContent';
 
 /** In the Marketplace's centered column, like the other catalogs and their pages. */
 const SkillsPage = memo(() => {
-  const { githubUrl, group } = useSkillsNav();
-  // The catalog draws the shared header; a group or the GitHub page starts where it would.
-  const subPage = githubUrl !== null || !!group;
+  const { gitSyncOpen, githubUrl, group } = useSkillsNav();
+  // The catalog draws the shared header; a group or a sub-page starts where it would.
+  const subPage = githubUrl !== null || gitSyncOpen || !!group;
   return (
     <MarketScrollProvider viewportId={SCROLL_PARENT_ID}>
       <div

@@ -9,6 +9,7 @@ import { extractMarkdownH1Title } from '@/database/models/agentDocuments/filenam
 import { AgentSkillModel } from '@/database/models/agentSkill';
 import { FileModel } from '@/database/models/file';
 import { SkillSyncCredentialModel } from '@/database/models/skillSyncCredential';
+import { SkillSyncDeliveryModel } from '@/database/models/skillSyncDelivery';
 import { router } from '@/libs/trpc/lambda';
 import { resolveMarketUserContext, serverDatabase } from '@/libs/trpc/lambda/middleware';
 import { FileService } from '@/server/services/file';
@@ -174,6 +175,7 @@ const skillProcedure = wsCompatProcedure.use(serverDatabase).use(async (opts) =>
       }),
       skillModel,
       syncCredentialModel: new SkillSyncCredentialModel(ctx.serverDB, ctx.userId, workspaceId),
+      syncDeliveryModel: new SkillSyncDeliveryModel(ctx.serverDB, ctx.userId, workspaceId),
     },
   });
 });
@@ -389,6 +391,11 @@ export const agentSkillsRouter = router({
     .mutation(async ({ ctx, input }) => ({
       revoked: await ctx.syncCredentialModel.revoke(input.id),
     })),
+
+  /** The caller's recent deliveries, newest first; 50 by default, at most 200. */
+  listSyncDeliveries: skillProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(200).optional() }).optional())
+    .query(({ ctx, input }) => ctx.syncDeliveryModel.list({ limit: input?.limit })),
 
   // ===== Query =====
 

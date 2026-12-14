@@ -1,10 +1,20 @@
 import type { SkillSyncDeliveryStatus } from '@lobechat/types';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { skillSyncDeliveries } from '../schemas';
 import type { SkillSyncDeliveryRecord } from '../schemas/skillSync';
 import type { LobeChatDatabase } from '../type';
 import { normalizeWorkspaceId } from '../utils/workspace';
+
+/** Rows a delivery list returns when the caller does not ask for a limit. */
+export const SKILL_SYNC_DELIVERY_DEFAULT_LIMIT = 50;
+/** Largest page a delivery list will ever return. */
+export const SKILL_SYNC_DELIVERY_MAX_LIMIT = 200;
+
+export interface ListSkillSyncDeliveriesOptions {
+  /** 1..{@link SKILL_SYNC_DELIVERY_MAX_LIMIT}; defaults to 50. */
+  limit?: number;
+}
 
 /** The idempotency key a delivery is deduplicated on. */
 export interface SkillSyncDeliveryKey {
@@ -57,9 +67,45 @@ export class SkillSyncDeliveryModel {
     this.workspaceId = workspaceId;
   }
 
+  /**
+   * The caller's own rows in the caller's scope, like the credential model:
+   * a personal request sees rows with `workspace_id IS NULL`, a workspace
+   * request sees the caller's rows in that workspace.
+   */
+  private owner = () => {
+    const workspaceId = normalizeWorkspaceId(this.workspaceId);
+
+    return and(
+      eq(skillSyncDeliveries.userId, this.userId),
+      workspaceId
+        ? eq(skillSyncDeliveries.workspaceId, workspaceId)
+        : isNull(skillSyncDeliveries.workspaceId),
+    );
+  };
+
   findByKey = async (key: SkillSyncDeliveryKey): Promise<SkillSyncDeliveryRecord | undefined> => {
     const [row] = await this.db.select().from(skillSyncDeliveries).where(keyWhere(key)).limit(1);
     return row;
+  };
+
+  /**
+   * The caller's deliveries, newest first. Accepts either a limit number or
+   * `{ limit }`; the value is clamped to 1..200 and defaults to 50.
+   */
+  list = async (
+    options: ListSkillSyncDeliveriesOptions | number = {},
+  ): Promise<SkillSyncDeliveryRecord[]> => {
+    const requested = typeof options === 'number' ? options : options.limit;
+    const limit = Number.isFinite(requested)
+      ? Math.min(Math.max(Math.trunc(requested as number), 1), SKILL_SYNC_DELIVERY_MAX_LIMIT)
+      : SKILL_SYNC_DELIVERY_DEFAULT_LIMIT;
+
+    return this.db
+      .select()
+      .from(skillSyncDeliveries)
+      .where(this.owner())
+      .orderBy(desc(skillSyncDeliveries.createdAt), desc(skillSyncDeliveries.id))
+      .limit(limit);
   };
 
   record = async (input: RecordSkillSyncDeliveryInput): Promise<RecordSkillSyncDeliveryResult> => {

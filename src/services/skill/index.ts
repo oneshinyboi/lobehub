@@ -6,12 +6,15 @@ import type {
   ImportGitHubInput,
   ImportUrlInput,
   ImportZipInput,
+  MintedSkillSyncCredential,
   SkillImportResult,
   SkillItem,
   SkillListItem,
   SkillResourceContent,
   SkillResourceTreeNode,
   SkillSource,
+  SkillSyncCredentialSummary,
+  SkillSyncDeliverySummary,
   SkillVisibility,
   UpdateSkillInput,
 } from '@lobechat/types';
@@ -127,6 +130,28 @@ class AgentSkillService {
   /** Moves an agent's own skill into the library; the agent stays bound to it. */
   promoteAgentOwned(params: { agentId: string; id: string; visibility: SkillVisibility }) {
     return lambdaClient.agentSkills.promoteAgentOwned.mutate(params);
+  }
+
+  // ===== Git sync =====
+
+  /** The caller's sync tokens, metadata only; no token material is returned. */
+  async listSyncCredentials(): Promise<SkillSyncCredentialSummary[]> {
+    return lambdaClient.agentSkills.listSyncCredentials.query();
+  }
+
+  /** Mint a sync token; the plaintext token is returned by this call only. */
+  async mintSyncCredential(params: { label: string }): Promise<MintedSkillSyncCredential> {
+    return lambdaClient.agentSkills.mintSyncCredential.mutate(params);
+  }
+
+  /** Revoke one of the caller's sync tokens. Revocation is idempotent. */
+  async revokeSyncCredential(params: { id: string }): Promise<{ revoked: boolean }> {
+    return lambdaClient.agentSkills.revokeSyncCredential.mutate(params);
+  }
+
+  /** The caller's recent sync deliveries, newest first. */
+  async listSyncDeliveries(params: { limit?: number } = {}): Promise<SkillSyncDeliverySummary[]> {
+    return lambdaClient.agentSkills.listSyncDeliveries.query(params);
   }
 
   // ===== Update =====

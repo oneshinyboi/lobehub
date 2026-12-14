@@ -154,6 +154,25 @@ export const SKILL_SYNC_DELIVERY_STATUSES = [
 
 export type SkillSyncDeliveryStatus = (typeof SKILL_SYNC_DELIVERY_STATUSES)[number];
 
+/**
+ * One row of the GitHub push delivery log as its owner reads it. The failure
+ * message, when there is one, stays next to the outcome so the surface can
+ * explain why a skill did not move.
+ */
+export interface SkillSyncDeliverySummary {
+  commit: string;
+  createdAt: Date;
+  credentialId: string;
+  error: string | null;
+  id: string;
+  ref: string;
+  repo: string;
+  skillId: string | null;
+  status: SkillSyncDeliveryStatus;
+  userId: string;
+  workspaceId: string | null;
+}
+
 // ===== Parsed Skill =====
 
 export interface ParsedSkill {
