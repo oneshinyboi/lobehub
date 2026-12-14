@@ -8,6 +8,7 @@ import { wsCompatProcedure } from '@/business/server/trpc-middlewares/workspaceA
 import { extractMarkdownH1Title } from '@/database/models/agentDocuments/filename';
 import { AgentSkillModel } from '@/database/models/agentSkill';
 import { FileModel } from '@/database/models/file';
+import { SkillSyncCredentialModel } from '@/database/models/skillSyncCredential';
 import { router } from '@/libs/trpc/lambda';
 import { resolveMarketUserContext, serverDatabase } from '@/libs/trpc/lambda/middleware';
 import { FileService } from '@/server/services/file';
@@ -172,6 +173,7 @@ const skillProcedure = wsCompatProcedure.use(serverDatabase).use(async (opts) =>
         githubToken,
       }),
       skillModel,
+      syncCredentialModel: new SkillSyncCredentialModel(ctx.serverDB, ctx.userId, workspaceId),
     },
   });
 });
@@ -362,6 +364,31 @@ export const agentSkillsRouter = router({
         return handleSkillRegistryError(error);
       }
     }),
+
+  // ===== Sync credentials =====
+
+  /**
+   * Mint the bearer token a GitHub push authenticates with. The plaintext
+   * token is returned by this call only — the row keeps its sha256 hash — and
+   * a workspace request scopes the credential to that workspace while personal
+   * mode leaves `workspace_id` null.
+   */
+  mintSyncCredential: skillWriteProcedure
+    .input(z.object({ label: z.string().trim().min(1).max(64) }))
+    .mutation(({ ctx, input }) => ctx.syncCredentialModel.mint({ label: input.label })),
+
+  /** The caller's credentials, metadata only; token material is never returned. */
+  listSyncCredentials: skillProcedure.query(({ ctx }) => ctx.syncCredentialModel.list()),
+
+  /**
+   * Revoke one of the caller's credentials. `revoked` is false when the row is
+   * another owner's, already revoked, or gone — revocation is idempotent.
+   */
+  revokeSyncCredential: skillWriteProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => ({
+      revoked: await ctx.syncCredentialModel.revoke(input.id),
+    })),
 
   // ===== Query =====
 

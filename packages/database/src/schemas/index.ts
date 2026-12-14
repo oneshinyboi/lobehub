@@ -73,6 +73,7 @@ export * from './scm';
 export * from './session';
 export * from './signal';
 export * from './signalDecision';
+export * from './skillSync';
 export * from './systemBotProvider';
 export * from './task';
 export * from './taskExternalLink';

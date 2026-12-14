@@ -115,6 +115,32 @@ export interface SkillVersionOrigin {
   operationId?: string;
 }
 
+// ===== Skill sync credentials =====
+
+/**
+ * A sync credential as its owner sees it: metadata only. `token_hash` never
+ * leaves the database and the plaintext token is not recoverable.
+ */
+export interface SkillSyncCredentialSummary {
+  createdAt: Date;
+  id: string;
+  label: string;
+  lastUsedAt: Date | null;
+  revokedAt: Date | null;
+  workspaceId: string | null;
+}
+
+/**
+ * The one moment a sync token is readable: the reply to minting it. The
+ * plaintext is never stored, so it cannot be shown again.
+ */
+export interface MintedSkillSyncCredential {
+  id: string;
+  label: string;
+  /** `lhsk_` followed by 32 random bytes encoded base64url (43 chars). */
+  token: string;
+}
+
 // ===== Parsed Skill =====
 
 export interface ParsedSkill {
