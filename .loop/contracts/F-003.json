@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "id": "F-003",
+  "title": "Apply GitHub pushes to installed skills",
+  "description": "An owner wires a GitHub Action to POST the push event to LobeHub with the sync token minted by F-001. This feature adds the receiving endpoint and its delivery log: POST /api/webhooks/skills/github resolves the bearer token to its owner, finds that owner's installed skills tracking the pushed repository and branch, applies the new commit to each through the existing importer, and writes one skill_sync_deliveries row per skill with its outcome. Read .loop/design/skill-git-sync.md, .loop/decisions/001-skill-git-sync.md and .loop/repo-notes.md first. Auto-apply is the default, but never clobber local edits: a skill whose installedFingerprint differs from its current content is recorded skipped_local_changes and left untouched. Reuse the existing pieces: resolveSyncToken + touchSyncCredential from packages/database/src/models/skillSyncCredential.ts, and SkillImporter.applyGitHubUpdate with the owner's Vault GitHub token resolved the way the import procedures do it (Market/Vault; no session exists on this route). Generate the migration with bun run db:generate (never hand-edit the journal or snapshot). The acceptance commands run these exact new test files, so they must exist and contain tests: packages/database/src/models/skillSyncDelivery.test.ts, apps/server/src/services/skill/skillSync.test.ts, apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts. The lint gate runs the repo check with autofix and then FAILS if that rewrote anything, because a candidate must already be formatted: give the attempt worktree its dependencies with .loop/link-deps.sh, run `bun run check <changed files> --lint` in the attempt worktree, review and commit the result before you submit. VERIFIER IMPORT RULE: the acceptance commands run in the verifier's bare detached worktree, whose node_modules is the main checkout's, so the package specifier @lobechat/database resolves to main's copy (which lacks this feature's schema). In the new server code and tests, import the database through the repo path alias @/database/... (e.g. @/database/core/getTestDB, @/database/schemas, @/database/models/...) - it resolves inside the worktree - and import the new types from @lobechat/types with import type only. Do not import @lobechat/database/schemas or @lobechat/database/test-utils in the new server tests. The packages/database model test (src/models/skillSyncDelivery.test.ts) runs inside packages/database, so use the same relative imports as src/models/skillSyncCredential.test.ts.",
+  "base": "8b59c675a1177fa016bfa762a7b793c11d64e672",
+  "branch": "feature/F-003-a1",
+  "status": "draft",
+  "paths": [
+    "packages/database/src/schemas/skillSync.ts",
+    "packages/database/migrations/",
+    "packages/database/src/models/skillSyncDelivery.ts",
+    "packages/database/src/models/skillSyncDelivery.test.ts",
+    "packages/types/src/skill/index.ts",
+    "apps/server/src/services/skill/skillSync.ts",
+    "apps/server/src/services/skill/skillSync.test.ts",
+    "apps/server/src/services/skill/index.ts",
+    "apps/server/src/router-hono/webhooks/handlers/skillSync.ts",
+    "apps/server/src/router-hono/webhooks/index.ts",
+    "apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts",
+    "apps/server/src/router-hono/webhooks/__tests__/routes.test.ts"
+  ],
+  "provides": [
+    "Table `skill_sync_deliveries` in packages/database/src/schemas/skillSync.ts, migration 0243 generated with the drizzle flow: `id` text primary key; `credential_id` text not null references `skill_sync_credentials.id`; `user_id` text not null references `users.id`; `workspace_id` text null references `workspaces.id`; `repo` text not null; `ref` text not null; `commit` text not null; `skill_id` text null references `agent_skills.id`; `status` text not null typed by the status union; `error` text null; `created_at` timestamptz not null default now(); unique index on (`repo`, `ref`, `commit`, `skill_id`).",
+    "The delivery status union — exactly `applied`, `unchanged`, `skipped_local_changes`, `conflict`, `failed`, `ignored` — is exported from @lobechat/types (packages/types/src/skill/index.ts) and is the type of the schema `status` column.",
+    "A delivery model in packages/database/src/models/skillSyncDelivery.ts inserts a delivery row only when no row with the same (`repo`, `ref`, `commit`, `skill_id`) exists, and reports whether it inserted or found the key already delivered.",
+    "`POST /api/webhooks/skills/github` is mounted on the webhooks Hono app in apps/server/src/router-hono/webhooks/index.ts.",
+    "The endpoint authenticates only from the `Authorization: Bearer <token>` header, resolving the token with the existing `resolveSyncToken`. A missing header, another scheme, or a malformed, unknown or revoked token answers 401 with a JSON error body; no delivery row is written and no skill changes. A token in the query string or the request body is never accepted.",
+    "When the token resolves and the body is a valid push payload, the endpoint updates the credential `last_used_at` via `touchSyncCredential`, whether or not any skill matched.",
+    "The endpoint reads a GitHub push payload: `ref` (string), `after` (string), optional `deleted` (boolean) and the repository identity from `repository.full_name`, or from `repository.owner.login` + `repository.name`. A body that is not JSON or lacks these fields answers 400 and writes nothing.",
+    "Only a `refs/heads/<branch>` ref names a branch (the branch is `<branch>`). The endpoint matches the installed skills of the token owner scope (the credential `user_id` + `workspace_id`, AgentSkillModel scoping) whose `upstream.owner` and `upstream.repo` equal the repository case-insensitively and whose `upstream.ref` equals the branch. A non-branch ref, or a branch no skill tracks, answers 200 with `{ results: [] }` and writes no delivery row.",
+    "When `deleted` is true or `after` is not a 40-hex sha, every matched skill gets a delivery row with status `ignored` and is left unchanged; the row stores the received `after` value as `commit`.",
+    "When a matched skill `upstream.installedCommit` equals `after`, it gets a delivery row with status `unchanged` without downloading the repository.",
+    "Otherwise, when a matched skill has local edits — `installedFingerprint(skill)` differs from `upstream.installedFingerprint`, including when no fingerprint was recorded — it gets a delivery row with status `skipped_local_changes` and its content, manifest, resources and updated_at are left as they are.",
+    "Otherwise the endpoint applies the pushed commit to the matched skill through `SkillImporter.applyGitHubUpdate`, recording `applied` when the skill changed or `unchanged` when the pushed commit has the same content as the installed skill; `upstream.installedCommit` ends as `after`. The importer is built for the token owner with their Vault GitHub token (resolved the way the import procedures do: resolveVaultGitHubToken over the owner Market credentials) and the Market GitHub proxy, so a private repository updates without a session.",
+    "If applying fails, the endpoint records status `failed` with the error message, or `conflict` when the failure is a `SkillImportError` with code CONFLICT; the skill keeps its previous content, manifest and installed commit.",
+    "A 200 response body is JSON `{ results: [{ skillId, status }] }` with one entry per delivery row written by this request; it is `{ results: [] }` when nothing matched or the push was already delivered.",
+    "Each delivery row records the credential id, the credential `user_id` and `workspace_id`, `repo` as `<owner>/<name>` lowercased, `ref` as the branch name, `commit` as the received `after`, `skill_id` as the matched skill id, `status`, and `error` (the message for failed or conflict, otherwise null).",
+    "The same push delivered twice — same `repo`, `ref`, `commit` and skill — applies once: the second delivery writes no row, changes no skill, and answers 200 with `{ results: [] }`."
+  ],
+  "invariants": [
+    "A skill with local edits is never overwritten by a delivery: its content, manifest, resources and updated_at stay as they are; a push that would change it records `skipped_local_changes`.",
+    "No request without a valid bearer token writes a delivery row or changes any skill; the token is never read from the query string or the request body.",
+    "A credential acts only within its own scope: a personal credential (workspace_id null) matches only the owner personal rows, and a workspace credential only rows of its workspace.",
+    "The existing manual GitHub update flow (`checkGitHubUpdates`, `applyGitHubUpdate`, `trackLegacyGitHubSkill` TRPC procedures), the importer import paths, `SkillImporter`, `githubUpdates.ts`, and the credential model (`SkillSyncCredentialModel`, `resolveSyncToken`, `touchSyncCredential`) are unchanged.",
+    "The migration is generated with the repository drizzle flow so the journal and snapshot stay consistent and PGlite migrates in tests.",
+    "The type gate is per-file because main has a pre-existing type-check baseline unrelated to this feature (see .loop/repo-notes.md); it must report no error naming this feature's files.",
+    "The lint and type gates only trust an attempt worktree that is exactly the candidate: HEAD equal to the candidate SHA, no tracked changes, and a tree identical to the commit's tree. Otherwise they fail and report why.",
+    "Every changed file is within the contract paths; anything else is out of scope."
+  ],
+  "acceptance": {
+    "commands": [
+      "rm -f /tmp/f003-db.json; (cd packages/database && bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f003-db.json src/models/skillSyncDelivery.test.ts) && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f003-db.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f003-db.json','utf8'));const ran=r.testResults.map(t=>t.name);const need=process.argv[1];const hit=ran.find(n=>n.endsWith('/'+need));if(!hit){console.error('did not run: '+need);process.exit(1)}const t=r.testResults.find(x=>x.name===hit);if(t.assertionResults.length===0){console.error('ran no tests: '+need);process.exit(1)}console.log('ran '+need+' ('+t.assertionResults.length+' tests)');\" src/models/skillSyncDelivery.test.ts",
+      "rm -f /tmp/f003-server.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f003-server.json apps/server/src/services/skill/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/routes.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f003-server.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f003-server.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/services/skill/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-003 - 'skillSync|router-hono/webhooks|types/src/skill' packages/database/src/schemas/skillSync.ts packages/database/src/models/skillSyncDelivery.ts packages/database/src/models/skillSyncDelivery.test.ts packages/types/src/skill/index.ts apps/server/src/services/skill/skillSync.ts apps/server/src/services/skill/skillSync.test.ts apps/server/src/services/skill/index.ts apps/server/src/router-hono/webhooks/handlers/skillSync.ts apps/server/src/router-hono/webhooks/index.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/routes.test.ts"
+    ],
+    "manual": [
+      "Setup: local Postgres migrated to the latest migration and the server running. Action: POST a push body to /api/webhooks/skills/github three ways — with no Authorization header, with `Authorization: Bearer lhsk_<unknown>`, and with a valid token in the query string or the JSON body but no header. Expect: HTTP 401 for all three, and no row added to skill_sync_deliveries. Fail if: any answers 2xx, or a token outside the Authorization header is accepted.",
+      "Setup: the same server, a minted sync credential, and one installed skill tracking acme-org/agent-skills branch main whose upstream.installedCommit equals the pushed 40-hex after. Action: POST the GitHub push payload for refs/heads/main with `Authorization: Bearer <token>`, then POST the identical payload again. Expect: both answer 200, the first with `results` listing `{ skillId, status: 'unchanged' }` and the second with `results: []`; exactly one skill_sync_deliveries row exists for (acme-org/agent-skills, main, after, skill_id) with status unchanged; the credential last_used_at is set. Fail if: two rows, a 4xx/5xx, or the skill changed."
+    ]
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/server/src/router-hono/webhooks/__tests__/routes.test.ts: add '/api/webhooks/skills/github' to the pinned POST route list and mock the new handler alongside the others, without removing any existing assertion."
+    ]
+  },
+  "outOfScope": [
+    "The Settings UI (slice S3): mint panel, endpoint URL display, recent deliveries list; no React components, no locale strings.",
+    "A GitHub Actions workflow file or docs in user repositories.",
+    "Native GitHub repository webhooks with X-Hub-Signature-256 HMAC verification.",
+    "Forgejo, Gitea or any non-GitHub host.",
+    "Per-repository toggles, notify-only mode, retry queues, schedulers.",
+    "Workspace shared repositories beyond the credential workspace_id scope as modelled.",
+    "Changing SkillImporter, githubUpdates.ts, githubRepository.ts, vaultGitHubToken.ts or the TRPC procedures of the manual update flow.",
+    "Any drizzle schema change to existing tables (agent_skills, skill_sync_credentials) or data backfill."
+  ]
+}

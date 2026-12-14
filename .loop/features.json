@@ -140,6 +140,16 @@
       ],
       "contractHash": "7dbd7689a30dc82f09f764a95519d00ec29755b3c4ffe25745d068acb2a92f28",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-003",
+      "title": "Apply GitHub pushes to installed skills",
+      "description": "A GitHub push posted to POST /api/webhooks/skills/github with the owner's sync token updates every installed skill tracking that repo and branch, and records one delivery row per skill. Server-only: endpoint, delivery table, model, service and tests. Design: .loop/design/skill-git-sync.md",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-003.json",
+      "branch": "feature/F-003-a1"
     }
   ]
 }
