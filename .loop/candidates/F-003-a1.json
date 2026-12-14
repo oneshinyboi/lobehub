@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "feature": "F-003",
+  "attempt": 1,
+  "attemptId": "F-003-a1",
+  "base": "4132fbb26414f921fc4dd61eb68ddeced62a929e",
+  "head": "ab28250fad51b385ef4360df77185e71b2de49b3",
+  "branch": "feature/F-003-a1",
+  "contractHash": "5369d8af775c0d0b2c90cdc64a8162dcdcdbf9efc6315e0a46beb883b239920e",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts",
+    "apps/server/src/router-hono/webhooks/handlers/skillSync.ts",
+    "apps/server/src/router-hono/webhooks/index.ts",
+    "apps/server/src/services/skill/index.ts",
+    "apps/server/src/services/skill/skillSync.test.ts",
+    "apps/server/src/services/skill/skillSync.ts",
+    "packages/database/migrations/0243_sour_dazzler.sql",
+    "packages/database/migrations/meta/0243_snapshot.json",
+    "packages/database/migrations/meta/_journal.json",
+    "packages/database/src/models/skillSyncDelivery.test.ts",
+    "packages/database/src/models/skillSyncDelivery.ts",
+    "packages/database/src/schemas/skillSync.ts",
+    "packages/types/src/skill/index.ts"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/router-hono/webhooks/handlers/skillSync.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/router-hono/webhooks/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/skill/skillSync.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/skill/skillSync.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/migrations/0243_sour_dazzler.sql"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/migrations/meta/0243_snapshot.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/database/migrations/meta/_journal.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/src/models/skillSyncDelivery.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/src/models/skillSyncDelivery.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/database/src/schemas/skillSync.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/types/src/skill/index.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-14T20:59:10.083Z"
+}

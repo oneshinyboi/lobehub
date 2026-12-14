@@ -145,11 +145,53 @@
       "id": "F-003",
       "title": "Apply GitHub pushes to installed skills",
       "description": "A GitHub push posted to POST /api/webhooks/skills/github with the owner's sync token updates every installed skill tracking that repo and branch, and records one delivery row per skill. Server-only: endpoint, delivery table, model, service and tests. Design: .loop/design/skill-git-sync.md",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "ab28250fad51b385ef4360df77185e71b2de49b3",
+        "mergeSha": "ab28250fad51b385ef4360df77185e71b2de49b3",
+        "receipt": ".loop/evaluations/F-003-a1-ab28250fad51.json"
+      },
       "contract": ".loop/contracts/F-003.json",
-      "branch": "feature/F-003-a1"
+      "branch": "feature/F-003-a1",
+      "attempts": [
+        {
+          "id": "F-003-a1",
+          "number": 1,
+          "base": "4132fbb26414f921fc4dd61eb68ddeced62a929e",
+          "branch": "feature/F-003-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-003-a1",
+          "contractHash": "5369d8af775c0d0b2c90cdc64a8162dcdcdbf9efc6315e0a46beb883b239920e",
+          "state": "landed",
+          "createdAt": "2026-12-14T20:15:42.643Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_jycyfrT10JS6",
+          "implementTaskIdentifier": "T-60",
+          "head": "ab28250fad51b385ef4360df77185e71b2de49b3",
+          "candidate": ".loop/candidates/F-003-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_du5fkpuDMveD",
+              "taskIdentifier": "T-61",
+              "sha": "ab28250fad51b385ef4360df77185e71b2de49b3",
+              "at": "2026-12-14T20:59:13.531Z"
+            }
+          ],
+          "evaluatorTaskId": "task_du5fkpuDMveD",
+          "evaluatorTaskIdentifier": "T-61",
+          "verificationRound": 1,
+          "mergeSha": "ab28250fad51b385ef4360df77185e71b2de49b3",
+          "receipt": ".loop/evaluations/F-003-a1-ab28250fad51.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-003 a1: PASS at ab28250fad51b385ef4360df77185e71b2de49b3. Acceptance commands and manual auth/idempotency checks pass.\n\nF-003 evaluation evidence:\n- Acceptance commands 1-3: PASS (DB model 7 tests; server 29+8 tests + routes; gate lint clean, typecheck 0 feature errors).\n- Manual auth: local Postgres migrated to 0243, server from candidate; no header, unknown Bearer, valid token in query, valid token in body -> all 401 and 0 delivery rows.\n- Manual idempotency: valid Bearer push 1 -> 200 results [{skillId, status:'unchanged'}], one row (repo acme-org/agent-skills, ref main, after, skill_id, unchanged), last_used_at set, skill unchanged; push 2 -> 200 results [], still one row.\n Landed as ab28250fad51b385ef4360df77185e71b2de49b3.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "5369d8af775c0d0b2c90cdc64a8162dcdcdbf9efc6315e0a46beb883b239920e",
+      "currentAttempt": 1
     }
   ]
 }

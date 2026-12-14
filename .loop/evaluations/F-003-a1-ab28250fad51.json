@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "feature": "F-003",
+  "attempt": 1,
+  "attemptId": "F-003-a1",
+  "round": 1,
+  "sha": "ab28250fad51b385ef4360df77185e71b2de49b3",
+  "base": "4132fbb26414f921fc4dd61eb68ddeced62a929e",
+  "contractHash": "5369d8af775c0d0b2c90cdc64a8162dcdcdbf9efc6315e0a46beb883b239920e",
+  "changedFiles": "A\tapps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts\nA\tapps/server/src/router-hono/webhooks/handlers/skillSync.ts\nM\tapps/server/src/router-hono/webhooks/index.ts\nM\tapps/server/src/services/skill/index.ts\nA\tapps/server/src/services/skill/skillSync.test.ts\nA\tapps/server/src/services/skill/skillSync.ts\nA\tpackages/database/migrations/0243_sour_dazzler.sql\nA\tpackages/database/migrations/meta/0243_snapshot.json\nM\tpackages/database/migrations/meta/_journal.json\nA\tpackages/database/src/models/skillSyncDelivery.test.ts\nA\tpackages/database/src/models/skillSyncDelivery.ts\nM\tpackages/database/src/schemas/skillSync.ts\nM\tpackages/types/src/skill/index.ts",
+  "createdAt": "2026-12-14T22:25:49.173Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f003-db.json; (cd packages/database && bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f003-db.json src/models/skillSyncDelivery.test.ts) && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f003-db.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f003-db.json','utf8'));const ran=r.testResults.map(t=>t.name);const need=process.argv[1];const hit=ran.find(n=>n.endsWith('/'+need));if(!hit){console.error('did not run: '+need);process.exit(1)}const t=r.testResults.find(x=>x.name===hit);if(t.assertionResults.length===0){console.error('ran no tests: '+need);process.exit(1)}console.log('ran '+need+' ('+t.assertionResults.length+' tests)');\" src/models/skillSyncDelivery.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "rm -f /tmp/f003-server.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f003-server.json apps/server/src/services/skill/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/routes.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f003-server.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f003-server.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/services/skill/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-003 - 'skillSync|router-hono/webhooks|types/src/skill' packages/database/src/schemas/skillSync.ts packages/database/src/models/skillSyncDelivery.ts packages/database/src/models/skillSyncDelivery.test.ts packages/types/src/skill/index.ts apps/server/src/services/skill/skillSync.ts apps/server/src/services/skill/skillSync.test.ts apps/server/src/services/skill/index.ts apps/server/src/router-hono/webhooks/handlers/skillSync.ts apps/server/src/router-hono/webhooks/index.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/routes.test.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-003-a1-ab28250fad51.log"
+}

@@ -1,6 +1,6 @@
 # 002 — Group GitHub-installed skills by their tracked address, not by `source`
 
-Status: proposed
+Status: accepted
 Date: 2026-12-14
 
 ## Context
