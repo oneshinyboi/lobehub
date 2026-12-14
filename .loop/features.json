@@ -93,11 +93,53 @@
       "id": "F-002",
       "title": "Group GitHub-installed skills under From GitHub",
       "description": "A skill installed from GitHub appears in the 'From GitHub' group with its repo address and Update row, and not in the store's Installed grid. Client-only: a skill's tracked GitHub address decides its group, not its source field. Design: .loop/decisions/002-github-skill-grouping.md",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "b2d563ae17c8e048b289158f8d902bab9e726c70",
+        "mergeSha": "b2d563ae17c8e048b289158f8d902bab9e726c70",
+        "receipt": ".loop/evaluations/F-002-a1-b2d563ae17c8.json"
+      },
       "contract": ".loop/contracts/F-002.json",
-      "branch": "feature/F-002-a1"
+      "branch": "feature/F-002-a1",
+      "attempts": [
+        {
+          "id": "F-002-a1",
+          "number": 1,
+          "base": "97bd976592e9282ec2e4975c2ced692ca6c7b781",
+          "branch": "feature/F-002-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-002-a1",
+          "contractHash": "7dbd7689a30dc82f09f764a95519d00ec29755b3c4ffe25745d068acb2a92f28",
+          "state": "landed",
+          "createdAt": "2026-12-14T19:19:28.155Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_5M0DxVR9RKLg",
+          "implementTaskIdentifier": "T-58",
+          "head": "b2d563ae17c8e048b289158f8d902bab9e726c70",
+          "candidate": ".loop/candidates/F-002-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_Sxe76m6MKa83",
+              "taskIdentifier": "T-59",
+              "sha": "b2d563ae17c8e048b289158f8d902bab9e726c70",
+              "at": "2026-12-14T19:27:49.567Z"
+            }
+          ],
+          "evaluatorTaskId": "task_Sxe76m6MKa83",
+          "evaluatorTaskIdentifier": "T-59",
+          "verificationRound": 1,
+          "mergeSha": "b2d563ae17c8e048b289158f8d902bab9e726c70",
+          "receipt": ".loop/evaluations/F-002-a1-b2d563ae17c8.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-002 a1: PASS at b2d563ae17c8e048b289158f8d902bab9e726c70. Client-only GitHub skill grouping matches contract; acceptance commands and lint/type gate pass; product checks pass on running candidate.\n\n# F-002 evaluation notes — candidate b2d563ae17c8e048b289158f8d902bab9e726c70\n\n## Diff review (6 files, all under src/features/Marketplace/Skills)\n\n- `github/githubInstalled.ts`: `githubSkillUrl` now accepts `source: 'market'` in addition to `'user'`. A market row with `upstream` returns `https://github.com/<owner>/<repo>[/tree/<ref>/<path>]`; a market row with a GitHub `manifest.sourceUrl` returns the parsed address; a plain market row with neither still returns `null`. `githubSkillRepo` derives `owner/repo` from that URL.\n- `github/GithubSkillGroups.tsx`: `useInstalledGithubSkills` reads `agentSkillsSelectors.getAgentSkills` (whole installed list) instead of `getUserAgentSkills`.\n- `SkillsPage.tsx`: inline `useInstalledSkills` removed; imports extracted hook. No other change.\n- New `useInstalledSkills.ts`: exported hook reads `getMarketAgentSkills` and filters `!githubSkillUrl(skill)`, mapping the rest to `SkillSummary`; still calls `useFetchAgentSkills(true)`.\n- New tests: `github/githubInstalled.market.test.ts` (market+upstream, market+sourceUrl, plain market / non-GitHub sourceUrl null) and `useInstalledSkills.test.ts` (renderHook: filters upstream/sourceUrl GitHub rows, keeps plain market skill, fetches).\n- Existing `githubInstalled.test.ts` left untouched; its market assertion uses a market row with no address and still expects null, which remains correct. No test deleted/weakened/skipped.\n- Protected paths unchanged: `src/store/tool/slices/agentSkills/selectors.ts`, `apps/server/**`, `packages/database/**`, `packages/types/**`. No debug bypass, no auth change, no unrelated edits; `customSkillFilter.ts` untouched so `customSkillsOf` behavior is preserved.\n\n## Acceptance commands (run in evaluator detached worktree at exact SHA)\n\n1. Vitest command: passed. JSON report confirms `src/features/Marketplace/Skills/useInstalledSkills.test.ts` ran 3 tests; `githubInstalled.test.ts` (4) and `customSkillFilter.test.ts` (3) also passed.\n   Extra: ran all 8 related Skills test files (incl. new `githubInstalled.market.test.ts`): 32/32 passed. `prettier --check` on all 6 changed files: clean.\n2. `.loop/gates.sh F-002 - 'Marketplace/Skills' <6 lint paths>`: `lint clean` (✓ 6 files), `type-check exit 2; 33 errors in total; 0 naming this feature's files`, `gates: pass`.\n\n## Product checks (running candidate full-stack app)\n\nEnvironment: fresh temporary local Postgres (paradedb image, port 55433) with migrations run, temporary Redis, dev server (`bun run dev`: Next + Vite) started from the candidate worktree, seeded user agent-testing@lobehub.com, seeded DB rows: market skill \"GitHub PDF Tools\" (upstream owner acme-org / repo agent-skills / path skills/pdf / ref main), market \"Plain Store Skill\" (no GitHub origin), user \"Handwritten Notes\". Driven with agent-browser session.\n\n1. Skills page `/marketplace/skill` (PASS): groups render Installed → \"Plain Store Skill\" only; From GitHub → \"GitHub PDF Tools\" with subtitle \"acme-org/agent-skills · Skill imported from the acme-org/agent-skills repository\" (owner/repo form); Custom → \"Handwritten Notes\". The GitHub-imported skill is in From GitHub only — not in Installed (and not missing). Screenshot captured at time of check.\n2. Chat input skill picker + agent editor skill list (PASS): chat input \"+\" → Skills panel initially \"No user skills enabled.\" (library skills are opt-in per agent in this build); agent editor `/agent/agt_frFUWQa3cJaW/skills` → \"Add skill\" lists Marketplace: \"GitHub PDF Tools\", \"Plain Store Skill\"; Custom: \"Handwritten Notes\". Clicking \"GitHub PDF Tools\" turns it on (\"1 of 5 turned on\", toggle on) and persists `agents.plugins = [{\"mode\":\"auto\",\"identifier\":\"github-pdf-tools\"}]`; returning to the chat input Skills panel shows \"User skills 1 → GitHub PDF Tools\". So the GitHub skill is still offered and can be enabled for an agent. (Note: in this build the chat input's Tools popover intentionally lists only builtin/service integrations; user-library skills live in the chat input Skills panel — unchanged by this diff.)\n3. Row click → repository address / import page (PASS): clicking the \"GitHub PDF Tools\" row (whose subtitle shows \"acme-org/agent-skills\") navigated to `/marketplace/skill?github=https%3A%2F%2Fgithub.com%2Facme-org%2Fagent-skills%2Ftree%2Fmain%2Fskills%2Fpdf`, showing \"Add skills from GitHub\" with the input prefilled exactly `https://github.com/acme-org/agent-skills/tree/main/skills/pdf`. The page's repository scan showed \"Connect GitHub to read this repository\" because the local test environment had no GitHub token — an environment limitation, not the candidate; the row opened the import page for the exact repository and folder the skill tracks.\n\n## Non-blocking observations\n\n- The contract description said the existing assertion in `githubInstalled.test.ts` must change, and its allowedModifications named that file; the candidate instead left that file (its plain-market assertion is still valid) and added a new `githubInstalled.market.test.ts`. Behavior matches the contract and the old test still passes.\n- The new `githubInstalled.market.test.ts` is not named in the contract's acceptance/lint path list, so acceptance does not run it; it is type-checked by the gate and passes prettier. Not an implementation defect.\n\n## Cleanup\n\nDev server stopped, temporary podman containers (f002-eval-postgres, f002-eval-redis) removed, evaluator detached worktree removed, `.records` created during setup removed. Main checkout / attempt worktree state left as found.\n Landed as b2d563ae17c8e048b289158f8d902bab9e726c70.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "7dbd7689a30dc82f09f764a95519d00ec29755b3c4ffe25745d068acb2a92f28",
+      "currentAttempt": 1
     }
   ]
 }

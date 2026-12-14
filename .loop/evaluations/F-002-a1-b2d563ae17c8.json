@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-002",
+  "attempt": 1,
+  "attemptId": "F-002-a1",
+  "round": 1,
+  "sha": "b2d563ae17c8e048b289158f8d902bab9e726c70",
+  "base": "97bd976592e9282ec2e4975c2ced692ca6c7b781",
+  "contractHash": "7dbd7689a30dc82f09f764a95519d00ec29755b3c4ffe25745d068acb2a92f28",
+  "changedFiles": "M\tsrc/features/Marketplace/Skills/SkillsPage.tsx\nM\tsrc/features/Marketplace/Skills/github/GithubSkillGroups.tsx\nA\tsrc/features/Marketplace/Skills/github/githubInstalled.market.test.ts\nM\tsrc/features/Marketplace/Skills/github/githubInstalled.ts\nA\tsrc/features/Marketplace/Skills/useInstalledSkills.test.ts\nA\tsrc/features/Marketplace/Skills/useInstalledSkills.ts",
+  "createdAt": "2026-12-14T19:52:51.234Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f002-vitest.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f002-vitest.json src/features/Marketplace/Skills/github/githubInstalled.test.ts src/features/Marketplace/Skills/customSkillFilter.test.ts src/features/Marketplace/Skills/useInstalledSkills.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f002-vitest.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f002-vitest.json','utf8'));const ran=r.testResults.map(t=>t.name);const need=process.argv[1];const hit=ran.find(n=>n.endsWith('/'+need));if(!hit){console.error('did not run: '+need);process.exit(1)}const t=r.testResults.find(x=>x.name===hit);if(t.assertionResults.length===0){console.error('ran no tests: '+need);process.exit(1)}console.log('ran '+need+' ('+t.assertionResults.length+' tests)');\" src/features/Marketplace/Skills/useInstalledSkills.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-002 - 'Marketplace/Skills' src/features/Marketplace/Skills/github/githubInstalled.ts src/features/Marketplace/Skills/github/githubInstalled.test.ts src/features/Marketplace/Skills/github/GithubSkillGroups.tsx src/features/Marketplace/Skills/SkillsPage.tsx src/features/Marketplace/Skills/useInstalledSkills.ts src/features/Marketplace/Skills/useInstalledSkills.test.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-002-a1-b2d563ae17c8.log"
+}

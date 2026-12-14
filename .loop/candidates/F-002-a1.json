@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "feature": "F-002",
+  "attempt": 1,
+  "attemptId": "F-002-a1",
+  "base": "97bd976592e9282ec2e4975c2ced692ca6c7b781",
+  "head": "b2d563ae17c8e048b289158f8d902bab9e726c70",
+  "branch": "feature/F-002-a1",
+  "contractHash": "7dbd7689a30dc82f09f764a95519d00ec29755b3c4ffe25745d068acb2a92f28",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/Marketplace/Skills/SkillsPage.tsx",
+    "src/features/Marketplace/Skills/github/GithubSkillGroups.tsx",
+    "src/features/Marketplace/Skills/github/githubInstalled.market.test.ts",
+    "src/features/Marketplace/Skills/github/githubInstalled.ts",
+    "src/features/Marketplace/Skills/useInstalledSkills.test.ts",
+    "src/features/Marketplace/Skills/useInstalledSkills.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/SkillsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/GithubSkillGroups.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/githubInstalled.market.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/githubInstalled.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/useInstalledSkills.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/useInstalledSkills.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-14T19:27:46.989Z"
+}
