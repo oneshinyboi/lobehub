@@ -54,7 +54,8 @@ app.post('/video/:provider', videoWebhook);
 app.post('/music/:provider', musicWebhook);
 
 // GitHub Action push deliveries for git-synced skills; bearer-token authenticated.
-app.post('/skills/github', skillSyncWebhook);
+// Only POST is handled; other methods fall through to the app's 404.
+app.use('/skills/github', (c, next) => (c.req.method === 'POST' ? skillSyncWebhook(c) : next()));
 
 // GitHub App: signed event ingress plus the install / setup redirects GitHub
 // sends the user through. The GET routes share the prefix because the App's

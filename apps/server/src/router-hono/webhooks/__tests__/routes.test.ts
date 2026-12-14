@@ -36,7 +36,6 @@ vi.mock('../handlers/memoryUserMemoryChatTopicCancel', () => ({
 vi.mock('../handlers/memoryUserMemoryPersonaUpdateWriting', () => ({
   memoryUserMemoryPersonaUpdateWriting: memoryHandler,
 }));
-vi.mock('../handlers/skillSync', () => ({ skillSyncWebhook: vi.fn() }));
 vi.mock('../handlers/video', () => ({ videoWebhook: vi.fn() }));
 vi.mock('../handlers/inbound', () => ({
   inboundWebhook: vi.fn(),
@@ -115,7 +114,6 @@ describe('webhooks hono routes', () => {
       '/api/webhooks/memory-user-memory/persona/update-writing',
       '/api/webhooks/memory-user-memory/pipelines/extract/chat-topic/cancel',
       '/api/webhooks/music/:provider',
-      '/api/webhooks/skills/github',
       '/api/webhooks/video/:provider',
     ]);
   });
