@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "id": "F-004",
+  "title": "Git sync settings surface",
+  "description": "Build the Git sync surface that completes the GitHub skill sync (design slice S3): the owner opens it from the Skills page, sees the webhook endpoint and how to wire it, mints and revokes sync tokens, and reads recent deliveries. Server: add `list` to SkillSyncDeliveryModel (packages/database/src/models/skillSyncDelivery.ts) and a read procedure `listSyncDeliveries` on the agentSkills router (the credential procedures mintSyncCredential, listSyncCredentials and revokeSyncCredential already exist from F-001). Client: add listSyncCredentials, mintSyncCredential, revokeSyncCredential and listSyncDeliveries to agentSkillService (src/services/skill/index.ts) and build the view under src/features/Marketplace/Skills/github/ as GitSyncPage.tsx plus its hooks. Read .loop/design/skill-git-sync.md, .loop/decisions/001-skill-git-sync.md, .loop/repo-notes.md and .agents/ux/product.md before starting. The Skills page sub-view pattern is the GitHub import page (`?github=`): the Git sync view is addressed the same way in the URL so reload and Back keep it, and it opens in one click from the Skills page header. All new copy goes to en-US and zh-CN by hand: packages/locales/src/default/setting.ts, locales/en-US/setting.json, locales/zh-CN/setting.json. The acceptance commands run these exact new test files: packages/database/src/models/skillSyncDelivery.list.test.ts, apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts, src/features/Marketplace/Skills/github/GitSyncPage.test.tsx. In server tests reach the database through the @/database/... path alias, as the router code does: the verifier's bare worktree resolves the @lobechat/database package to the main checkout's copy, which lacks this feature's changes. The lint gate runs the repo check with autofix and then FAILS if that rewrote anything: give the attempt worktree its dependencies with .loop/link-deps.sh, run `bun run check <changed files> --lint` in the attempt worktree, review and commit the result before you submit.",
+  "base": "7203856ab34936dd8321b1753da5842080f47cc6",
+  "branch": "feature/F-004-a1",
+  "status": "draft",
+  "paths": [
+    "packages/database/src/models/skillSyncDelivery.ts",
+    "packages/database/src/models/skillSyncDelivery.list.test.ts",
+    "packages/types/src/skill/index.ts",
+    "apps/server/src/routers/lambda/agentSkills.ts",
+    "apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts",
+    "src/services/skill/",
+    "src/features/Marketplace/Skills/**",
+    "packages/locales/src/default/setting.ts",
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json"
+  ],
+  "provides": [
+    "`SkillSyncDeliveryModel` (packages/database/src/models/skillSyncDelivery.ts) exposes `list`: the delivery rows of the model's scope (the credential's `user_id` + nullable `workspace_id`, the same scoping as SkillSyncCredentialModel), newest first, 50 rows by default, with a limit capped at 200.",
+    "The agentSkills router exposes the read procedure `listSyncDeliveries` (skillProcedure): optional input `{ limit?: number }` (integer 1..200, default 50), returning the caller's delivery rows newest first, scoped to the caller's user and workspace.",
+    "A delivery row returned by `listSyncDeliveries` carries at least `id`, `credentialId`, `repo`, `ref`, `commit`, `skillId`, `status`, `error` and `createdAt`.",
+    "`agentSkillService` (src/services/skill/index.ts) exposes `listSyncCredentials()`, `mintSyncCredential({ label })`, `revokeSyncCredential({ id })` and `listSyncDeliveries({ limit? })` against the agentSkills procedures.",
+    "The Skills page header shows a Git sync entry; opening it shows the Git sync view, and the open view is addressed in the URL like the existing `?github=` sub-view so reload and Back keep it open.",
+    "The Git sync view shows the endpoint `POST /api/webhooks/skills/github` and the two-step wiring: mint a token here, then add it to the repository's GitHub Action as `Authorization: Bearer <token>` on push (the `SKILL_SYNC_TOKEN` secret).",
+    "With no credential, the view shows the empty state that explains the wiring and shows the endpoint, with the mint form available.",
+    "The mint form takes a label (required) and calls `mintSyncCredential`; the returned plaintext token is then shown once, with a copy action and a note that it cannot be shown again, and the credential list refreshes.",
+    "The view lists the owner's credentials from `listSyncCredentials` with label, created time, last used time and revoked state; each live credential offers Revoke, which calls `revokeSyncCredential` and refreshes the list; a revoked credential is shown as revoked and offers no revoke.",
+    "The view lists the most recent deliveries from `listSyncDeliveries`, newest first, each showing repo, branch, commit (short sha), a readable status label for each of applied / unchanged / skipped_local_changes / conflict / failed / ignored, and the error message when there is one; an empty state when there are none.",
+    "Every new string is present in en-US and zh-CN (packages/locales/src/default/setting.ts, locales/en-US/setting.json, locales/zh-CN/setting.json)."
+  ],
+  "invariants": [
+    "`listSyncDeliveries` returns only the caller's own rows — scoped by `user_id` and `workspace_id` exactly as the credential model is — never another owner's.",
+    "The plaintext token is shown only in the reply to its mint: no list or read returns it, and the view does not persist it after the page is left or reloaded.",
+    "The credential procedures (mintSyncCredential, listSyncCredentials, revokeSyncCredential), the webhook endpoint under apps/server/src/router-hono/webhooks/**, the delivery pipeline (apps/server/src/services/skill/skillSync.ts) and the database schema are unchanged: this feature adds no migration.",
+    "No existing test loses an assertion, is skipped or is deleted.",
+    "Every new user-facing string has an en-US and a zh-CN value; other locales are left to the daily i18n workflow.",
+    "The type gate is per-file because main has a pre-existing type-check baseline unrelated to this feature (see .loop/repo-notes.md); it must report no error naming this feature's files.",
+    "The lint and type gates only trust an attempt worktree that is exactly the candidate: HEAD equal to the candidate SHA, no tracked changes, and a tree identical to the commit's tree. Otherwise they fail and report why.",
+    "Every changed file is within the contract paths; anything else is out of scope."
+  ],
+  "acceptance": {
+    "commands": [
+      "rm -f /tmp/f004-db.json; (cd packages/database && bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f004-db.json src/models/skillSyncDelivery.list.test.ts) && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f004-db.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f004-db.json','utf8'));const ran=r.testResults.map(t=>t.name);const need=process.argv[1];const hit=ran.find(n=>n.endsWith('/'+need));if(!hit){console.error('did not run: '+need);process.exit(1)}const t=r.testResults.find(x=>x.name===hit);if(t.assertionResults.length===0){console.error('ran no tests: '+need);process.exit(1)}console.log('ran '+need+' ('+t.assertionResults.length+' tests)');\" src/models/skillSyncDelivery.list.test.ts",
+      "rm -f /tmp/f004-app.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f004-app.json apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts src/features/Marketplace/Skills/github/GitSyncPage.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f004-app.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f004-app.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts src/features/Marketplace/Skills/github/GitSyncPage.test.tsx",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-004 - 'skillSync|agentSkills|types/src/skill|services/skill|Marketplace/Skills|locales/src/default/setting' packages/database/src/models/skillSyncDelivery.ts packages/database/src/models/skillSyncDelivery.list.test.ts packages/types/src/skill/index.ts apps/server/src/routers/lambda/agentSkills.ts apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts src/services/skill/index.ts src/features/Marketplace/Skills/SkillsPage.tsx src/features/Marketplace/Skills/useSkillsNav.ts src/features/Marketplace/Skills/github/*.ts src/features/Marketplace/Skills/github/*.tsx packages/locales/src/default/setting.ts"
+    ],
+    "manual": [
+      "Setup: running candidate (`bun run dev`) signed in as a user with no sync credential; open /marketplace/skill. Action: use the Git sync entry in the Skills page header. Expect: the Git sync view opens and shows POST /api/webhooks/skills/github plus the two-step wiring (mint a token, add the workflow) and the mint form. Fail if: no entry exists on the Skills page, the endpoint is missing, or an error is shown.",
+      "Setup: the Git sync view open. Action: type the label personal-skills and mint. Expect: the plaintext token (matches ^lhsk_[A-Za-z0-9_-]{43}$) is shown once with a copy action, the credential appears in the list under that label, and reloading the page shows the credential but not the token. Fail if: the token is visible again after reload, minting errors, or the list does not update.",
+      "Setup: the Git sync view with one live credential. Action: click Revoke on it. Expect: the row becomes visibly revoked and no longer offers Revoke, with no error shown. Fail if: the row still offers Revoke, or revoking does not change the list.",
+      "Setup: one credential and at least one delivery row for that user (run the webhook once, or seed a skill_sync_deliveries row). Action: open the Git sync view. Expect: the delivery is listed newest first with repo, branch, short commit, a readable status label, and the error message when the status is failed. Fail if: the delivery is missing, or the error text is missing for a failed delivery.",
+      "Setup: the Git sync view open. Action: press browser Back, then reload. Expect: Back returns to the Skills catalog; reload keeps the Git sync view open because the URL carries it, like ?github=. Fail if: reload lands on the catalog, or the view cannot be linked."
+    ]
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": [
+    "A new Settings tab, the settings sidebar (useCategory, SettingsTabs, componentMap) or the Settings search index",
+    "A GitHub Actions workflow file or docs in user repositories",
+    "Native GitHub repository webhooks with X-Hub-Signature-256 HMAC verification",
+    "Forgejo, Gitea or any non-GitHub host",
+    "Per-repository toggles, notify-only mode, retry queues, schedulers",
+    "Workspace-shared repositories beyond the caller scope the credential procedures already use",
+    "Changes to the database schema or a new migration",
+    "Changing the credential procedures, the webhook endpoint or the delivery pipeline",
+    "Adding locales other than en-US and zh-CN by hand (the daily i18n workflow owns the rest)"
+  ]
+}

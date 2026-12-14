@@ -192,6 +192,16 @@
       ],
       "contractHash": "5369d8af775c0d0b2c90cdc64a8162dcdcdbf9efc6315e0a46beb883b239920e",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-004",
+      "title": "Git sync settings surface",
+      "description": "The owner's Git sync view on the Skills page: shows the webhook endpoint and wiring, mints and revokes sync tokens, and lists recent deliveries. Needs a listSyncDeliveries procedure plus the SkillSyncDeliveryModel.list method, client service methods, a URL-addressed sub-view and en-US/zh-CN copy. Design: .loop/design/skill-git-sync.md (slice S3)",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-004.json",
+      "branch": "feature/F-004-a1"
     }
   ]
 }
