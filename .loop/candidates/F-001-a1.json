@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "feature": "F-001",
+  "attempt": 1,
+  "attemptId": "F-001-a1",
+  "base": "1fbd9a1808c7a9eb518e60138de0904535944a0d",
+  "head": "308c02ad31764ed81f75156bc03ccf0f8c659fa6",
+  "branch": "feature/F-001-a1",
+  "contractHash": "4abca960c7356c3e322fcd6b7a4414505a7ae3c410ce898736196890c15a02ef",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/routers/lambda/agentSkills.ts",
+    "packages/database/migrations/0242_skill_sync_credentials.sql",
+    "packages/database/migrations/meta/0242_snapshot.json",
+    "packages/database/migrations/meta/_journal.json",
+    "packages/database/src/models/skillSyncCredential.test.ts",
+    "packages/database/src/models/skillSyncCredential.ts",
+    "packages/database/src/schemas/index.ts",
+    "packages/database/src/schemas/skillSync.ts",
+    "packages/types/src/skill/index.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/agentSkills.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/migrations/0242_skill_sync_credentials.sql"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/migrations/meta/0242_snapshot.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/database/migrations/meta/_journal.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/src/models/skillSyncCredential.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/src/models/skillSyncCredential.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/database/src/schemas/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/src/schemas/skillSync.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/types/src/skill/index.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-14T04:57:40.758Z"
+}

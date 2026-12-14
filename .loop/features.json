@@ -6,11 +6,98 @@
       "id": "F-001",
       "title": "Sync credentials for GitHub skill sync",
       "description": "Owner-scoped, hashed bearer tokens that let a GitHub push authenticate to LobeHub and update the owner's installed skills.",
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "99a811aeec212bbfe50ff2731547317ac521c1c7",
+        "mergeSha": "99a811aeec212bbfe50ff2731547317ac521c1c7",
+        "receipt": ".loop/evaluations/F-001-a2-99a811aeec21.json"
+      },
+      "contract": ".loop/contracts/F-001.json",
+      "branch": "feature/F-001-a1",
+      "attempts": [
+        {
+          "id": "F-001-a1",
+          "number": 1,
+          "base": "1fbd9a1808c7a9eb518e60138de0904535944a0d",
+          "branch": "feature/F-001-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-001-a1",
+          "contractHash": "4abca960c7356c3e322fcd6b7a4414505a7ae3c410ce898736196890c15a02ef",
+          "state": "superseded",
+          "createdAt": "2026-12-14T04:33:11.396Z",
+          "implementerDispatched": false,
+          "implementTaskId": "task_ckbDcCqUoM9p",
+          "implementTaskIdentifier": "T-54",
+          "head": "308c02ad31764ed81f75156bc03ccf0f8c659fa6",
+          "candidate": ".loop/candidates/F-001-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_keQaNxeFkCGf",
+              "taskIdentifier": "T-55",
+              "sha": "308c02ad31764ed81f75156bc03ccf0f8c659fa6",
+              "at": "2026-12-14T04:57:43.392Z"
+            }
+          ],
+          "evaluatorTaskId": "task_keQaNxeFkCGf",
+          "evaluatorTaskIdentifier": "T-55",
+          "verificationRound": 1,
+          "error": "Contract's lint and type-check gates cannot pass in the loop's fresh verify worktree: lint exits 2 with 'oxlint not found in node_modules/.bin', and type-check exits 2 with @lobechat/database resolving to the main checkout (1060 errors incl. skillSyncCredentials) plus the documented baseline. Candidate code itself is sound: 13/13 tests pass, manual DB checks pass, no semantic defects.\n\n# F-001 a1 evaluator notes\n\nVerdict: CONTRACT_DEFECT — the candidate implementation is sound, but two acceptance commands cannot pass in the loop's fresh verify worktree.\n\n## Diff review\n\n- Changed files are exactly the contract paths plus the generated Drizzle snapshot/journal and the schema barrel export; nothing unrelated, no `.loop/` state in the candidate.\n- No debug bypasses, no disabled authentication/checks, no test weakening. The only test change is one new test file; no skip/only directives.\n- Schema/model/router match the contract: owner-scoped `user_id` + nullable `workspace_id`, sha256-only storage, `lhsk_` + 32 random bytes (43 base64url chars) minted once, revoke stamps `revoked_at`, the resolver reads the stored owner and returns null for unknown/revoked/malformed tokens, and the three TRPC procedures are added to the existing `agentSkillsRouter` without touching the importer or GitHub flow.\n- Migration `0242_skill_sync_credentials.sql` matches the schema; `meta/0242_snapshot.json` and `_journal.json` are consistent (+125 lines in the snapshot). No semantic defect found.\n\n## Acceptance commands (fresh detached worktree at 308c02ad31, no local node_modules)\n\n1. `cd packages/database && bunx vitest run --silent='passed-only' src/models/skillSyncCredential.test.ts` — PASS, 13/13 tests.\n2. `bun run check <paths> --lint` — FAIL, exit 2: `✗ oxlint not found in node_modules/.bin (from .) — install dependencies from the repo root first`. The loop's fresh verify worktree has no `node_modules`; the check CLI requires a worktree-local `node_modules/.bin/oxlint`. (It passes only in a dependency-installed worktree.)\n3. `bun run type-check > /tmp/f001-typecheck.log 2>&1; ! grep -E 'skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill' /tmp/f001-typecheck.log` — FAIL:\n   - `bun run type-check` exits 2 on the documented main baseline (`linearCallback.ts` implicit `any`, duplicate `motion` types), and the `;` list runs under `bash -e`, so the command stops before the grep.\n   - Worse, in the fresh worktree `@lobechat/database` resolves to `/home/diamond/Projects/AI/lobehub/packages/database` (the main checkout) while the worktree's schema adds `skillSyncCredentials`; this produced 1060 errors whose messages contain `skillSyncCredentials`, which matches the grep pattern. Even a baseline-tolerant command would fail.\n\n## Manual checks observed\n\nExercised through the model against the PGlite test DB (no running server is needed for these DB-level checks):\n\n- Mint: `token` matches `lhsk_[A-Za-z0-9_-]{43}`; the row's `token_hash` equals sha256(token) and matches `^[a-f0-9]{64}$`; serializing the rows does not contain the plaintext token. PASS.\n- Resolve: a minted personal token resolves to `{ credentialId, userId, workspaceId: null }`; a workspace token resolves to its workspace id; after `revoke` the same token resolves to null; unknown and malformed tokens resolve to null. PASS.\n- Workspace/personal: personal mint stores `workspace_id NULL`; workspace mint stores the workspace id; list and revoke are creator+scope scoped, and another member cannot revoke. PASS.\n\n## Repair brief for the planner\n\nMake the lint and type gates runnable inside the loop's fresh verify worktree:\n\n- Add a setup acceptance command that provides a worktree-local `node_modules` (for example link/symlink the main checkout's `node_modules` so `.bin/oxlint` resolves, or run `bun install --frozen-lockfile` so workspace packages link to the worktree) before `bun run check ... --lint`.\n- Make the type gate match the contract invariant (\"no error naming this feature's files\"), not a green whole-repo check: tolerate the known baseline before the grep, and run the check where `@lobechat/database` resolves to the worktree. Otherwise the main-checkout schema mismatch floods the log with `skillSyncCredentials` errors and the gate can never pass.\n- The implementation itself is fine: the unit test passes 13/13, and a deps-installed worktree type-check reported no line naming `skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill`.\n",
+          "receipt": ".loop/evaluations/F-001-a1-308c02ad3176.json",
+          "outcome": {
+            "kind": "contract_defect",
+            "comment": "F-001 a1: CONTRACT_DEFECT at 308c02ad31764ed81f75156bc03ccf0f8c659fa6. Contract's lint and type-check gates cannot pass in the loop's fresh verify worktree: lint exits 2 with 'oxlint not found in node_modules/.bin', and type-check exits 2 with @lobechat/database resolving to the main checkout (1060 errors incl. skillSyncCredentials) plus the documented baseline. Candidate code itself is sound: 13/13 tests pass, manual DB checks pass, no semantic defects.\n\n# F-001 a1 evaluator notes\n\nVerdict: CONTRACT_DEFECT — the candidate implementation is sound, but two acceptance commands cannot pass in the loop's fresh verify worktree.\n\n## Diff review\n\n- Changed files are exactly the contract paths plus the generated Drizzle snapshot/journal and the schema barrel export; nothing unrelated, no `.loop/` state in the candidate.\n- No debug bypasses, no disabled authentication/checks, no test weakening. The only test change is one new test file; no skip/only directives.\n- Schema/model/router match the contract: owner-scoped `user_id` + nullable `workspace_id`, sha256-only storage, `lhsk_` + 32 random bytes (43 base64url chars) minted once, revoke stamps `revoked_at`, the resolver reads the stored owner and returns null for unknown/revoked/malformed tokens, and the three TRPC procedures are added to the existing `agentSkillsRouter` without touching the importer or GitHub flow.\n- Migration `0242_skill_sync_credentials.sql` matches the schema; `meta/0242_snapshot.json` and `_journal.json` are consistent (+125 lines in the snapshot). No semantic defect found.\n\n## Acceptance commands (fresh detached worktree at 308c02ad31, no local node_modules)\n\n1. `cd packages/database && bunx vitest run --silent='passed-only' src/models/skillSyncCredential.test.ts` — PASS, 13/13 tests.\n2. `bun run check <paths> --lint` — FAIL, exit 2: `✗ oxlint not found in node_modules/.bin (from .) — install dependencies from the repo root first`. The loop's fresh verify worktree has no `node_modules`; the check CLI requires a worktree-local `node_modules/.bin/oxlint`. (It passes only in a dependency-installed worktree.)\n3. `bun run type-check > /tmp/f001-typecheck.log 2>&1; ! grep -E 'skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill' /tmp/f001-typecheck.log` — FAIL:\n   - `bun run type-check` exits 2 on the documented main baseline (`linearCallback.ts` implicit `any`, duplicate `motion` types), and the `;` list runs under `bash -e`, so the command stops before the grep.\n   - Worse, in the fresh worktree `@lobechat/database` resolves to `/home/diamond/Projects/AI/lobehub/packages/database` (the main checkout) while the worktree's schema adds `skillSyncCredentials`; this produced 1060 errors whose messages contain `skillSyncCredentials`, which matches the grep pattern. Even a baseline-tolerant command would fail.\n\n## Manual checks observed\n\nExercised through the model against the PGlite test DB (no running server is needed for these DB-level checks):\n\n- Mint: `token` matches `lhsk_[A-Za-z0-9_-]{43}`; the row's `token_hash` equals sha256(token) and matches `^[a-f0-9]{64}$`; serializing the rows does not contain the plaintext token. PASS.\n- Resolve: a minted personal token resolves to `{ credentialId, userId, workspaceId: null }`; a workspace token resolves to its workspace id; after `revoke` the same token resolves to null; unknown and malformed tokens resolve to null. PASS.\n- Workspace/personal: personal mint stores `workspace_id NULL`; workspace mint stores the workspace id; list and revoke are creator+scope scoped, and another member cannot revoke. PASS.\n\n## Repair brief for the planner\n\nMake the lint and type gates runnable inside the loop's fresh verify worktree:\n\n- Add a setup acceptance command that provides a worktree-local `node_modules` (for example link/symlink the main checkout's `node_modules` so `.bin/oxlint` resolves, or run `bun install --frozen-lockfile` so workspace packages link to the worktree) before `bun run check ... --lint`.\n- Make the type gate match the contract invariant (\"no error naming this feature's files\"), not a green whole-repo check: tolerate the known baseline before the grep, and run the check where `@lobechat/database` resolves to the worktree. Otherwise the main-checkout schema mismatch floods the log with `skillSyncCredentials` errors and the gate can never pass.\n- The implementation itself is fine: the unit test passes 13/13, and a deps-installed worktree type-check reported no line naming `skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill`.\n Planner intervention required.",
+            "from": 1
+          },
+          "budgetRefunded": "contract_defect"
+        },
+        {
+          "id": "F-001-a2",
+          "number": 2,
+          "base": "1fbd9a1808c7a9eb518e60138de0904535944a0d",
+          "branch": "feature/F-001-a2",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-001-a2",
+          "contractHash": "9227860b30c0a85263df880e6f003cc89e80d22bd8763b5da93432a5f7e0a7dd",
+          "state": "landed",
+          "createdAt": "2026-12-14T05:53:06.781Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_j8lzu0HqQLNY",
+          "implementTaskIdentifier": "T-56",
+          "head": "99a811aeec212bbfe50ff2731547317ac521c1c7",
+          "candidate": ".loop/candidates/F-001-a2.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_wpckvsZTHgIe",
+              "taskIdentifier": "T-57",
+              "sha": "99a811aeec212bbfe50ff2731547317ac521c1c7",
+              "at": "2026-12-14T05:57:24.242Z"
+            }
+          ],
+          "evaluatorTaskId": "task_wpckvsZTHgIe",
+          "evaluatorTaskIdentifier": "T-57",
+          "verificationRound": 1,
+          "mergeSha": "99a811aeec212bbfe50ff2731547317ac521c1c7",
+          "receipt": ".loop/evaluations/F-001-a2-99a811aeec21.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-001 a2: PASS at 99a811aeec212bbfe50ff2731547317ac521c1c7. F-001 a2 pass: 13/13 model tests, lint clean, type-check 0 errors naming feature files (33 documented baseline), manual mint/resolve/revoke/workspace checks pass, no semantic or unrelated changes\n\n# F-001 a2 evaluator notes\n\nCandidate: 99a811aeec212bbfe50ff2731547317ac521c1c7 (feature/F-001-a2)\nBase: 1fbd9a1808c7a9eb518e60138de0904535944a0d\nContract hash: 9227860b30c0a85263df880e6f003cc89e80d22bd8763b5da93432a5f7e0a7dd\n\n## Diff review\n\n- Changed files: exactly the contract paths plus the generated Drizzle artifacts\n  (`migrations/0242_skill_sync_credentials.sql`, `meta/0242_snapshot.json`,\n  `meta/_journal.json`) and the schema barrel export. Nothing unrelated, no\n  `.loop` state in the candidate.\n- The a2 tree is byte-identical to the a1 tree (308c02ad31...): the\n  `git diff 308c02ad31 99a811aeec` is empty. The contract asked for that\n  cherry-pick; code was re-reviewed rather than trusted blindly.\n- No debug bypasses, no `console.*`/`debugger`, no environment-conditional\n  branches, no disabled authentication, no test weakening. The only test change\n  is one new file; no skip/only.\n- Schema/model match the contract: `skill_sync_credentials` with text pk,\n  `user_id` NOT NULL, nullable `workspace_id` (FK workspaces ON DELETE cascade),\n  `token_hash varchar(64)` NOT NULL UNIQUE, `last_used_at`/`revoked_at`\n  timestamptz, timestamps. Only sha256(token) is stored; mint returns\n  `lhsk_` + 32 random bytes base64url and the token exactly once; list selects\n  metadata only; revoke stamps `revoked_at`, scoped to the creator and idempotent;\n  `resolveSyncToken` rejects malformed tokens, ignores revoked rows, returns the\n  stored owner; `touchSyncCredential` updates `last_used_at`.\n- Router: the three procedures are added to the existing `agentSkillsRouter`\n  (mint/revoke on `skillWriteProcedure`, list on `skillProcedure`); the shared\n  context constructs `SkillSyncCredentialModel(ctx.serverDB, ctx.userId,\n  ctx.workspaceId ?? undefined)`, so personal mode passes undefined and a\n  workspace context passes its id. Importer/GitHub flow untouched.\n- Migration snapshot is consistent: `0242_snapshot.json.prevId` equals\n  `0241_snapshot.json.id`; the journal has idx 242 / tag\n  `0242_skill_sync_credentials`; the snapshot contains the table, its unique\n  constraint and both cascade FKs. PGlite migrates it in tests.\n- Type exports (`SkillSyncCredentialSummary`, `MintedSkillSyncCredential`) are in\n  `@lobechat/types` skill index, re-exported from the package index.\n\n## Acceptance commands (fresh detached worktree at the exact SHA, evaluator-run)\n\n1. `cd packages/database && bunx vitest run --silent='passed-only'\n   src/models/skillSyncCredential.test.ts` — PASS, 13/13 tests, exit 0.\n2. `.loop/gates.sh F-001 - 'skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill'\n   <5 paths>` — PASS, exit 0.\n   - `✓ 5 files · lint clean`\n   - `type-check exit 2; 33 errors in total; 0 naming this feature's files`\n     (the 33 are the documented main baseline).\n   - gates.sh confirmed the attempt worktree is exactly the candidate:\n     HEAD == 99a811aeec, no tracked changes, write-tree == commit tree,\n     `@lobechat/database` resolving inside the attempt worktree.\n\n## Manual checks observed (independent scratch vitest against PGlite, model level)\n\n- Mint: returned token matches `^lhsk_[A-Za-z0-9_-]{43}$`; the stored row's\n  `token_hash` matches `sha256(token)` and `^[a-f0-9]{64}$`; a scan of every\n  text/varchar/json/jsonb column of every public table for the plaintext token\n  returned zero hits.\n- Resolve: personal token resolves to\n  `{ credentialId, userId: <minting user>, workspaceId: null }`. After\n  `revoke(id)` the row has `revoked_at` set and the same token resolves to null.\n  Unknown/malformed tokens also resolve to null.\n- Workspace/personal: personal mint stores `workspace_id = null`; a mint through\n  a model constructed with the workspace id stores that id, and the resolver\n  returns it. List/revoke remain creator- and scope-scoped (another owner,\n  including another member of the same workspace, cannot revoke).\n- Router wiring for workspace context was verified statically: the shared\n  procedure context passes `ctx.workspaceId` into the model constructor; the\n  type gate reports no error naming `routers/lambda/agentSkills`.\n\n## Conclusion\n\nNo semantic defect found, acceptance commands pass, manual database checks pass,\nno unrelated changes. PASS.\n Landed as 99a811aeec212bbfe50ff2731547317ac521c1c7.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "9227860b30c0a85263df880e6f003cc89e80d22bd8763b5da93432a5f7e0a7dd",
+      "currentAttempt": 2
+    },
+    {
+      "id": "F-002",
+      "title": "Group GitHub-installed skills under From GitHub",
+      "description": "A skill installed from GitHub appears in the 'From GitHub' group with its repo address and Update row, and not in the store's Installed grid. Client-only: a skill's tracked GitHub address decides its group, not its source field. Design: .loop/decisions/002-github-skill-grouping.md",
       "passes": false,
       "state": "open",
       "evidence": null,
-      "contract": ".loop/contracts/F-001.json",
-      "branch": "feature/F-001-a1"
+      "contract": ".loop/contracts/F-002.json",
+      "branch": "feature/F-002-a1"
     }
   ]
 }

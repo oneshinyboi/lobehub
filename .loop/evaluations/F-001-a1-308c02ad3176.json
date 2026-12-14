@@ -1,0 +1,30 @@
+{
+  "attempt": 1,
+  "attemptId": "F-001-a1",
+  "base": "1fbd9a1808c7a9eb518e60138de0904535944a0d",
+  "changedFiles": "M\tapps/server/src/routers/lambda/agentSkills.ts\nA\tpackages/database/migrations/0242_skill_sync_credentials.sql\nA\tpackages/database/migrations/meta/0242_snapshot.json\nM\tpackages/database/migrations/meta/_journal.json\nA\tpackages/database/src/models/skillSyncCredential.test.ts\nA\tpackages/database/src/models/skillSyncCredential.ts\nM\tpackages/database/src/schemas/index.ts\nA\tpackages/database/src/schemas/skillSync.ts\nM\tpackages/types/src/skill/index.ts",
+  "commands": [
+    {
+      "command": "cd packages/database && bunx vitest run --silent='passed-only' src/models/skillSyncCredential.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "bun run check packages/database/src/models/skillSyncCredential.ts packages/database/src/models/skillSyncCredential.test.ts packages/database/src/schemas/skillSync.ts apps/server/src/routers/lambda/agentSkills.ts packages/types/src/skill/index.ts --lint",
+      "exit": 2
+    },
+    {
+      "command": "bun run type-check > /tmp/f001-typecheck.log 2>&1; ! grep -E 'skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill' /tmp/f001-typecheck.log",
+      "exit": 2
+    }
+  ],
+  "contractHash": "4abca960c7356c3e322fcd6b7a4414505a7ae3c410ce898736196890c15a02ef",
+  "createdAt": "2026-12-14T05:25:01.377Z",
+  "feature": "F-001",
+  "log": ".loop/evaluations/F-001-a1-308c02ad3176.log",
+  "result": "fail",
+  "round": 1,
+  "sha": "308c02ad31764ed81f75156bc03ccf0f8c659fa6",
+  "treeAfter": "",
+  "treeBefore": "",
+  "version": 1
+}

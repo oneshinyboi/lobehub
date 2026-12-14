@@ -1,0 +1,16 @@
+# Bun reads this file instead of pnpm-workspace.yaml, which declares the
+# workspace for the project's package manager. Upstream tells pnpm to hoist
+# formatter tooling to the root with `publicHoistPattern` (`*prettier*`,
+# `*remark*`, `*stylelint*`, …), because the root-level configs load those
+# plugins by bare name:
+#
+#   prettier.config.mjs  -> @lobehub/prettier-config  -> prettier-plugin-*
+#   .remarkrc.mjs        -> @lobehub/remarklint-config -> remark-*
+#   stylelint.config.mjs -> @lobehub/stylelint-config  -> stylelint-config-*
+#
+# Bun does not read publicHoistPattern, and its default `isolated` linker keeps
+# those packages nested, so the formatters fail with "Cannot find package …".
+# The `hoisted` linker gives a flat node_modules (the pnpm/npm layout) and is
+# the equivalent setting. Keep the two files saying the same thing.
+[install]
+linker = "hoisted"

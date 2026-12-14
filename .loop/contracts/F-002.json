@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "F-002",
+  "title": "Group GitHub-installed skills under From GitHub",
+  "description": "A skill installed from GitHub appears in the 'From GitHub' group with its repo address and Update row, and not in the store's Installed grid. Client-only: a skill's tracked GitHub address decides its group, not its source field. Design: .loop/decisions/002-github-skill-grouping.md",
+  "base": "99a811aeec212bbfe50ff2731547317ac521c1c7",
+  "branch": "feature/F-002-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

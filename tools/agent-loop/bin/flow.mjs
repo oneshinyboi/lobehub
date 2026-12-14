@@ -190,7 +190,8 @@ function ensureAttempt(f, number, base, contractHash) {
 // ── instructions ──────────────────────────────────────────────────────────────
 
 function instruction({ f, c, attempt, role, base, sha, repairNotes, loopCommand, round = 1, cap = 2 }) {
-  const command = `lh whoami >/dev/null 2>&1 && node ${JSON.stringify(loopCommand)}`;
+  const cwd = role === 'implement' ? attempt.worktree : ROOT;
+  const command = `lh whoami >/dev/null 2>&1 && cd ${JSON.stringify(cwd)} && node ${JSON.stringify(loopCommand)}`;
   const end = role === 'implement'
     ? `${command} submit --feature ${f.id} --base ${base} --head <candidate-sha>`
     : `${command} verdict --feature ${f.id} --sha ${sha} --result pass|fail|contract_defect|error --summary "Short explanation"`;
@@ -202,7 +203,7 @@ function instruction({ f, c, attempt, role, base, sha, repairNotes, loopCommand,
       'Implement only this feature. Commit every product change. Do not merge or change the base.',
       'Run the contract acceptance commands before submitting, but do not treat your own run as the verdict.', '',
       repairNotes ? `## Repair brief\n${repairNotes}\n` : '',
-      '## Required end command', `Run this from ${attempt.worktree}:`, '```sh', end, '```',
+      '## Required end command', 'Run this command exactly as written; it changes to the worktree itself:', '```sh', end, '```',
       'If it rejects the candidate, fix the specific feedback and rerun the same command.',
       'Do not call `lh task complete` yourself. A successful submit starts the evaluator and requests completion of this task.',
     ].join('\n');
@@ -215,7 +216,7 @@ function instruction({ f, c, attempt, role, base, sha, repairNotes, loopCommand,
     'Inspect the diff for semantic defects, disabled checks/auth and unrelated changes.',
     c.acceptance?.manual?.length ? `Manual/product checks required:\n${c.acceptance.manual.map((x) => `- ${x}`).join('\n')}` : 'No manual product checks are declared.',
     'The end command independently reruns every acceptance command. A claimed pass cannot override a failed command.', '',
-    '## Required end command', `Run from ${ROOT} on the base branch:`, '```sh', end, '```',
+    '## Required end command', 'Run this command exactly as written; it changes to the repository root:', '```sh', end, '```',
     'Use `--notes <file>` for a detailed repair brief or product-check observations.',
     'PASS lands this SHA. FAIL starts one fresh implementation attempt while budget remains.',
     'CONTRACT_DEFECT returns the attempt to the planner; the contract needs revising.',

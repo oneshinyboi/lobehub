@@ -2,9 +2,9 @@
   "version": 1,
   "id": "F-001",
   "title": "Sync credentials for GitHub skill sync",
-  "description": "Owner-scoped, hashed bearer tokens that let a GitHub push authenticate to LobeHub and update the owner's installed skills. Tokens are minted once in plaintext, stored only as sha256 hashes, revocable, and scoped by user_id plus a nullable workspace_id so a workspace repository can use the same table later.",
+  "description": "Owner-scoped, hashed bearer tokens that let a GitHub push authenticate to LobeHub and update the owner's installed skills. Tokens are minted once in plaintext, stored only as sha256 hashes, revocable, and scoped by user_id plus a nullable workspace_id so a workspace repository can use the same table later.\n\nATTEMPT a2 CARRIES FORWARD a1. Attempt a1 produced commit 308c02ad31764ed81f75156bc03ccf0f8c659fa6 on branch feature/F-001-a1, and the evaluator judged that implementation sound: 13/13 unit tests, the manual database checks, no semantic defect. a1 ended in CONTRACT_DEFECT only because two acceptance commands could not run in the verifier's bare worktree. Do NOT re-derive the implementation. Start by cherry-picking 308c02ad31764ed81f75156bc03ccf0f8c659fa6 onto your branch, confirm the result matches the contract, and submit it. Change code only if the cherry-pick does not apply or the contract is not met.\n\nYOUR WORKTREE NEEDS ITS OWN DEPENDENCIES. The lint and type gates run in the attempt worktree, not in the verifier's bare one, and they refuse a worktree without a node_modules of its own whose workspace packages resolve inside it. Before running the acceptance commands, give your worktree a real install: `bun install --frozen-lockfile` from the worktree root. Do not symlink node_modules to the main checkout; that makes @lobechat/* resolve to main's packages and the gates reject it.",
   "base": "6d9484c283a541a63661d462be3687fe56ccb5b4",
-  "branch": "feature/F-001-a1",
+  "branch": "feature/F-001-a2",
   "status": "draft",
   "paths": [
     "packages/database/src/schemas/skillSync.ts",
@@ -30,13 +30,13 @@
     "Personal mode mints rows with workspace_id null; nothing in the schema or model assumes a workspace is absent.",
     "Existing skill tables, the importer, and the GitHub import flow are untouched.",
     "The migration is generated with the repository's drizzle flow so the journal and snapshot stay consistent and PGlite migrates in tests.",
-    "The type gate is per-file because main has a pre-existing type-check baseline unrelated to this feature (see .loop/repo-notes.md); it must report no error naming this feature's files."
+    "The type gate is per-file because main has a pre-existing type-check baseline unrelated to this feature (see .loop/repo-notes.md); it must report no error naming this feature's files.",
+    "The lint and type gates only trust an attempt worktree that is exactly the candidate: HEAD equal to the candidate SHA, no tracked changes, and a tree identical to the commit's tree. Otherwise they fail and report why."
   ],
   "acceptance": {
     "commands": [
       "cd packages/database && bunx vitest run --silent='passed-only' src/models/skillSyncCredential.test.ts",
-      "bun run check packages/database/src/models/skillSyncCredential.ts packages/database/src/models/skillSyncCredential.test.ts packages/database/src/schemas/skillSync.ts apps/server/src/routers/lambda/agentSkills.ts packages/types/src/skill/index.ts --lint",
-      "bun run type-check > /tmp/f001-typecheck.log 2>&1; ! grep -E 'skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill' /tmp/f001-typecheck.log"
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-001 - 'skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill' packages/database/src/models/skillSyncCredential.ts packages/database/src/models/skillSyncCredential.test.ts packages/database/src/schemas/skillSync.ts apps/server/src/routers/lambda/agentSkills.ts packages/types/src/skill/index.ts"
     ],
     "manual": [
       "Mint a credential, then inspect the row: token_hash is 64 hex characters, and the plaintext token appears nowhere in the database.",

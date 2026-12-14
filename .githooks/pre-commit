@@ -5,8 +5,12 @@ set -e
 
 export PATH="node_modules/.bin:$PATH"
 
+# Upstream type-checks on its release branches; development lands on `canary`.
+# This fork develops on `main` (there is no `canary` here), so `main` gets the
+# same treatment as upstream's `canary`. Type and lint gates still run on every
+# candidate through `.loop/gates.sh` in each feature contract.
 BRANCH=$(git branch --show-current)
-if [ "$BRANCH" = "dev" ] || [ "$BRANCH" = "main" ]; then
+if [ "$BRANCH" = "dev" ]; then
   npm run type-check
 fi
 

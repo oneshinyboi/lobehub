@@ -1,0 +1,26 @@
+{
+  "attempt": 2,
+  "attemptId": "F-001-a2",
+  "base": "1fbd9a1808c7a9eb518e60138de0904535944a0d",
+  "changedFiles": "M\tapps/server/src/routers/lambda/agentSkills.ts\nA\tpackages/database/migrations/0242_skill_sync_credentials.sql\nA\tpackages/database/migrations/meta/0242_snapshot.json\nM\tpackages/database/migrations/meta/_journal.json\nA\tpackages/database/src/models/skillSyncCredential.test.ts\nA\tpackages/database/src/models/skillSyncCredential.ts\nM\tpackages/database/src/schemas/index.ts\nA\tpackages/database/src/schemas/skillSync.ts\nM\tpackages/types/src/skill/index.ts",
+  "commands": [
+    {
+      "command": "cd packages/database && bunx vitest run --silent='passed-only' src/models/skillSyncCredential.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-001 - 'skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill' packages/database/src/models/skillSyncCredential.ts packages/database/src/models/skillSyncCredential.test.ts packages/database/src/schemas/skillSync.ts apps/server/src/routers/lambda/agentSkills.ts packages/types/src/skill/index.ts",
+      "exit": 0
+    }
+  ],
+  "contractHash": "9227860b30c0a85263df880e6f003cc89e80d22bd8763b5da93432a5f7e0a7dd",
+  "createdAt": "2026-12-14T06:02:58.396Z",
+  "feature": "F-001",
+  "log": ".loop/evaluations/F-001-a2-99a811aeec21.log",
+  "result": "pass",
+  "round": 1,
+  "sha": "99a811aeec212bbfe50ff2731547317ac521c1c7",
+  "treeAfter": "",
+  "treeBefore": "",
+  "version": 1
+}
