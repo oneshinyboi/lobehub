@@ -193,3 +193,6 @@ apps/desktop/core-dist
 # Packaged builtin desktop core
 /apps/desktop/core.asar
 /apps/desktop/core.asar.unpacked/
+.loop/worktrees/
+.loop/handoffs.json
+.loop/locks/

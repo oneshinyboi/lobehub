@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "F-001",
+  "title": "Sync credentials for GitHub skill sync",
+  "description": "Owner-scoped, hashed bearer tokens that let a GitHub push authenticate to LobeHub and update the owner's installed skills. Tokens are minted once in plaintext, stored only as sha256 hashes, revocable, and scoped by user_id plus a nullable workspace_id so a workspace repository can use the same table later.",
+  "base": "6d9484c283a541a63661d462be3687fe56ccb5b4",
+  "branch": "feature/F-001-a1",
+  "status": "draft",
+  "paths": [
+    "packages/database/src/schemas/skillSync.ts",
+    "packages/database/src/schemas/index.ts",
+    "packages/database/migrations/",
+    "packages/database/src/models/skillSyncCredential.ts",
+    "packages/database/src/models/skillSyncCredential.test.ts",
+    "packages/types/src/skill/index.ts",
+    "apps/server/src/routers/lambda/agentSkills.ts"
+  ],
+  "provides": [
+    "Table skill_sync_credentials: id text pk, user_id text not null, workspace_id text null (references workspaces.id, cascade), label text not null, token_hash varchar(64) not null unique, last_used_at timestamptz null, revoked_at timestamptz null, created_at/updated_at.",
+    "A minted token is the literal string `lhsk_` followed by 32 random bytes encoded base64url (43 chars). Only sha256(token) hex is stored.",
+    "SkillSyncCredentialModel(db, userId, workspaceId?) with: mint({label}) returning { id, label, token } where token is returned exactly once; list() returning credentials of the owner without any token material; revoke(id) setting revoked_at and returning false when the row is not the owner's or is already revoked.",
+    "A resolver callable outside a TRPC request: resolveSyncToken(db, token) returning { credentialId, userId, workspaceId } or null. It hashes the input, looks the row up, and returns null for unknown, revoked or malformed tokens. touchSyncCredential(db, id) updating last_used_at.",
+    "TRPC procedures on the existing agentSkills router: mintSyncCredential (write, input { label: string }), listSyncCredentials (read), revokeSyncCredential (write, input { id: string }). Personal mode stores workspace_id null; a workspace context stores its id.",
+    "Exported types for the credential summary and the mint result in @lobechat/types."
+  ],
+  "invariants": [
+    "The plaintext token is never persisted, never returned by list, and never written to logs or error messages.",
+    "resolveSyncToken returns null for a revoked credential and for a token that does not hash to a stored row.",
+    "A credential only ever resolves to the owner it was minted for; the resolver returns the stored user_id and workspace_id, never a caller-supplied one.",
+    "Personal mode mints rows with workspace_id null; nothing in the schema or model assumes a workspace is absent.",
+    "Existing skill tables, the importer, and the GitHub import flow are untouched.",
+    "The migration is generated with the repository's drizzle flow so the journal and snapshot stay consistent and PGlite migrates in tests.",
+    "The type gate is per-file because main has a pre-existing type-check baseline unrelated to this feature (see .loop/repo-notes.md); it must report no error naming this feature's files."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd packages/database && bunx vitest run --silent='passed-only' src/models/skillSyncCredential.test.ts",
+      "bun run check packages/database/src/models/skillSyncCredential.ts packages/database/src/models/skillSyncCredential.test.ts packages/database/src/schemas/skillSync.ts apps/server/src/routers/lambda/agentSkills.ts packages/types/src/skill/index.ts --lint",
+      "bun run type-check > /tmp/f001-typecheck.log 2>&1; ! grep -E 'skillSyncCredential|schemas/skillSync|routers/lambda/agentSkills|types/src/skill' /tmp/f001-typecheck.log"
+    ],
+    "manual": [
+      "Mint a credential, then inspect the row: token_hash is 64 hex characters, and the plaintext token appears nowhere in the database.",
+      "Resolve the minted token: it returns the minting owner. Revoke it: the same token resolves to null.",
+      "Mint in a workspace context and confirm the row carries the workspace id while personal mode leaves it null."
+    ]
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/server/src/routers/lambda/agentSkills.ts — adding procedures only"
+    ]
+  },
+  "outOfScope": [
+    "The webhook endpoint and auto-apply behaviour (F-002).",
+    "Any user interface: no settings panel, no locale strings.",
+    "Forgejo, Gitea or any non-GitHub host.",
+    "Changing SkillImporter, the widget importer, or the manual update-check flow.",
+    "Per-repository enable/disable or notify-versus-apply settings."
+  ]
+}

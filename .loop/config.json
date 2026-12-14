@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "project": "lobehub-fork",
+  "baseBranch": "main",
+  "worktreeRoot": ".loop/worktrees",
+  "featuresFile": ".loop/features.json",
+  "agents": {
+    "planner": "agt_K53pT283AoL6",
+    "implementer": "agt_adp46NawrCBP",
+    "evaluator": "agt_PUZi8klR0YGu"
+  },
+  "lobe": {
+    "enabled": true,
+    "originAgent": "agt_K53pT283AoL6",
+    "originTopic": "tpc_SP3p4eURPWkh"
+  },
+  "acceptance": {
+    "commands": []
+  },
+  "maxAttempts": 2
+}

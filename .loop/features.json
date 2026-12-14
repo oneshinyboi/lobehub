@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "project": "lobehub-fork",
+  "features": [
+    {
+      "id": "F-001",
+      "title": "Sync credentials for GitHub skill sync",
+      "description": "Owner-scoped, hashed bearer tokens that let a GitHub push authenticate to LobeHub and update the owner's installed skills.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-001.json",
+      "branch": "feature/F-001-a1"
+    }
+  ]
+}
