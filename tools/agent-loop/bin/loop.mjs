@@ -11,12 +11,6 @@ const FEATURES_PATH = path.join(DIR, 'features.json');
 const TASKS_PATH = path.join(DIR, 'tasks.json');
 const RECEIPTS_PATH = path.join(DIR, 'receipts.json');
 const LH = process.env.LOOP_LH || 'lh';
-// LobeHub Desktop 2.3.7 does not pass LOBEHUB_AGENT_ID to `lh task comment`,
-// so the CLI refuses to attribute a comment when LOBEHUB_OPERATION_ID is set.
-// The run exposes the process agent; use it as the author for child `lh` calls.
-if (!process.env.LOBEHUB_AGENT_ID && process.env.LOBEHUB_PROCESS_AGENT) {
-  process.env.LOBEHUB_AGENT_ID = process.env.LOBEHUB_PROCESS_AGENT;
-}
 
 // LobeHub Desktop 2.3.7 does not pass LOBEHUB_AGENT_ID to `lh task comment`,
 // so the CLI refuses to attribute a comment when LOBEHUB_OPERATION_ID is set.

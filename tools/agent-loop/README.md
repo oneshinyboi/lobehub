@@ -12,6 +12,42 @@ The task-chain rule is just as important:
 
 The evaluator never runs in the implementer's working tree. It uses a detached worktree at the exact commit and reruns the contract's acceptance commands. A claimed PASS cannot override a failing command or a changed contract.
 
+## How the agents fit together
+
+```mermaid
+flowchart TD
+    U(["User request"]) --> P["Planner<br/>owns intent, spec, contracts"]
+
+    P --> M{"Outcome and approach<br/>both settled?"}
+    M -->|"no — research needed"| EX["Explore<br/>research → evaluate →<br/>decision record → design"]
+    EX --> SP["Spec + feature list"]
+    M -->|"yes"| SP
+
+    SP --> CT["Contract — one per feature<br/>paths · provides · invariants<br/>commands · manual · testPolicy"]
+    CT --> TC["loop task create"]
+    TC --> IM["Implementer<br/>one attempt · one worktree · one branch"]
+
+    IM --> SB["loop submit<br/>candidate SHA + manifest"]
+    SB --> EV["Evaluator<br/>fresh context · exact SHA<br/>detached worktree"]
+
+    EV --> VD{"loop verdict"}
+    VD -->|"pass"| LD["Land the exact SHA<br/>fast-forward the base"]
+    VD -->|"fail"| RT["Fresh implementer attempt<br/>while budget remains"]
+    VD -->|"contract_defect"| P
+    VD -->|"error"| RV["Re-verify the same SHA<br/>up to the cap"]
+
+    RT --> IM
+    RV --> EV
+    LD --> NT["Planner notified"]
+    NT --> P
+
+    CT -.-> A[(".loop/contracts<br/>F-00X.json")]
+    TC -.-> B[(".loop/features.json<br/>tasks.json · handoffs.json")]
+    VD -.-> B
+```
+
+Solid arrows are handoffs or commands; dotted arrows are ledger writes. One feature is in flight at a time. The planner sees outcomes and receipts, never a diff; the evaluator sees the contract and the SHA, never the implementer's transcript.
+
 ## Install
 
 Copy the kit somewhere accessible, or run it directly. Node 20+ and git are required; there is no npm install.
