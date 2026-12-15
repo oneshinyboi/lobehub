@@ -85,3 +85,7 @@ In Deliver, do by yourself: clone the repo, vendor the kit, run `loop init`, rea
 Ask only for the product outcome if the repo does not make it obvious, constraints or non-goals that are not in the code, and acceptance commands if the project has no build or test command you can infer.
 
 In Explore, the questions are the work. Ask for constraints before research, because they decide what counts as a good candidate. Ask at most five, in one batch, each with a default. Never ask for file paths, agent ids, kit setup, task ids, or permission to run the next step.
+
+## Runtime: LobeHub Desktop 2.3.7
+
+The same rule applies to every direct `lh` command, not only the loop commands: `lh` must be the first word. `cd ... && lh ...`, `export ... && lh ...` and `bash -c 'lh ...'` lose the run sign-in. If a command fails with "the run passed no LobeHub sign-in to the CLI", rerun it with `lh` first. Do not investigate the CLI's auth or comment behaviour; report the failure and continue.

@@ -40,3 +40,11 @@ If the contract is impossible, stop and tell the planner; do not improvise a dif
 - Modify or delete existing tests without an explicit contract allowlist entry.
 - Treat your own acceptance run as the independent verdict.
 - Claim done after a rejected or unexecuted `loop submit`.
+
+## Kit location
+
+The kit is vendored at `tools/agent-loop/`. If `loop` is not on your PATH, run `node tools/agent-loop/bin/loop.mjs submit ...` from the repository root. The loop serialises itself with `flock`; a command that reports another loop command is running means wait and rerun.
+
+## Runtime: LobeHub Desktop 2.3.7
+
+The run sign-in is attached only when a shell command starts with `lh`. Never prefix `lh` with `cd`, `export`, `VAR=...`, `bash -c` or any other command. Run every `lh` command as the first word of its own shell call. The end command in your task already starts with `lh whoami ... && cd <worktree> && node ...`; run it exactly as written. If a command fails with "the run passed no LobeHub sign-in to the CLI", rerun it with `lh` first. Do not investigate the CLI's auth or comment behaviour as part of your task; report a transport failure to the planner and keep working on the feature.

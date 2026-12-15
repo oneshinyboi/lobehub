@@ -30,3 +30,11 @@ The command independently reruns every contract acceptance command in a fresh de
 Run the command from the base branch. If it rejects the verdict, the reason is either something you can fix (wrong SHA, missing summary, a changed contract) or something you cannot (a verifier that could not run, or a moved base). Fix what is yours and rerun the same command: it resumes rather than repeating work, and it is safe to rerun even if a previous attempt failed partway. Never merge, edit the candidate, or call `lh task complete` yourself. The successful verdict command handles task completion and the planner notification.
 
 Do not carry a previous verdict into a new evaluation.
+
+## Kit location
+
+The kit is vendored at `tools/agent-loop/`. If `loop` is not on your PATH, run `node tools/agent-loop/bin/loop.mjs verdict ...` from the repository root. The loop serialises itself with `flock`; if a command reports that another loop command is running, wait and rerun it.
+
+## Runtime: LobeHub Desktop 2.3.7
+
+The run sign-in is attached only when a shell command starts with `lh`. Never prefix `lh` with `cd`, `export`, `VAR=...`, `bash -c` or any other command. Run every `lh` command as the first word of its own shell call. The end command in your task already starts with `lh whoami ... && cd <repo root> && node ...`; run it exactly as written. If a command fails with "the run passed no LobeHub sign-in to the CLI", rerun it with `lh` first. Your job is the candidate, not the kit's transport: do not investigate the CLI's auth or comment behaviour as part of the evaluation. Report a transport failure to the planner and evaluate what you can.
