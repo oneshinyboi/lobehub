@@ -301,11 +301,53 @@
       "id": "F-006",
       "title": "Show skill names in the Git sync delivery log",
       "description": "The Git sync deliveries list shows one row per delivery but never says which skill the row is about, so a 17-skill push reads as 17 identical checks. Join agent_skills so listSyncDeliveries returns skillName, group deliveries by push (repo + ref + commit) with per-status counts in the header, lead each row with the skill name, and relabel unchanged as 'Up to date' / '已是最新'. No schema, no migration. Decision: .loop/decisions/003-delivery-log-skill-names.md",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "07938e31e345b2bd81a4cac2afd5837b87699f28",
+        "mergeSha": "07938e31e345b2bd81a4cac2afd5837b87699f28",
+        "receipt": ".loop/evaluations/F-006-a1-07938e31e345.json"
+      },
       "contract": ".loop/contracts/F-006.json",
-      "branch": "feature/F-006-a1"
+      "branch": "feature/F-006-a1",
+      "attempts": [
+        {
+          "id": "F-006-a1",
+          "number": 1,
+          "base": "8c326d42a97d773c083b5495da8f00a42ae75075",
+          "branch": "feature/F-006-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-006-a1",
+          "contractHash": "15a07722d4400f8b113f1dec2742041fdd851b1197d75565cd28de781133ba6c",
+          "state": "landed",
+          "createdAt": "2026-12-15T06:16:37.835Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_79tHnbGUXTch",
+          "implementTaskIdentifier": "T-66",
+          "head": "07938e31e345b2bd81a4cac2afd5837b87699f28",
+          "candidate": ".loop/candidates/F-006-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_jVTqVXlZVfkk",
+              "taskIdentifier": "T-67",
+              "sha": "07938e31e345b2bd81a4cac2afd5837b87699f28",
+              "at": "2026-12-15T06:26:30.095Z"
+            }
+          ],
+          "evaluatorTaskId": "task_jVTqVXlZVfkk",
+          "evaluatorTaskIdentifier": "T-67",
+          "verificationRound": 1,
+          "mergeSha": "07938e31e345b2bd81a4cac2afd5837b87699f28",
+          "receipt": ".loop/evaluations/F-006-a1-07938e31e345.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-006 a1: PASS at 07938e31e345b2bd81a4cac2afd5837b87699f28. Diff clean; acceptance commands pass; manual Git sync UI checks verified (grouping, skill names, Up to date/已是最新 labels, failed error + em dash rows, two commits newest first).\n\nF-006 evaluator observations (candidate 07938e31e345b2bd81a4cac2afd5837b87699f28, base 8c326d42a97d773c083b5495da8f00a42ae75075)\n\nDiff / semantic inspection:\n- All 11 changed files are within the contract paths; no schema/migration, webhook, pipeline, credential or unrelated changes.\n- SkillSyncDeliverySummary gains skillName: string | null; SkillSyncDeliveryModel.list left-joins agent_skills on skill_id, selects skillName from agent_skills.name, keeps order (createdAt/id desc), 50 default and 200 cap, owner scoping unchanged.\n- Router listSyncDeliveries unchanged (still returns model rows with {limit?} 0.. validation untouched); client type flows through.\n- groupDeliveriesByPush groups by JSON key of (repo, ref, commit), orders groups by newest delivery desc, preserves row order inside groups; header shows repo/ref/shortCommit(title=full commit)/newest time/counts in SKILL_SYNC_DELIVERY_STATUSES order; rows lead with skillName ?? em dash, tag, error under row; all rows rendered.\n- Locale: en-US Up to date, zh-CN 已是最新 in default setting.ts + en-US/zh-CN setting.json; no other delivery status label changed.\n- Tests: new skillName DB test and GitSyncDeliveries UI test added; GitSyncPage.test.tsx and agentSkills.syncDeliveries.test.ts updates keep equivalent/stronger assertions; no skip/only/delete.\n\nMechanical acceptance (run in fresh detached worktree at the exact SHA):\n1. packages/database skillName + list vitest: PASS (1 + 2 tests ran).\n2. apps/server agentSkills.syncDeliveries + GitSyncPage + GitSyncDeliveries vitest: PASS (2 + 5 + 2 tests ran).\n3. gates.sh F-006 lint + type-check: PASS (10 files lint clean; type-check 6 baseline errors, 0 naming feature files).\n\nManual product checks (ran candidate full-stack dev server on port 26660 from the candidate attempt worktree, seeded Postgres)\nFixtures: user_agent_testing_001, credential 1ULRF5UDzInf3kNS; push 1111… (newest) = 1 applied + 16 unchanged; push 2222… (older) = failed skill-writer with error \"SKILL.md is malformed: missing name\", null-skill unchanged row, applied code-review.\n1. Opened http://localhost:26660/marketplace/skill?gitSync=: Push 1111111 rendered as ONE block with a single header \"oneshinyboi/lobehub-skills main 1111111 12/15/2026, 7:00:00 AM 1 Applied · 16 Up to date\" and 17 rows beneath leading with skill names (creating-agent-skills Applied; agent-skill-16..01 Up to date). Header not repeated per row; rows grouped. PASS.\n2. en-US shows \"Up to date\"; switched language via Settings > Appearance selector to 简体中文: shows \"已是最新\" (and \"1 已应用 · 16 已是最新\"); switched back to English restores \"Up to date\". No Unchanged/未变化 present. PASS.\n3. Older group: \"skill-writer Failed\" with red error \"SKILL.md is malformed: missing name\" directly under that row; null-name row shows \"— Up to date\" (em dash + status) and does not crash/disappear. PASS.\n4. Two commits: separate blocks with headers 1111111 then 2222222 (newest first); older push's 3 rows only under its header, no interleaving. PASS.\n\nNo semantic defects or debug bypasses found. Candidate worktree clean.\n Landed as 07938e31e345b2bd81a4cac2afd5837b87699f28.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "15a07722d4400f8b113f1dec2742041fdd851b1197d75565cd28de781133ba6c",
+      "currentAttempt": 1
     }
   ]
 }

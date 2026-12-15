@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "feature": "F-006",
+  "attempt": 1,
+  "attemptId": "F-006-a1",
+  "round": 1,
+  "sha": "07938e31e345b2bd81a4cac2afd5837b87699f28",
+  "base": "8c326d42a97d773c083b5495da8f00a42ae75075",
+  "contractHash": "15a07722d4400f8b113f1dec2742041fdd851b1197d75565cd28de781133ba6c",
+  "changedFiles": "M\tapps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts\nM\tlocales/en-US/setting.json\nM\tlocales/zh-CN/setting.json\nA\tpackages/database/src/models/skillSyncDelivery.skillName.test.ts\nM\tpackages/database/src/models/skillSyncDelivery.ts\nM\tpackages/locales/src/default/setting.ts\nM\tpackages/types/src/skill/index.ts\nA\tsrc/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx\nM\tsrc/features/Marketplace/Skills/github/GitSyncPage.test.tsx\nM\tsrc/features/Marketplace/Skills/github/GitSyncPage.tsx\nM\tsrc/features/Marketplace/Skills/github/gitSyncFormat.ts",
+  "createdAt": "2026-12-15T06:40:37.929Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f006-db.json; (cd packages/database && bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f006-db.json src/models/skillSyncDelivery.skillName.test.ts src/models/skillSyncDelivery.list.test.ts) && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f006-db.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f006-db.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/models/skillSyncDelivery.skillName.test.ts src/models/skillSyncDelivery.list.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "rm -f /tmp/f006-app.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f006-app.json apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f006-app.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f006-app.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-006 - 'skillSync|agentSkills\\.syncDeliveries|types/src/skill|Marketplace/Skills/github|locales/src/default/setting' packages/database/src/models/skillSyncDelivery.ts packages/database/src/models/skillSyncDelivery.skillName.test.ts packages/database/src/models/skillSyncDelivery.list.test.ts packages/types/src/skill/index.ts apps/server/src/routers/lambda/agentSkills.syncDeliveries.test.ts src/features/Marketplace/Skills/github/GitSyncPage.tsx src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx src/features/Marketplace/Skills/github/gitSyncFormat.ts packages/locales/src/default/setting.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-006-a1-07938e31e345.log"
+}
