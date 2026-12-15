@@ -8,7 +8,12 @@ import { useTranslation } from 'react-i18next';
 
 import BackLink from '../BackLink';
 import MarketCard from '../MarketCard';
-import { formatGitSyncTime, GIT_SYNC_ENDPOINT, shortCommit } from './gitSyncFormat';
+import {
+  formatGitSyncTime,
+  GIT_SYNC_ENDPOINT,
+  groupDeliveriesByPush,
+  shortCommit,
+} from './gitSyncFormat';
 import { type GitSyncCredentialsState, useGitSyncCredentials } from './useGitSyncCredentials';
 import { type GitSyncDeliveriesState, useGitSyncDeliveries } from './useGitSyncDeliveries';
 
@@ -16,6 +21,15 @@ const styles = stylex.create({
   code: {
     fontFamily: 'monospace',
     wordBreak: 'break-all',
+  },
+  group: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+    paddingBlock: 10,
+    borderBlockStartWidth: { 'default': 1, ':first-child': 0 },
+    borderBlockStartStyle: 'solid',
+    borderBlockStartColor: cssVar.colorBorderSecondary,
   },
   row: {
     display: 'flex',
@@ -31,7 +45,7 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     gap: 4,
-    paddingBlock: 10,
+    paddingBlock: 6,
     borderBlockStartWidth: { 'default': 1, ':first-child': 0 },
     borderBlockStartStyle: 'solid',
     borderBlockStartColor: cssVar.colorBorderSecondary,
@@ -242,6 +256,7 @@ CredentialsCard.displayName = 'GitSyncCredentialsCard';
 const DeliveriesCard = memo<{ state: GitSyncDeliveriesState }>(({ state }) => {
   const { t } = useTranslation('setting');
   const { deliveries, error, loading, refresh } = state;
+  const pushes = groupDeliveriesByPush(deliveries);
 
   return (
     <MarketCard gap={10}>
@@ -262,26 +277,51 @@ const DeliveriesCard = memo<{ state: GitSyncDeliveriesState }>(({ state }) => {
         <Text type={'secondary'}>{t('market.skills.gitSync.deliveries.empty')}</Text>
       ) : (
         <Flexbox gap={0}>
-          {deliveries.map((delivery) => (
-            <div key={delivery.id} {...stylex.props(styles.rowBlock)}>
+          {pushes.map((push) => (
+            <div
+              data-testid={'git-sync-delivery-group'}
+              key={`${push.repo}:${push.ref}:${push.commit}`}
+              {...stylex.props(styles.group)}
+            >
               <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
-                <Text weight={500}>{delivery.repo}</Text>
-                <Text type={'secondary'}>{delivery.ref}</Text>
-                <Text title={delivery.commit} {...stylex.props(styles.code)}>
-                  {shortCommit(delivery.commit)}
+                <Text weight={500}>{push.repo}</Text>
+                <Text type={'secondary'}>{push.ref}</Text>
+                <Text title={push.commit} {...stylex.props(styles.code)}>
+                  {shortCommit(push.commit)}
                 </Text>
-                <Tag color={STATUS_COLOR[delivery.status]} size={'small'}>
-                  {t(`market.skills.gitSync.deliveryStatus.${delivery.status}`)}
-                </Tag>
                 <Text fontSize={12} type={'secondary'}>
-                  {formatGitSyncTime(delivery.createdAt)}
+                  {formatGitSyncTime(push.newestAt)}
+                </Text>
+                <Text fontSize={12} type={'secondary'}>
+                  {push.statusCounts
+                    .map(
+                      ({ count, status }) =>
+                        `${count} ${t(`market.skills.gitSync.deliveryStatus.${status}`)}`,
+                    )
+                    .join(' · ')}
                 </Text>
               </Flexbox>
-              {delivery.error && (
-                <Text fontSize={12} type={'danger'}>
-                  {delivery.error}
-                </Text>
-              )}
+              <Flexbox gap={0}>
+                {push.deliveries.map((delivery) => (
+                  <div
+                    data-testid={'git-sync-delivery-row'}
+                    key={delivery.id}
+                    {...stylex.props(styles.rowBlock)}
+                  >
+                    <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
+                      <Text weight={500}>{delivery.skillName ?? '—'}</Text>
+                      <Tag color={STATUS_COLOR[delivery.status]} size={'small'}>
+                        {t(`market.skills.gitSync.deliveryStatus.${delivery.status}`)}
+                      </Tag>
+                    </Flexbox>
+                    {delivery.error && (
+                      <Text fontSize={12} type={'danger'}>
+                        {delivery.error}
+                      </Text>
+                    )}
+                  </div>
+                ))}
+              </Flexbox>
             </div>
           ))}
         </Flexbox>

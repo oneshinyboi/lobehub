@@ -43,6 +43,7 @@ const delivery = (overrides: Partial<SkillSyncDeliverySummary> = {}): SkillSyncD
   ref: 'main',
   repo: 'acme-org/agent-skills',
   skillId: 'skill-1',
+  skillName: 'creating-agent-skills',
   status: 'applied',
   userId: 'user-1',
   workspaceId: null,
@@ -173,16 +174,20 @@ describe('GitSyncPage', () => {
     const { container } = render(<GitSyncPage onBack={vi.fn()} />);
     await waitFor(() => expect(mocks.listSyncDeliveries).toHaveBeenCalledTimes(1));
 
-    expect(await screen.findAllByText('acme-org/agent-skills')).toHaveLength(6);
-    expect(screen.getAllByText('main')).toHaveLength(6);
+    expect(await screen.findAllByTestId('git-sync-delivery-group')).toHaveLength(statuses.length);
+    expect(await screen.findAllByText('acme-org/agent-skills')).toHaveLength(statuses.length);
+    expect(screen.getAllByText('main')).toHaveLength(statuses.length);
     expect(screen.getByText('SKILL.md is malformed')).toBeTruthy();
     for (const status of statuses) {
       expect(
         await screen.findByText(`market.skills.gitSync.deliveryStatus.${status}`),
       ).toBeTruthy();
+      expect(screen.getByText(`1 market.skills.gitSync.deliveryStatus.${status}`)).toBeTruthy();
     }
     for (let index = 1; index <= statuses.length; index++) {
-      expect(screen.getByText(`${index}`.repeat(7))).toBeTruthy();
+      const short = `${index}`.repeat(7);
+      const commitText = screen.getByText(short);
+      expect(commitText.getAttribute('title')).toBe(`${index}`.repeat(40));
       expect(screen.queryByText(`${index}`.repeat(40))).toBeNull();
     }
 

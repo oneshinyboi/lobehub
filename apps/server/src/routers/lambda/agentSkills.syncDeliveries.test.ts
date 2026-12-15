@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getTestDB } from '@/database/core/getTestDB';
 import { SkillSyncCredentialModel } from '@/database/models/skillSyncCredential';
-import { skillSyncCredentials, skillSyncDeliveries, users, workspaces } from '@/database/schemas';
+import {
+  agentSkills,
+  skillSyncCredentials,
+  skillSyncDeliveries,
+  users,
+  workspaces,
+} from '@/database/schemas';
 import type { LobeChatDatabase } from '@/database/type';
 
 import { agentSkillsRouter } from './agentSkills';
@@ -76,6 +82,7 @@ const ref = 'main';
 
 const clear = async () => {
   await serverDB.delete(skillSyncDeliveries);
+  await serverDB.delete(agentSkills);
   await serverDB.delete(skillSyncCredentials);
   await serverDB.delete(users);
 };
@@ -146,12 +153,28 @@ describe('agentSkills.listSyncDeliveries', () => {
 
     const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute));
     const commit = (digit: string) => digit.repeat(40);
+    const [skill] = await serverDB
+      .insert(agentSkills)
+      .values({
+        content: 'Do the work',
+        description: 'Create agent skills from a repository',
+        identifier: 'creating-agent-skills',
+        manifest: {
+          description: 'Create agent skills from a repository',
+          name: 'Creating Agent Skills',
+        },
+        name: 'Creating Agent Skills',
+        source: 'market',
+        userId,
+      })
+      .returning();
 
     await insertDeliveries([
       {
         commit: commit('1'),
         createdAt: at(1),
         credentialId: personalCredential.id,
+        skillId: skill.id,
         status: 'applied',
         userId,
         workspaceId: null,
@@ -213,6 +236,7 @@ describe('agentSkills.listSyncDeliveries', () => {
       ref: 'release',
       repo: 'acme-org/other',
       skillId: null,
+      skillName: null,
       status: 'failed',
       userId,
       workspaceId: null,
@@ -220,6 +244,13 @@ describe('agentSkills.listSyncDeliveries', () => {
     expect(new Date(personal[0].createdAt)).toBeInstanceOf(Date);
     expect(personal[0]).not.toHaveProperty('token');
     expect(personal[0]).not.toHaveProperty('tokenHash');
+    expect(personal[1]).toMatchObject({
+      commit: commit('1'),
+      error: null,
+      skillId: skill.id,
+      skillName: 'Creating Agent Skills',
+      status: 'applied',
+    });
 
     const workspace = await caller({ workspaceId }).listSyncDeliveries();
     expect(workspace).toHaveLength(1);

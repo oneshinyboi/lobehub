@@ -1507,7 +1507,7 @@
   "market.skills.gitSync.deliveryStatus.failed": "失败",
   "market.skills.gitSync.deliveryStatus.ignored": "已忽略",
   "market.skills.gitSync.deliveryStatus.skipped_local_changes": "已跳过（本地有修改）",
-  "market.skills.gitSync.deliveryStatus.unchanged": "未变化",
+  "market.skills.gitSync.deliveryStatus.unchanged": "已是最新",
   "market.skills.gitSync.desc": "仓库推送后，自动更新从 GitHub 安装的技能。",
   "market.skills.gitSync.empty": "还没有同步令牌。按上面两步操作并生成一个，即可连接仓库。",
   "market.skills.gitSync.entry": "Git 同步",

@@ -168,6 +168,8 @@ export interface SkillSyncDeliverySummary {
   ref: string;
   repo: string;
   skillId: string | null;
+  /** The joined `agent_skills.name` of the delivery's skill, null without one. */
+  skillName: string | null;
   status: SkillSyncDeliveryStatus;
   userId: string;
   workspaceId: string | null;

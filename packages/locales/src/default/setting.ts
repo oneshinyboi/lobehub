@@ -6112,7 +6112,7 @@ When I am ___, I need ___
   'market.skills.gitSync.deliveryStatus.failed': 'Failed',
   'market.skills.gitSync.deliveryStatus.ignored': 'Ignored',
   'market.skills.gitSync.deliveryStatus.skipped_local_changes': 'Skipped (local changes)',
-  'market.skills.gitSync.deliveryStatus.unchanged': 'Unchanged',
+  'market.skills.gitSync.deliveryStatus.unchanged': 'Up to date',
   'market.skills.gitSync.desc':
     'Keep skills installed from GitHub up to date whenever the repository is pushed to.',
   'market.skills.gitSync.empty':

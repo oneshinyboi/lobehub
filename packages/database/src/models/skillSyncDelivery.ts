@@ -1,7 +1,7 @@
-import type { SkillSyncDeliveryStatus } from '@lobechat/types';
+import type { SkillSyncDeliveryStatus, SkillSyncDeliverySummary } from '@lobechat/types';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
-import { skillSyncDeliveries } from '../schemas';
+import { agentSkills, skillSyncDeliveries } from '../schemas';
 import type { SkillSyncDeliveryRecord } from '../schemas/skillSync';
 import type { LobeChatDatabase } from '../type';
 import { normalizeWorkspaceId } from '../utils/workspace';
@@ -90,19 +90,34 @@ export class SkillSyncDeliveryModel {
 
   /**
    * The caller's deliveries, newest first. Accepts either a limit number or
-   * `{ limit }`; the value is clamped to 1..200 and defaults to 50.
+   * `{ limit }`; the value is clamped to 1..200 and defaults to 50. Each row
+   * carries the joined `agent_skills.name` as `skillName` (null without one).
    */
   list = async (
     options: ListSkillSyncDeliveriesOptions | number = {},
-  ): Promise<SkillSyncDeliveryRecord[]> => {
+  ): Promise<SkillSyncDeliverySummary[]> => {
     const requested = typeof options === 'number' ? options : options.limit;
     const limit = Number.isFinite(requested)
       ? Math.min(Math.max(Math.trunc(requested as number), 1), SKILL_SYNC_DELIVERY_MAX_LIMIT)
       : SKILL_SYNC_DELIVERY_DEFAULT_LIMIT;
 
     return this.db
-      .select()
+      .select({
+        commit: skillSyncDeliveries.commit,
+        createdAt: skillSyncDeliveries.createdAt,
+        credentialId: skillSyncDeliveries.credentialId,
+        error: skillSyncDeliveries.error,
+        id: skillSyncDeliveries.id,
+        ref: skillSyncDeliveries.ref,
+        repo: skillSyncDeliveries.repo,
+        skillId: skillSyncDeliveries.skillId,
+        skillName: agentSkills.name,
+        status: skillSyncDeliveries.status,
+        userId: skillSyncDeliveries.userId,
+        workspaceId: skillSyncDeliveries.workspaceId,
+      })
       .from(skillSyncDeliveries)
+      .leftJoin(agentSkills, eq(skillSyncDeliveries.skillId, agentSkills.id))
       .where(this.owner())
       .orderBy(desc(skillSyncDeliveries.createdAt), desc(skillSyncDeliveries.id))
       .limit(limit);
