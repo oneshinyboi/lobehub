@@ -244,6 +244,16 @@
       ],
       "contractHash": "a3b3b1923691081144866c0a0037a8c54f31f284a223b6dd8077f73df31050f7",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-005",
+      "title": "Git sync entry on the installed skills page",
+      "description": "Settings → Skills lands on /marketplace/skill/installed, whose header is CatalogPageHeader — F-004's Git sync button only exists on the /marketplace/skill catalog header, so the landing page has no way into Git sync. Add a Git sync entry to CatalogPageHeader's toolbar for viewMode 'skill' that navigates to the existing /marketplace/skill?gitSync= view. Reuse the existing label key; no schema, webhook or view changes. Design: F-004 / .loop/decisions/001-skill-git-sync.md",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-005.json",
+      "branch": "feature/F-005-a1"
     }
   ]
 }
