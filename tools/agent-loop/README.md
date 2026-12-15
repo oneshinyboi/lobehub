@@ -12,6 +12,20 @@ The task-chain rule is just as important:
 
 The evaluator never runs in the implementer's working tree. It uses a detached worktree at the exact commit and reruns the contract's acceptance commands. A claimed PASS cannot override a failing command or a changed contract.
 
+## Why use the agent-loop-kit
+
+A LobeHub task is a flexible container for work: an agent can create it, do the work and mark it complete. That is fine for small jobs, but the same context usually plans the work, writes the code and decides it is done. The kit keeps LobeHub tasks for dispatch, comments and notifications, and adds the constraints that make the result trustworthy:
+
+- **An independent evaluator, not the author.** The evaluator runs in a fresh context and sees the contract and the candidate SHA, never the implementer's transcript. "It works" is a verdict from another agent that reran the acceptance commands, not a note in the task.
+- **A SHA that cannot drift.** The evaluator checks a detached worktree at the exact commit, and `loop verdict` fast-forwards that same SHA onto the base. There is no second merge or re-run on a different commit; if the base moved, landing is refused.
+- **A contract before code.** Paths, invariants, acceptance commands, manual checks, test policy and out-of-scope are written and hash-locked before implementation starts. The implementer cannot widen scope, change the contract or silence tests, and the evaluator can send a contract defect back to the planner without spending an implementation attempt.
+- **Deterministic gates over self-report.** Acceptance commands run under `bash -o pipefail -e`; a claimed PASS is downgraded when a command fails or the candidate tree is dirty. Every verdict is recorded against the SHA and contract hash.
+- **Bounded, routed iteration.** Two implementation attempts by default. An implementation failure gets a fresh implementer with the repair notes; a contract defect goes back to the planner; a verifier error re-verifies the same SHA without spending an attempt. Routine retries do not wake the planner.
+- **Durable handoffs and recovery.** `.loop/` is the ledger. Every end command is idempotent, checks LobeHub's real task state, and survives lost responses, crashes, duplicate notifications and two commands racing (exclusive `flock`).
+- **One feature in flight.** No parallel writers, no moving base and no half-applied changes: the next feature starts only after the previous SHA is landed and recorded.
+
+The kit does not replace LobeHub tasks — it uses them for dispatch, comments and notifications. What it replaces is the honour system around them.
+
 ## How the agents fit together
 
 ```mermaid
