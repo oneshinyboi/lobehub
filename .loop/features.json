@@ -249,11 +249,53 @@
       "id": "F-005",
       "title": "Git sync entry on the installed skills page",
       "description": "Settings → Skills lands on /marketplace/skill/installed, whose header is CatalogPageHeader — F-004's Git sync button only exists on the /marketplace/skill catalog header, so the landing page has no way into Git sync. Add a Git sync entry to CatalogPageHeader's toolbar for viewMode 'skill' that navigates to the existing /marketplace/skill?gitSync= view. Reuse the existing label key; no schema, webhook or view changes. Design: F-004 / .loop/decisions/001-skill-git-sync.md",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "52d7a94af2cb6048c01baa6113fe2894d7f4afed",
+        "mergeSha": "52d7a94af2cb6048c01baa6113fe2894d7f4afed",
+        "receipt": ".loop/evaluations/F-005-a1-52d7a94af2cb.json"
+      },
       "contract": ".loop/contracts/F-005.json",
-      "branch": "feature/F-005-a1"
+      "branch": "feature/F-005-a1",
+      "attempts": [
+        {
+          "id": "F-005-a1",
+          "number": 1,
+          "base": "05452449b7dadff2f33680b8f34066cbf38ed169",
+          "branch": "feature/F-005-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-005-a1",
+          "contractHash": "336688cb017f35094850c48a8d96b31b554ce80e5e934701e89d4e8393187d0c",
+          "state": "landed",
+          "createdAt": "2026-12-15T03:03:33.853Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_WNy16e7rpprk",
+          "implementTaskIdentifier": "T-64",
+          "head": "52d7a94af2cb6048c01baa6113fe2894d7f4afed",
+          "candidate": ".loop/candidates/F-005-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_9Wgs4A8rz7T1",
+              "taskIdentifier": "T-65",
+              "sha": "52d7a94af2cb6048c01baa6113fe2894d7f4afed",
+              "at": "2026-12-15T03:11:21.444Z"
+            }
+          ],
+          "evaluatorTaskId": "task_9Wgs4A8rz7T1",
+          "evaluatorTaskIdentifier": "T-65",
+          "verificationRound": 1,
+          "mergeSha": "52d7a94af2cb6048c01baa6113fe2894d7f4afed",
+          "receipt": ".loop/evaluations/F-005-a1-52d7a94af2cb.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-005 a1: PASS at 52d7a94af2cb6048c01baa6113fe2894d7f4afed. Git sync entry added to installed skills header; tests, lint/type gates and product checks pass\n\n# F-005 evaluation notes — 52d7a94af2cb6048c01baa6113fe2894d7f4afed\n\n## Diff review\nChanged files vs task base 05452449b7dadff2f33680b8f34066cbf38ed169:\n- M src/features/Settings/skill/features/CatalogPageHeader.tsx\n- A src/features/Settings/skill/features/CatalogPageHeader.test.tsx\n\nSemantic review:\n- The new Button renders only when `viewMode === 'skill'`, inside the header toolbar row (after search / toolbarExtra, before the Refresh ActionIcon and the primary Import skill / Add button).\n- On click it navigates with useWorkspaceAwareNavigate to `${MARKETPLACE_SKILL_PATH}?gitSync=` (= /marketplace/skill?gitSync= in personal mode).\n- Label reuses `market.skills.gitSync.entry`; no new locale copy, no auth/debug bypass, no disabled checks, no existing test modified or weakened.\n- GitSyncPage, useSkillsNav, DiscoverCatalogHeader, webhook/schema/credential/delivery code untouched. Everything changed is within the contract paths.\n\n## Acceptance commands (run in a detached worktree at the exact candidate SHA)\n1. vitest JSON command: ran src/features/Settings/skill/features/CatalogPageHeader.test.tsx (2 tests), exit 0.\n2. `.loop/gates.sh F-005 - 'Settings/skill' CatalogPageHeader.tsx CatalogPageHeader.test.tsx`:\n   - `gates: checking 52d7a94af2... in .../.loop/worktrees/F-005-a1`\n   - `✓ 2 files · lint clean`\n   - `gates: lint clean`\n   - `gates: type-check exit 2; 33 errors in total; 0 naming this feature's files`\n   - `gates: pass`\n   Attempt worktree remained clean at HEAD 52d7a94af2... and its index tree equals the candidate tree.\n\n## Manual/product checks (JS dev server from a detached worktree at the exact candidate SHA; seeded local user signed in via agent-browser)\n1. Open http://localhost:26660/marketplace/skill/installed:\n   Observed header row: h1 \"Skills\", \"Search skills\" field, a \"Git sync\" button with branch icon, the Refresh icon button, and the primary \"Import skill\" button. Snapshot order: button \"Git sync\" [e21], button \"Refresh\" [e22], button \"Import skill\" [e23]. Screenshot saved: /tmp/f005-installed.png.\n2. Click \"Git sync\" on that page:\n   URL became http://localhost:26660/marketplace/skill?gitSync=. After the lazily-loaded view rendered, visible content: \"Git sync\" title, \"Set up push sync\", \"Webhook endpoint POST /api/webhooks/skills/github\", the two setup steps, \"Mint a sync token\" form (Label, Mint token), \"Sync tokens\" list (\"personal-skills\", Revoked, Created, Last used), and \"Recent deliveries\" (acme-org/agent-skills main bbbbbbb Failed, aaaaaaa Applied). No page errors. Screenshot saved: /tmp/f005-gitsync-loaded.png.\n3. Opened http://localhost:26660/marketplace/connector (redirected to /marketplace/app, heading \"Apps\", no Git sync control) and http://localhost:26660/marketplace/mcp (heading \"MCP servers\", no Git sync control). Also checked /marketplace/connector/installed and /marketplace/mcp/installed (CatalogPageHeader with viewMode connector/mcp): none show a Git sync control. /marketplace/skill catalog still shows its own Git sync button.\n\nResult: PASS.\n Landed as 52d7a94af2cb6048c01baa6113fe2894d7f4afed.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "336688cb017f35094850c48a8d96b31b554ce80e5e934701e89d4e8393187d0c",
+      "currentAttempt": 1
     }
   ]
 }

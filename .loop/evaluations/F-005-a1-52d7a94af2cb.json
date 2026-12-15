@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-005",
+  "attempt": 1,
+  "attemptId": "F-005-a1",
+  "round": 1,
+  "sha": "52d7a94af2cb6048c01baa6113fe2894d7f4afed",
+  "base": "05452449b7dadff2f33680b8f34066cbf38ed169",
+  "contractHash": "336688cb017f35094850c48a8d96b31b554ce80e5e934701e89d4e8393187d0c",
+  "changedFiles": "A\tsrc/features/Settings/skill/features/CatalogPageHeader.test.tsx\nM\tsrc/features/Settings/skill/features/CatalogPageHeader.tsx",
+  "createdAt": "2026-12-15T03:27:01.264Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f005-vitest.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f005-vitest.json src/features/Settings/skill/features/CatalogPageHeader.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f005-vitest.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f005-vitest.json','utf8'));const ran=r.testResults.map(t=>t.name);const need=process.argv[1];const hit=ran.find(n=>n.endsWith('/'+need));if(!hit){console.error('did not run: '+need);process.exit(1)}const t=r.testResults.find(x=>x.name===hit);if(t.assertionResults.length===0){console.error('ran no tests: '+need);process.exit(1)}console.log('ran '+need+' ('+t.assertionResults.length+' tests)');\" src/features/Settings/skill/features/CatalogPageHeader.test.tsx",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-005 - 'Settings/skill' src/features/Settings/skill/features/CatalogPageHeader.tsx src/features/Settings/skill/features/CatalogPageHeader.test.tsx",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-005-a1-52d7a94af2cb.log"
+}
