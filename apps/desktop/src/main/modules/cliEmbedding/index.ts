@@ -1,5 +1,6 @@
 export { prepareAppSignInEnv } from './appSignInFile';
 export {
+  commandInvokesEmbeddedCli,
   getBundledAuvPath,
   getEmbeddedCliPath,
   LOBEHUB_CLI_ENV,

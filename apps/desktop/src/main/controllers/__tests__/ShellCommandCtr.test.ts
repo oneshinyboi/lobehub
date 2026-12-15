@@ -29,6 +29,7 @@ const { ipcMainHandleMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('electron', () => ({
+  app: { getPath: () => '/userData' },
   ipcMain: {
     handle: ipcMainHandleMock,
   },
@@ -312,6 +313,77 @@ describe('ShellCommandCtr (thin wrapper)', () => {
       expect(mockProbeSandboxCapability).not.toHaveBeenCalled();
       expect(mockCreateSandboxLaunchPlan).not.toHaveBeenCalled();
       expect(mockSpawn.mock.calls[0][2].env).toMatchObject({ LOBEHUB_JWT: 'jwt-token' });
+    });
+
+    it.each([
+      'export PATH="$HOME/bin:$PATH" && lh goal show goal_1',
+      'cd /repo && lh goal plan goal_1 --token turn --file plan.json',
+      'timeout 60 lh whoami',
+      "bash -lc 'lh whoami'",
+    ])('gives the app sign-in to an lh further into the command: %s', async (command) => {
+      exitWith(0);
+
+      await ctr.handleRunCommand({
+        command,
+        cwd: '/repo',
+        env: { LOBEHUB_OPERATION_ID: 'op-1' },
+      });
+
+      expect(mockSpawn.mock.calls[0][1]).toEqual(['-c', command]);
+      expect(mockSpawn.mock.calls[0][2].env).toMatchObject({
+        LOBEHUB_JWT: 'jwt-token',
+        LOBEHUB_OPERATION_ID: 'op-1',
+        LOBEHUB_SERVER: 'https://app.example.com',
+      });
+    });
+
+    it('gives the agent-loop kit the app sign-in so its child lh calls keep the run identity', async () => {
+      exitWith(0);
+
+      const command = 'node "/repo/tools/agent-loop/bin/loop.mjs" task create F-005 --run';
+      await ctr.handleRunCommand({
+        command,
+        cwd: '/repo',
+        env: { LOBEHUB_OPERATION_ID: 'op-1' },
+      });
+
+      expect(mockCliCtr.buildCliEnv).toHaveBeenCalled();
+      expect(mockSpawn.mock.calls[0][2].env).toMatchObject({
+        LOBEHUB_JWT: 'jwt-token',
+        LOBEHUB_OPERATION_ID: 'op-1',
+        LOBEHUB_SERVER: 'https://app.example.com',
+      });
+    });
+
+    it('leaves an ordinary node script without the app sign-in', async () => {
+      exitWith(0);
+
+      await ctr.handleRunCommand({ command: 'node scripts/report.mjs', cwd: '/repo' });
+
+      expect(mockCliCtr.buildCliEnv).not.toHaveBeenCalled();
+      expect(mockSpawn.mock.calls[0][2].env.LOBEHUB_JWT).toBeUndefined();
+    });
+
+    it('keeps a sandboxed agent-loop command inside the fence, without the sign-in', async () => {
+      mockProbeSandboxCapability.mockResolvedValue(createAvailableSandboxCapability());
+      mockCreateSandboxLaunchPlan.mockResolvedValue({
+        args: ['-c', 'node /repo/tools/agent-loop/bin/loop.mjs task list'],
+        capability: { available: true, backend: 'srt', networkIsolation: true },
+        cmd: '/usr/bin/sandbox-exec',
+        env: {},
+        release: vi.fn(),
+        sandboxed: true,
+      });
+      exitWith(0);
+
+      await ctr.handleRunCommand({
+        command: 'node /repo/tools/agent-loop/bin/loop.mjs task list',
+        cwd: '/repo',
+        sandbox: true,
+      });
+
+      expect(mockCreateSandboxLaunchPlan).toHaveBeenCalledTimes(1);
+      expect(mockCliCtr.buildCliEnv).not.toHaveBeenCalled();
     });
   });
 

@@ -26,6 +26,7 @@ import {
 } from '@lobechat/local-file-shell/shell';
 import { managedProcessEnvironment, spawnManagedFor } from '@lobechat/utils/managedProcess';
 
+import { commandInvokesEmbeddedCli } from '@/modules/cliEmbedding';
 import { createLogger } from '@/utils/logger';
 
 import CliCtr from './CliCtr';
@@ -43,6 +44,14 @@ const safeSegment = (value: string): string => value.replaceAll(/[^\w-]/g, '') |
 
 /** A command that starts with an `lh`/`lobe`/`lobehub` invocation (keyword + boundary). */
 const SIMPLE_LH_PREFIX = /^\s*(?:lh|lobe|lobehub)(?=\s|$)/;
+
+/**
+ * The agent-loop kit drives its whole ledger through `lh`: every command it
+ * runs shells out to the CLI. Its node process therefore needs the same
+ * embedded CLI environment as an `lh` command, even though the command itself
+ * never mentions `lh`.
+ */
+const AGENT_LOOP_COMMAND = /\b(?:agent-loop|loop\.mjs)\b/;
 
 export default class ShellCommandCtr extends ControllerModule {
   static override readonly groupName = 'shellCommand';
@@ -294,7 +303,22 @@ export default class ShellCommandCtr extends ControllerModule {
       }
     }
 
-    if (!params.sandbox) return runCommand(params, { logger, processManager, spawnProcess });
+    if (!params.sandbox) {
+      // An `lh` further into the command (`cd x && lh goal show`) needs the same
+      // CLI environment, or it fails with "no LobeHub sign-in" in a conversation
+      // the user is signed in to. The agent-loop kit is the same problem one
+      // level down: `node loop.mjs` never says `lh`, but every ledger command it
+      // runs shells out to it. A sandboxed run deliberately stays out of this:
+      // its command is model-authored and must stay inside the fence.
+      const needsCliEnv =
+        commandInvokesEmbeddedCli(params.command) || AGENT_LOOP_COMMAND.test(params.command);
+      const cliCtr = needsCliEnv ? this.app.getController(CliCtr) : undefined;
+      if (cliCtr) {
+        logger.debug('Running command that reaches lh with the embedded CLI environment');
+        params = { ...params, env: await cliCtr.buildCliEnv(params.env) };
+      }
+      return runCommand(params, { logger, processManager, spawnProcess });
+    }
 
     // Sandboxed run. The policy is scoped to the run's working directory, so
     // without one there is nothing to scope to — refuse rather than fall back
