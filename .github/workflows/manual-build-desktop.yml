@@ -1,0 +1,119 @@
+name: Desktop Manual Build
+
+# Adapted from lobehub/lobehub's manual-build-desktop.yml for this fork.
+# Linux AppImage only: there is no commercial overlay and no Apple/Windows
+# signing identity here. The release workflow calls this as a reusable workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Desktop release channel'
+        required: true
+        default: stable
+        type: choice
+        options:
+          - stable
+          - beta
+          - canary
+      version:
+        description: 'Version to build, without the leading v. Leave empty to derive one.'
+        required: false
+        default: ''
+        type: string
+  workflow_call:
+    inputs:
+      channel:
+        description: 'Desktop release channel'
+        required: true
+        type: string
+      version:
+        description: 'Version to build, without the leading v'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24.16.0
+
+jobs:
+  version:
+    name: Determine version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          base="$(node -p "require('./package.json').version")"
+          if [ -n "${INPUT_VERSION}" ]; then
+            version="${INPUT_VERSION#v}"
+          elif [ "${CHANNEL}" = "stable" ]; then
+            version="${base}-fork.${GITHUB_RUN_NUMBER}"
+          else
+            version="${base}-${CHANNEL}.${GITHUB_RUN_NUMBER}"
+          fi
+          if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'${version}' is not a valid semver version (letters, digits, dots and hyphens only)"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "Building desktop ${version} (${CHANNEL})"
+
+  build-linux:
+    name: Build Desktop (Linux)
+    needs: [version]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup build environment
+        uses: ./.github/actions/desktop-build-setup
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set package version
+        run: npm run workflow:set-desktop-version ${{ needs.version.outputs.version }} ${{ inputs.channel }}
+
+      - name: Build AppImage
+        run: npm run desktop:package:app
+        env:
+          UPDATE_CHANNEL: ${{ inputs.channel }}
+          # The in-app updater must look at this fork's releases, not upstream LobeHub.
+          DESKTOP_UPDATE_REPOSITORY: ${{ github.repository }}
+          APP_URL: http://localhost:3015
+          DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+          KEY_VAULTS_SECRET: oLXWIiR/AKF+rWaqy9lHkrYgzpATbW3CtJp3UfkVgpE=
+
+      - name: List release artifacts
+        run: ls -lah apps/desktop/release
+
+      - name: Verify the AppImage was produced
+        run: |
+          set -euo pipefail
+          appimage="$(find apps/desktop/release -maxdepth 1 -name '*.AppImage' -print -quit)"
+          if [ -z "${appimage}" ]; then
+            echo '::error::electron-builder produced no AppImage'
+            exit 1
+          fi
+          echo "AppImage: ${appimage}"
+
+      - name: Upload artifact
+        uses: ./.github/actions/desktop-upload-artifacts
+        with:
+          artifact-name: desktop-linux-${{ needs.version.outputs.version }}

@@ -110,6 +110,23 @@ const isCanary = channel === 'canary';
 // Handles both base URL (https://cdn.example.com) and legacy URL with channel (https://cdn.example.com/stable)
 const stripChannelSuffix = (url) => url.replace(/\/(stable|nightly|canary|beta)\/?$/, '');
 
+// A fork build must not point its updater at upstream's releases: that would offer
+// to replace the fork with an official build. Keep the upstream default for
+// LobeHub's own builds, and let a downstream build name its own repository.
+const updateRepository = (
+  process.env.DESKTOP_UPDATE_REPOSITORY ||
+  process.env.GITHUB_REPOSITORY ||
+  'lobehub/lobehub'
+)
+  .split('/')
+  .filter(Boolean);
+if (updateRepository.length !== 2) {
+  throw new Error(
+    `DESKTOP_UPDATE_REPOSITORY must be "owner/repo", got "${process.env.DESKTOP_UPDATE_REPOSITORY}"`,
+  );
+}
+const [updateOwner, updateRepo] = updateRepository;
+
 // 根据 channel 配置 publish provider
 // - 所有渠道 + UPDATE_SERVER_URL: 使用 generic (S3)
 // - 无 UPDATE_SERVER_URL: 回退到 GitHub (本地开发)
@@ -129,12 +146,14 @@ const getPublishConfig = () => {
   }
 
   // 本地开发无 S3 时回退到 GitHub
-  console.info(`📦 ${channelPath} channel: No UPDATE_SERVER_URL, falling back to GitHub provider`);
+  console.info(
+    `📦 ${channelPath} channel: No UPDATE_SERVER_URL, falling back to GitHub provider (${updateOwner}/${updateRepo})`,
+  );
   return [
     {
-      owner: 'lobehub',
+      owner: updateOwner,
       provider: 'github',
-      repo: 'lobehub',
+      repo: updateRepo,
     },
   ];
 };
