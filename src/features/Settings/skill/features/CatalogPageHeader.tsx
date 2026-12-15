@@ -4,12 +4,14 @@ import type { ConnectorVisibility } from '@lobechat/types';
 import { ActionIcon, Button, Flexbox, SearchBar, Text, Tooltip } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
-import { Import, Plus, RotateCw } from 'lucide-react';
+import { GitBranch, Import, Plus, RotateCw } from 'lucide-react';
 import { memo, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CustomConnectorModal } from '@/features/Connectors';
+import { MARKETPLACE_SKILL_PATH } from '@/features/Marketplace/paths';
 import { openSkillImportModal } from '@/features/SkillStore/SkillImportModal';
+import { useWorkspaceAwareNavigate } from '@/features/Workspace/useWorkspaceAwareNavigate';
 import { useConnectorManageable } from '@/hooks/useConnectorManagePolicy';
 import { usePermission } from '@/hooks/usePermission';
 import { densityTokens } from '@/styles/density.stylex';
@@ -83,6 +85,7 @@ const CatalogPageHeader = memo<CatalogPageHeaderProps>(
     visibility,
   }) => {
     const { t } = useTranslation(['setting', 'discover']);
+    const navigate = useWorkspaceAwareNavigate();
     const [showAddConnector, setShowAddConnector] = useState(false);
     const { allowed: canCreate } = usePermission('create_content');
     const { canManage, isPending } = useConnectorManageable();
@@ -169,6 +172,15 @@ const CatalogPageHeader = memo<CatalogPageHeaderProps>(
               {!searchBelowTitle && search}
               {/* The member policy governs the shared pool only */}
               {toolbarExtra}
+              {viewMode === 'skill' && (
+                <Button
+                  icon={GitBranch}
+                  variant={'secondary'}
+                  onClick={() => navigate(`${MARKETPLACE_SKILL_PATH}?gitSync=`)}
+                >
+                  {t('market.skills.gitSync.entry')}
+                </Button>
+              )}
               <ActionIcon
                 aria-label={t('connectorMarket.refresh')}
                 icon={RotateCw}
