@@ -296,6 +296,16 @@
       ],
       "contractHash": "336688cb017f35094850c48a8d96b31b554ce80e5e934701e89d4e8393187d0c",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-006",
+      "title": "Show skill names in the Git sync delivery log",
+      "description": "The Git sync deliveries list shows one row per delivery but never says which skill the row is about, so a 17-skill push reads as 17 identical checks. Join agent_skills so listSyncDeliveries returns skillName, group deliveries by push (repo + ref + commit) with per-status counts in the header, lead each row with the skill name, and relabel unchanged as 'Up to date' / '已是最新'. No schema, no migration. Decision: .loop/decisions/003-delivery-log-skill-names.md",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-006.json",
+      "branch": "feature/F-006-a1"
     }
   ]
 }
