@@ -43,13 +43,18 @@ type CheckResult = {
   status: 'available' | 'error' | 'taken';
 };
 
+type SlugErrorKey =
+  | 'workspace.general.url.invalidConsecutive'
+  | 'workspace.general.url.invalidLength'
+  | 'workspace.general.url.invalidPattern';
+
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 /**
  * Which upstream hint explains why `slug` cannot be saved. The order mirrors
  * the server schema: length bounds first, then the character/shape rules.
  */
-const getSlugErrorKey = (slug: string): null | string => {
+const getSlugErrorKey = (slug: string): null | SlugErrorKey => {
   if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX)
     return 'workspace.general.url.invalidLength';
   if (slug.includes('--')) return 'workspace.general.url.invalidConsecutive';
@@ -59,7 +64,7 @@ const getSlugErrorKey = (slug: string): null | string => {
 
 interface SlugStatusProps {
   availability: Availability;
-  errorKey: null | string;
+  errorKey: null | SlugErrorKey;
   slugChanged: boolean;
 }
 
@@ -161,9 +166,9 @@ const WorkspaceGeneralContent = memo(() => {
 
   const trimmedName = name.trim();
   const currentSlug = workspace?.slug ?? '';
-  const slugChanged = Boolean(workspace) && slug !== currentSlug;
+  const slugChanged = workspace !== null && slug !== currentSlug;
   const errorKey = workspace ? getSlugErrorKey(slug) : null;
-  const slugReady = Boolean(workspace) && !errorKey;
+  const slugReady = workspace !== null && !errorKey;
 
   // `checking` is derived, so editing the slug starts a fresh check without an
   // effect writing state during render. The current slug is owned by this
@@ -195,10 +200,10 @@ const WorkspaceGeneralContent = memo(() => {
     };
   }, [slug, slugChanged, slugReady, workspace]);
 
-  const nameChanged = Boolean(workspace) && trimmedName !== workspace.name;
+  const nameChanged = workspace !== null && trimmedName !== workspace.name;
   const nameValid = trimmedName.length > 0 && trimmedName.length <= WORKSPACE_NAME_MAX;
   const canSave =
-    Boolean(workspace) &&
+    workspace !== null &&
     !saving &&
     (nameChanged || slugChanged) &&
     nameValid &&
