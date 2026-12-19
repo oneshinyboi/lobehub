@@ -1,8 +1,7 @@
 # Release and two-account product pass — self-hosted workspace epic
 
-Status 2026-12-19: released as **v2.3.9-fork.3** (run
-[50455012019](https://github.com/oneshinyboi/lobehub/actions/runs/50455012019), tag at `2002057662`).
-Deploy + product pass pending.
+Status 2026-12-19: released **v2.3.9-fork.5** (run 50469874473, tag on `243daee71c`).
+Do not use fork.3 / fork.4 (broken, see below). Deploy + product pass pending.
 
 ## Release cut — 2026-12-19
 
@@ -12,6 +11,24 @@ Deploy + product pass pending.
   green (~23 min). GitHub release (not prerelease) with AppImage, tar.gz, rpm, deb, snap.
 - Docker: `diamondcoder295/lobehub:2.3.9-fork.3` (linux/amd64 + linux/arm64 manifest) and
   `:latest` updated.
+
+## Release history after fork.3 — 2026-12-19
+
+- **v2.3.9-fork.4** — run [50462633127](https://github.com/oneshinyboi/lobehub/actions/runs/50462633127),
+  tag on `36eff760eb` (includes F-009 `f82e2d0ebc`, the `remark-cjk-friendly: 2.3.4` pin).
+  Fixed the Markdown `attention` render error on the desktop build, but in Docker every page
+  hung ~30 s then returned 500 (`Failed to proxy http://127.0.0.1:3210/spa/... socket hang up`):
+  the F-008 catch-all matcher also matched the middleware's own `/spa*` / `/spa-auth*` /
+  `/spa-share*` / `/spa-workbench*` rewrite targets (and `/en-US__0` variant prefixes) under
+  `MIDDLEWARE_REWRITE_THROUGH_LOCAL=1`, looping. Deployed to stack 107, reverted to fork.2.
+  **Broken — do not use.**
+- **v2.3.9-fork.5** — run [50469874473](https://github.com/oneshinyboi/lobehub/actions/runs/50469874473),
+  tag on `243daee71c` (includes F-010 `71d4d5e98c`, matcher excludes the real internal routes +
+  variant prefixes; a2 candidate `b3124cbcc146` rebased onto the moved main, re-verified PASS).
+  GitHub release published 2026-12-19T09:42Z (AppImage, tar.gz, rpm, deb, snap); Docker
+  `diamondcoder295/lobehub:2.3.9-fork.5` (amd64 + arm64) and `:latest` updated 09:41Z.
+  All 7 workflow jobs green (~24 min). **Deploy this one** (stack 107 image tag → fork.5,
+  full 48-var env PUT), then the smoke + checklist below.
 
 ## Where `main` stands
 
