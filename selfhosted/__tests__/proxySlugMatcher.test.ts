@@ -107,3 +107,71 @@ describe('proxy matcher — reserved prefixes and file extensions', () => {
     expect(matchesProxyMatcher('/oauth/consent')).toBe(true);
   });
 });
+
+describe('proxy matcher — internal SPA rewrite targets and variant prefixes', () => {
+  const internalSpaPaths = [
+    '/spa',
+    '/spa/en-US__0',
+    '/spa/en-US__0/agent/agt_1',
+    '/spa-auth/en-US/signin',
+    '/spa-share/en-US/share/t/topic-1',
+    '/spa-workbench/en-US/verify/run-1',
+  ];
+
+  const variantPrefixedPaths = ['/en-US__0/signin', '/zh-CN__1/agent/x', '/ar__0/x'];
+
+  it.each(internalSpaPaths)('the slug catch-all does not match %s', (pathname) => {
+    expect(slugMatcher, 'no matcher entry covers workspace slug paths').toBeDefined();
+    expect(slugMatcher!.test(pathname)).toBe(false);
+  });
+
+  it.each(internalSpaPaths)('leaves %s unmatched by the full matcher', (pathname) => {
+    expect(matchesProxyMatcher(pathname)).toBe(false);
+  });
+
+  it.each(variantPrefixedPaths)('the slug catch-all does not match variant path %s', (pathname) => {
+    expect(slugMatcher, 'no matcher entry covers workspace slug paths').toBeDefined();
+    expect(slugMatcher!.test(pathname)).toBe(false);
+  });
+
+  it.each(variantPrefixedPaths)(
+    'leaves variant path %s unmatched by the full matcher',
+    (pathname) => {
+      expect(matchesProxyMatcher(pathname)).toBe(false);
+    },
+  );
+
+  it.each(['/spa-team', '/spartan'])(
+    'keeps slug-shaped %s matched so the exclusion only applies at a path boundary',
+    (pathname) => {
+      expect(matchesProxyMatcher(pathname)).toBe(true);
+    },
+  );
+});
+
+describe('proxy matcher — middleware rewrite targets do not re-enter the middleware', () => {
+  const rewrittenPaths = [
+    '/',
+    '/agent/agt_1',
+    '/team-a',
+    '/team-a/agent/inbox',
+    '/signin',
+    '/share/t/topic-1',
+    '/verify/run-1',
+  ];
+
+  it.each(rewrittenPaths)(
+    'the rewrite target for %s is not matched by the configured matcher',
+    async (pathname) => {
+      const response = await middleware(
+        new NextRequest(`http://localhost:3010${pathname}?hl=en-US`),
+      );
+      const rewrite = response?.headers.get('x-middleware-rewrite');
+      expect(rewrite).toBeTruthy();
+
+      const target = new URL(rewrite!);
+      expect(target.pathname).toMatch(/^\/(?:spa|spa-auth|spa-share|spa-workbench)\//);
+      expect(matchesProxyMatcher(target.pathname)).toBe(false);
+    },
+  );
+});

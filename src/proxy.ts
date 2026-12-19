@@ -85,7 +85,7 @@ export const config = {
     // (including the internal `/spa*` rewrite targets) and any path carrying a
     // file extension. Reserved roots with their own literal entry above
     // (`/oidc`, `/oauth`, …) stay matched by those entries.
-    '/((?!api(?:/|$)|trpc(?:/|$)|webapi(?:/|$)|oidc(?:/|$)|oauth(?:/|$)|_next(?:/|$)|_spa(?:/|$)|_spa-auth(?:/|$)|_spa-share(?:/|$)|_spa-workbench(?:/|$)|f/|market/|assets(?:/|$)|.*\\.[^/]+).*)',
+    '/((?!api(?:/|$)|trpc(?:/|$)|webapi(?:/|$)|oidc(?:/|$)|oauth(?:/|$)|_next(?:/|$)|_spa(?:/|$)|_spa-auth(?:/|$)|_spa-share(?:/|$)|_spa-workbench(?:/|$)|spa(?:/|$)|spa-auth(?:/|$)|spa-share(?:/|$)|spa-workbench(?:/|$)|(?:[a-z]{2}(?:-[A-Z]{2})?)__[01](?:/|$)|f/|market/|assets(?:/|$)|.*\\.[^/]+).*)',
   ],
 };
 

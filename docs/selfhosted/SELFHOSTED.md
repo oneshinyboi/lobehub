@@ -75,8 +75,15 @@ by taking upstream's version and re-adding one line.
   middleware and rendered `src/app/not-found.tsx`, which redirects to `/`. The added
   negative-lookahead entry matches slug-shaped paths while excluding the backend/static
   prefixes (`api`, `trpc`, `webapi`, `oidc`, `oauth`, `_next`, `_spa`, `_spa-auth`,
-  `_spa-share`, `_spa-workbench`, `f/`, `market/`, `assets`) and any path carrying a file
-  extension. The existing middleware already rewrites any non-Next route to
+  `_spa-share`, `_spa-workbench`, `f/`, `market/`, `assets`), the real internal Next route
+  prefixes (`spa`, `spa-auth`, `spa-share`, `spa-workbench`, each with a `(?:/|$)`
+  boundary), serialized route-variant prefixes (`(?:[a-z]{2}(?:-[A-Z]{2})?)__[01](?:/|$)`)
+  and any path carrying a file extension. Excluding the internal route and variant targets
+  matters in Docker, where `MIDDLEWARE_REWRITE_THROUGH_LOCAL=1` turns every rewrite into a
+  local HTTP request that re-enters the middleware: the rewrite target (`/spa/<variants><path>`,
+  `/spa-auth/<locale><path>`, `/spa-share/<locale><path>`, `/spa-workbench/<locale><path>`,
+  or `/<variants>/<path>`) would otherwise match the catch-all again and loop until the
+  proxy socket hung up. The existing middleware already rewrites any non-Next route to
   `/spa/<variants>/<path>`, so no handler logic changes. A matcher array entry cannot be
   expressed as a re-export; keeping it to this single entry keeps the rebase cost to one
   line. (`src/business/client/BusinessGlobalProvider.tsx` is a plain one-line re-export of
