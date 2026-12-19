@@ -2,7 +2,7 @@
 
 Generated from `git diff --name-only fb729deeb5..HEAD` (full tree, no path
 restriction), not from memory. The earlier `-- src packages apps` path scope
-silently dropped `tsconfig.json` at the repo root; that scope is gone. **40 files.** If a
+silently dropped `tsconfig.json` at the repo root; that scope is gone. **42 files.** If a
 merge conflicts in a file that is not listed here, the work went out of scope —
 or this file is stale. Regenerate it before continuing rather than editing by hand.
 
@@ -27,6 +27,7 @@ by taking upstream's version and re-adding one line.
 | `packages/business/const/src/index.ts`                                          | \~14 lines                                                                                                                     | WS-15     |
 | `packages/const/src/apiKeyScope.ts`                                             | \~4 lines                                                                                                                      | WS-11     |
 | `src/business/client/BusinessDesktopRoutes.tsx`                                 | \~4 lines                                                                                                                      | WS-8      |
+| `src/business/client/BusinessGlobalProvider.tsx`                                | re-export                                                                                                                      | WS-16     |
 | `src/business/client/BusinessSettingPages/WorkspaceAuditLog.tsx`                | re-export                                                                                                                      | WS-18     |
 | `src/business/client/BusinessSettingPages/WorkspaceMembers.tsx`                 | re-export                                                                                                                      | WS-9      |
 | `src/business/client/BusinessSettingPages/WorkspaceTeams.tsx`                   | re-export                                                                                                                      | WS-12     |
@@ -48,10 +49,26 @@ by taking upstream's version and re-adding one line.
 | `src/features/AgentTasks/AgentTaskDetail/TopicChatDrawer/index.tsx`             | \~2 lines                                                                                                                      | WS-15     |
 | `src/features/SharePopover/shareFlag.test.ts`                                   | \~51 lines                                                                                                                     | WS-15     |
 | `src/hooks/usePermission.ts`                                                    | re-export                                                                                                                      | WS-14     |
+| `src/proxy.ts`                                                                  | \~1 line (matcher entry — justified below)                                                                                     | WS-16     |
 | `src/routes/(main)/agent/features/Conversation/Header/HeaderActions/index.tsx`  | \~2 lines                                                                                                                      | WS-15     |
 | `src/routes/(main)/agent/features/Conversation/Header/ShareButton/index.tsx`    | \~2 lines                                                                                                                      | WS-15     |
 | `src/routes/(main)/group/features/Conversation/Header/ShareButton/index.tsx`    | \~2 lines                                                                                                                      | WS-15     |
 | `src/routes/(main)/invite/[token]/index.tsx`                                    | re-export                                                                                                                      | WS-8      |
+
+## Justified non-re-export changes
+
+- `src/proxy.ts` (WS-16) — **one `config.matcher` entry**. `config.matcher` is a
+  literal allowlist, so a direct request or hard reload of an arbitrary workspace slug
+  (`/team-a`, `/team-a/agent/inbox`) matched none of the entries; Next skipped the
+  middleware and rendered `src/app/not-found.tsx`, which redirects to `/`. The added
+  negative-lookahead entry matches slug-shaped paths while excluding the backend/static
+  prefixes (`api`, `trpc`, `webapi`, `oidc`, `oauth`, `_next`, `_spa`, `_spa-auth`,
+  `_spa-share`, `_spa-workbench`, `f/`, `market/`, `assets`) and any path carrying a file
+  extension. The existing middleware already rewrites any non-Next route to
+  `/spa/<variants>/<path>`, so no handler logic changes. A matcher array entry cannot be
+  expressed as a re-export; keeping it to this single entry keeps the rebase cost to one
+  line. (`src/business/client/BusinessGlobalProvider.tsx` is a plain one-line re-export of
+  `selfhosted/client/BusinessGlobalProvider.tsx`, which mounts `useWorkspaceUrlSync`.)
 
 ## Rebase runbook
 

@@ -79,6 +79,13 @@ export const config = {
     '/oauth(.*)',
     '/oidc(.*)',
     '/market-auth-callback(.*)',
+
+    // Workspace deep links: arbitrary `/{slug}` paths (e.g. `/team-a`,
+    // `/team-a/agent/inbox`) are SPA routes too. Exclude backend/static prefixes
+    // (including the internal `/spa*` rewrite targets) and any path carrying a
+    // file extension. Reserved roots with their own literal entry above
+    // (`/oidc`, `/oauth`, …) stay matched by those entries.
+    '/((?!api(?:/|$)|trpc(?:/|$)|webapi(?:/|$)|oidc(?:/|$)|oauth(?:/|$)|_next(?:/|$)|_spa(?:/|$)|_spa-auth(?:/|$)|_spa-share(?:/|$)|_spa-workbench(?:/|$)|f/|market/|assets(?:/|$)|.*\\.[^/]+).*)',
   ],
 };
 
