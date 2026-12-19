@@ -86,7 +86,8 @@ GitHub skill sync working in personal mode and scoped to a workspace.
   loops (`Failed to proxy http://127.0.0.1:3210/spa/... socket hang up`). Fix: exclude
   the real internal prefixes + variant prefixes in `src/proxy.ts`, extend the matcher
   tests, fix the SELFHOSTED.md justification
-  (`.loop/decisions/007-proxy-matcher-spa-rewrite-loop.md`).
+  (`.loop/decisions/007-proxy-matcher-spa-rewrite-loop.md`). DONE — 71d4d5e98c
+  (a2 candidate b3124cbcc146 rebased onto the moved main; re-verified PASS).
 - F-011+ Product-pass fixes — one contract per finding. Open until the deployed pass.
 - Deployment — verified `main` + two-account checklist + release/rollout notes:
   `.loop/design/release-and-product-pass.md`. RELEASED 2026-12-19: v2.3.9-fork.3 (`2002057662`,

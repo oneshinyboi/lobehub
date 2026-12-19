@@ -540,9 +540,13 @@
       "id": "F-010",
       "title": "Fix Docker proxy loop: exclude internal spa routes and variant prefixes from the slug matcher",
       "description": "v2.3.9-fork.4 in Docker hangs ~30s then 500 Internal Server Error; logs show Failed to proxy http://127.0.0.1:3210/spa/... socket hang up. Docker sets MIDDLEWARE_REWRITE_THROUGH_LOCAL=1 so middleware rewrites go over HTTP back to the same server and re-enter middleware. F-008's catch-all matcher excluded _spa* (wrong names: actual Next routes are /spa, /spa-auth, /spa-share, /spa-workbench) and also matches variant prefixes (/en-US__0/...), so every rewrite target re-enters the middleware and loops. Extend the negative lookahead in src/proxy.ts with the real prefixes and the variant prefix pattern, extend selfhosted/__tests__/proxySlugMatcher.test.ts (red on base), fix the SELFHOSTED.md justification.",
-      "passes": false,
-      "state": "implementing",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "71d4d5e98cc1d2ab8ddeb6a8662ca5b0f6d21969",
+        "mergeSha": "71d4d5e98cc1d2ab8ddeb6a8662ca5b0f6d21969",
+        "receipt": ".loop/evaluations/F-010-71d4d5e98cc1.json"
+      },
       "contract": ".loop/contracts/F-010.json",
       "branch": "feature/F-010-a1",
       "attempts": [
@@ -568,11 +572,31 @@
           "branch": "feature/F-010-a2",
           "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-010-a2",
           "contractHash": "b131503b5e786803a829a4e008761d60cfb5f46f05af3e8795fa6c5cb5ac297b",
-          "state": "implementing",
+          "state": "landed",
           "createdAt": "2026-12-19T09:04:06.798Z",
           "implementerDispatched": true,
           "implementTaskId": "task_yR0VOwBdFAbJ",
-          "implementTaskIdentifier": "T-77"
+          "implementTaskIdentifier": "T-77",
+          "head": "b3124cbcc146de66e4462570f3b533f7e28387b6",
+          "candidate": ".loop/candidates/F-010-a2.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_Tu0gPYkKQWZt",
+              "taskIdentifier": "T-78",
+              "sha": "b3124cbcc146de66e4462570f3b533f7e28387b6",
+              "at": "2026-12-19T09:08:28.830Z"
+            }
+          ],
+          "evaluatorTaskId": "task_Tu0gPYkKQWZt",
+          "evaluatorTaskIdentifier": "T-78",
+          "verificationRound": 1,
+          "receipt": ".loop/evaluations/F-010-71d4d5e98cc1.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-010 a2: PASS at b3124cbcc146 (evaluator receipt .loop/evaluations/F-010-a2-b3124cbcc146.json, result pass). Land refused: base moved from 60e652a5ca to d83ca026bb (ledger-only commit). Deliberate rebase of feature/F-010-a2 onto main produced 71d4d5e98cc1 with an identical code tree (diff vs b3124cbcc146 is only .loop/features.json and .loop/tasks.json); loop verify F-010 at 71d4d5e98cc1 PASS; loop land landed 71d4d5e98c."
+          },
+          "mergeSha": "71d4d5e98cc1d2ab8ddeb6a8662ca5b0f6d21969"
         }
       ],
       "contractHash": "b131503b5e786803a829a4e008761d60cfb5f46f05af3e8795fa6c5cb5ac297b",
