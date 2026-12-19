@@ -553,17 +553,30 @@
           "branch": "feature/F-010-a1",
           "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-010-a1",
           "contractHash": "0d4dc111ef20bd7135056a8ce1d6240655fcdb6cd14cf66edab2dc9f527b34b3",
-          "state": "contract_defect",
+          "state": "superseded",
           "createdAt": "2026-12-19T08:51:06.365Z",
           "implementerDispatched": false,
           "implementTaskId": "task_hZFRKFnj0VHz",
           "implementTaskIdentifier": "T-76",
           "error": "Implementer CONTRACT_DEFECT (contract fault, not the work): loop submit rejected modifying selfhosted/__tests__/proxySlugMatcher.test.ts because testPolicy.allowedModifications held the prose string \"selfhosted/__tests__/proxySlugMatcher.test.ts (extend cases only)\". Candidate 619fb922b401df5de3c67bd642b5708a9004be7a is committed on feature/F-010-a1 with all acceptance commands passing.",
           "budgetRefunded": "contract_defect"
+        },
+        {
+          "id": "F-010-a2",
+          "number": 2,
+          "base": "60e652a5ca6f1e8bd16bb786b09fcfda42297ad5",
+          "branch": "feature/F-010-a2",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-010-a2",
+          "contractHash": "b131503b5e786803a829a4e008761d60cfb5f46f05af3e8795fa6c5cb5ac297b",
+          "state": "implementing",
+          "createdAt": "2026-12-19T09:04:06.798Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_yR0VOwBdFAbJ",
+          "implementTaskIdentifier": "T-77"
         }
       ],
-      "contractHash": "0d4dc111ef20bd7135056a8ce1d6240655fcdb6cd14cf66edab2dc9f527b34b3",
-      "currentAttempt": 1
+      "contractHash": "b131503b5e786803a829a4e008761d60cfb5f46f05af3e8795fa6c5cb5ac297b",
+      "currentAttempt": 2
     }
   ]
 }
