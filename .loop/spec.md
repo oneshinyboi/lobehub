@@ -67,11 +67,12 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 
 ## Features (planned; only the next one is contracted)
 
-- F-007 Merge the workspace overlay onto `main` (2.3.9 + Git skill sync).
-- F-008 Workspace-scoped Git skill sync — verify end-to-end; a contract only if F-007 or
-  the product pass exposes a code gap.
-- F-009 WS-16 — make workspace deep links survive hard reload / paste (`/{slug}` must
-  not bounce to `/`); regression test + fix, not just a documented limitation.
+- F-007 Merge the workspace overlay onto `main` (2.3.9 + Git skill sync). DONE — 505e4da367.
+- F-008 WS-16 — make workspace deep links survive hard reload / paste: the Next proxy
+  matcher must cover `/{slug}` paths and `useWorkspaceUrlSync` must be mounted globally
+  (`.loop/decisions/005-ws16-deep-link-root-cause.md`).
+- F-009 Workspace-scoped Git skill sync — verify end-to-end; a contract only if a gap
+  appears.
 - F-010+ Product-pass fixes — one contract per finding.
 - Deployment — verified `main` + two-account checklist + release/rollout notes.
 
@@ -79,5 +80,6 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 
 - `.loop/design/selfhosted-workspace.md`
 - `.loop/decisions/004-workspace-epic-integration.md`
+- `.loop/decisions/005-ws16-deep-link-root-cause.md`
 - `docs/selfhosted/CONTEXT.md`, `REVIEW.md`, `SELFHOSTED.md` (on `feat/workspace-phase-0`,
   carried onto `main` by F-007)
