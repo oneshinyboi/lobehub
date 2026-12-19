@@ -44,16 +44,18 @@ On `main` the skill-sync data layer is already workspace-aware:
 - `applySkillSyncPush` builds its importer with `credential.workspaceId`, so a workspace
   token's deliveries and skill updates stay inside that workspace.
 
-So the overlay's `cloudWorkspaceAuth` + X-Workspace-Id injection should make the Git sync
-surfaces work in workspace mode without new code. F-007 proves the merged tree keeps the
-skill-sync suites green and runs the WS-6 matrix over the new routers. F-008 only becomes
-a contract if the product pass finds a real workspace-mode gap (mint as non-admin, cross
-workspace visibility, delivery scoping).
+So the overlay's `cloudWorkspaceAuth` + X-Workspace-Id injection make the Git sync
+surfaces work in workspace mode without new code. Checked on merged `main` (F-009,
+2026-12-19): procedures run on `wsCompatProcedure`, writes on `withScopedPermission('agent:update')`
+(owner/admin `:all`, member `:owner`, viewer refused), the credential/delivery models are
+constructed with `ctx.workspaceId` and credentials are creator-scoped inside a workspace,
+`applySkillSyncPush` builds its importer with `credential.workspaceId`, and the webhook
+reads the scope from the bearer credential row. No gap, so no contract; the product-pass
+checklist covers it on the deployed build (`.loop/design/release-and-product-pass.md` §3 item 9).
 
 ## WS-16
 
-`/{slug}` hard reload redirects to `/` in dev (T-37, canceled 2026-12-05 before
-investigation). Confirmed in scope on 2026-12-18: deep link shares must work, so the
-outcome is a fix with a failing-first regression test rather than a documented
-limitation — unless the cause is proven dev-only and irrelevant to the built product.
-F-009 investigates and fixes it on the merged `main`.
+Fixed by F-008 (`b2933aad78`): the Next proxy matcher gained one negative-lookahead entry
+covering slug paths (`.loop/decisions/005-ws16-deep-link-root-cause.md`), and
+`selfhosted/client/BusinessGlobalProvider.tsx` mounts `useWorkspaceUrlSync()` behind a
+one-line re-export. Regression tests fail on base and pass on the fix.

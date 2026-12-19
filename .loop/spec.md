@@ -70,11 +70,12 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 - F-007 Merge the workspace overlay onto `main` (2.3.9 + Git skill sync). DONE — 505e4da367.
 - F-008 WS-16 — make workspace deep links survive hard reload / paste: the Next proxy
   matcher must cover `/{slug}` paths and `useWorkspaceUrlSync` must be mounted globally
-  (`.loop/decisions/005-ws16-deep-link-root-cause.md`).
+  (`.loop/decisions/005-ws16-deep-link-root-cause.md`). DONE — b2933aad78.
 - F-009 Workspace-scoped Git skill sync — verify end-to-end; a contract only if a gap
-  appears.
-- F-010+ Product-pass fixes — one contract per finding.
-- Deployment — verified `main` + two-account checklist + release/rollout notes.
+  appears. VERIFIED 2026-12-19 — no gap, no contract (`.loop/design/release-and-product-pass.md`).
+- F-010+ Product-pass fixes — one contract per finding. Open until the deployed pass.
+- Deployment — verified `main` + two-account checklist + release/rollout notes:
+  `.loop/design/release-and-product-pass.md`.
 
 ## Design and decisions
 

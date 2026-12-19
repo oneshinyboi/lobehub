@@ -1,0 +1,93 @@
+# Release and two-account product pass — self-hosted workspace epic
+
+Status 2026-12-19: `main` is ready; waiting on Diamond's release + deploy (A4).
+
+## Where `main` stands
+
+- Code content SHA: `b2933aad78f2e30c9ee4b0a0eaf41a519c110be1` — F-008, WS-16 deep-link fix.
+  Directly before it: `505e4da36713` — F-007, merge of `feat/workspace-phase-0`
+  (`f2bb3d9ccc`) into `main` 2.3.9. The 35 overlay commits are in history, no rebase.
+- Ledger commits after the code SHA (`d5a855259e` and later) touch only `.loop/`.
+- Overlay inventory: `docs/selfhosted/SELFHOSTED.md` has 42 rows = the 42 upstream files
+  changed since `56ab60f7bb` (overlay + the two WS-16 upstream files). No missing, no extra.
+
+### Checks already run on this SHA
+
+| check | result |
+| --- | --- |
+| WS-16 targeted tests (`proxySlugMatcher`, `workspaceDeepLink`) | 67 tests pass, red before the fix |
+| selfhosted suite (29 files) | 303 tests pass |
+| F-007 merge suites (agentQuota, skill sync app + DB) | 32 + 46 + 23 tests pass |
+| Onlyboxes credential injection + sandbox provider | 23 tests pass (7 + 16) |
+| lint / type-check | clean; only the 6 known `MotionProxy` baseline errors |
+
+### F-009 — workspace-scoped Git skill sync: verified, no gap, no contract
+
+Checked on the merged main:
+
+- `agentSkills` procedures compose `wsCompatProcedure` (`ctx.workspaceId`) and writes go
+  through `withScopedPermission('agent:update')`. RBAC: owner/admin hold `agent:update:all`,
+  member `agent:update:owner`, viewer has none — so a viewer is refused, a member manages
+  their own skills/credentials, an owner/admin manages all.
+- `SkillSyncCredentialModel` and `SkillSyncDeliveryModel` are constructed with
+  `ctx.workspaceId`; credentials are creator-scoped inside the workspace (a second member
+  lists only their own, and only in that workspace); revocation only touches the caller's
+  own live rows.
+- `applySkillSyncPush` builds its importer with `credential.workspaceId` — a workspace
+  token's deliveries and skill updates stay in that workspace.
+- The webhook `POST /api/webhooks/skills/github` accepts only `Authorization: Bearer <lhsk_…>`
+  and reads the scope from the credential row.
+
+So the workspace-mode Git sync works with no new code; checklist item 9 below covers it on
+the deployed build.
+
+## 1. Cut the release (Diamond)
+
+GitHub → `oneshinyboi/lobehub` → Actions → **Manual Release (Desktop + Docker)** → Run workflow:
+
+- Branch: `main`
+- version: leave empty (`<base>-fork.<run>` → `2.3.9-fork.N`) or set it explicitly
+- channel: `stable`
+
+Jobs: `version` → `desktop` AppImage → `docker-build` linux/amd64 + linux/arm64 →
+GitHub release `v<version>` and image `diamondcoder295/lobehub:<version>`.
+
+Open decision on the epic: **`main` release** (recommended) vs staging-only trial. The
+epic was built to land on `main`, and the two-account pass (A4) runs on the deployed build.
+
+## 2. Deploy and smoke
+
+1. Pull `diamondcoder295/lobehub:<version>` on the server and restart the container with the
+   existing env (`DATABASE_URL`, Redis, auth, `SANDBOX_PROVIDER=onlyboxes`, `ONLYBOXES_*`,
+   the Vault/GitHub token).
+2. Smoke:
+   - `https://chat.veryshiny.net/` loads; sign-in works as Diamond.
+   - Personal mode unchanged: agents/chat, Skills page (`/marketplace/skill`), Git sync
+     entry, settings.
+   - Onlyboxes credential injection: in a chat with the sandbox tool, inject a credential
+     (e.g. the Vault GitHub token); the sandbox sees the real env value, the UI shows the
+     masked preview, no `notFound` is reported.
+3. Rollback is the previous release tag — this epic landed no schema or migration change.
+
+## 3. Two-account product pass
+
+Accounts: **A** = Diamond (workspace owner); **B** = a second human account (a second
+email, or a fresh signup through the invite link).
+
+| # | Step | Expect |
+| --- | --- | --- |
+| 1 | A: create workspace `team-a` | lands on `/team-a`; switcher lists it; hard reload stays on `/team-a` (no bounce to `/`) |
+| 2 | A: Members → invite B as `member`, copy the invite URL | invite link carries the token |
+| 3 | B, signed out: open invite URL → sign in → accept | the token URL survives sign-in; lands on `/team-a` |
+| 4 | B: look around the workspace | B sees chat and shared content; admin-only controls (invite, role change, remove, workspace settings) are hidden or refused |
+| 5 | A: Members / Teams / Audit log pages | real data: both accounts and their roles; team create/edit works; audit rows for invite, accept and member changes |
+| 6 | A shares an agent or skill (`workspace` visibility), keeps another private | B sees the shared one, not the private one |
+| 7 | Deep links: hard reload `/team-a` and `/team-a/settings/members`; paste a `/team-a/agent/...` link in a fresh browser as B | stays on the workspace URL; the workspace is active (requests carry `X-Workspace-Id`) |
+| 8 | A: personal mode `/agent` etc. | personal data unchanged; no workspace rows leak in; workspace data stays in the workspace |
+| 9 | Git skill sync in workspace mode: A on `/team-a/marketplace/skill` opens Git sync and mints a workspace token; push a commit to a test skills repo via the GitHub Action; then B on the same page | the workspace skill updates and a delivery row appears under the workspace; A's personal Git sync list is unchanged; B sees the workspace list but not A's credential (creator-scoped); B (member) can mint their own; a viewer role would be refused |
+
+## 4. Finish
+
+- Record the outcome on the epic page (`pages/Finish the self-hosted workspace epic.md`).
+- Clean finish: no runner, server or worktree left alive; `git worktree list` shows only the
+  main checkout.
