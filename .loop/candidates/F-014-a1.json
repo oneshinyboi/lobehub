@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "feature": "F-014",
+  "attempt": 1,
+  "attemptId": "F-014-a1",
+  "base": "3deff958304b023d97591f3397c35c47b2dc781a",
+  "head": "aa5ae71e84a420358da9525981921f1b12d06a74",
+  "branch": "feature/F-014-a1",
+  "contractHash": "868f821784a9b7651f442791bbea51e8ff2ae9b192039a35caa775fef3df835f",
+  "tree": "clean",
+  "changedFiles": [
+    "docs/selfhosted/SELFHOSTED.md",
+    "selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx",
+    "selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.tsx",
+    "src/business/client/features/User/useBusinessMeCells.tsx"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "docs/selfhosted/SELFHOSTED.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/features/User/useBusinessMeCells.tsx"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-19T20:12:25.270Z"
+}

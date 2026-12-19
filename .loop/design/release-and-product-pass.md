@@ -45,17 +45,19 @@ Findings opened meanwhile:
 - F-011 — desktop app: workspace switch flickers and reverts to Personal (shell
   navigates the frozen root router; URL sync re-runs on activeId). Fixed, landed `d7b2027e24`; shipped in fork.6.
 - F-012 — workspace settings → General is a blank cloud stub; build the selfhosted
-  General page (name, URL, role, workspace ID). Landed `7c62ec951a`; next build.
+  General page (name, URL, role, workspace ID). Landed `7c62ec951a`; ships in fork.7.
 - F-013 — workspace settings → Notifications and the Subscription group (Plans, Usage,
   Credits, Budget, Billing) are blank cloud-only stubs; hide them when business
-  features are off (non-goals: no billing build). In flight (a1).
+  features are off (non-goals: no billing build). Landed `001e4a3812`; ships in fork.7.
 - F-014 — mobile/PWA: no way into a workspace — the switcher only lives in the desktop
   user-panel popover and the mobile Me page lists no workspaces. Switcher cells on the
   Me page via the existing `useBusinessMeCells` seam (Personal, workspaces, Create
-  workspace).
-- Still to check: desktop switch after F-011 lands, Git skill sync in workspace (item 9),
-  hard-reload / pasted `/{slug}` deep links in a fresh browser (item 7 desktop), admin vs
-  member boundaries (item 4), teams/audit pages with real data (item 5).
+  workspace). Landed `aa5ae71e84`; ships in fork.7.
+- Still to check: desktop switch on fork.6 (F-011), workspace General page edits (F-012),
+  workspace settings tabs hidden (F-013), mobile/PWA Me → workspace switcher (F-014),
+  Git skill sync in workspace (item 9), hard-reload / pasted `/{slug}` deep links in a
+  fresh browser (item 7 desktop), admin vs member boundaries (item 4), teams/audit pages
+  with real data (item 5).
 
 - **v2.3.9-fork.5** — run [50469874473](https://github.com/oneshinyboi/lobehub/actions/runs/50469874473),
   tag on `243daee71c` (includes F-010 `71d4d5e98c`, matcher excludes the real internal routes +

@@ -750,11 +750,49 @@
       "id": "F-014",
       "title": "Mobile/PWA: workspace switcher on the Me page (Personal, workspaces, Create workspace)",
       "description": "Mobile/PWA has no in-app way into a workspace: the switcher only lives in the desktop user-panel popover and the mobile Me page lists no workspaces. Return a selfhosted useMobileWorkspaceCells hook through the existing useBusinessMeCells business seam so the mobile Me page lists Personal, one cell per workspace (avatar + name, explicit switch) and Create workspace; trailing divider; same locale keys as the desktop switcher; justify the upstream re-export in SELFHOSTED.md.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-014.json",
-      "branch": "feature/F-014-a1"
+      "branch": "feature/F-014-a1",
+      "attempts": [
+        {
+          "id": "F-014-a1",
+          "number": 1,
+          "base": "3deff958304b023d97591f3397c35c47b2dc781a",
+          "branch": "feature/F-014-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-014-a1",
+          "contractHash": "868f821784a9b7651f442791bbea51e8ff2ae9b192039a35caa775fef3df835f",
+          "state": "landed",
+          "createdAt": "2026-12-19T20:05:06.824Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_U4zdVSImZEW0",
+          "implementTaskIdentifier": "T-85",
+          "head": "aa5ae71e84a420358da9525981921f1b12d06a74",
+          "candidate": ".loop/candidates/F-014-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_NsppeQAosx6v",
+              "taskIdentifier": "T-86",
+              "sha": "aa5ae71e84a420358da9525981921f1b12d06a74",
+              "at": "2026-12-19T20:12:27.865Z"
+            }
+          ],
+          "evaluatorTaskId": "task_NsppeQAosx6v",
+          "evaluatorTaskIdentifier": "T-86",
+          "verificationRound": 1,
+          "mergeSha": "aa5ae71e84a420358da9525981921f1b12d06a74",
+          "receipt": ".loop/evaluations/F-014-a1-aa5ae71e84a4.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-014 a1: PASS at aa5ae71e84a420358da9525981921f1b12d06a74. Mobile Me workspace switcher hook via useBusinessMeCells re-export matches contract; new tests, desktop/mobile existing tests, SELFHOSTED inventory and lint/type gates all pass.\n\nF-014 evaluator notes (round 1, candidate aa5ae71e84a420358da9525981921f1b12d06a74, base 3deff958304b023d97591f3397c35c47b2dc781a)\n\nDiff scope: 4 files, all in contract paths.\n- src/business/client/features/User/useBusinessMeCells.tsx: one-line default re-export of @/selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells (was the `return []` stub). Signature useBusinessMeCells(): CellProps[] preserved.\n- selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.tsx (new): uses useTranslation('common'), useWorkspaces(), useSwitchWorkspace() (explicit variant). Returns [Personal (CircleUserRound, key __personal__, label workspace.scope.personal default Personal, onClick switchToPersonal), ...workspaces.map (icon <WorkspaceAvatar avatar name size=24>, key workspace.id, label workspace.name, onClick switchWorkspace(id)), Create (Plus, key __create__, label workspace.create.entry default Create workspace, onClick openCreateWorkspaceModal()), { type: 'divider' }]. No leading divider, no useNavigate/lambdaClient/store mutation/persist logic, no silent switch, no auth gate.\n- selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx (new): imports the upstream seam @/business/client/features/User/useBusinessMeCells; 3 tests covering zero workspaces (Personal, Create, divider; Create -> openCreateWorkspaceModal with no args; Personal -> switchToPersonal; distinct keys/icons), two workspaces in order (names/keys, WorkspaceAvatar element + props, clicks -> switchWorkspace(id)), and hook-order stability across list changes. No skip/only/todo. Red on base: the stub returns [] and the first assertion expects length 3.\n- docs/selfhosted/SELFHOSTED.md: +1 row for src/business/client/features/User/useBusinessMeCells.tsx (shape re-export, task F-014); file count 47 -> 48.\n\nUnchanged as required: useCategory.tsx, Category.tsx, Me page, Cell, mobile router, desktop WorkspaceSwitcher index.tsx/CreateWorkspaceModal.tsx and their tests, locales, configs, .loop.\n\nAcceptance commands run by evaluator in a fresh detached worktree at the exact SHA:\n1. vitest (useMobileWorkspaceCells.test.tsx, index.test.tsx, useCategory.test.tsx): PASS, 9/9 tests (3 + 4 + 2), required suite present with 3 assertions.\n2. SELFHOSTED inventory check: PASS, \"inventory: 48 rows = previous 47 + 1 changed upstream files\".\n3. .loop/gates.sh F-014 - ...: PASS, lint clean (4 files, nothing rewritten), type-check exit 2 with 6 baseline errors, 0 naming this feature's files.\n\nNo semantic defects, debug bypasses, disabled auth, weakened tests or unrelated changes found. No manual product checks declared.\n Landed as aa5ae71e84a420358da9525981921f1b12d06a74.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "868f821784a9b7651f442791bbea51e8ff2ae9b192039a35caa775fef3df835f",
+      "currentAttempt": 1
     }
   ]
 }
