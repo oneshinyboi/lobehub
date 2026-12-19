@@ -488,11 +488,53 @@
       "id": "F-009",
       "title": "Fix Markdown render error in builds (pin remark-cjk-friendly for pnpm mdast resolution)",
       "description": "v2.3.9-fork.3 desktop and Docker builds render 'Expected a handler with the attention API' on every message: pnpm resolves mdast-util-to-markdown 2.1.2 for the CJK extension after remark-cjk-friendly@2.3.5 moved mdast to a peer dependency (the selector override no longer applies). Pin remark-cjk-friendly: 2.3.4 in pnpm-workspace.yaml overrides, add the resolution regression test and the SELFHOSTED.md row.",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "f82e2d0ebcbdba29d339f1266a9510326d143d89",
+        "mergeSha": "f82e2d0ebcbdba29d339f1266a9510326d143d89",
+        "receipt": ".loop/evaluations/F-009-a1-f82e2d0ebcbd.json"
+      },
       "contract": ".loop/contracts/F-009.json",
-      "branch": "feature/F-009-a1"
+      "branch": "feature/F-009-a1",
+      "attempts": [
+        {
+          "id": "F-009-a1",
+          "number": 1,
+          "base": "40542234b0a53b09704915abae1c974538896807",
+          "branch": "feature/F-009-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-009-a1",
+          "contractHash": "036e415be115db9b7718924695e93dd7546e92f3e65e5861c0e417ab3c8706ef",
+          "state": "landed",
+          "createdAt": "2026-12-19T07:36:05.810Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_c4lguQo6QnTw",
+          "implementTaskIdentifier": "T-74",
+          "head": "f82e2d0ebcbdba29d339f1266a9510326d143d89",
+          "candidate": ".loop/candidates/F-009-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_ddnfMCjhYDBY",
+              "taskIdentifier": "T-75",
+              "sha": "f82e2d0ebcbdba29d339f1266a9510326d143d89",
+              "at": "2026-12-19T07:51:21.931Z"
+            }
+          ],
+          "evaluatorTaskId": "task_ddnfMCjhYDBY",
+          "evaluatorTaskIdentifier": "T-75",
+          "verificationRound": 1,
+          "mergeSha": "f82e2d0ebcbdba29d339f1266a9510326d143d89",
+          "receipt": ".loop/evaluations/F-009-a1-f82e2d0ebcbd.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-009 a1: PASS at f82e2d0ebcbdba29d339f1266a9510326d143d89. All 4 acceptance commands pass in a fresh detached worktree at the candidate; diff is limited to the remark-cjk-friendly 2.3.4 override, the regression test, and the SELFHOSTED inventory row, and the test is confirmed red on the base with the expected attention API error. Landed as f82e2d0ebcbdba29d339f1266a9510326d143d89.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "036e415be115db9b7718924695e93dd7546e92f3e65e5861c0e417ab3c8706ef",
+      "currentAttempt": 1
     }
   ]
 }

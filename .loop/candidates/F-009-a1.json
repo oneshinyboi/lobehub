@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "feature": "F-009",
+  "attempt": 1,
+  "attemptId": "F-009-a1",
+  "base": "40542234b0a53b09704915abae1c974538896807",
+  "head": "f82e2d0ebcbdba29d339f1266a9510326d143d89",
+  "branch": "feature/F-009-a1",
+  "contractHash": "036e415be115db9b7718924695e93dd7546e92f3e65e5861c0e417ab3c8706ef",
+  "tree": "clean",
+  "changedFiles": [
+    "docs/selfhosted/SELFHOSTED.md",
+    "pnpm-workspace.yaml",
+    "selfhosted/__tests__/desktopMarkdownResolution.test.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "docs/selfhosted/SELFHOSTED.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "pnpm-workspace.yaml"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/desktopMarkdownResolution.test.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-19T07:51:19.263Z"
+}
