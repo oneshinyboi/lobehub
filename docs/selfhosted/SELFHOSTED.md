@@ -2,7 +2,7 @@
 
 Generated from `git diff --name-only fb729deeb5..HEAD` (full tree, no path
 restriction), not from memory. The earlier `-- src packages apps` path scope
-silently dropped `tsconfig.json` at the repo root; that scope is gone. **44 files.** If a
+silently dropped `tsconfig.json` at the repo root; that scope is gone. **45 files.** If a
 merge conflicts in a file that is not listed here, the work went out of scope —
 or this file is stale. Regenerate it before continuing rather than editing by hand.
 
@@ -30,6 +30,7 @@ by taking upstream's version and re-adding one line.
 | `src/business/client/BusinessDesktopRoutes.tsx`                                 | \~4 lines                                                                                                                      | WS-8      |
 | `src/business/client/BusinessGlobalProvider.tsx`                                | re-export                                                                                                                      | WS-16     |
 | `src/business/client/BusinessSettingPages/WorkspaceAuditLog.tsx`                | re-export                                                                                                                      | WS-18     |
+| `src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx`                 | re-export                                                                                                                      | F-012     |
 | `src/business/client/BusinessSettingPages/WorkspaceMembers.tsx`                 | re-export                                                                                                                      | WS-9      |
 | `src/business/client/BusinessSettingPages/WorkspaceTeams.tsx`                   | re-export                                                                                                                      | WS-12     |
 | `src/business/client/features/User/UserPanelWorkspaceSection.tsx`               | re-export                                                                                                                      | WS-5      |
@@ -115,6 +116,8 @@ by taking upstream's version and re-adding one line.
 
 ## Note on scope
 
-`WorkspaceGeneral` and `WorkspaceNotification` settings shims still return `null`
-upstream. No selfhosted implementation exists for either, so that is new feature
-work outside phases 0–2, not a missing re-export. Deliberately not built.
+`WorkspaceGeneral` is now implemented in `selfhosted/client/features/WorkspaceGeneral`
+(F-012) behind the one-line re-export recorded above: the name/slug form, live slug
+availability, the URL-change confirmation and the read-only role / workspace ID rows.
+`WorkspaceNotification` still returns `null` upstream; it is cloud-only and remains
+deliberately not built (the cloud-only tab is handled separately).

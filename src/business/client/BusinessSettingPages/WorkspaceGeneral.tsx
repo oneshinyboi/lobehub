@@ -1,3 +1,1 @@
-export default function WorkspaceGeneral() {
-  return null;
-}
+export { default } from '@/selfhosted/client/features/WorkspaceGeneral';
