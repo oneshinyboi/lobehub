@@ -483,6 +483,16 @@
       ],
       "contractHash": "c986082e0ba1a8cad8cb88e6e612b69334969c1f10d8e9ab7aad97f39e6ebce9",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-009",
+      "title": "Fix Markdown render error in builds (pin remark-cjk-friendly for pnpm mdast resolution)",
+      "description": "v2.3.9-fork.3 desktop and Docker builds render 'Expected a handler with the attention API' on every message: pnpm resolves mdast-util-to-markdown 2.1.2 for the CJK extension after remark-cjk-friendly@2.3.5 moved mdast to a peer dependency (the selector override no longer applies). Pin remark-cjk-friendly: 2.3.4 in pnpm-workspace.yaml overrides, add the resolution regression test and the SELFHOSTED.md row.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-009.json",
+      "branch": "feature/F-009-a1"
     }
   ]
 }

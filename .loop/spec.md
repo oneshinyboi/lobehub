@@ -71,8 +71,14 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 - F-008 WS-16 — make workspace deep links survive hard reload / paste: the Next proxy
   matcher must cover `/{slug}` paths and `useWorkspaceUrlSync` must be mounted globally
   (`.loop/decisions/005-ws16-deep-link-root-cause.md`). DONE — b2933aad78.
-- F-009 Workspace-scoped Git skill sync — verify end-to-end; a contract only if a gap
-  appears. VERIFIED 2026-12-19 — no gap, no contract (`.loop/design/release-and-product-pass.md`).
+- Workspace-scoped Git skill sync — verified end-to-end 2026-12-19; no gap, no contract
+  (`.loop/design/release-and-product-pass.md`).
+- F-009 Product-pass finding 1 — v2.3.9-fork.3 renders `Expected a handler with the
+  attention API` on every message (desktop + Docker): pnpm's `mdast-util-to-markdown: 2.1.2`
+  pin leaks into the CJK extension after `remark-cjk-friendly@2.3.5` made mdast a peer.
+  Fix: pin `remark-cjk-friendly: 2.3.4` in the root `pnpm-workspace.yaml` overrides, add a
+  resolution regression test, list the file in SELFHOSTED.md
+  (`.loop/decisions/006-markdown-cjk-dependency-regression.md`).
 - F-010+ Product-pass fixes — one contract per finding. Open until the deployed pass.
 - Deployment — verified `main` + two-account checklist + release/rollout notes:
   `.loop/design/release-and-product-pass.md`. RELEASED 2026-12-19 as v2.3.9-fork.3
@@ -83,5 +89,6 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 - `.loop/design/selfhosted-workspace.md`
 - `.loop/decisions/004-workspace-epic-integration.md`
 - `.loop/decisions/005-ws16-deep-link-root-cause.md`
+- `.loop/decisions/006-markdown-cjk-dependency-regression.md`
 - `docs/selfhosted/CONTEXT.md`, `REVIEW.md`, `SELFHOSTED.md` (on `feat/workspace-phase-0`,
   carried onto `main` by F-007)
