@@ -26,5 +26,9 @@
   "F-006-a1": {
     "implementTaskId": "task_79tHnbGUXTch",
     "evaluatorTaskId": "task_jVTqVXlZVfkk"
+  },
+  "F-007-a1": {
+    "implementTaskId": "task_1gkwGzaVnfdE",
+    "evaluatorTaskId": "task_siEXsu30jSm0"
   }
 }
