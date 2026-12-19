@@ -88,11 +88,20 @@ GitHub skill sync working in personal mode and scoped to a workspace.
   tests, fix the SELFHOSTED.md justification
   (`.loop/decisions/007-proxy-matcher-spa-rewrite-loop.md`). DONE — 71d4d5e98c
   (a2 candidate b3124cbcc146 rebased onto the moved main; re-verified PASS).
-- F-011+ Product-pass fixes — one contract per finding. Open until the deployed pass.
+- F-011 Product-pass finding 3 — v2.3.9-fork.5 desktop: switching to a workspace flickers
+  and lands back in Personal; creating a workspace doesn't land in it either. The shell
+  navigates the frozen root router (useSwitchWorkspace / CreateWorkspaceModal use
+  react-router useNavigate instead of useWorkspaceAwareNavigate), and useWorkspaceUrlSync
+  re-runs on an activeId-only change and reads the stale personal tab URL → silent
+  switchToPersonal. Fix: use the app's workspace-aware navigation in both shell call sites,
+  drop activeId from the URL-sync effect deps (read current id at run time), add desktop
+  regression tests, add useWorkspaceUrlSync.ts to SELFHOSTED.md
+  (`.loop/decisions/008-desktop-workspace-switch-reverts.md`).
+- F-012+ Product-pass fixes — one contract per finding. Open until the deployed pass.
 - Deployment — verified `main` + two-account checklist + release/rollout notes:
   `.loop/design/release-and-product-pass.md`. RELEASED 2026-12-19: v2.3.9-fork.3 (`2002057662`,
-  broken Markdown), v2.3.9-fork.4 (`36eff760eb`, broken Docker proxy loop); next release after
-  F-010 lands; deploy + two-account pass pending.
+  broken Markdown), v2.3.9-fork.4 (`36eff760eb`, broken Docker proxy loop), **v2.3.9-fork.5**
+  (`243daee71c`, deployed — Markdown + Docker proxy loop fixed); product pass in progress.
 
 ## Design and decisions
 
@@ -101,5 +110,6 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 - `.loop/decisions/005-ws16-deep-link-root-cause.md`
 - `.loop/decisions/006-markdown-cjk-dependency-regression.md`
 - `.loop/decisions/007-proxy-matcher-spa-rewrite-loop.md`
+- `.loop/decisions/008-desktop-workspace-switch-reverts.md`
 - `docs/selfhosted/CONTEXT.md`, `REVIEW.md`, `SELFHOSTED.md` (on `feat/workspace-phase-0`,
   carried onto `main` by F-007)

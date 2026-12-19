@@ -601,6 +601,16 @@
       ],
       "contractHash": "b131503b5e786803a829a4e008761d60cfb5f46f05af3e8795fa6c5cb5ac297b",
       "currentAttempt": 2
+    },
+    {
+      "id": "F-011",
+      "title": "Fix desktop workspace switch reverting to personal (shell navigation + URL-sync deps)",
+      "description": "v2.3.9-fork.5 desktop: switching to a workspace flickers then lands back in Personal (browser works); creating a workspace does not land in it either. useSwitchWorkspace and CreateWorkspaceModal call react-router useNavigate from the desktop shell, which only moves the frozen root router, never the active tab; useWorkspaceUrlSync re-runs on activeId changes and reads the stale personal tab URL, silently switching back to personal. Use useWorkspaceAwareNavigate in both shell call sites, drop activeId from the URL-sync effect deps (read the current id at run time), add red-on-base desktop regression tests, and list src/features/Workspace/useWorkspaceUrlSync.ts in SELFHOSTED.md.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-011.json",
+      "branch": "feature/F-011-a1"
     }
   ]
 }
