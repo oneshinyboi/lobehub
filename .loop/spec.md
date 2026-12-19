@@ -75,7 +75,8 @@ GitHub skill sync working in personal mode and scoped to a workspace.
   appears. VERIFIED 2026-12-19 — no gap, no contract (`.loop/design/release-and-product-pass.md`).
 - F-010+ Product-pass fixes — one contract per finding. Open until the deployed pass.
 - Deployment — verified `main` + two-account checklist + release/rollout notes:
-  `.loop/design/release-and-product-pass.md`.
+  `.loop/design/release-and-product-pass.md`. RELEASED 2026-12-19 as v2.3.9-fork.3
+  (`2002057662`); deploy + two-account pass pending.
 
 ## Design and decisions
 

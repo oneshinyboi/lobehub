@@ -1,6 +1,17 @@
 # Release and two-account product pass — self-hosted workspace epic
 
-Status 2026-12-19: `main` is ready; waiting on Diamond's release + deploy (A4).
+Status 2026-12-19: released as **v2.3.9-fork.3** (run
+[50455012019](https://github.com/oneshinyboi/lobehub/actions/runs/50455012019), tag at `2002057662`).
+Deploy + product pass pending.
+
+## Release cut — 2026-12-19
+
+- Pushed `main` `5967162e0a..2002057662` (47 commits: the overlay merge `505e4da367`,
+  F-008 `b2933aad78`, loop commits, this doc).
+- Manual Release (Desktop + Docker), channel `stable`, version derived `2.3.9-fork.3`: all jobs
+  green (~23 min). GitHub release (not prerelease) with AppImage, tar.gz, rpm, deb, snap.
+- Docker: `diamondcoder295/lobehub:2.3.9-fork.3` (linux/amd64 + linux/arm64 manifest) and
+  `:latest` updated.
 
 ## Where `main` stands
 
@@ -52,8 +63,8 @@ GitHub → `oneshinyboi/lobehub` → Actions → **Manual Release (Desktop + Doc
 Jobs: `version` → `desktop` AppImage → `docker-build` linux/amd64 + linux/arm64 →
 GitHub release `v<version>` and image `diamondcoder295/lobehub:<version>`.
 
-Open decision on the epic: **`main` release** (recommended) vs staging-only trial. The
-epic was built to land on `main`, and the two-account pass (A4) runs on the deployed build.
+Decision taken 2026-12-19: **`main` release** — `v2.3.9-fork.3` is cut; the two-account
+pass (A4) runs on the deployed build.
 
 ## 2. Deploy and smoke
 
