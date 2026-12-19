@@ -353,8 +353,8 @@
       "id": "F-007",
       "title": "Merge the workspace overlay onto main 2.3.9",
       "description": "Merge feat/workspace-phase-0 (f2bb3d9ccc, 35 commits) into the attempt branch based on main (2.3.9 + GitHub skill sync), as a merge commit that keeps both histories. Resolve the one content conflict in apps/server/src/routers/lambda/agentQuota.ts so 2.3.9's agentQuota behaviour and the WS-19 workspace-id validation both hold; bring selfhosted/__tests__/fixtures/workspaceScopedRouters.ts up to date with the merged tree: add apps/server/src/routers/lambda/agentInbox.ts and apps/server/src/routers/lambda/agentSkillRegistry.ts (both compose wsCompatProcedure upstream), remove apps/server/src/routers/lambda/agentShare.ts (removed upstream); keep docs/selfhosted/SELFHOSTED.md accurate if the set of upstream files the overlay touches changes. Read docs/selfhosted/CONTEXT.md (invariants I1-I8) before resolving anything; the overlay rules bind the merged tree. Do not rebase or rewrite the overlay commits, do not touch the schema, dependencies, i18n or the Git skill sync files. Acceptance runs the whole selfhosted suite, the agentQuota router tests, the Git skill sync suites and .loop/gates.sh (lint clean + no type error naming an overlay file).",
-      "passes": false,
-      "state": "contract_defect",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-007.json",
       "branch": "feature/F-007-a1",
@@ -366,7 +366,7 @@
           "branch": "feature/F-007-a1",
           "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-007-a1",
           "contractHash": "153e9b8a69d4ac607b15d6d8352d06c2180e339410a77f4a8b0c4a477023520c",
-          "state": "contract_defect",
+          "state": "superseded",
           "createdAt": "2026-12-19T04:06:31.716Z",
           "implementerDispatched": false,
           "implementTaskId": "task_1gkwGzaVnfdE",
@@ -393,10 +393,44 @@
             "from": 1
           },
           "budgetRefunded": "contract_defect"
+        },
+        {
+          "id": "F-007-a2",
+          "number": 2,
+          "base": "193c4198865c7189b19c7de716aea8ea670f01d2",
+          "branch": "feature/F-007-a2",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-007-a2",
+          "contractHash": "259312debc5ea2a0b7fe268dacd6fc7669fb86cf7a282bc36bc75f04a52d7ecd",
+          "state": "landed",
+          "createdAt": "2026-12-19T04:49:24.690Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_rAgdjc47M5Eo",
+          "implementTaskIdentifier": "T-70",
+          "head": "505e4da367138a66707bd01af4ff47e932eaae27",
+          "candidate": ".loop/candidates/F-007-a2.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_fN0R3ELsnpOh",
+              "taskIdentifier": "T-71",
+              "sha": "505e4da367138a66707bd01af4ff47e932eaae27",
+              "at": "2026-12-19T05:04:11.868Z"
+            }
+          ],
+          "evaluatorTaskId": "task_fN0R3ELsnpOh",
+          "evaluatorTaskIdentifier": "T-71",
+          "verificationRound": 1,
+          "mergeSha": "505e4da367138a66707bd01af4ff47e932eaae27",
+          "receipt": ".loop/evaluations/F-007-a2-505e4da36713.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-007 a2: PASS at 505e4da367138a66707bd01af4ff47e932eaae27. All acceptance commands pass: merge parents/history, agentQuota 2.3.9 + WS-19 resolution, 27 selfhosted files, router/skill-sync suites, inventory, and lint/type gates verified. Landed as 505e4da367138a66707bd01af4ff47e932eaae27.",
+            "from": 1
+          }
         }
       ],
-      "contractHash": "153e9b8a69d4ac607b15d6d8352d06c2180e339410a77f4a8b0c4a477023520c",
-      "currentAttempt": 1
+      "contractHash": "259312debc5ea2a0b7fe268dacd6fc7669fb86cf7a282bc36bc75f04a52d7ecd",
+      "currentAttempt": 2
     }
   ]
 }

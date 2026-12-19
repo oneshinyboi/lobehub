@@ -1,0 +1,863 @@
+{
+  "version": 1,
+  "feature": "F-007",
+  "attempt": 2,
+  "attemptId": "F-007-a2",
+  "base": "193c4198865c7189b19c7de716aea8ea670f01d2",
+  "head": "505e4da367138a66707bd01af4ff47e932eaae27",
+  "branch": "feature/F-007-a2",
+  "contractHash": "259312debc5ea2a0b7fe268dacd6fc7669fb86cf7a282bc36bc75f04a52d7ecd",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/routers/lambda/__tests__/agentQuota.accountVisibility.test.ts",
+    "apps/server/src/routers/lambda/__tests__/agentQuota.ingestSnapshot.test.ts",
+    "apps/server/src/routers/lambda/agentAvailability.ts",
+    "apps/server/src/routers/lambda/agentQuota.ts",
+    "docs/selfhosted/CONTEXT.md",
+    "docs/selfhosted/REVIEW.md",
+    "docs/selfhosted/SELFHOSTED.md",
+    "packages/business-server/src/lambda-routers/workspace.ts",
+    "packages/business-server/src/lambda-routers/workspaceAuditLog.ts",
+    "packages/business-server/src/lambda-routers/workspaceMember.ts",
+    "packages/business-server/src/lambda-routers/workspaceTeam.ts",
+    "packages/business-server/src/trpc-middlewares/rbacPermission.ts",
+    "packages/business-server/src/trpc-middlewares/workspaceAuth.test.ts",
+    "packages/business-server/src/trpc-middlewares/workspaceAuth.ts",
+    "packages/business/const/src/index.ts",
+    "packages/const/src/apiKeyScope.ts",
+    "selfhosted/README.md",
+    "selfhosted/__tests__/apiKeyScoping.test.ts",
+    "selfhosted/__tests__/compositionGuard.test.ts",
+    "selfhosted/__tests__/crossWorkspaceMatrix.test.ts",
+    "selfhosted/__tests__/fixtures/workspaceScopedRouters.ts",
+    "selfhosted/__tests__/regressionGuard.test.ts",
+    "selfhosted/__tests__/workspaceIsolation.test.ts",
+    "selfhosted/client/.gitkeep",
+    "selfhosted/client/__tests__/trpcHeaders.test.ts",
+    "selfhosted/client/__tests__/usePermission.test.tsx",
+    "selfhosted/client/__tests__/workspaceScopePersistence.test.tsx",
+    "selfhosted/client/features/InviteAccept/errors.ts",
+    "selfhosted/client/features/InviteAccept/index.test.tsx",
+    "selfhosted/client/features/InviteAccept/index.tsx",
+    "selfhosted/client/features/InviteAccept/routes.tsx",
+    "selfhosted/client/features/InviteAccept/useAcceptInvitation.ts",
+    "selfhosted/client/features/WorkspaceAuditLog/const.ts",
+    "selfhosted/client/features/WorkspaceAuditLog/index.test.tsx",
+    "selfhosted/client/features/WorkspaceAuditLog/index.tsx",
+    "selfhosted/client/features/WorkspaceAuditLog/useWorkspaceAuditLog.ts",
+    "selfhosted/client/features/WorkspaceMembers/const.ts",
+    "selfhosted/client/features/WorkspaceMembers/errors.ts",
+    "selfhosted/client/features/WorkspaceMembers/index.test.tsx",
+    "selfhosted/client/features/WorkspaceMembers/index.tsx",
+    "selfhosted/client/features/WorkspaceMembers/useMembersSettings.ts",
+    "selfhosted/client/features/WorkspaceSwitcher/CreateWorkspaceModal.test.tsx",
+    "selfhosted/client/features/WorkspaceSwitcher/CreateWorkspaceModal.tsx",
+    "selfhosted/client/features/WorkspaceSwitcher/index.test.tsx",
+    "selfhosted/client/features/WorkspaceSwitcher/index.tsx",
+    "selfhosted/client/features/WorkspaceSwitcher/slug.test.ts",
+    "selfhosted/client/features/WorkspaceSwitcher/slug.ts",
+    "selfhosted/client/features/WorkspaceTeams/AddTeamMembersModal.tsx",
+    "selfhosted/client/features/WorkspaceTeams/DeleteTeamModal.tsx",
+    "selfhosted/client/features/WorkspaceTeams/TeamFormModal.tsx",
+    "selfhosted/client/features/WorkspaceTeams/WorkspaceTeamDetail.tsx",
+    "selfhosted/client/features/WorkspaceTeams/index.test.tsx",
+    "selfhosted/client/features/WorkspaceTeams/index.tsx",
+    "selfhosted/client/features/WorkspaceTeams/memberDisplay.ts",
+    "selfhosted/client/features/WorkspaceTeams/types.ts",
+    "selfhosted/client/features/WorkspaceTeams/useWorkspaceTeams.ts",
+    "selfhosted/client/hooks/__tests__/workspaceHooks.test.tsx",
+    "selfhosted/client/hooks/__tests__/workspaceMembers.test.tsx",
+    "selfhosted/client/hooks/useActiveWorkspace.ts",
+    "selfhosted/client/hooks/useActiveWorkspaceId.ts",
+    "selfhosted/client/hooks/useActiveWorkspaceSlug.ts",
+    "selfhosted/client/hooks/useFetchWorkspaceMembers.ts",
+    "selfhosted/client/hooks/useHasActiveWorkspace.ts",
+    "selfhosted/client/hooks/useHasWorkspace.ts",
+    "selfhosted/client/hooks/useIsWorkspaceLoading.ts",
+    "selfhosted/client/hooks/useIsWorkspaceOwner.ts",
+    "selfhosted/client/hooks/useIsWorkspaceViewer.ts",
+    "selfhosted/client/hooks/useSwitchWorkspace.ts",
+    "selfhosted/client/hooks/useWorkspaceMemberProfiles.ts",
+    "selfhosted/client/hooks/useWorkspaceMembers.ts",
+    "selfhosted/client/hooks/useWorkspaces.ts",
+    "selfhosted/client/hooks/workspaceMemberIdentity.ts",
+    "selfhosted/client/store/workspace.ts",
+    "selfhosted/client/usePermission.ts",
+    "selfhosted/ping.test.ts",
+    "selfhosted/ping.ts",
+    "selfhosted/server/__tests__/permissions.test.ts",
+    "selfhosted/server/__tests__/workspaceAuditLog.test.ts",
+    "selfhosted/server/__tests__/workspaceAuth.test.ts",
+    "selfhosted/server/__tests__/workspaceMemberRouter.test.ts",
+    "selfhosted/server/__tests__/workspaceRouter.test.ts",
+    "selfhosted/server/permissions.ts",
+    "selfhosted/server/ping.ts",
+    "selfhosted/server/routers/__tests__/agentAvailability.test.ts",
+    "selfhosted/server/routers/__tests__/agentQuota.test.ts",
+    "selfhosted/server/routers/__tests__/workspaceMember.test.ts",
+    "selfhosted/server/routers/__tests__/workspaceTeam.test.ts",
+    "selfhosted/server/routers/agentAvailability.ts",
+    "selfhosted/server/routers/agentQuota.ts",
+    "selfhosted/server/routers/workspace.ts",
+    "selfhosted/server/routers/workspaceAuditLog.ts",
+    "selfhosted/server/routers/workspaceMember.ts",
+    "selfhosted/server/routers/workspaceTeam.ts",
+    "selfhosted/server/workspaceAuth.ts",
+    "src/business/client/BusinessDesktopRoutes.tsx",
+    "src/business/client/BusinessSettingPages/WorkspaceAuditLog.tsx",
+    "src/business/client/BusinessSettingPages/WorkspaceMembers.tsx",
+    "src/business/client/BusinessSettingPages/WorkspaceTeams.tsx",
+    "src/business/client/features/User/UserPanelWorkspaceSection.tsx",
+    "src/business/client/hooks/useActiveWorkspace.ts",
+    "src/business/client/hooks/useActiveWorkspaceId.ts",
+    "src/business/client/hooks/useActiveWorkspaceSlug.ts",
+    "src/business/client/hooks/useFetchWorkspaceMembers.ts",
+    "src/business/client/hooks/useHasActiveWorkspace.ts",
+    "src/business/client/hooks/useHasWorkspace.ts",
+    "src/business/client/hooks/useIsWorkspaceLoading.ts",
+    "src/business/client/hooks/useIsWorkspaceOwner.ts",
+    "src/business/client/hooks/useIsWorkspaceViewer.ts",
+    "src/business/client/hooks/useSwitchWorkspace.ts",
+    "src/business/client/hooks/useWorkspaceMemberProfiles.ts",
+    "src/business/client/hooks/useWorkspaceMembers.ts",
+    "src/business/client/hooks/useWorkspaces.ts",
+    "src/business/client/trpc-headers.ts",
+    "src/features/AgentTasks/AgentTaskDetail/TopicChatDrawer/index.tsx",
+    "src/features/SharePopover/shareFlag.test.ts",
+    "src/hooks/usePermission.ts",
+    "src/routes/(main)/agent/features/Conversation/Header/HeaderActions/index.tsx",
+    "src/routes/(main)/agent/features/Conversation/Header/ShareButton/index.tsx",
+    "src/routes/(main)/group/features/Conversation/Header/ShareButton/index.tsx",
+    "src/routes/(main)/invite/[token]/index.tsx",
+    "tsconfig.json"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/__tests__/agentQuota.accountVisibility.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/__tests__/agentQuota.ingestSnapshot.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/agentAvailability.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/agentQuota.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "docs/selfhosted/CONTEXT.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "docs/selfhosted/REVIEW.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "docs/selfhosted/SELFHOSTED.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/business-server/src/lambda-routers/workspace.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/business-server/src/lambda-routers/workspaceAuditLog.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/business-server/src/lambda-routers/workspaceMember.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/business-server/src/lambda-routers/workspaceTeam.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/business-server/src/trpc-middlewares/rbacPermission.ts"
+      ]
+    },
+    {
+      "status": "D",
+      "files": [
+        "packages/business-server/src/trpc-middlewares/workspaceAuth.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/business-server/src/trpc-middlewares/workspaceAuth.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/business/const/src/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/const/src/apiKeyScope.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/README.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/apiKeyScoping.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/compositionGuard.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/crossWorkspaceMatrix.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/fixtures/workspaceScopedRouters.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/regressionGuard.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/workspaceIsolation.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/.gitkeep"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/__tests__/trpcHeaders.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/__tests__/usePermission.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/__tests__/workspaceScopePersistence.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/InviteAccept/errors.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/InviteAccept/index.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/InviteAccept/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/InviteAccept/routes.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/InviteAccept/useAcceptInvitation.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceAuditLog/const.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceAuditLog/index.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceAuditLog/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceAuditLog/useWorkspaceAuditLog.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceMembers/const.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceMembers/errors.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceMembers/index.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceMembers/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceMembers/useMembersSettings.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/CreateWorkspaceModal.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/CreateWorkspaceModal.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/index.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/slug.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/slug.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/AddTeamMembersModal.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/DeleteTeamModal.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/TeamFormModal.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/WorkspaceTeamDetail.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/index.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/memberDisplay.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/types.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceTeams/useWorkspaceTeams.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/__tests__/workspaceHooks.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/__tests__/workspaceMembers.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useActiveWorkspace.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useActiveWorkspaceId.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useActiveWorkspaceSlug.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useFetchWorkspaceMembers.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useHasActiveWorkspace.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useHasWorkspace.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useIsWorkspaceLoading.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useIsWorkspaceOwner.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useIsWorkspaceViewer.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useSwitchWorkspace.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useWorkspaceMemberProfiles.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useWorkspaceMembers.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/useWorkspaces.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/hooks/workspaceMemberIdentity.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/store/workspace.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/usePermission.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/ping.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/ping.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/__tests__/permissions.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/__tests__/workspaceAuditLog.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/__tests__/workspaceAuth.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/__tests__/workspaceMemberRouter.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/__tests__/workspaceRouter.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/permissions.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/ping.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/__tests__/agentAvailability.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/__tests__/agentQuota.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/__tests__/workspaceMember.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/__tests__/workspaceTeam.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/agentAvailability.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/agentQuota.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/workspace.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/workspaceAuditLog.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/workspaceMember.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/routers/workspaceTeam.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/server/workspaceAuth.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/BusinessDesktopRoutes.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/BusinessSettingPages/WorkspaceAuditLog.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/BusinessSettingPages/WorkspaceMembers.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/BusinessSettingPages/WorkspaceTeams.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/features/User/UserPanelWorkspaceSection.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useActiveWorkspace.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useActiveWorkspaceId.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useActiveWorkspaceSlug.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useFetchWorkspaceMembers.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useHasActiveWorkspace.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useHasWorkspace.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useIsWorkspaceLoading.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useIsWorkspaceOwner.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useIsWorkspaceViewer.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useSwitchWorkspace.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useWorkspaceMemberProfiles.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useWorkspaceMembers.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/hooks/useWorkspaces.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/trpc-headers.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentTasks/AgentTaskDetail/TopicChatDrawer/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/SharePopover/shareFlag.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/hooks/usePermission.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/routes/(main)/agent/features/Conversation/Header/HeaderActions/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/routes/(main)/agent/features/Conversation/Header/ShareButton/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/routes/(main)/group/features/Conversation/Header/ShareButton/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/routes/(main)/invite/[token]/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "tsconfig.json"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-19T05:04:05.865Z"
+}
