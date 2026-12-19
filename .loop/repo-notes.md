@@ -49,6 +49,32 @@ Durable knowledge for every implementer session. Keep it short.
 - `bun run type-check` on `main` reports 6 errors, all `TS2322 MotionProxy is not assignable to MotionComponentType`: the app uses `motion@14`, `@lobehub/ui`'s published type is `typeof import('motion/react')` resolved against its own `motion@15`. Present in every `@lobehub/ui` release from 6.29.7 to 6.31.0. No upstream workflow runs a type check. Not caused by anything here; do not "fix" it in a feature.
 - Acceptance therefore asserts that no type error names the feature's own files, via the gate above.
 
+## Self-hosted workspace epic (F-007+)
+
+- Overlay branch: `feat/workspace-phase-0` @ `f2bb3d9ccc` — 35 commits, 121 files, based on
+  `main@2.3.6` (`fb729deeb5`). It is merged into `main` by F-007; never rebase or rewrite it.
+- Read `docs/selfhosted/CONTEXT.md` (invariants I1–I8) and `SELFHOSTED.md` (the inventory of
+  upstream files the overlay touches) before touching any `selfhosted/` code. Upstream files
+  only carry a one-line re-export (or the recorded small edit) and must be in the inventory.
+- Trial merge of `feat/workspace-phase-0` onto `main` (2.3.9) conflicts only in
+  `apps/server/src/routers/lambda/agentQuota.ts` (content). The four auto-merges were
+  `agentQuota.ingestSnapshot.test.ts`, `packages/business/const/src/index.ts`,
+  `packages/const/src/apiKeyScope.ts`, `src/features/AgentTasks/AgentTaskDetail/TopicChatDrawer/index.tsx`.
+- Upstream 2.3.9 added two workspace-scoped routers the overlay's fixture predates:
+  `apps/server/src/routers/lambda/agentInbox.ts` and `agentSkillRegistry.ts` (both compose
+  `wsCompatProcedure`); `agentShare.ts` was removed upstream. The WS-6 source inventory in
+  `selfhosted/__tests__/fixtures/workspaceScopedRouters.ts` must match the merged tree.
+- Selfhosted suite: `bunx vitest run selfhosted` — 27 test files. The WS-6 matrix scans the
+  tree and resolves routers by middleware function identity, so a stale fixture or a
+  re-export that stops composing fails there.
+- The upstream stub test `packages/business-server/src/trpc-middlewares/workspaceAuth.test.ts`
+  is deleted by the overlay (it asserted the old pass-through); its replacement is
+  `selfhosted/server/__tests__/workspaceAuth.test.ts`. F-007 allowlists the deletion.
+- Git skill sync on main is already workspace-aware: skill procedures compose
+  `wsCompatProcedure`, `skill_sync_credentials` / `skill_sync_deliveries` carry nullable
+  `workspace_id`, and `applySkillSyncPush` builds its importer with the credential's
+  `workspaceId`. F-007 leaves those files untouched and re-runs their suites.
+
 ## Gotchas
 
 - No lockfile is tracked, upstream or here, and upstream's CI runs a plain `pnpm install`. Every install resolves live from the registry, so versions can move between installs. If errors appear that name no feature file, reinstall before suspecting the candidate.
