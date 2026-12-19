@@ -2,7 +2,7 @@
 
 Generated from `git diff --name-only fb729deeb5..HEAD` (full tree, no path
 restriction), not from memory. The earlier `-- src packages apps` path scope
-silently dropped `tsconfig.json` at the repo root; that scope is gone. **45 files.** If a
+silently dropped `tsconfig.json` at the repo root; that scope is gone. **47 files.** If a
 merge conflicts in a file that is not listed here, the work went out of scope —
 or this file is stale. Regenerate it before continuing rather than editing by hand.
 
@@ -51,6 +51,8 @@ by taking upstream's version and re-adding one line.
 | `src/features/AgentTasks/AgentTaskDetail/TopicChatDrawer/index.tsx`             | \~2 lines                                                                                                                      | WS-15     |
 | `src/features/SharePopover/shareFlag.test.ts`                                   | \~51 lines                                                                                                                     | WS-15     |
 | `src/features/Workspace/useWorkspaceUrlSync.ts`                                 | \~6 lines (active id read from a ref; not an effect dep)                                                                       | F-011     |
+| `src/features/WorkspaceSetting/hooks/useCategory.tsx`                           | \~10 lines (gate Subscription group and workspace Notification on `enableBusinessFeatures`)                                    | F-013     |
+| `src/features/WorkspaceSetting/hooks/useCategory.test.tsx`                      | \~105 lines (business-feature gate tests)                                                                                      | F-013     |
 | `src/hooks/usePermission.ts`                                                    | re-export                                                                                                                      | WS-14     |
 | `src/proxy.ts`                                                                  | \~1 line (matcher entry — justified below)                                                                                     | WS-16     |
 | `src/routes/(main)/agent/features/Conversation/Header/HeaderActions/index.tsx`  | \~2 lines                                                                                                                      | WS-15     |
@@ -98,6 +100,21 @@ by taking upstream's version and re-adding one line.
   active tab reports its new URL) cannot re-run the effect against the stale personal
   pathname and silently switch back to personal. The effect still triggers on
   `pathname`, `workspaces` and `isLoading`.
+
+- `src/features/WorkspaceSetting/hooks/useCategory.tsx` (F-013) — **small edit
+  (\~10 lines)**. The workspace `Notification` tab and the whole `Subscription` group
+  (`Plans`, `CodingPlans`, `Usage`, `Credits`, `Budget`, `Billing`) are cloud-only pages
+  whose OSS entries are `() => null` stubs, and billing/credits/plans/subscriptions are
+  explicit non-goals (docs/selfhosted/CONTEXT.md). Both are gated with the existing
+  `enableBusinessFeatures` server-config selector (false in this fork, true in the cloud
+  build) so the sidebar only lists working pages. No new flag, permission change or
+  search-scope change is needed — search scope derives from these groups.
+
+- `src/features/WorkspaceSetting/hooks/useCategory.test.tsx` (F-013) — **test update
+  (\~105 lines)**. Covers the new gate: the default wrapper (business features off)
+  asserts that no Subscription tab and no workspace Notification item is listed, while
+  a business-enabled wrapper keeps the previous expectations for the Subscription group
+  and workspace Notification (including `canViewBilling` and Coding Plans ordering).
 
 ## Rebase runbook
 

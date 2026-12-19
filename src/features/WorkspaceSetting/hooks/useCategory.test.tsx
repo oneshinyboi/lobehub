@@ -66,10 +66,24 @@ const wrapperWithMcpEvents = ({ children }: { children: ReactNode }) => (
   </Provider>
 );
 
+const wrapperWithBusiness = ({ children }: { children: ReactNode }) => (
+  <Provider
+    createStore={() =>
+      initServerConfigStore({
+        serverConfig: { aiProvider: {}, enableBusinessFeatures: true, telemetry: {} },
+      } as never)
+    }
+  >
+    {children}
+  </Provider>
+);
+
 const initialUserStoreState = useUserStore.getState();
 
-const getItemKeys = () => {
-  const { result } = renderHook(() => useWorkspaceSettingCategory(), { wrapper });
+const getItemKeys = (wrapperComponent = wrapper) => {
+  const { result } = renderHook(() => useWorkspaceSettingCategory(), {
+    wrapper: wrapperComponent,
+  });
 
   return result.current.flatMap((group) => group.items.map((item) => item.key));
 };
@@ -137,7 +151,9 @@ describe('workspace settings useCategory', () => {
   });
 
   it('groups devices, subscription accounts and environments & credentials under Runtime', () => {
-    const { result } = renderHook(() => useWorkspaceSettingCategory(), { wrapper });
+    const { result } = renderHook(() => useWorkspaceSettingCategory(), {
+      wrapper: wrapperWithBusiness,
+    });
     const keys = result.current.map((group) => group.key);
     const resourceGroup = result.current.find(
       (group) => group.key === WorkspaceSettingsGroupKey.Resource,
@@ -282,7 +298,7 @@ describe('workspace settings useCategory', () => {
   it('hides financial settings below Admin', () => {
     mocks.canViewBilling = false;
 
-    const itemKeys = getItemKeys();
+    const itemKeys = getItemKeys(wrapperWithBusiness);
 
     expect(itemKeys).not.toContain(WorkspaceSettingsTabs.Credits);
     expect(itemKeys).not.toContain(WorkspaceSettingsTabs.Billing);
@@ -291,11 +307,11 @@ describe('workspace settings useCategory', () => {
   });
 
   it('lists Coding Plans right after Plans only where the business slot supplies it, for every role', () => {
-    expect(getItemKeys()).not.toContain(WorkspaceSettingsTabs.CodingPlans);
+    expect(getItemKeys(wrapperWithBusiness)).not.toContain(WorkspaceSettingsTabs.CodingPlans);
 
     mocks.codingPlans = true;
     const groupKeys = (key: WorkspaceSettingsGroupKey) =>
-      renderHook(() => useWorkspaceSettingCategory(), { wrapper })
+      renderHook(() => useWorkspaceSettingCategory(), { wrapper: wrapperWithBusiness })
         .result.current.find((group) => group.key === key)
         ?.items.map((item) => item.key);
     expect(groupKeys(WorkspaceSettingsGroupKey.Subscription)).toEqual([
@@ -316,6 +332,95 @@ describe('workspace settings useCategory', () => {
     expect(groupKeys(WorkspaceSettingsGroupKey.Subscription)).toEqual([
       WorkspaceSettingsTabs.Plans,
       WorkspaceSettingsTabs.CodingPlans,
+      WorkspaceSettingsTabs.Usage,
+    ]);
+  });
+});
+
+describe('workspace settings useCategory business features gate', () => {
+  const subscriptionTabs = [
+    WorkspaceSettingsTabs.Plans,
+    WorkspaceSettingsTabs.CodingPlans,
+    WorkspaceSettingsTabs.Usage,
+    WorkspaceSettingsTabs.Credits,
+    WorkspaceSettingsTabs.Budget,
+    WorkspaceSettingsTabs.Billing,
+  ];
+
+  it('hides the Subscription group and workspace Notification when business features are off', () => {
+    mocks.codingPlans = true;
+
+    const { result } = renderHook(() => useWorkspaceSettingCategory(), { wrapper });
+    const groupKeys = result.current.map((group) => group.key);
+    const generalGroup = result.current.find(
+      (group) => group.key === WorkspaceSettingsGroupKey.General,
+    );
+    const itemKeys = result.current.flatMap((group) => group.items.map((item) => item.key));
+
+    expect(groupKeys).not.toContain(WorkspaceSettingsGroupKey.Subscription);
+    for (const tab of subscriptionTabs) {
+      expect(itemKeys).not.toContain(tab);
+    }
+    expect(generalGroup?.items.map((item) => item.key)).toEqual([
+      WorkspaceSettingsTabs.General,
+      WorkspaceSettingsTabs.Members,
+      WorkspaceSettingsTabs.Teams,
+      WorkspaceSettingsTabs.Stats,
+    ]);
+    expect(generalGroup?.items.map((item) => item.key)).not.toContain(
+      WorkspaceSettingsTabs.Notification,
+    );
+    // Every other group stays where it was.
+    expect(groupKeys).toEqual([
+      WorkspaceSettingsGroupKey.Account,
+      WorkspaceSettingsGroupKey.General,
+      WorkspaceSettingsGroupKey.Agent,
+      WorkspaceSettingsGroupKey.Resource,
+      WorkspaceSettingsGroupKey.Connection,
+      WorkspaceSettingsGroupKey.Admin,
+      WorkspaceSettingsGroupKey.Data,
+      WorkspaceSettingsGroupKey.System,
+    ]);
+  });
+
+  it('keeps the Subscription group and workspace Notification when business features are on', () => {
+    mocks.codingPlans = true;
+
+    const { result } = renderHook(() => useWorkspaceSettingCategory(), {
+      wrapper: wrapperWithBusiness,
+    });
+    const subscriptionGroup = result.current.find(
+      (group) => group.key === WorkspaceSettingsGroupKey.Subscription,
+    );
+    const generalGroup = result.current.find(
+      (group) => group.key === WorkspaceSettingsGroupKey.General,
+    );
+
+    expect(subscriptionGroup?.items.map((item) => item.key)).toEqual([
+      WorkspaceSettingsTabs.Plans,
+      WorkspaceSettingsTabs.CodingPlans,
+      WorkspaceSettingsTabs.Usage,
+      WorkspaceSettingsTabs.Credits,
+      WorkspaceSettingsTabs.Budget,
+      WorkspaceSettingsTabs.Billing,
+    ]);
+    expect(generalGroup?.items.map((item) => item.key)).toContain(
+      WorkspaceSettingsTabs.Notification,
+    );
+  });
+
+  it('gates Credits, Budget and Billing behind canViewBilling when business features are on', () => {
+    mocks.canViewBilling = false;
+
+    const { result } = renderHook(() => useWorkspaceSettingCategory(), {
+      wrapper: wrapperWithBusiness,
+    });
+    const subscriptionGroup = result.current.find(
+      (group) => group.key === WorkspaceSettingsGroupKey.Subscription,
+    );
+
+    expect(subscriptionGroup?.items.map((item) => item.key)).toEqual([
+      WorkspaceSettingsTabs.Plans,
       WorkspaceSettingsTabs.Usage,
     ]);
   });

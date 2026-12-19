@@ -214,7 +214,9 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
               key: WorkspaceSettingsTabs.Teams,
               label: t('workspaceSetting.tab.teams'),
             },
-            {
+            // Workspace notification preferences are a cloud-only page; the
+            // OSS stub is `() => null` and there is no server model for them.
+            enableBusinessFeatures && {
               icon: BellIcon,
               key: WorkspaceSettingsTabs.Notification,
               label: t('tab.notification'),
@@ -229,7 +231,10 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
           scope: 'space',
           title: t('workspaceSetting.group.workspace'),
         },
-        {
+        // Subscription, usage and billing pages are cloud-only stubs in OSS and
+        // billing/credits/plans/subscriptions are explicit non-goals of this
+        // fork. Keep the whole group out unless business features are enabled.
+        enableBusinessFeatures && {
           items: [
             {
               icon: Map,
