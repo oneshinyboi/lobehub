@@ -436,11 +436,49 @@
       "id": "F-008",
       "title": "Make workspace deep links survive hard reload and paste (WS-16)",
       "description": "WS-16 — workspace deep links must survive a hard reload and a pasted link. On the merged main a direct request to /team-a or /team-a/agent/inbox never reaches the SPA: src/proxy.ts's literal matcher matches none of the known-root patterns for an arbitrary slug, so Next skips the middleware and renders src/app/not-found.tsx, which redirects to /. And even once the page loads, useWorkspaceUrlSync has no production mount — src/business/client/BusinessGlobalProvider.tsx is still the OSS pass-through stub, so the URL never activates the workspace store (a fresh session stays in personal mode). Fix both. (1) Add one negative-lookahead matcher entry to src/proxy.ts covering slug paths (/team-a, /team-a/agent/inbox) while excluding backend/static prefixes (api, trpc, webapi, oidc, oauth, _next, _spa, _spa-auth, _spa-share, _spa-workbench, f/, market/, assets) and any path carrying a file extension; the existing middleware already rewrites a non-Next route to /spa/<variants>/<path>. Justify the non-re-export change to src/proxy.ts in docs/selfhosted/SELFHOSTED.md and add rows for both new upstream files (inventory 40 -> 42). (2) Add selfhosted/client/BusinessGlobalProvider.tsx that calls useWorkspaceUrlSync() and renders its children, and turn src/business/client/BusinessGlobalProvider.tsx into a one-line re-export. Read .loop/decisions/005-ws16-deep-link-root-cause.md and docs/selfhosted/CONTEXT.md (I2). Add regression tests that fail on the base: selfhosted/__tests__/proxySlugMatcher.test.ts for matcher coverage and the reserved exclusions, and selfhosted/client/__tests__/workspaceDeepLink.test.tsx proving a MemoryRouter at /team-a/agent/inbox activates the matching workspace and its X-Workspace-Id header. Do not change src/app/not-found.tsx, the router tables, or personal-mode routing; no new dependencies. Give the attempt worktree its dependencies with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-008.json",
-      "branch": "feature/F-008-a1"
+      "branch": "feature/F-008-a1",
+      "attempts": [
+        {
+          "id": "F-008-a1",
+          "number": 1,
+          "base": "c6772d970abc88ac41b2ecc04124637596aa1014",
+          "branch": "feature/F-008-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-008-a1",
+          "contractHash": "c986082e0ba1a8cad8cb88e6e612b69334969c1f10d8e9ab7aad97f39e6ebce9",
+          "state": "landed",
+          "createdAt": "2026-12-19T05:31:47.381Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_U5xPyc8GX7M3",
+          "implementTaskIdentifier": "T-72",
+          "head": "b2933aad78f2e30c9ee4b0a0eaf41a519c110be1",
+          "candidate": ".loop/candidates/F-008-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_YaBi3HtAYEeR",
+              "taskIdentifier": "T-73",
+              "sha": "b2933aad78f2e30c9ee4b0a0eaf41a519c110be1",
+              "at": "2026-12-19T05:46:02.468Z"
+            }
+          ],
+          "evaluatorTaskId": "task_YaBi3HtAYEeR",
+          "evaluatorTaskIdentifier": "T-73",
+          "verificationRound": 1,
+          "mergeSha": "b2933aad78f2e30c9ee4b0a0eaf41a519c110be1",
+          "receipt": ".loop/evaluations/F-008-a1-b2933aad78f2.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-008 a1: PASS at b2933aad78f2e30c9ee4b0a0eaf41a519c110be1. All four acceptance commands pass in a fresh detached worktree at the candidate: 67 targeted tests and 303 selfhosted tests across 29 files, SELFHOSTED inventory 42 rows with both upstream files, lint clean and type-check with 0 errors naming changed files (6 pre-existing). Diff is minimal and in-scope: one proxy matcher entry, provider moved to selfhosted with one-line re-export, two new red-on-base regression tests, docs justification; no auth/test weakening or unrelated changes. Landed as b2933aad78f2e30c9ee4b0a0eaf41a519c110be1.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "c986082e0ba1a8cad8cb88e6e612b69334969c1f10d8e9ab7aad97f39e6ebce9",
+      "currentAttempt": 1
     }
   ]
 }

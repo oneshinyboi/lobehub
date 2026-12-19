@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "feature": "F-008",
+  "attempt": 1,
+  "attemptId": "F-008-a1",
+  "base": "c6772d970abc88ac41b2ecc04124637596aa1014",
+  "head": "b2933aad78f2e30c9ee4b0a0eaf41a519c110be1",
+  "branch": "feature/F-008-a1",
+  "contractHash": "c986082e0ba1a8cad8cb88e6e612b69334969c1f10d8e9ab7aad97f39e6ebce9",
+  "tree": "clean",
+  "changedFiles": [
+    "docs/selfhosted/SELFHOSTED.md",
+    "selfhosted/__tests__/proxySlugMatcher.test.ts",
+    "selfhosted/client/BusinessGlobalProvider.tsx",
+    "selfhosted/client/__tests__/workspaceDeepLink.test.tsx",
+    "src/business/client/BusinessGlobalProvider.tsx",
+    "src/proxy.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "docs/selfhosted/SELFHOSTED.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/proxySlugMatcher.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/BusinessGlobalProvider.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/__tests__/workspaceDeepLink.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/BusinessGlobalProvider.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/proxy.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-19T05:45:58.932Z"
+}
