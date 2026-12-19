@@ -1,8 +1,9 @@
 # Release and two-account product pass — self-hosted workspace epic
 
-Status 2026-12-19: released **v2.3.9-fork.6** (run 50530139251, tag on `b129440c26`, contains
-F-011 `d7b2027e24`). fork.5 (run 50469874473, tag on `243daee71c`) was the product-pass build.
-Do not use fork.3 / fork.4 (broken, see below).
+Status 2026-12-19: released **v2.3.9-fork.7** (run 50534954136, tag on `fc2d9b8b98`; contains
+F-012 `7c62ec951a`, F-013 `001e4a3812`, F-014 `aa5ae71e84` plus F-011 `d7b2027e24`).
+fork.6 (run 50530139251, tag on `b129440c26`) first shipped F-011; fork.5 (run 50469874473,
+tag on `243daee71c`) was the product-pass build. Do not use fork.3 / fork.4 (broken, see below).
 
 ## Release cut — 2026-12-19
 
@@ -31,6 +32,13 @@ Do not use fork.3 / fork.4 (broken, see below).
   built from the run's `github.sha` `b129440c26` — the tag was re-pointed to `b129440c26`.
   Do not commit to main while a release is building (or re-point the tag afterwards).
   F-012 (`7c62ec951a`, workspace General page) is **not** in fork.6; it ships in the next build.
+- **v2.3.9-fork.7** — run [50534954136](https://github.com/oneshinyboi/lobehub/actions/runs/50534954136),
+  tag on `fc2d9b8b98` (the run's `github.sha`; main did not move during the build).
+  Contains F-012 `7c62ec951a` (workspace settings → General: name, URL/slug, role, ID),
+  F-013 `001e4a3812` (workspace settings hides the blank Notifications + Subscription tabs)
+  and F-014 `aa5ae71e84` (mobile/PWA Me page workspace switcher). Docker
+  `diamondcoder295/lobehub:2.3.9-fork.7` + `:latest`, AppImage/Release published
+  2026-12-19T20:43Z, all 7 jobs green (~25 min). **Deploy this one** next.
 ## Product pass — progress 2026-12-19 (browser, chat.veryshiny.net on fork.5)
 
 Passed so far on the deployed fork.5:
