@@ -2,7 +2,7 @@
 
 Generated from `git diff --name-only fb729deeb5..HEAD` (full tree, no path
 restriction), not from memory. The earlier `-- src packages apps` path scope
-silently dropped `tsconfig.json` at the repo root; that scope is gone. **47 files.** If a
+silently dropped `tsconfig.json` at the repo root; that scope is gone. **48 files.** If a
 merge conflicts in a file that is not listed here, the work went out of scope —
 or this file is stale. Regenerate it before continuing rather than editing by hand.
 
@@ -34,6 +34,7 @@ by taking upstream's version and re-adding one line.
 | `src/business/client/BusinessSettingPages/WorkspaceMembers.tsx`                 | re-export                                                                                                                      | WS-9      |
 | `src/business/client/BusinessSettingPages/WorkspaceTeams.tsx`                   | re-export                                                                                                                      | WS-12     |
 | `src/business/client/features/User/UserPanelWorkspaceSection.tsx`               | re-export                                                                                                                      | WS-5      |
+| `src/business/client/features/User/useBusinessMeCells.tsx`                      | re-export                                                                                                                      | F-014     |
 | `src/business/client/hooks/useActiveWorkspace.ts`                               | re-export                                                                                                                      | WS-3/10   |
 | `src/business/client/hooks/useActiveWorkspaceId.ts`                             | re-export                                                                                                                      | WS-3/10   |
 | `src/business/client/hooks/useActiveWorkspaceSlug.ts`                           | re-export                                                                                                                      | WS-3/10   |
