@@ -1,7 +1,8 @@
 # Release and two-account product pass — self-hosted workspace epic
 
-Status 2026-12-19: released **v2.3.9-fork.5** (run 50469874473, tag on `243daee71c`).
-Do not use fork.3 / fork.4 (broken, see below). Deploy + product pass pending.
+Status 2026-12-19: released **v2.3.9-fork.6** (run 50530139251, tag on `b129440c26`, contains
+F-011 `d7b2027e24`). fork.5 (run 50469874473, tag on `243daee71c`) was the product-pass build.
+Do not use fork.3 / fork.4 (broken, see below).
 
 ## Release cut — 2026-12-19
 
@@ -22,6 +23,14 @@ Do not use fork.3 / fork.4 (broken, see below). Deploy + product pass pending.
   `/spa-share*` / `/spa-workbench*` rewrite targets (and `/en-US__0` variant prefixes) under
   `MIDDLEWARE_REWRITE_THROUGH_LOCAL=1`, looping. Deployed to stack 107, reverted to fork.2.
   **Broken — do not use.**
+- **v2.3.9-fork.6** — run [50530139251](https://github.com/oneshinyboi/lobehub/actions/runs/50530139251),
+  built from `b129440c26` (F-011 `d7b2027e24`: desktop workspace switch + create modal use the
+  active tab's navigator, URL sync ignores activeId-only changes). Fixes product-pass finding 3.
+  Gotcha: main moved while the ~25 min build ran (F-012 landed + ledger commit), so the
+  workflow-created tag pointed at `38a2c114f0` (includes F-012) while the image/AppImage were
+  built from the run's `github.sha` `b129440c26` — the tag was re-pointed to `b129440c26`.
+  Do not commit to main while a release is building (or re-point the tag afterwards).
+  F-012 (`7c62ec951a`, workspace General page) is **not** in fork.6; it ships in the next build.
 ## Product pass — progress 2026-12-19 (browser, chat.veryshiny.net on fork.5)
 
 Passed so far on the deployed fork.5:
@@ -34,12 +43,12 @@ Passed so far on the deployed fork.5:
 
 Findings opened meanwhile:
 - F-011 — desktop app: workspace switch flickers and reverts to Personal (shell
-  navigates the frozen root router; URL sync re-runs on activeId). In flight.
+  navigates the frozen root router; URL sync re-runs on activeId). Fixed, landed `d7b2027e24`; shipped in fork.6.
 - F-012 — workspace settings → General is a blank cloud stub; build the selfhosted
-  General page (name, URL, role, workspace ID).
+  General page (name, URL, role, workspace ID). Landed `7c62ec951a`; next build.
 - F-013 — workspace settings → Notifications and the Subscription group (Plans, Usage,
   Credits, Budget, Billing) are blank cloud-only stubs; hide them when business
-  features are off (non-goals: no billing build).
+  features are off (non-goals: no billing build). In flight (a1).
 - F-014 — mobile/PWA: no way into a workspace — the switcher only lives in the desktop
   user-panel popover and the mobile Me page lists no workspaces. Switcher cells on the
   Me page via the existing `useBusinessMeCells` seam (Personal, workspaces, Create

@@ -3,7 +3,7 @@
   "id": "F-014",
   "title": "Mobile/PWA: workspace switcher on the Me page (Personal, workspaces, Create workspace)",
   "description": "Product-pass finding 5 on v2.3.9-fork.5: on mobile/PWA there is no way into a workspace - the only switcher is the desktop user-panel section and the mobile Me page lists nothing workspace-related, while the mobile routes already mount /:workspaceSlug and URL sync sets the scope from the URL. Implement the selfhosted hook useMobileWorkspaceCells (Personal cell, one cell per workspace with avatar + name, Create workspace cell, trailing divider) and return it from the existing business seam src/business/client/features/User/useBusinessMeCells.tsx (one-line re-export; the mobile Me useCategory.tsx stays untouched). Add selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx (red on base: the stub returns []) and list the stub in docs/selfhosted/SELFHOSTED.md. Read .loop/decisions/010-mobile-workspace-switcher.md and docs/selfhosted/CONTEXT.md first. Give the attempt worktree deps with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
-  "base": "7c62ec951a388ca7d7ee1830aabaeaa5418083cd",
+  "base": "001e4a3812adb06e863e83863580733de7c13616",
   "branch": "feature/F-014-a1",
   "status": "draft",
   "paths": [

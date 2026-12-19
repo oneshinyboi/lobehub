@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "feature": "F-013",
+  "attempt": 1,
+  "attemptId": "F-013-a1",
+  "base": "38a2c114f09aa6d07e083d02098839ed7f2a667a",
+  "head": "001e4a3812adb06e863e83863580733de7c13616",
+  "branch": "feature/F-013-a1",
+  "contractHash": "4785000d087e260dafff9e549f98ead7518195d9c3037531cc54990e1511ce45",
+  "tree": "clean",
+  "changedFiles": [
+    "docs/selfhosted/SELFHOSTED.md",
+    "src/features/WorkspaceSetting/hooks/useCategory.test.tsx",
+    "src/features/WorkspaceSetting/hooks/useCategory.tsx"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "docs/selfhosted/SELFHOSTED.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/WorkspaceSetting/hooks/useCategory.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/WorkspaceSetting/hooks/useCategory.tsx"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-19T19:59:39.860Z"
+}

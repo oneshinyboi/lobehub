@@ -702,11 +702,49 @@
       "id": "F-013",
       "title": "Workspace settings: hide cloud-only Notifications and Subscription tabs when business features are off",
       "description": "Workspace settings -> Notifications and the Subscription group (Plans, Usage, Credits, Budget, Billing) are blank cloud-only stubs. Gate the Subscription group and the workspace Notification item with enableBusinessFeatures in useCategory.tsx; update useCategory.test.tsx; justify the upstream edit in SELFHOSTED.md.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-013.json",
-      "branch": "feature/F-013-a1"
+      "branch": "feature/F-013-a1",
+      "attempts": [
+        {
+          "id": "F-013-a1",
+          "number": 1,
+          "base": "38a2c114f09aa6d07e083d02098839ed7f2a667a",
+          "branch": "feature/F-013-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-013-a1",
+          "contractHash": "4785000d087e260dafff9e549f98ead7518195d9c3037531cc54990e1511ce45",
+          "state": "landed",
+          "createdAt": "2026-12-19T19:52:27.223Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_eFSYeNTWCt1o",
+          "implementTaskIdentifier": "T-83",
+          "head": "001e4a3812adb06e863e83863580733de7c13616",
+          "candidate": ".loop/candidates/F-013-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_qSj4a82GwJwS",
+              "taskIdentifier": "T-84",
+              "sha": "001e4a3812adb06e863e83863580733de7c13616",
+              "at": "2026-12-19T19:59:42.458Z"
+            }
+          ],
+          "evaluatorTaskId": "task_qSj4a82GwJwS",
+          "evaluatorTaskIdentifier": "T-84",
+          "verificationRound": 1,
+          "mergeSha": "001e4a3812adb06e863e83863580733de7c13616",
+          "receipt": ".loop/evaluations/F-013-a1-001e4a3812ad.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-013 a1: PASS at 001e4a3812adb06e863e83863580733de7c13616. Gates Subscription group and workspace Notification on enableBusinessFeatures; all 3 acceptance commands pass (48 tests, inventory 47 rows, lint/type gate clean), cloud behaviour unchanged Landed as 001e4a3812adb06e863e83863580733de7c13616.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "4785000d087e260dafff9e549f98ead7518195d9c3037531cc54990e1511ce45",
+      "currentAttempt": 1
     },
     {
       "id": "F-014",
