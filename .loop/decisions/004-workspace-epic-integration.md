@@ -27,9 +27,10 @@ on `main`. Meanwhile `main` moved 762 commits to 2.3.9, including that skill-syn
    scoped to the workspace, non-admins are refused, another workspace sees nothing;
    personal mode is unchanged. F-007 proves the merged tree; a contract (F-008) only if a
    real gap surfaces.
-4. WS-16 (`/{slug}` hard reload → `/` in dev) is investigated on the merged `main` and
-   either fixed in the overlay with a regression test or documented with its deployment
-   consequence.
+4. WS-16 (`/{slug}` hard reload → `/` in dev) is in scope and must be fixed, not just
+   documented: Diamond needs workspace deep link shares to work (2026-12-18). Fixed in
+   the overlay on the merged `main` with a regression test that fails before; a dev-only
+   root cause must be shown not to affect the shipped build.
 5. The loop stops at verified `main` + two-account product checklist + release/rollout
    notes. Cutting the release and deploying stays a human action; the pass runs on the
    deployed build.

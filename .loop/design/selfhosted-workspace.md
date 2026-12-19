@@ -53,5 +53,7 @@ workspace visibility, delivery scoping).
 ## WS-16
 
 `/{slug}` hard reload redirects to `/` in dev (T-37, canceled 2026-12-05 before
-investigation). The epic still wants it fixed in the overlay or documented with its
-deployment consequence. F-009 investigates it on the merged `main`.
+investigation). Confirmed in scope on 2026-12-18: deep link shares must work, so the
+outcome is a fix with a failing-first regression test rather than a documented
+limitation — unless the cause is proven dev-only and irrelevant to the built product.
+F-009 investigates and fixes it on the merged `main`.

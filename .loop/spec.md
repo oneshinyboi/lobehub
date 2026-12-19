@@ -46,9 +46,10 @@ GitHub skill sync working in personal mode and scoped to a workspace.
   nothing; personal mode unchanged.
 - A2 — The overlay reaches `main` by a merge commit through the loop (no rebase), then all
   follow-up features land on `main`.
-- A3 — WS-16 is investigated on the merged `main`; fixed in the overlay with a regression
-  test if small, otherwise documented in `docs/selfhosted/` with its deployment
-  consequence. (Pending confirmation after the question of 2026-12-18.)
+- A3 — WS-16 is in scope and deep links must work: when a workspace `/{slug}` URL is
+  hard-reloaded or pasted, the app shall stay on that workspace URL instead of landing
+  on `/` (confirmed 2026-12-18). Fixed in the overlay with a regression test that fails
+  before; a dev-only root cause still needs proof that the shipped build is unaffected.
 - A4 — The loop stops at verified `main`, a two-account product checklist and
   release/rollout notes; the release + deploy is Diamond's; the two-account pass runs on
   the deployed build.
@@ -69,7 +70,8 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 - F-007 Merge the workspace overlay onto `main` (2.3.9 + Git skill sync).
 - F-008 Workspace-scoped Git skill sync — verify end-to-end; a contract only if F-007 or
   the product pass exposes a code gap.
-- F-009 WS-16 — fix or document the `/{slug}` hard-reload redirect.
+- F-009 WS-16 — make workspace deep links survive hard reload / paste (`/{slug}` must
+  not bounce to `/`); regression test + fix, not just a documented limitation.
 - F-010+ Product-pass fixes — one contract per finding.
 - Deployment — verified `main` + two-account checklist + release/rollout notes.
 
