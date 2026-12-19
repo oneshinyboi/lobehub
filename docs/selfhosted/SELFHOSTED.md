@@ -2,7 +2,7 @@
 
 Generated from `git diff --name-only fb729deeb5..HEAD` (full tree, no path
 restriction), not from memory. The earlier `-- src packages apps` path scope
-silently dropped `tsconfig.json` at the repo root; that scope is gone. **42 files.** If a
+silently dropped `tsconfig.json` at the repo root; that scope is gone. **43 files.** If a
 merge conflicts in a file that is not listed here, the work went out of scope —
 or this file is stale. Regenerate it before continuing rather than editing by hand.
 
@@ -15,6 +15,7 @@ by taking upstream's version and re-adding one line.
 | `apps/server/src/routers/lambda/__tests__/agentQuota.accountVisibility.test.ts` | \~13 lines                                                                                                                     | WS-19     |
 | `apps/server/src/routers/lambda/__tests__/agentQuota.ingestSnapshot.test.ts`    | \~13 lines                                                                                                                     | WS-19     |
 | `tsconfig.json`                                                                 | alias + include — `@/selfhosted/*` mapping and the `selfhosted/**` include that puts the overlay inside the type-check program | WS-0      |
+| `pnpm-workspace.yaml`                                                           | \~1 line (override pin — justified below)                                                                                      | F-009     |
 | `apps/server/src/routers/lambda/agentAvailability.ts`                           | re-export                                                                                                                      | WS-17     |
 | `apps/server/src/routers/lambda/agentQuota.ts`                                  | re-export                                                                                                                      | WS-19     |
 | `packages/business-server/src/lambda-routers/workspace.ts`                      | re-export                                                                                                                      | WS-2      |
@@ -57,6 +58,17 @@ by taking upstream's version and re-adding one line.
 
 ## Justified non-re-export changes
 
+- `pnpm-workspace.yaml` (F-009) — **one override line** pinning
+  `remark-cjk-friendly: 2.3.4` next to the existing mdast pins.
+  `remark-cjk-friendly@2.3.5` moved `mdast-util-to-markdown` from a dependency to a
+  peer of `mdast-util-to-markdown-cjk-friendly@1.0.3`, so the
+  `mdast-util-to-markdown-cjk-friendly>mdast-util-to-markdown` selector override no
+  longer applies; the peer resolves to the global `mdast-util-to-markdown: 2.1.2`
+  pin (no attention API) and every Markdown message throws a Render Error
+  `Expected a handler with the attention API`. 2.3.4 is the last release whose CJK
+  extension declares mdast as a dependency, so the override restores a nested 2.2
+  copy for it while the root stays on the 2.1.2 performance pin. An override cannot
+  be expressed as a re-export.
 - `src/proxy.ts` (WS-16) — **one `config.matcher` entry**. `config.matcher` is a
   literal allowlist, so a direct request or hard reload of an arbitrary workspace slug
   (`/team-a`, `/team-a/agent/inbox`) matched none of the entries; Next skipped the
