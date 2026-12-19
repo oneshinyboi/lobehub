@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router';
+
+import { useWorkspaceAwareNavigate } from '@/features/Workspace/useWorkspaceAwareNavigate';
 
 import { persistActiveWorkspaceId, useWorkspaceStore } from '../store/workspace';
 
@@ -17,7 +18,7 @@ export interface SwitchWorkspaceActions {
  * must not attach either side effect.
  */
 const useSwitch = (mode: 'explicit' | 'silent'): SwitchWorkspaceActions => {
-  const navigate = useNavigate();
+  const navigate = useWorkspaceAwareNavigate();
   const workspaces = useWorkspaceStore((state) => state.workspaces);
   const setActiveWorkspaceId = useWorkspaceStore((state) => state.setActiveWorkspaceId);
 

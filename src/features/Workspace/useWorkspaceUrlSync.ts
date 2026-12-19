@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 import { useActiveWorkspaceId } from '@/business/client/hooks/useActiveWorkspaceId';
 import { useIsWorkspaceLoading } from '@/business/client/hooks/useIsWorkspaceLoading';
@@ -38,6 +38,12 @@ export const useWorkspaceUrlSync = (): void => {
   const workspaces = useWorkspaces();
   const activeId = useActiveWorkspaceId();
   const isLoading = useIsWorkspaceLoading();
+  // Latest active id, read when the effect runs. An explicit switch updates the
+  // store before the desktop active tab reports its new URL; keeping `activeId`
+  // out of the effect deps means that store update alone cannot re-run this
+  // effect against the stale pathname and silently flip back to personal.
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
   // URL is a passive source, not an explicit user intent — use the silent
   // variant so refreshing or following a `/{slug}` link is not treated as
   // a user-driven switch.
@@ -59,7 +65,7 @@ export const useWorkspaceUrlSync = (): void => {
     if (first && !RESERVED_ROOT_SEGMENTS.has(first)) {
       const ws = workspaces.find((w) => w.slug === first);
       if (ws) {
-        if (activeId !== ws.id) void switchWorkspace(ws.id);
+        if (activeIdRef.current !== ws.id) void switchWorkspace(ws.id);
         return;
       }
       // Unknown slug — let `WorkspaceSlugBoundary` show 404; don't touch the
@@ -68,6 +74,6 @@ export const useWorkspaceUrlSync = (): void => {
     }
 
     // URL has no workspace slug → personal context.
-    if (activeId !== null) void switchToPersonal();
-  }, [pathname, workspaces, isLoading, activeId, switchWorkspace, switchToPersonal]);
+    if (activeIdRef.current !== null) void switchToPersonal();
+  }, [pathname, workspaces, isLoading, switchWorkspace, switchToPersonal]);
 };

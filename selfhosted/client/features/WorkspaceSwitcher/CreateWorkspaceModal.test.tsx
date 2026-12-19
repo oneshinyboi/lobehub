@@ -33,11 +33,9 @@ vi.mock('@/libs/trpc/client', () => ({
   },
 }));
 
-vi.mock('react-router', async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
-
-  return { ...actual, useNavigate: () => mocks.navigate };
-});
+vi.mock('@/features/Workspace/useWorkspaceAwareNavigate', () => ({
+  useWorkspaceAwareNavigate: () => mocks.navigate,
+}));
 
 const created = {
   avatar: null,

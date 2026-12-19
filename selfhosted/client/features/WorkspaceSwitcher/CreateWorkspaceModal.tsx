@@ -18,8 +18,8 @@ import { TRPCClientError } from '@trpc/client';
 import { t } from 'i18next';
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import { memo, useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
 
+import { useWorkspaceAwareNavigate } from '@/features/Workspace/useWorkspaceAwareNavigate';
 import { lambdaClient } from '@/libs/trpc/client';
 
 import { persistActiveWorkspaceId, useWorkspaceStore } from '../../store/workspace';
@@ -49,7 +49,7 @@ const TAKEN_SLUG_MESSAGE = 'Workspace slug is already taken';
  */
 const CreateWorkspaceModal = memo<CreateWorkspaceModalProps>(({ onCreated }) => {
   const { close } = useModalContext();
-  const navigate = useNavigate();
+  const navigate = useWorkspaceAwareNavigate();
 
   const [name, setName] = useState('');
   // `null` means "follow the name"; a string is the user's explicit choice.

@@ -2,7 +2,7 @@
 
 Generated from `git diff --name-only fb729deeb5..HEAD` (full tree, no path
 restriction), not from memory. The earlier `-- src packages apps` path scope
-silently dropped `tsconfig.json` at the repo root; that scope is gone. **43 files.** If a
+silently dropped `tsconfig.json` at the repo root; that scope is gone. **44 files.** If a
 merge conflicts in a file that is not listed here, the work went out of scope —
 or this file is stale. Regenerate it before continuing rather than editing by hand.
 
@@ -49,6 +49,7 @@ by taking upstream's version and re-adding one line.
 | `src/business/client/trpc-headers.ts`                                           | \~21 lines                                                                                                                     | WS-4      |
 | `src/features/AgentTasks/AgentTaskDetail/TopicChatDrawer/index.tsx`             | \~2 lines                                                                                                                      | WS-15     |
 | `src/features/SharePopover/shareFlag.test.ts`                                   | \~51 lines                                                                                                                     | WS-15     |
+| `src/features/Workspace/useWorkspaceUrlSync.ts`                                 | \~6 lines (active id read from a ref; not an effect dep)                                                                       | F-011     |
 | `src/hooks/usePermission.ts`                                                    | re-export                                                                                                                      | WS-14     |
 | `src/proxy.ts`                                                                  | \~1 line (matcher entry — justified below)                                                                                     | WS-16     |
 | `src/routes/(main)/agent/features/Conversation/Header/HeaderActions/index.tsx`  | \~2 lines                                                                                                                      | WS-15     |
@@ -69,6 +70,7 @@ by taking upstream's version and re-adding one line.
   extension declares mdast as a dependency, so the override restores a nested 2.2
   copy for it while the root stays on the 2.1.2 performance pin. An override cannot
   be expressed as a re-export.
+
 - `src/proxy.ts` (WS-16) — **one `config.matcher` entry**. `config.matcher` is a
   literal allowlist, so a direct request or hard reload of an arbitrary workspace slug
   (`/team-a`, `/team-a/agent/inbox`) matched none of the entries; Next skipped the
@@ -88,6 +90,13 @@ by taking upstream's version and re-adding one line.
   expressed as a re-export; keeping it to this single entry keeps the rebase cost to one
   line. (`src/business/client/BusinessGlobalProvider.tsx` is a plain one-line re-export of
   `selfhosted/client/BusinessGlobalProvider.tsx`, which mounts `useWorkspaceUrlSync`.)
+
+- `src/features/Workspace/useWorkspaceUrlSync.ts` (F-011) — **small edit (\~6 lines)**.
+  The layout effect no longer lists `activeId` as a dependency; it reads the latest
+  active id from a ref instead, so an explicit switch (store updated before the desktop
+  active tab reports its new URL) cannot re-run the effect against the stale personal
+  pathname and silently switch back to personal. The effect still triggers on
+  `pathname`, `workspaces` and `isLoading`.
 
 ## Rebase runbook
 

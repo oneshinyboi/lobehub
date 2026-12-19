@@ -22,7 +22,9 @@ import { useSilentSwitchWorkspace, useSwitchWorkspace } from '../useSwitchWorksp
 
 const navigateMock = vi.hoisted(() => vi.fn());
 
-vi.mock('react-router', () => ({ useNavigate: () => navigateMock }));
+vi.mock('@/features/Workspace/useWorkspaceAwareNavigate', () => ({
+  useWorkspaceAwareNavigate: () => navigateMock,
+}));
 
 const workspace = (role: string, id = 'ws-1', slug = 'team'): WorkspaceListItem =>
   ({ id, name: 'Team', role, slug }) as WorkspaceListItem;
