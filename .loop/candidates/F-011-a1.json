@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "feature": "F-011",
+  "attempt": 1,
+  "attemptId": "F-011-a1",
+  "base": "1691d5294bd211393e5984e715f2e6f19580b05c",
+  "head": "d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab",
+  "branch": "feature/F-011-a1",
+  "contractHash": "af5bcda38091f3824e225517fcad323a898e21038930e9dae0e21bc327f63a72",
+  "tree": "clean",
+  "changedFiles": [
+    "docs/selfhosted/SELFHOSTED.md",
+    "selfhosted/__tests__/desktopWorkspaceSwitch.test.tsx",
+    "selfhosted/client/features/WorkspaceSwitcher/CreateWorkspaceModal.test.tsx",
+    "selfhosted/client/features/WorkspaceSwitcher/CreateWorkspaceModal.tsx",
+    "selfhosted/client/hooks/__tests__/workspaceHooks.test.tsx",
+    "selfhosted/client/hooks/useSwitchWorkspace.ts",
+    "src/features/Workspace/useWorkspaceUrlSync.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "docs/selfhosted/SELFHOSTED.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/__tests__/desktopWorkspaceSwitch.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/CreateWorkspaceModal.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "selfhosted/client/features/WorkspaceSwitcher/CreateWorkspaceModal.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "selfhosted/client/hooks/__tests__/workspaceHooks.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "selfhosted/client/hooks/useSwitchWorkspace.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Workspace/useWorkspaceUrlSync.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-19T19:14:32.039Z"
+}

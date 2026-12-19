@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "F-013",
+  "title": "Workspace settings: hide cloud-only Notifications and Subscription tabs when business features are off",
+  "description": "Product-pass finding 4b on v2.3.9-fork.5: workspace settings -> Notifications (WorkspaceNotification) and the whole Subscription group (Plans, Usage, Credits, Budget, Billing - all WorkspaceBilling* pages) open blank pages because they are cloud-only OSS stubs (() => null); billing/credits/plans/subscriptions are explicit non-goals (docs/selfhosted/CONTEXT.md), and there is no workspace notification server model. useCategory.tsx lists the Subscription group unconditionally and the workspace Notification item in the Workspace group unconditionally. Gate both with the existing enableBusinessFeatures selector (false in this fork via serverConfig; true in the cloud build) so the sidebar shows only working pages. Update src/features/WorkspaceSetting/hooks/useCategory.test.tsx (red on base): default wrapper (business off) asserts the Subscription tabs and workspace Notification are absent; a business-enabled wrapper asserts the previous behaviour (Plans/CodingPlans/Usage/Credits/Budget/Billing per canViewBilling, workspace Notification present). Record useCategory.tsx and useCategory.test.tsx in docs/selfhosted/SELFHOSTED.md. Read .loop/decisions/009-workspace-settings-empty-pages.md and docs/selfhosted/CONTEXT.md first. Give the attempt worktree deps with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
+  "base": "d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab",
+  "branch": "feature/F-013-a1",
+  "status": "draft",
+  "paths": [
+    "src/features/WorkspaceSetting/hooks/useCategory.tsx",
+    "src/features/WorkspaceSetting/hooks/useCategory.test.tsx",
+    "docs/selfhosted/SELFHOSTED.md"
+  ],
+  "provides": [
+    "With `enableBusinessFeatures` false (the fork default from the server-config store), `useWorkspaceSettingCategory()` returns no Subscription group at all (Plans, Coding Plans, Usage, Credits, Budget, Billing absent) and the Workspace group has no `WorkspaceSettingsTabs.Notification` item; every other group and item is unchanged (Account set including the personal Notification link on desktop when the flag is off, Workspace: General / Members / Teams / Stats, Agent, Resource, Connection, Admin, Data, System).",
+    "With `enableBusinessFeatures` true (cloud build), the output is identical to today: the Subscription group lists Plans, Coding Plans when the slot supplies a label, Usage, and Credits / Budget / Billing behind `canViewBilling`; the Workspace group lists the Notification item; Coding Plans ordering and all other tabs are unchanged.",
+    "`src/features/WorkspaceSetting/hooks/useCategory.test.tsx` is updated (red on base): the default wrapper (business off) asserts that no Subscription tab (Plans / Coding Plans / Usage / Credits / Budget / Billing) and no workspace Notification item are listed; a business-enabled wrapper wraps the existing assertions (subscription items present per role, workspace Notification present in the Workspace group); unrelated expectations stay as they are.",
+    "The gate reads the existing `serverConfigSelectors.enableBusinessFeatures` value already read in `useCategory.tsx` - no new flag, no permission-map change, no search-scope code change (the search scope derives from these groups and hides them with them).",
+    "`docs/selfhosted/SELFHOSTED.md` lists `src/features/WorkspaceSetting/hooks/useCategory.tsx` and `src/features/WorkspaceSetting/hooks/useCategory.test.tsx` (plus any other upstream file this candidate changes) with a justification; the listed set equals the previous set union the upstream files changed since the merge base."
+  ],
+  "invariants": [
+    "Every changed file is within the contract `paths`; the only upstream files touched are `src/features/WorkspaceSetting/hooks/useCategory.tsx`, `src/features/WorkspaceSetting/hooks/useCategory.test.tsx` and `docs/selfhosted/SELFHOSTED.md`.",
+    "The gate uses `enableBusinessFeatures` from the server-config store (already imported in useCategory.tsx) - not a new constant, not `isDesktop`, not a role check.",
+    "The cloud behaviour (flag on) is byte-for-byte the same list as before, including the Coding Plans ordering and the canViewBilling gating of Credits / Budget / Billing.",
+    "No changes to `useSettingsSearchScope.ts`, `Layout.tsx`, `WorkspaceSettingsDynamicMeta.tsx`, `MobileCategory.tsx`, permission maps, `usePermission`, or the settings routes; search scope derives from these groups and follows automatically.",
+    "No locale, schema, dependency or config changes; no `.loop` changes.",
+    "Tests: existing expectations are adapted only where the gate changes the default (flag off) output; in the business-enabled mode the previous assertions are kept unchanged; no assertion is deleted, skipped or weakened.",
+    "Lint and type gates: `.loop/gates.sh` passes - `bun run check <changed files> --lint` rewrites nothing, and `bun run type-check` reports no error naming any changed file (only the 6 known MotionProxy baseline errors remain)."
+  ],
+  "acceptance": {
+    "commands": [
+      "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/f013-report.json; F013_REPORT=/tmp/f013-report.json bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f013-report.json --maxWorkers=4 src/features/WorkspaceSetting/hooks/useCategory.test.tsx src/features/WorkspaceSetting/hooks/useSettingsSearchScope.test.ts src/features/WorkspaceSetting/Layout.test.tsx && F013_REPORT=/tmp/f013-report.json node -e \"const fs=require('fs');if(!fs.existsSync(process.env.F013_REPORT)){{console.error('vitest wrote no report');process.exit(1)}}const r=JSON.parse(fs.readFileSync(process.env.F013_REPORT,'utf8'));if(!r.success){{console.error('vitest reported a failure');process.exit(1)}}const want=['/src/features/WorkspaceSetting/hooks/useCategory.test.tsx'];const names=r.testResults.map(x=>x.name);const missing=want.filter(w=>!names.some(n=>n.endsWith(w)));if(missing.length){{console.error('test file did not run: '+missing.join(', '));process.exit(1)}}const empty=want.filter(w=>{{const t=r.testResults.find(n=>n.name.endsWith(w));return !t||t.assertionResults.length===0}});if(empty.length){{console.error('test file ran no tests: '+empty.join(', '));process.exit(1)}}console.log('ran '+want.length+' required suites, '+r.numPassedTests+' tests passed')\"",
+      "node -e 'const fs=require(\"fs\");const cp=require(\"child_process\");const parse=(t)=>[...t.matchAll(/^\\|\\s*`([^`]+)`/gm)].map(m=>m[1]);const cur=parse(fs.readFileSync(\"docs/selfhosted/SELFHOSTED.md\",\"utf8\"));const base=cp.execFileSync(\"git\",[\"merge-base\",\"HEAD\",\"main\"],{encoding:\"utf8\"}).trim();const prev=parse(cp.execFileSync(\"git\",[\"show\",base+\":docs/selfhosted/SELFHOSTED.md\"],{encoding:\"utf8\"}));const changed=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",base,\"HEAD\"],{encoding:\"utf8\"}).trim().split(\"\\n\").filter(f=>f&&!f.startsWith(\"selfhosted/\")&&!f.startsWith(\"docs/selfhosted/\")&&!f.startsWith(\".loop/\"));const expected=new Set([...prev,...changed]);const curSet=new Set(cur);const missing=[...expected].filter(f=>!curSet.has(f));const extra=cur.filter(f=>!expected.has(f));if(missing.length||extra.length){console.error(\"inventory mismatch; missing: \"+missing.join(\", \")+\" | extra: \"+extra.join(\", \"));process.exit(1)}for(const r of [\"src/features/WorkspaceSetting/hooks/useCategory.tsx\", \"src/features/WorkspaceSetting/hooks/useCategory.test.tsx\"]){if(!curSet.has(r)){console.error(\"inventory must list \"+r);process.exit(1)}}console.log(\"inventory: \"+cur.length+\" rows = previous \"+prev.length+\" + \"+changed.length+\" changed upstream files\")'",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-013 - 'WorkspaceSetting/hooks/useCategory|SELFHOSTED' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "approved",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "src/features/WorkspaceSetting/hooks/useCategory.test.tsx"
+    ]
+  },
+  "outOfScope": [
+    "src/features/WorkspaceSetting/hooks/useSettingsSearchScope.ts, Layout.tsx, WorkspaceSettingsDynamicMeta.tsx, MobileCategory.tsx",
+    "src/features/WorkspaceSetting/routeMeta.tsx and the settings routes",
+    "src/business/client/BusinessSettingPages/* stubs other than the category gating",
+    "building billing / credits / plans / notifications pages (non-goals)",
+    "locales, schema, package manifests",
+    "loop control state: .loop, tools/agent-loop"
+  ]
+}

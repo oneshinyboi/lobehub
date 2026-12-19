@@ -606,11 +606,79 @@
       "id": "F-011",
       "title": "Fix desktop workspace switch reverting to personal (shell navigation + URL-sync deps)",
       "description": "v2.3.9-fork.5 desktop: switching to a workspace flickers then lands back in Personal (browser works); creating a workspace does not land in it either. useSwitchWorkspace and CreateWorkspaceModal call react-router useNavigate from the desktop shell, which only moves the frozen root router, never the active tab; useWorkspaceUrlSync re-runs on activeId changes and reads the stale personal tab URL, silently switching back to personal. Use useWorkspaceAwareNavigate in both shell call sites, drop activeId from the URL-sync effect deps (read the current id at run time), add red-on-base desktop regression tests, and list src/features/Workspace/useWorkspaceUrlSync.ts in SELFHOSTED.md.",
+      "passes": true,
+      "state": "done",
+      "evidence": null,
+      "contract": ".loop/contracts/F-011.json",
+      "branch": "feature/F-011-a1",
+      "attempts": [
+        {
+          "id": "F-011-a1",
+          "number": 1,
+          "base": "1691d5294bd211393e5984e715f2e6f19580b05c",
+          "branch": "feature/F-011-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-011-a1",
+          "contractHash": "af5bcda38091f3824e225517fcad323a898e21038930e9dae0e21bc327f63a72",
+          "state": "landed",
+          "createdAt": "2026-12-19T18:58:58.825Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_A7LxW34EoM3o",
+          "implementTaskIdentifier": "T-79",
+          "head": "d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab",
+          "candidate": ".loop/candidates/F-011-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_BIBf9ZMBtfgt",
+              "taskIdentifier": "T-80",
+              "sha": "d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab",
+              "at": "2026-12-19T19:14:34.587Z"
+            }
+          ],
+          "evaluatorTaskId": "task_BIBf9ZMBtfgt",
+          "evaluatorTaskIdentifier": "T-80",
+          "verificationRound": 1,
+          "mergeSha": "d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab",
+          "receipt": ".loop/evaluations/F-011-a1-d7b2027e244e.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-011 a1: PASS at d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab. F-011 a1 verified: diff scoped to contract paths; useSwitchWorkspace and CreateWorkspaceModal navigate via useWorkspaceAwareNavigate; URL-sync no longer reacts to activeId-only changes; new desktop regression test fails 4/4 on base and passes on candidate; all 3 acceptance commands pass (8 suites/44 tests, inventory 44 rows, lint clean, 0 feature type errors). Landed as d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "af5bcda38091f3824e225517fcad323a898e21038930e9dae0e21bc327f63a72",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-012",
+      "title": "Workspace settings: build the selfhosted General page (name, URL/slug, role, workspace ID)",
+      "description": "Workspace settings -> General renders the OSS stub WorkspaceGeneral ()=>null. Build a selfhosted General page behind the stub re-export: edit workspace name and URL (slug) via workspace.update with checkSlugAvailable + slug helpers + rename confirm, refresh the store list, navigate to the new URL on slug change; show role and workspace ID; admin-only. Reuse the existing workspace.general.* locale keys.",
       "passes": false,
       "state": "open",
       "evidence": null,
-      "contract": ".loop/contracts/F-011.json",
-      "branch": "feature/F-011-a1"
+      "contract": ".loop/contracts/F-012.json",
+      "branch": "feature/F-012-a1"
+    },
+    {
+      "id": "F-013",
+      "title": "Workspace settings: hide cloud-only Notifications and Subscription tabs when business features are off",
+      "description": "Workspace settings -> Notifications and the Subscription group (Plans, Usage, Credits, Budget, Billing) are blank cloud-only stubs. Gate the Subscription group and the workspace Notification item with enableBusinessFeatures in useCategory.tsx; update useCategory.test.tsx; justify the upstream edit in SELFHOSTED.md.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-013.json",
+      "branch": "feature/F-013-a1"
+    },
+    {
+      "id": "F-014",
+      "title": "Mobile/PWA: workspace switcher on the Me page (Personal, workspaces, Create workspace)",
+      "description": "Mobile/PWA has no in-app way into a workspace: the switcher only lives in the desktop user-panel popover and the mobile Me page lists no workspaces. Return a selfhosted useMobileWorkspaceCells hook through the existing useBusinessMeCells business seam so the mobile Me page lists Personal, one cell per workspace (avatar + name, explicit switch) and Create workspace; trailing divider; same locale keys as the desktop switcher; justify the upstream re-export in SELFHOSTED.md.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-014.json",
+      "branch": "feature/F-014-a1"
     }
   ]
 }

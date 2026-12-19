@@ -22,6 +22,32 @@ Do not use fork.3 / fork.4 (broken, see below). Deploy + product pass pending.
   `/spa-share*` / `/spa-workbench*` rewrite targets (and `/en-US__0` variant prefixes) under
   `MIDDLEWARE_REWRITE_THROUGH_LOCAL=1`, looping. Deployed to stack 107, reverted to fork.2.
   **Broken — do not use.**
+## Product pass — progress 2026-12-19 (browser, chat.veryshiny.net on fork.5)
+
+Passed so far on the deployed fork.5:
+- Create workspace (`team-a`) ✓; switcher lists it ✓.
+- Invite the second account by link, accept signed-in ✓ (browser); member lands in the
+  workspace and sees shared content ✓.
+- Shared agent created from the primary account is visible to the second account ✓;
+  opened it from the second account through the agent link ✓.
+- Personal/private agents are not accessible from the other account ✓.
+
+Findings opened meanwhile:
+- F-011 — desktop app: workspace switch flickers and reverts to Personal (shell
+  navigates the frozen root router; URL sync re-runs on activeId). In flight.
+- F-012 — workspace settings → General is a blank cloud stub; build the selfhosted
+  General page (name, URL, role, workspace ID).
+- F-013 — workspace settings → Notifications and the Subscription group (Plans, Usage,
+  Credits, Budget, Billing) are blank cloud-only stubs; hide them when business
+  features are off (non-goals: no billing build).
+- F-014 — mobile/PWA: no way into a workspace — the switcher only lives in the desktop
+  user-panel popover and the mobile Me page lists no workspaces. Switcher cells on the
+  Me page via the existing `useBusinessMeCells` seam (Personal, workspaces, Create
+  workspace).
+- Still to check: desktop switch after F-011 lands, Git skill sync in workspace (item 9),
+  hard-reload / pasted `/{slug}` deep links in a fresh browser (item 7 desktop), admin vs
+  member boundaries (item 4), teams/audit pages with real data (item 5).
+
 - **v2.3.9-fork.5** — run [50469874473](https://github.com/oneshinyboi/lobehub/actions/runs/50469874473),
   tag on `243daee71c` (includes F-010 `71d4d5e98c`, matcher excludes the real internal routes +
   variant prefixes; a2 candidate `b3124cbcc146` rebased onto the moved main, re-verified PASS).

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "F-012",
+  "title": "Workspace settings: build the selfhosted General page (name, URL/slug, role, workspace ID)",
+  "description": "Product-pass finding 4a on v2.3.9-fork.5: workspace settings -> General opens a blank page because src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx is the OSS stub () => null. Build a selfhosted Workspace General page behind a one-line stub re-export (same pattern as WorkspaceMembers / WorkspaceTeams / WorkspaceAuditLog). The server and i18n already exist: workspace.update (wsAdminProcedure, name/slug/description/avatar), workspace.checkSlugAvailable, workspace.getById/list; locale keys workspace.general.* (name, url incl. taken/invalid/confirm, save, updateSuccess/updateFailed, role.label, id.*, title, subtitle). Edit Workspace name + Workspace URL (slug) with the switcher's slug helpers and live availability, confirm the URL change, save via workspace.update, refresh workspace.list into the store, and navigate to /{newSlug}/settings/general through useWorkspaceAwareNavigate when the slug changed. Show your role and the workspace ID (read-only, copy). Gate with WorkspaceAdminOnly like Provider / Service Model. Add selfhosted/client/features/WorkspaceGeneral/index.test.tsx (red on base - the stub renders nothing). Record src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx in docs/selfhosted/SELFHOSTED.md. Read .loop/decisions/009-workspace-settings-empty-pages.md and docs/selfhosted/CONTEXT.md first. Give the attempt worktree deps with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
+  "base": "d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab",
+  "branch": "feature/F-012-a1",
+  "status": "draft",
+  "paths": [
+    "selfhosted",
+    "src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx",
+    "docs/selfhosted/SELFHOSTED.md"
+  ],
+  "provides": [
+    "`src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx` becomes a one-line re-export of `@/selfhosted/client/features/WorkspaceGeneral` (matching WorkspaceMembers / WorkspaceTeams / WorkspaceAuditLog); the route `/:workspaceSlug/settings/general` therefore renders the selfhosted page instead of a blank stub.",
+    "`selfhosted/client/features/WorkspaceGeneral/index.tsx` is a real admin-gated page (WorkspaceAdminOnly like Provider / Service Model) with the upstream `workspace.general.*` strings: Workspace name input and Workspace URL (slug) input prefilled from the active workspace in `useWorkspaceStore`; slug normalised/validated with the existing `selfhosted/client/features/WorkspaceSwitcher/slug.ts` helpers; live availability through `lambdaClient.workspace.checkSlugAvailable` (debounced; available / taken / invalid / checking states with the upstream invalid/taken hints); when the slug differs from the current one the URL-change confirm dialog (`workspace.general.url.confirm.*` / rename warning) gates the save.",
+    "Save calls `lambdaClient.workspace.update.mutate({ name, slug })` (only changed fields sent): on success it refetches `workspace.list` into the store (`applyWorkspaces`) and, when the slug changed, navigates to `/${newSlug}/settings/general` through `useWorkspaceAwareNavigate` (desktop-safe); success/failure toasts use `workspace.general.updateSuccess` / `workspace.general.updateFailed`; a taken-slug error from the server surfaces on the URL field; Save is disabled while unchanged, invalid, taken or saving.",
+    "Read-only rows show the caller's role (`workspace.general.role.label` + the role from the workspace store) and the workspace ID with a copy action (`workspace.general.id.*`); the page header uses `workspace.general.title` / `workspace.general.subtitle`.",
+    "New regression test `selfhosted/client/features/WorkspaceGeneral/index.test.tsx` (red on base: the stub renders nothing) renders the General page with a seeded workspace store and mocked trpc: inputs prefilled, slug availability states, save sends the edited name/slug to `workspace.update`, a slug change navigates to the new URL, a taken slug shows the error, a non-admin is blocked by the admin gate.",
+    "`docs/selfhosted/SELFHOSTED.md` lists `src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx` plus every other upstream file this candidate changes; the listed set equals the previous set union the upstream files changed since the merge base (no missing, no extra rows)."
+  ],
+  "invariants": [
+    "Every changed file is within the contract `paths`; the only upstream files touched are `src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx` and `docs/selfhosted/SELFHOSTED.md`.",
+    "No server or data changes: uses the existing `workspace.update`, `workspace.checkSlugAvailable`, `workspace.list` procedures as they are; no new router procedures, no schema or migration.",
+    "No locale edits: reuses the existing `workspace.general.*` (and `workspace.create.*`) keys in the `setting` namespace; no changes under `packages/locales` or `locales/`.",
+    "No new npm dependencies; no avatar upload, workspace delete, leave or ownership transfer UI (no selfhosted procedures for those).",
+    "Validation mirrors the server: the slug uses the same normalise/validate helpers as the create modal and the same length/format rules; a save never fires with an empty name, an invalid slug or a slug known to be taken; the confirm dialog appears whenever the slug changes.",
+    "The slug-change redirect uses `useWorkspaceAwareNavigate` (not react-router's `useNavigate`) so it works in the desktop shell too.",
+    "No `.loop` changes from the candidate; no skip/only; this feature adds new tests only (existing tests are not edited).",
+    "Lint and type gates: `.loop/gates.sh` passes - `bun run check <changed files> --lint` rewrites nothing, and `bun run type-check` reports no error naming any changed file (only the 6 known MotionProxy baseline errors remain)."
+  ],
+  "acceptance": {
+    "commands": [
+      "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/f012-report.json; F012_REPORT=/tmp/f012-report.json bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f012-report.json --maxWorkers=4 selfhosted/client/features/WorkspaceGeneral/index.test.tsx selfhosted/client/features/WorkspaceSwitcher/slug.test.ts && F012_REPORT=/tmp/f012-report.json node -e \"const fs=require('fs');if(!fs.existsSync(process.env.F012_REPORT)){{console.error('vitest wrote no report');process.exit(1)}}const r=JSON.parse(fs.readFileSync(process.env.F012_REPORT,'utf8'));if(!r.success){{console.error('vitest reported a failure');process.exit(1)}}const want=['/selfhosted/client/features/WorkspaceGeneral/index.test.tsx'];const names=r.testResults.map(x=>x.name);const missing=want.filter(w=>!names.some(n=>n.endsWith(w)));if(missing.length){{console.error('test file did not run: '+missing.join(', '));process.exit(1)}}const empty=want.filter(w=>{{const t=r.testResults.find(n=>n.name.endsWith(w));return !t||t.assertionResults.length===0}});if(empty.length){{console.error('test file ran no tests: '+empty.join(', '));process.exit(1)}}console.log('ran '+want.length+' required suites, '+r.numPassedTests+' tests passed')\"",
+      "node -e 'const fs=require(\"fs\");const cp=require(\"child_process\");const parse=(t)=>[...t.matchAll(/^\\|\\s*`([^`]+)`/gm)].map(m=>m[1]);const cur=parse(fs.readFileSync(\"docs/selfhosted/SELFHOSTED.md\",\"utf8\"));const base=cp.execFileSync(\"git\",[\"merge-base\",\"HEAD\",\"main\"],{encoding:\"utf8\"}).trim();const prev=parse(cp.execFileSync(\"git\",[\"show\",base+\":docs/selfhosted/SELFHOSTED.md\"],{encoding:\"utf8\"}));const changed=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",base,\"HEAD\"],{encoding:\"utf8\"}).trim().split(\"\\n\").filter(f=>f&&!f.startsWith(\"selfhosted/\")&&!f.startsWith(\"docs/selfhosted/\")&&!f.startsWith(\".loop/\"));const expected=new Set([...prev,...changed]);const curSet=new Set(cur);const missing=[...expected].filter(f=>!curSet.has(f));const extra=cur.filter(f=>!expected.has(f));if(missing.length||extra.length){console.error(\"inventory mismatch; missing: \"+missing.join(\", \")+\" | extra: \"+extra.join(\", \"));process.exit(1)}for(const r of [\"src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx\"]){if(!curSet.has(r)){console.error(\"inventory must list \"+r);process.exit(1)}}console.log(\"inventory: \"+cur.length+\" rows = previous \"+prev.length+\" + \"+changed.length+\" changed upstream files\")'",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-012 - 'WorkspaceGeneral|selfhosted/client/features/WorkspaceGeneral|SELFHOSTED' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": [
+    "apps/server and packages/* server routers (use workspace.update / checkSlugAvailable / list as they are)",
+    "packages/database and schemas",
+    "packages/locales and locales/* (reuse existing workspace.general.* keys)",
+    "avatar upload, workspace delete / leave / ownership transfer",
+    "other workspace settings tabs and their nav (F-013 covers the cloud-only tabs)",
+    "react-router configs and the desktop shell",
+    "package manifests and lockfiles",
+    "loop control state: .loop, tools/agent-loop"
+  ]
+}

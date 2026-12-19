@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "F-014",
+  "title": "Mobile/PWA: workspace switcher on the Me page (Personal, workspaces, Create workspace)",
+  "description": "Product-pass finding 5 on v2.3.9-fork.5: on mobile/PWA there is no way into a workspace - the only switcher is the desktop user-panel section and the mobile Me page lists nothing workspace-related, while the mobile routes already mount /:workspaceSlug and URL sync sets the scope from the URL. Implement the selfhosted hook useMobileWorkspaceCells (Personal cell, one cell per workspace with avatar + name, Create workspace cell, trailing divider) and return it from the existing business seam src/business/client/features/User/useBusinessMeCells.tsx (one-line re-export; the mobile Me useCategory.tsx stays untouched). Add selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx (red on base: the stub returns []) and list the stub in docs/selfhosted/SELFHOSTED.md. Read .loop/decisions/010-mobile-workspace-switcher.md and docs/selfhosted/CONTEXT.md first. Give the attempt worktree deps with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
+  "base": "d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab",
+  "branch": "feature/F-014-a1",
+  "status": "draft",
+  "paths": [
+    "selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.tsx",
+    "selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx",
+    "src/business/client/features/User/useBusinessMeCells.tsx",
+    "docs/selfhosted/SELFHOSTED.md"
+  ],
+  "provides": [
+    "`src/business/client/features/User/useBusinessMeCells.tsx` is a one-line re-export (`export { default } from '@/selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells'` or equivalent) of the new selfhosted hook, keeping the default-export signature `useBusinessMeCells(): CellProps[]` (`CellProps` from `@/components/Cell`) consumed by `src/routes/(mobile)/me/(home)/features/useCategory.tsx`; that file is not edited.",
+    "The new hook `selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.tsx` returns `CellProps[]` in this order: one Personal cell (`icon` personal icon; label `t('workspace.scope.personal', { defaultValue: 'Personal' })` from namespace `common`), then one cell per workspace from `useWorkspaces()` in list order, then one Create workspace cell (`icon` plus icon; label `t('workspace.create.entry', { defaultValue: 'Create workspace' })` from namespace `common`), then a trailing `{ type: 'divider' }` cell. No leading divider (the preceding Settings group in the Me page already ends with one).",
+    "Each workspace cell shows the workspace identity via `WorkspaceAvatar` (avatar + name from the workspace item) and the workspace name as its label, and carries a stable `key` distinct from the Personal and Create cells (e.g. the workspace id); Personal and Create cells also carry stable distinct keys so the Me page `<Cell key={key || index}>` list never collides.",
+    "Clicks: Personal calls `switchToPersonal()` and a workspace cell calls `switchWorkspace(id)` from `useSwitchWorkspace()` (the explicit variant: persists and navigates `/` or `/${slug}`, which URL sync resolves on mobile); Create workspace calls `openCreateWorkspaceModal()` from `./CreateWorkspaceModal` with no arguments. The hook does not call `useNavigate` directly, does not write the workspace store or persistence itself, and does not use the silent switch.",
+    "Zero workspaces returns Personal + Create workspace + trailing divider only (no workspace rows and no dead end), the same rule as the desktop switcher. The hook is safe to call while signed out (the Me page only spreads the cells when `isLoginWithAuth`) and always returns the Personal / workspace / Create cells regardless of sign-in.",
+    "New test `selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx` imports the upstream seam (`@/business/client/features/User/useBusinessMeCells`) and is red on base (the stub returns `[]`) and green after the candidate: zero workspaces gives Personal + Create workspace + divider with clicking Create calling `openCreateWorkspaceModal` and clicking Personal calling `switchToPersonal`; two workspaces give one cell per workspace in order with their names/keys, clicking one calling `switchWorkspace(id)`; order is Personal, workspaces, Create, divider; no hooks are called conditionally.",
+    "`docs/selfhosted/SELFHOSTED.md` lists `src/business/client/features/User/useBusinessMeCells.tsx` with a justification (plus any other upstream file this candidate changes); the listed set equals the previous set union the upstream files changed since the merge base."
+  ],
+  "invariants": [
+    "Every changed file is within the contract `paths`; the only upstream (non-selfhosted, non-docs) file touched is `src/business/client/features/User/useBusinessMeCells.tsx` and `docs/selfhosted/SELFHOSTED.md`.",
+    "The only upstream edit is the one-line re-export; `src/routes/(mobile)/me/(home)/features/useCategory.tsx`, `Category.tsx`, the Me page index, `src/components/Cell`, and the mobile router files are unchanged.",
+    "Switching goes through `useSwitchWorkspace()` (explicit) and creation through the existing `openCreateWorkspaceModal()`; no direct `useNavigate`/router call, no direct `lambdaClient` fetch, no direct workspace store mutation, no duplicate `persistActiveWorkspaceId` logic. Workspace list comes from `useWorkspaces()`.",
+    "Locale keys match the desktop switcher exactly (`workspace.scope.personal`, `workspace.create.entry`, namespace `common`, same `defaultValue` fallbacks) and no locale file is edited.",
+    "No desktop switcher behaviour change: `selfhosted/client/features/WorkspaceSwitcher/index.tsx`, `CreateWorkspaceModal.tsx` and their tests are unchanged.",
+    "No locale, schema, dependency or config changes; no `.loop` changes.",
+    "Tests: the new test file is the only test change (no existing test is edited, deleted, skipped or weakened); the existing mobile Me `useCategory.test.tsx` and desktop switcher `index.test.tsx` pass unchanged.",
+    "Lint and type gates: `.loop/gates.sh` passes - `bun run check <changed files> --lint` rewrites nothing, and `bun run type-check` reports no error naming any changed file (only the known MotionProxy baseline errors remain)."
+  ],
+  "acceptance": {
+    "commands": [
+      "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/f014-report.json; F014_REPORT=/tmp/f014-report.json bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f014-report.json --maxWorkers=4 selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx selfhosted/client/features/WorkspaceSwitcher/index.test.tsx 'src/routes/(mobile)/me/(home)/__tests__/useCategory.test.tsx' && F014_REPORT=/tmp/f014-report.json node -e \"const fs=require('fs');if(!fs.existsSync(process.env.F014_REPORT)){{console.error('vitest wrote no report');process.exit(1)}}const r=JSON.parse(fs.readFileSync(process.env.F014_REPORT,'utf8'));if(!r.success){{console.error('vitest reported a failure');process.exit(1)}}const want=['/selfhosted/client/features/WorkspaceSwitcher/useMobileWorkspaceCells.test.tsx'];const names=r.testResults.map(x=>x.name);const missing=want.filter(w=>!names.some(n=>n.endsWith(w)));if(missing.length){{console.error('test file did not run: '+missing.join(', '));process.exit(1)}}const empty=want.filter(w=>{{const t=r.testResults.find(n=>n.name.endsWith(w));return !t||t.assertionResults.length===0}});if(empty.length){{console.error('test file ran no tests: '+empty.join(', '));process.exit(1)}}console.log('ran '+want.length+' required suites, '+r.numPassedTests+' tests passed')\"",
+      "node -e 'const fs=require(\"fs\");const cp=require(\"child_process\");const parse=(t)=>[...t.matchAll(/^\\|\\s*`([^`]+)`/gm)].map(m=>m[1]);const cur=parse(fs.readFileSync(\"docs/selfhosted/SELFHOSTED.md\",\"utf8\"));const base=cp.execFileSync(\"git\",[\"merge-base\",\"HEAD\",\"main\"],{encoding:\"utf8\"}).trim();const prev=parse(cp.execFileSync(\"git\",[\"show\",base+\":docs/selfhosted/SELFHOSTED.md\"],{encoding:\"utf8\"}));const changed=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",base,\"HEAD\"],{encoding:\"utf8\"}).trim().split(\"\\n\").filter(f=>f&&!f.startsWith(\"selfhosted/\")&&!f.startsWith(\"docs/selfhosted/\")&&!f.startsWith(\".loop/\"));const expected=new Set([...prev,...changed]);const curSet=new Set(cur);const missing=[...expected].filter(f=>!curSet.has(f));const extra=cur.filter(f=>!expected.has(f));if(missing.length||extra.length){console.error(\"inventory mismatch; missing: \"+missing.join(\", \")+\" | extra: \"+extra.join(\", \"));process.exit(1)}for(const r of [\"src/business/client/features/User/useBusinessMeCells.tsx\"]){if(!curSet.has(r)){console.error(\"inventory must list \"+r);process.exit(1)}}console.log(\"inventory: \"+cur.length+\" rows = previous \"+prev.length+\" + \"+changed.length+\" changed upstream files\")'",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-014 - 'WorkspaceSwitcher|useBusinessMeCells|SELFHOSTED' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": [
+    "src/spa/router/mobileRouter.config.tsx, mobileWorkspaceRoutes.tsx, mobileWorkspaceSettingsRoutes.tsx and the routes under src/routes/(mobile)",
+    "src/routes/(mobile)/me/** (useCategory.tsx, Category.tsx, UserBanner.tsx, Header.tsx, index.tsx) and src/routes/(mobile)/_layout/NavBar.tsx",
+    "src/components/Cell (no header/chevron/rendering changes)",
+    "selfhosted/client/features/WorkspaceSwitcher/index.tsx and CreateWorkspaceModal.tsx (desktop switcher unchanged)",
+    "locales (locales/*, packages/locales), schema, package manifests",
+    "loop control state: .loop, tools/agent-loop"
+  ]
+}

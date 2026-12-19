@@ -97,7 +97,24 @@ GitHub skill sync working in personal mode and scoped to a workspace.
   drop activeId from the URL-sync effect deps (read current id at run time), add desktop
   regression tests, add useWorkspaceUrlSync.ts to SELFHOSTED.md
   (`.loop/decisions/008-desktop-workspace-switch-reverts.md`).
-- F-012+ Product-pass fixes — one contract per finding. Open until the deployed pass.
+- F-012 Product-pass finding 4a — workspace settings → General is blank (`WorkspaceGeneral`
+  is the OSS `() => null` stub) though `workspace.update` / `checkSlugAvailable` /
+  `getById` and the `workspace.general.*` locale keys exist. Fix: selfhosted Workspace
+  General page (name + URL/slug edit with availability + confirm, role, workspace ID),
+  re-exported from the stub (`.loop/decisions/009-workspace-settings-empty-pages.md`).
+- F-013 Product-pass finding 4b — workspace settings → Notifications and the whole
+  Subscription group (Plans, Usage, Credits, Budget, Billing) are blank cloud-only stubs.
+  Fix: gate the Subscription group and the workspace Notification item with
+  `enableBusinessFeatures` in `useCategory.tsx`, update its test
+  (`.loop/decisions/009-workspace-settings-empty-pages.md`).
+- F-014 Product-pass finding 5 — mobile/PWA has no in-app way into a workspace:
+  the switcher only lives in the desktop user-panel popover; the mobile Me page
+  lists no workspaces. Fix: selfhosted `useMobileWorkspaceCells` hook returned
+  through the existing `useBusinessMeCells` business seam: Personal + one cell
+  per workspace (avatar + name, explicit switch) + Create workspace, trailing
+  divider, same locale keys as the desktop switcher
+  (`.loop/decisions/010-mobile-workspace-switcher.md`).
+- F-015+ Product-pass fixes — one contract per finding. Open until the deployed pass.
 - Deployment — verified `main` + two-account checklist + release/rollout notes:
   `.loop/design/release-and-product-pass.md`. RELEASED 2026-12-19: v2.3.9-fork.3 (`2002057662`,
   broken Markdown), v2.3.9-fork.4 (`36eff760eb`, broken Docker proxy loop), **v2.3.9-fork.5**
@@ -111,5 +128,7 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 - `.loop/decisions/006-markdown-cjk-dependency-regression.md`
 - `.loop/decisions/007-proxy-matcher-spa-rewrite-loop.md`
 - `.loop/decisions/008-desktop-workspace-switch-reverts.md`
+- `.loop/decisions/009-workspace-settings-empty-pages.md`
+- `.loop/decisions/010-mobile-workspace-switcher.md`
 - `docs/selfhosted/CONTEXT.md`, `REVIEW.md`, `SELFHOSTED.md` (on `feat/workspace-phase-0`,
   carried onto `main` by F-007)
