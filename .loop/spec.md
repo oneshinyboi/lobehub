@@ -1,55 +1,81 @@
-# lobehub-fork — spec
+# lobehub-fork — spec: self-hosted workspace epic
+
+Completed before this spec: GitHub skill sync (F-001–F-006, `.loop/design/skill-git-sync.md`,
+`.loop/decisions/001`–`003`). It stays on `main` and must keep working.
 
 ## Outcome
 
-A skill installed from a GitHub repository stays current with that repository
-without anyone opening LobeHub. A push to the branch the skill tracks updates
-the installed skill automatically, and the owner can see what synced and what
-did not.
+After this ships, Diamond can use the self-hosted LobeHub with other people in a shared
+workspace — invite someone by link, accept as that account, work inside the
+member-/admin-only and shared/private rules, manage members, teams and the audit log — on
+`main` at 2.3.9 with the `feat/workspace-phase-0` overlay merged and isolated, and the
+GitHub skill sync working in personal mode and scoped to a workspace.
 
 ## Users
 
-- Now: the owner of this fork, in personal mode. Their skills live in Git; they
-  trust those repositories the way they trust their own hands.
-- Next: every member of a workspace whose skills come from one shared Git
-  repository. The same rows, scoped by `workspace_id`.
+- Diamond, owner/admin, on the self-hosted instance.
+- Other humans invited into a workspace (admin / member / viewer).
+- Diamond in personal mode: everything he has today keeps working unchanged.
 
 ## Constraints
 
-- **Fork rule: everything lands on `main`.** No `canary` branch, no upstream PR.
-- **Auto-apply is the default** for GitHub-sourced skills. It must never
-  destroy a skill that was edited locally — skipping is correct, clobbering is
-  not.
-- Workspace support must arrive as a `workspace_id` on the same tables, not as
-  a second schema.
-- **No scheduler.** This deployment may not run one, so the trigger comes from
-  GitHub, not from a cron.
-- **Private repositories must work** with the owner's existing Vault GitHub
-  token; the import path already reads it.
+- Fork rule: everything lands on `main` via the loop; one feature in flight.
+- The overlay's invariants I1–I8 (`docs/selfhosted/CONTEXT.md`) stay binding: overlay code
+  lives in `selfhosted/`, upstream files gain only one-line re-exports and are listed in
+  `docs/selfhosted/SELFHOSTED.md`, no new dependencies, no schema or migration changes.
+- The overlay keeps its 35-commit history: integration is a merge of
+  `feat/workspace-phase-0` (`f2bb3d9ccc`) into `main`, not a rebase or a rewrite.
+- Every workspace-scoped procedure refuses a foreign workspace — the WS-6 cross-workspace
+  matrix is the gate, including the routers added upstream since 2.3.6 (`agentInbox`,
+  `agentSkillRegistry`).
+- The GitHub skill sync (F-001–F-006) is unchanged and its suites keep passing.
 - New user-facing strings ship en-US and zh-CN by hand.
 
 ## Non-goals
 
-- Forgejo/Gitea or any non-GitHub host.
-- Notify-only mode, per-repository toggles, and the settings surface in the
-  first feature — the model records the intent, the UI comes later.
-- Replacing the existing manual "check for updates" flow. It stays and keeps
-  working for skills that are not wired to a push.
-- Delivery retries or a queue beyond what GitHub itself retries.
-- The workspace feature itself. Only the scoping is prepared.
+- Contacts, Channels, DMs, billing, credits, subscriptions, workspace API keys.
+- `feat/workspace-phase-1`.
+- Schema changes, new dependencies, or a second workspace schema.
+- Deploy automation: the release stays the manual workflow, deployment stays a human action.
 
-## Acceptance
+## Assumptions (answered 2026-12-18)
 
-- Mint a sync token, put it in a GitHub Action in the repository, push a
-  changed `SKILL.md`: the installed skill's content and
-  `upstream.installedCommit` match the new commit with no UI action.
-- A skill with local edits is **skipped** and the delivery says so. No data is
-  lost.
-- A push to a branch no installed skill tracks changes nothing.
-- A skill installed from a private repository updates using the Vault token.
-- The same push delivered twice applies once.
+- A1 — "Works well with Git skill sync" means full workspace-scoped sync: a workspace admin
+  can mint a workspace-scoped token, a push updates the workspace's installed skills,
+  deliveries are scoped to that workspace, non-admins are refused, another workspace sees
+  nothing; personal mode unchanged.
+- A2 — The overlay reaches `main` by a merge commit through the loop (no rebase), then all
+  follow-up features land on `main`.
+- A3 — WS-16 is investigated on the merged `main`; fixed in the overlay with a regression
+  test if small, otherwise documented in `docs/selfhosted/` with its deployment
+  consequence. (Pending confirmation after the question of 2026-12-18.)
+- A4 — The loop stops at verified `main`, a two-account product checklist and
+  release/rollout notes; the release + deploy is Diamond's; the two-account pass runs on
+  the deployed build.
+
+## Acceptance (epic, from "Finish the self-hosted workspace epic")
+
+- Product pass: create a workspace; invite a second account by link; accept as that
+  account; member-only and admin-only behaviour; shared and private visibility; members,
+  teams and audit-log pages with real data; personal mode unchanged; hard reload and
+  pasted workspace link.
+- Deployment: verify the final SHA and overlay inventory after any WS-16 fix; verify
+  Onlyboxes credential injection and the custom build; decide `main` release vs
+  staging-only trial.
+- Clean finish: no runner, server or worktree left alive.
+
+## Features (planned; only the next one is contracted)
+
+- F-007 Merge the workspace overlay onto `main` (2.3.9 + Git skill sync).
+- F-008 Workspace-scoped Git skill sync — verify end-to-end; a contract only if F-007 or
+  the product pass exposes a code gap.
+- F-009 WS-16 — fix or document the `/{slug}` hard-reload redirect.
+- F-010+ Product-pass fixes — one contract per finding.
+- Deployment — verified `main` + two-account checklist + release/rollout notes.
 
 ## Design and decisions
 
-- `.loop/design/skill-git-sync.md`
-- `.loop/decisions/001-skill-git-sync.md`
+- `.loop/design/selfhosted-workspace.md`
+- `.loop/decisions/004-workspace-epic-integration.md`
+- `docs/selfhosted/CONTEXT.md`, `REVIEW.md`, `SELFHOSTED.md` (on `feat/workspace-phase-0`,
+  carried onto `main` by F-007)
