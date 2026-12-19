@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "F-008",
+  "title": "Make workspace deep links survive hard reload and paste (WS-16)",
+  "description": "WS-16 — workspace deep links must survive a hard reload and a pasted link. On the merged main a direct request to /team-a or /team-a/agent/inbox never reaches the SPA: src/proxy.ts's literal matcher matches none of the known-root patterns for an arbitrary slug, so Next skips the middleware and renders src/app/not-found.tsx, which redirects to /. And even once the page loads, useWorkspaceUrlSync has no production mount — src/business/client/BusinessGlobalProvider.tsx is still the OSS pass-through stub, so the URL never activates the workspace store (a fresh session stays in personal mode). Fix both. (1) Add one negative-lookahead matcher entry to src/proxy.ts covering slug paths (/team-a, /team-a/agent/inbox) while excluding backend/static prefixes (api, trpc, webapi, oidc, oauth, _next, _spa, _spa-auth, _spa-share, _spa-workbench, f/, market/, assets) and any path carrying a file extension; the existing middleware already rewrites a non-Next route to /spa/<variants>/<path>. Justify the non-re-export change to src/proxy.ts in docs/selfhosted/SELFHOSTED.md and add rows for both new upstream files (inventory 40 -> 42). (2) Add selfhosted/client/BusinessGlobalProvider.tsx that calls useWorkspaceUrlSync() and renders its children, and turn src/business/client/BusinessGlobalProvider.tsx into a one-line re-export. Read .loop/decisions/005-ws16-deep-link-root-cause.md and docs/selfhosted/CONTEXT.md (I2). Add regression tests that fail on the base: selfhosted/__tests__/proxySlugMatcher.test.ts for matcher coverage and the reserved exclusions, and selfhosted/client/__tests__/workspaceDeepLink.test.tsx proving a MemoryRouter at /team-a/agent/inbox activates the matching workspace and its X-Workspace-Id header. Do not change src/app/not-found.tsx, the router tables, or personal-mode routing; no new dependencies. Give the attempt worktree its dependencies with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
+  "base": "a3fc2c8bb26fa368f5ed40fc5e6133febdae2086",
+  "branch": "feature/F-008-a1",
+  "status": "draft",
+  "paths": [
+    "selfhosted",
+    "docs/selfhosted",
+    "src/proxy.ts",
+    "src/business/client/BusinessGlobalProvider.tsx"
+  ],
+  "provides": [
+    "When a browser requests a workspace slug URL directly (`/team-a`, `/team-a/agent/inbox`, `/team-a/settings/members`), the Next proxy config's matcher shall match the path (evaluated with `path-to-regexp`, the matcher engine Next uses) and the middleware shall rewrite it to `/spa/<variants>/<path>` — the request no longer falls through to `src/app/not-found.tsx` and its redirect to `/`.",
+    "The proxy matcher shall keep backend and static paths unmatched: `/api/...`, `/trpc/...`, `/webapi/...`, `/oidc/...`, `/oauth/...`, `/_next/...`, `/_spa/...`, `/f/...`, `/market/...`, `/assets/...`, and any path carrying a file extension (`/favicon.ico`, `/robots.txt`, `/sitemap.xml`).",
+    "When the app mounts at a workspace URL that matches a known workspace (`/team-a/agent/inbox`), the global provider shall run `useWorkspaceUrlSync` so the workspace store's active id becomes that workspace's id and outbound requests carry `X-Workspace-Id: <id>` — a hard reload or pasted link works in a fresh session with no persisted workspace.",
+    "Personal and reserved roots shall stay personal: a URL with no workspace slug keeps the existing personal behaviour, and the new provider changes no route, header or store behaviour for them.",
+    "`docs/selfhosted/SELFHOSTED.md` shall list `src/proxy.ts` (matcher entry, justified) and `src/business/client/BusinessGlobalProvider.tsx` (one-line re-export) as upstream files and its count shall read 42 files.",
+    "The two new tests shall be red on the base: with the base `proxyConfig.matcher` the matcher test does not match `/team-a`; with the base `BusinessGlobalProvider` stub the provider test leaves the workspace store in personal mode at `/team-a/agent/inbox`."
+  ],
+  "invariants": [
+    "Every changed file is within the contract `paths`; no other upstream file changes.",
+    "`src/app/not-found.tsx`, the router tables (`src/spa/router/**`, `src/routes/**`), `src/features/Workspace/**` and `src/libs/next/proxy/define-config.ts` are untouched: the middleware rewrite, locale, auth and share/workbench behaviour is unchanged.",
+    "I2: the only non-re-export upstream change is the one matcher entry in `src/proxy.ts` (recorded in `docs/selfhosted/SELFHOSTED.md`); `src/business/client/BusinessGlobalProvider.tsx` is a one-line re-export; everything else lives under `selfhosted/`.",
+    "I1/I5/I8: no schema or migration, no npm dependency or manifest/lockfile change, no `ENABLE_BUSINESS_FEATURES` change, no i18n change.",
+    "I4: personal mode is unchanged — a URL with no workspace slug behaves exactly as before; `selfhosted/client/__tests__/workspaceScopePersistence.test.tsx` and `src/libs/next/proxy/define-config.test.ts` pass unmodified.",
+    "Existing tests are not skipped, deleted or edited: the only test files added are the two new selfhosted test files; no assertion is weakened.",
+    "The new tests use only the existing stack (vitest, @testing-library/react, `path-to-regexp` already installed as a transitive dependency); no new test helper package is added.",
+    "Lint and type gates: `bun run check <changed files> --lint` rewrites nothing, and `bun run type-check` reports no error naming any changed file — only the repository's 6 known MotionProxy baseline errors remain.",
+    "The lint and type gates only trust an attempt worktree that is exactly the candidate: HEAD equal to the candidate SHA, no tracked changes, tree identical to the commit's tree."
+  ],
+  "acceptance": {
+    "commands": [
+      "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/f008-targeted.json; F008_REPORT=/tmp/f008-targeted.json bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f008-targeted.json --maxWorkers=4 selfhosted/__tests__/proxySlugMatcher.test.ts selfhosted/client/__tests__/workspaceDeepLink.test.tsx selfhosted/client/__tests__/workspaceScopePersistence.test.tsx src/libs/next/proxy/define-config.test.ts && F008_REPORT=/tmp/f008-targeted.json node -e \"const fs=require('fs');if(!fs.existsSync(process.env.F008_REPORT)){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync(process.env.F008_REPORT,'utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const names=r.testResults.map(t=>t.name);const all=r.testResults;let bad=0;for(const need of process.argv.slice(1)){const hit=names.find(n=>n.endsWith('/'+need));const t=hit&&all.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else{console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}}if(bad)process.exit(1);console.log('ran '+names.length+' test files, '+r.numPassedTests+' tests passed')\" selfhosted/__tests__/proxySlugMatcher.test.ts selfhosted/client/__tests__/workspaceDeepLink.test.tsx selfhosted/client/__tests__/workspaceScopePersistence.test.tsx src/libs/next/proxy/define-config.test.ts",
+      "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/f008-selfhosted.json; F008_REPORT=/tmp/f008-selfhosted.json bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f008-selfhosted.json --maxWorkers=4 selfhosted && F008_REPORT=/tmp/f008-selfhosted.json node -e \"const fs=require('fs');if(!fs.existsSync(process.env.F008_REPORT)){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync(process.env.F008_REPORT,'utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const names=r.testResults.map(t=>t.name);const all=r.testResults;let bad=0;for(const need of process.argv.slice(1)){const hit=names.find(n=>n.endsWith('/'+need));const t=hit&&all.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else{console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}}if(names.length<27){console.error('expected at least 27 test files, ran '+names.length);bad=1}if(bad)process.exit(1);console.log('ran '+names.length+' test files, '+r.numPassedTests+' tests passed')\" selfhosted/__tests__/crossWorkspaceMatrix.test.ts selfhosted/__tests__/compositionGuard.test.ts selfhosted/__tests__/regressionGuard.test.ts selfhosted/__tests__/workspaceIsolation.test.ts selfhosted/__tests__/apiKeyScoping.test.ts selfhosted/__tests__/proxySlugMatcher.test.ts selfhosted/client/__tests__/workspaceDeepLink.test.tsx",
+      "node -e 'const fs=require(\"fs\");const cp=require(\"child_process\");const doc=fs.readFileSync(\"docs/selfhosted/SELFHOSTED.md\",\"utf8\");const listed=[...doc.matchAll(/^\\|\\s*`([^`]+)`/gm)].map(m=>m[1]);const added=[\"src/proxy.ts\",\"src/business/client/BusinessGlobalProvider.tsx\"];const missingRows=added.filter(f=>!listed.includes(f));if(listed.length!==42){console.error(\"expected 42 inventory rows, found \"+listed.length);process.exit(1)}if(missingRows.length){console.error(\"missing inventory rows: \"+missingRows.join(\", \"));process.exit(1)}const base=cp.execFileSync(\"git\",[\"merge-base\",\"HEAD\",\"main\"],{encoding:\"utf8\"}).trim();const diff=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",base,\"HEAD\"],{encoding:\"utf8\"}).trim().split(\"\\n\").filter(f=>f&&!f.startsWith(\"selfhosted/\")&&!f.startsWith(\"docs/selfhosted/\"));const missing=diff.filter(f=>!listed.includes(f));if(missing.length){console.error(\"changed upstream files missing from inventory: \"+missing.join(\", \"));process.exit(1)}console.log(\"inventory lists \"+listed.length+\" upstream files incl. \"+added.join(\", \"))'",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-008 - 'selfhosted/|src/proxy\\.ts|BusinessGlobalProvider' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": [
+    "src/app/not-found.tsx and any Next page or route",
+    "router tables: src/spa/router, src/routes",
+    "src/features/Workspace (the URL-sync hook already works; use it, do not edit it)",
+    "src/libs/next/proxy/define-config.ts and createRouteMatcher.ts (middleware logic unchanged)",
+    "server and data layer: apps/server, packages/database, packages/business-server",
+    "package manifests and lockfiles (package.json, pnpm-workspace.yaml, bunfig.toml)",
+    "i18n: locales/, packages/locales",
+    "loop control state: .loop, tools/agent-loop"
+  ]
+}

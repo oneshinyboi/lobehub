@@ -431,6 +431,16 @@
       ],
       "contractHash": "259312debc5ea2a0b7fe268dacd6fc7669fb86cf7a282bc36bc75f04a52d7ecd",
       "currentAttempt": 2
+    },
+    {
+      "id": "F-008",
+      "title": "Make workspace deep links survive hard reload and paste (WS-16)",
+      "description": "WS-16 — workspace deep links must survive a hard reload and a pasted link. On the merged main a direct request to /team-a or /team-a/agent/inbox never reaches the SPA: src/proxy.ts's literal matcher matches none of the known-root patterns for an arbitrary slug, so Next skips the middleware and renders src/app/not-found.tsx, which redirects to /. And even once the page loads, useWorkspaceUrlSync has no production mount — src/business/client/BusinessGlobalProvider.tsx is still the OSS pass-through stub, so the URL never activates the workspace store (a fresh session stays in personal mode). Fix both. (1) Add one negative-lookahead matcher entry to src/proxy.ts covering slug paths (/team-a, /team-a/agent/inbox) while excluding backend/static prefixes (api, trpc, webapi, oidc, oauth, _next, _spa, _spa-auth, _spa-share, _spa-workbench, f/, market/, assets) and any path carrying a file extension; the existing middleware already rewrites a non-Next route to /spa/<variants>/<path>. Justify the non-re-export change to src/proxy.ts in docs/selfhosted/SELFHOSTED.md and add rows for both new upstream files (inventory 40 -> 42). (2) Add selfhosted/client/BusinessGlobalProvider.tsx that calls useWorkspaceUrlSync() and renders its children, and turn src/business/client/BusinessGlobalProvider.tsx into a one-line re-export. Read .loop/decisions/005-ws16-deep-link-root-cause.md and docs/selfhosted/CONTEXT.md (I2). Add regression tests that fail on the base: selfhosted/__tests__/proxySlugMatcher.test.ts for matcher coverage and the reserved exclusions, and selfhosted/client/__tests__/workspaceDeepLink.test.tsx proving a MemoryRouter at /team-a/agent/inbox activates the matching workspace and its X-Workspace-Id header. Do not change src/app/not-found.tsx, the router tables, or personal-mode routing; no new dependencies. Give the attempt worktree its dependencies with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-008.json",
+      "branch": "feature/F-008-a1"
     }
   ]
 }
