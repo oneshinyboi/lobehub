@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "feature": "F-012",
+  "attempt": 1,
+  "attemptId": "F-012-a1",
+  "base": "b129440c2604fc74c4352e748b2c4de2918fc1e1",
+  "head": "7c62ec951a388ca7d7ee1830aabaeaa5418083cd",
+  "branch": "feature/F-012-a1",
+  "contractHash": "a5dac99f1e48f1a35e6ea711b3360d9f0a4508248c010cfdac33429dd3585e27",
+  "tree": "clean",
+  "changedFiles": [
+    "docs/selfhosted/SELFHOSTED.md",
+    "selfhosted/client/features/WorkspaceGeneral/index.test.tsx",
+    "selfhosted/client/features/WorkspaceGeneral/index.tsx",
+    "src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "docs/selfhosted/SELFHOSTED.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceGeneral/index.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceGeneral/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/business/client/BusinessSettingPages/WorkspaceGeneral.tsx"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-19T19:43:04.022Z"
+}

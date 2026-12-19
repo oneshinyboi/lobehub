@@ -3,7 +3,7 @@
   "id": "F-013",
   "title": "Workspace settings: hide cloud-only Notifications and Subscription tabs when business features are off",
   "description": "Product-pass finding 4b on v2.3.9-fork.5: workspace settings -> Notifications (WorkspaceNotification) and the whole Subscription group (Plans, Usage, Credits, Budget, Billing - all WorkspaceBilling* pages) open blank pages because they are cloud-only OSS stubs (() => null); billing/credits/plans/subscriptions are explicit non-goals (docs/selfhosted/CONTEXT.md), and there is no workspace notification server model. useCategory.tsx lists the Subscription group unconditionally and the workspace Notification item in the Workspace group unconditionally. Gate both with the existing enableBusinessFeatures selector (false in this fork via serverConfig; true in the cloud build) so the sidebar shows only working pages. Update src/features/WorkspaceSetting/hooks/useCategory.test.tsx (red on base): default wrapper (business off) asserts the Subscription tabs and workspace Notification are absent; a business-enabled wrapper asserts the previous behaviour (Plans/CodingPlans/Usage/Credits/Budget/Billing per canViewBilling, workspace Notification present). Record useCategory.tsx and useCategory.test.tsx in docs/selfhosted/SELFHOSTED.md. Read .loop/decisions/009-workspace-settings-empty-pages.md and docs/selfhosted/CONTEXT.md first. Give the attempt worktree deps with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
-  "base": "d7b2027e244eeeb7c84f50c0e9e5da6b36cd46ab",
+  "base": "7c62ec951a388ca7d7ee1830aabaeaa5418083cd",
   "branch": "feature/F-013-a1",
   "status": "draft",
   "paths": [

@@ -654,11 +654,49 @@
       "id": "F-012",
       "title": "Workspace settings: build the selfhosted General page (name, URL/slug, role, workspace ID)",
       "description": "Workspace settings -> General renders the OSS stub WorkspaceGeneral ()=>null. Build a selfhosted General page behind the stub re-export: edit workspace name and URL (slug) via workspace.update with checkSlugAvailable + slug helpers + rename confirm, refresh the store list, navigate to the new URL on slug change; show role and workspace ID; admin-only. Reuse the existing workspace.general.* locale keys.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-012.json",
-      "branch": "feature/F-012-a1"
+      "branch": "feature/F-012-a1",
+      "attempts": [
+        {
+          "id": "F-012-a1",
+          "number": 1,
+          "base": "b129440c2604fc74c4352e748b2c4de2918fc1e1",
+          "branch": "feature/F-012-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-012-a1",
+          "contractHash": "a5dac99f1e48f1a35e6ea711b3360d9f0a4508248c010cfdac33429dd3585e27",
+          "state": "landed",
+          "createdAt": "2026-12-19T19:31:18.902Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_P6XZeZKUhQUJ",
+          "implementTaskIdentifier": "T-81",
+          "head": "7c62ec951a388ca7d7ee1830aabaeaa5418083cd",
+          "candidate": ".loop/candidates/F-012-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_ptV0Uoiky0EZ",
+              "taskIdentifier": "T-82",
+              "sha": "7c62ec951a388ca7d7ee1830aabaeaa5418083cd",
+              "at": "2026-12-19T19:43:06.532Z"
+            }
+          ],
+          "evaluatorTaskId": "task_ptV0Uoiky0EZ",
+          "evaluatorTaskIdentifier": "T-82",
+          "verificationRound": 1,
+          "mergeSha": "7c62ec951a388ca7d7ee1830aabaeaa5418083cd",
+          "receipt": ".loop/evaluations/F-012-a1-7c62ec951a38.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-012 a1: PASS at 7c62ec951a388ca7d7ee1830aabaeaa5418083cd. Selfhosted Workspace General page behind one-line re-export: admin-gated name/slug form with slug helpers, debounced availability, confirm-on-change, update + list refresh + workspace-aware navigate, role/ID copy; new 8-test suite and SELFHOSTED inventory (45 = 44+1). All 3 acceptance commands passed in detached verify worktree (22 tests, inventory match, lint clean, 0 feature type errors). Landed as 7c62ec951a388ca7d7ee1830aabaeaa5418083cd.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "a5dac99f1e48f1a35e6ea711b3360d9f0a4508248c010cfdac33429dd3585e27",
+      "currentAttempt": 1
     },
     {
       "id": "F-013",
