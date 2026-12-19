@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "F-010",
+  "title": "Fix Docker proxy loop: exclude internal spa routes and variant prefixes from the slug matcher",
+  "description": "Product-pass finding 2. Deploying v2.3.9-fork.4 to the Docker stack (chat.veryshiny.net, stack 107, MIDDLEWARE_REWRITE_THROUGH_LOCAL=1 from the Dockerfile) makes every page hang ~30s and return 500 Internal Server Error; server log repeats 'Failed to proxy http://127.0.0.1:3210/spa/... Error: socket hang up' and '.../spa-auth/en-US/oauth/consent/... Error: socket hang up'. The server boots fine (migrations pass, Next 16.3.8 ready on 3210) — the F-008 slug catch-all matcher entry also matches the middleware's OWN rewrite targets. The lookahead excluded `_spa`, `_spa-auth`, `_spa-share`, `_spa-workbench` (leading underscore, names that do not exist); the real Next routes are src/app/spa, spa-auth, spa-share, spa-workbench (`/spa/<variants><path>`, `/spa-auth/<locale><path>`, `/spa-share/<locale><path>`, `/spa-workbench/<locale><path>`), and serialized variant prefixes (`/en-US__0/...`) match too. With MIDDLEWARE_REWRITE_THROUGH_LOCAL=1 each rewrite is an HTTP request to 127.0.0.1:3210 that re-enters middleware, matches the catch-all, and is rewritten again (path doubled) until the proxy socket dies. Fix: in src/proxy.ts extend the negative lookahead of the catch-all entry to also exclude `spa`, `spa-auth`, `spa-share`, `spa-workbench` (with `(?:/|$)` boundary) and the serialized variant prefix `(?:[a-z]{2}(?:-[A-Z]{2})?)__[01](?:/|$)`, keeping `_spa*` and all other exclusions; extend selfhosted/__tests__/proxySlugMatcher.test.ts with the real internal paths, variant paths and the property that every middleware() rewrite target is NOT matched by config.matcher (red on base); correct the src/proxy.ts justification in docs/selfhosted/SELFHOSTED.md. Read .loop/decisions/007-proxy-matcher-spa-rewrite-loop.md and docs/selfhosted/CONTEXT.md first. Give the attempt worktree its dependencies with .loop/link-deps.sh, run bun run check <changed files> --lint there, review and commit before submitting.",
+  "base": "36eff760eb781cc86c8e4f40a8fd65cd5969cd39",
+  "branch": "feature/F-010-a1",
+  "status": "draft",
+  "paths": [
+    "src/proxy.ts",
+    "selfhosted/__tests__/proxySlugMatcher.test.ts",
+    "docs/selfhosted/SELFHOSTED.md"
+  ],
+  "provides": [
+    "`src/proxy.ts`: the single catch-all `config.matcher` entry's negative lookahead additionally excludes the internal SPA route prefixes `spa`, `spa-auth`, `spa-share`, `spa-workbench` (each with a `(?:/|$)` boundary) and serialized route-variant prefixes `(?:[a-z]{2}(?:-[A-Z]{2})?)__[01](?:/|$)`; the existing `_spa*`, `api`, `trpc`, `webapi`, `oidc`, `oauth`, `_next`, `f/`, `market/`, `assets` and dotted-path exclusions stay, and the literal matcher entries are unchanged (`src/proxy.ts` is still a one-entry edit).",
+    "With the changed matcher, path-to-regexp compilation (`parse` + `tokensToRegexp`) leaves `/spa`, `/spa/en-US__0`, `/spa/en-US__0/agent/agt_1`, `/spa-auth/en-US/signin`, `/spa-share/en-US/share/t/topic-1`, `/spa-workbench/en-US/verify/run-1`, `/en-US__0/signin`, `/zh-CN__1/agent/x` and `/ar__0/x` unmatched by the full `config.matcher`, while `/team-a`, `/team-a/agent/inbox`, `/team-a/settings/members` still match and are rewritten to `/spa/<variants><path>`.",
+    "`selfhosted/__tests__/proxySlugMatcher.test.ts` (red on base) adds: the real internal `/spa*` paths and variant paths are not matched by the slug catch-all nor by the full matcher; every `x-middleware-rewrite` target returned by `middleware()` for `/`, `/agent/agt_1`, `/team-a`, `/team-a/agent/inbox`, `/signin`, `/share/t/topic-1` and `/verify/run-1` is NOT matched by `config.matcher` (so a Docker local rewrite to 127.0.0.1:3210 cannot re-enter the middleware); the existing slug and reserved-prefix cases keep passing.",
+    "`docs/selfhosted/SELFHOSTED.md`: the `src/proxy.ts` justification is corrected to the real internal route prefixes (`spa`, `spa-auth`, `spa-share`, `spa-workbench`) and the variant-prefix exclusion; the inventory stays at 43 rows with the same file list."
+  ],
+  "invariants": [
+    "Every changed file is within the contract `paths`; the only upstream files touched are `src/proxy.ts` and `docs/selfhosted/SELFHOSTED.md` (both already listed — no inventory row is added, removed or re-counted).",
+    "`src/libs/next/proxy/define-config.ts` and the rest of the middleware logic are untouched; no route handler, Dockerfile env, workflow, locale or package manifest changes.",
+    "The literal entries of `config.matcher` stay exactly as they are; the slug matcher remains ONE catch-all array entry whose string still compiles through path-to-regexp `parse` + `tokensToRegexp`.",
+    "Slug deep-link behavior is unchanged: `/team-a`, `/team-a/agent/inbox`, `/team-a/settings/members` stay matched and rewrite to `/spa/<variants><path>`; `/api`, `/trpc`, `/webapi`, `/oidc`, `/oauth`, `/_next`, `/_spa*`, `/f/`, `/market/`, `/assets` and file-extension paths stay unmatched by the catch-all.",
+    "The previous `_spa`, `_spa-auth`, `_spa-share`, `_spa-workbench` exclusions stay in the lookahead (they remain unmatched) — do not replace them with the un-prefixed names, add the real names alongside.",
+    "No assertion is weakened, skipped, focused or deleted in `selfhosted/__tests__/proxySlugMatcher.test.ts`; the file's existing slug, reserved-prefix and oidc/oauth cases keep their current expectations.",
+    "The new test cases are red on the base (`36eff760eb`): on base the catch-all matches `/spa/en-US__0`, `/spa-auth/en-US/signin`, variant paths, and matches the rewrite targets produced by `middleware()`.",
+    "Acceptance command 2 reads the catch-all entry from `src/proxy.ts` and compiles it independently of the vitest test file; it must pass on the candidate without depending on the candidate's own test edits.",
+    "I1/I5/I8: no schema or migration, no new npm dependency, no `ENABLE_BUSINESS_FEATURES` change, no i18n change.",
+    "Lint and type gates: `.loop/gates.sh` passes — `bun run check <changed files> --lint` rewrites nothing, and `bun run type-check` reports no error naming any changed file (only the 6 known MotionProxy baseline errors remain)."
+  ],
+  "acceptance": {
+    "commands": [
+      "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/f010-matcher.json; F010_REPORT=/tmp/f010-matcher.json bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f010-matcher.json --maxWorkers=4 selfhosted/__tests__/proxySlugMatcher.test.ts && F010_REPORT=/tmp/f010-matcher.json node -e \"const fs=require('fs');if(!fs.existsSync(process.env.F010_REPORT)){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync(process.env.F010_REPORT,'utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const t=r.testResults.find(x=>x.name.endsWith('/selfhosted/__tests__/proxySlugMatcher.test.ts'));if(!t||t.assertionResults.length===0){console.error('the matcher test did not run');process.exit(1)}console.log('ran proxySlugMatcher.test.ts ('+t.assertionResults.length+' tests), '+r.numPassedTests+' passed')\"",
+      "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; node --input-type=module -e 'import fs from '\"'\"'node:fs'\"'\"'; import { parse, tokensToRegexp } from '\"'\"'path-to-regexp'\"'\"'; const src = fs.readFileSync('\"'\"'src/proxy.ts'\"'\"', '\"'\"'utf8'\"'\"'); const lines = src.split('\"'\"'\\n'\"'\"').filter((l) => l.includes('\"'\"'(?!'\"'\"') && l.includes('\"'\"'/('\"'\"')); if (lines.length !== 1) { console.error('\"'\"'expected exactly one catch-all matcher entry, found '\"'\"' + lines.length); process.exit(1); } const literal = lines[0].trim().replace(/,$/, '\"'\"''\"'\"'); const pattern = Function('\"'\"'return '\"'\"' + literal)(); const re = tokensToRegexp(parse(pattern)); const mustNot = ['\"'\"'/spa'\"'\"', '\"'\"'/spa/en-US__0'\"'\"', '\"'\"'/spa/en-US__0/agent/agt_1'\"'\"', '\"'\"'/spa-auth/en-US/signin'\"'\"', '\"'\"'/spa-share/en-US/share/t/topic-1'\"'\"', '\"'\"'/spa-workbench/en-US/verify/run-1'\"'\"', '\"'\"'/en-US__0/signin'\"'\"', '\"'\"'/zh-CN__1/agent/x'\"'\"', '\"'\"'/ar__0/x'\"'\"', '\"'\"'/api/chat'\"'\"', '\"'\"'/trpc/lambda/x'\"'\"', '\"'\"'/favicon.ico'\"'\"']; const must = ['\"'\"'/team-a'\"'\"', '\"'\"'/team-a/agent/inbox'\"'\"', '\"'\"'/team-a/settings/members'\"'\"']; const bad = mustNot.filter((p) => re.test(p)); const miss = must.filter((p) => !re.test(p)); if (bad.length || miss.length) { console.error('\"'\"'matcher behavior wrong. still matched (must not): '\"'\"' + bad.join('\"'\"', '\"'\"') + '\"'\"' | not matched (must): '\"'\"' + miss.join('\"'\"', '\"'\"')); process.exit(1); } console.log('\"'\"'catch-all matcher excludes internal spa + variant paths and still matches slugs'\"'\"');'",
+      "node -e 'const fs=require(\"fs\");const cp=require(\"child_process\");const doc=fs.readFileSync(\"docs/selfhosted/SELFHOSTED.md\",\"utf8\");const listed=[...doc.matchAll(/^\\|\\s*`([^`]+)`/gm)].map(m=>m[1]);if(listed.length!==43){console.error(\"expected 43 inventory rows, found \"+listed.length);process.exit(1)}const base=cp.execFileSync(\"git\",[\"merge-base\",\"HEAD\",\"main\"],{encoding:\"utf8\"}).trim();const diff=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",base,\"HEAD\"],{encoding:\"utf8\"}).trim().split(\"\\n\").filter(f=>f&&!f.startsWith(\"selfhosted/\")&&!f.startsWith(\"docs/selfhosted/\"));const missing=diff.filter(f=>!listed.includes(f));if(missing.length){console.error(\"changed upstream files missing from inventory: \"+missing.join(\", \"));process.exit(1)}console.log(\"inventory lists \"+listed.length+\" upstream files\")'",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-010 - 'src/proxy\\.ts|selfhosted/__tests__/proxySlugMatcher\\.test\\.ts|SELFHOSTED\\.md' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "approved",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "selfhosted/__tests__/proxySlugMatcher.test.ts (extend cases only)"
+    ]
+  },
+  "outOfScope": [
+    "src/libs/next/proxy/define-config.ts and the middleware logic",
+    "src/app/spa*, the route handlers and any page",
+    "Dockerfile, docker-compose and .github/** (workflows, desktop-build-setup)",
+    "config.matcher literal entries (the allowlist part)",
+    "removing or weakening the F-008 slug catch-all entry (WS-16 must keep working)",
+    "server, data layer and i18n: apps/server, packages/database, packages/locales",
+    "loop control state: .loop, tools/agent-loop"
+  ]
+}

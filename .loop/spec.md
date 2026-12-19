@@ -78,11 +78,20 @@ GitHub skill sync working in personal mode and scoped to a workspace.
   pin leaks into the CJK extension after `remark-cjk-friendly@2.3.5` made mdast a peer.
   Fix: pin `remark-cjk-friendly: 2.3.4` in the root `pnpm-workspace.yaml` overrides, add a
   resolution regression test, list the file in SELFHOSTED.md
-  (`.loop/decisions/006-markdown-cjk-dependency-regression.md`).
-- F-010+ Product-pass fixes — one contract per finding. Open until the deployed pass.
+  (`.loop/decisions/006-markdown-cjk-dependency-regression.md`). DONE — f82e2d0ebc.
+- F-010 Product-pass finding 2 — v2.3.9-fork.4 in Docker hangs then returns 500: the
+  F-008 catch-all matcher also matches the middleware's own rewrite targets (`/spa*` are
+  the real routes, the lookahead excluded `_spa*`; variant prefixes `en-US__0` too), so
+  with `MIDDLEWARE_REWRITE_THROUGH_LOCAL=1` every rewrite re-enters the middleware and
+  loops (`Failed to proxy http://127.0.0.1:3210/spa/... socket hang up`). Fix: exclude
+  the real internal prefixes + variant prefixes in `src/proxy.ts`, extend the matcher
+  tests, fix the SELFHOSTED.md justification
+  (`.loop/decisions/007-proxy-matcher-spa-rewrite-loop.md`).
+- F-011+ Product-pass fixes — one contract per finding. Open until the deployed pass.
 - Deployment — verified `main` + two-account checklist + release/rollout notes:
-  `.loop/design/release-and-product-pass.md`. RELEASED 2026-12-19 as v2.3.9-fork.3
-  (`2002057662`); deploy + two-account pass pending.
+  `.loop/design/release-and-product-pass.md`. RELEASED 2026-12-19: v2.3.9-fork.3 (`2002057662`,
+  broken Markdown), v2.3.9-fork.4 (`36eff760eb`, broken Docker proxy loop); next release after
+  F-010 lands; deploy + two-account pass pending.
 
 ## Design and decisions
 
@@ -90,5 +99,6 @@ GitHub skill sync working in personal mode and scoped to a workspace.
 - `.loop/decisions/004-workspace-epic-integration.md`
 - `.loop/decisions/005-ws16-deep-link-root-cause.md`
 - `.loop/decisions/006-markdown-cjk-dependency-regression.md`
+- `.loop/decisions/007-proxy-matcher-spa-rewrite-loop.md`
 - `docs/selfhosted/CONTEXT.md`, `REVIEW.md`, `SELFHOSTED.md` (on `feat/workspace-phase-0`,
   carried onto `main` by F-007)

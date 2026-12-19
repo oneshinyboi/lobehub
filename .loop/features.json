@@ -535,6 +535,16 @@
       ],
       "contractHash": "036e415be115db9b7718924695e93dd7546e92f3e65e5861c0e417ab3c8706ef",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-010",
+      "title": "Fix Docker proxy loop: exclude internal spa routes and variant prefixes from the slug matcher",
+      "description": "v2.3.9-fork.4 in Docker hangs ~30s then 500 Internal Server Error; logs show Failed to proxy http://127.0.0.1:3210/spa/... socket hang up. Docker sets MIDDLEWARE_REWRITE_THROUGH_LOCAL=1 so middleware rewrites go over HTTP back to the same server and re-enter middleware. F-008's catch-all matcher excluded _spa* (wrong names: actual Next routes are /spa, /spa-auth, /spa-share, /spa-workbench) and also matches variant prefixes (/en-US__0/...), so every rewrite target re-enters the middleware and loops. Extend the negative lookahead in src/proxy.ts with the real prefixes and the variant prefix pattern, extend selfhosted/__tests__/proxySlugMatcher.test.ts (red on base), fix the SELFHOSTED.md justification.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-010.json",
+      "branch": "feature/F-010-a1"
     }
   ]
 }
