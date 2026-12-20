@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-018",
+  "attempt": 1,
+  "attemptId": "F-018-a1",
+  "round": 1,
+  "sha": "ba9ebd8907ff01074d7c41e2014e1cccd4058cca",
+  "base": "78be5e5796274eb64298630c97361ec9f5e15c46",
+  "contractHash": "ae18d1f0df199672a059a40470c5c8eaa3b4fcd4a0d897c830953abe30693e5c",
+  "changedFiles": "M\tapps/server/src/modules/Forgejo/index.ts\nM\tapps/server/src/modules/GitHub/index.ts\nM\tapps/server/src/services/skill/forgejoRepository.ts\nM\tapps/server/src/services/skill/githubRepository.ts\nA\tapps/server/src/services/skill/importer.defaultBranch.test.ts\nM\tapps/server/src/services/skill/importer.forgejo.test.ts\nM\tapps/server/src/services/skill/importer.githubCollection.test.ts\nM\tapps/server/src/services/skill/importer.ts\nA\tapps/server/src/services/skill/skillSync.defaultBranch.test.ts\nM\tapps/server/src/services/skill/skillSync.ts",
+  "createdAt": "2026-12-20T04:01:16.064Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f018-server.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f018-server.json apps/server/src/services/skill/importer.defaultBranch.test.ts apps/server/src/services/skill/skillSync.defaultBranch.test.ts apps/server/src/services/skill/importer.forgejo.test.ts apps/server/src/services/skill/importer.githubCollection.test.ts apps/server/src/services/skill/skillSync.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f018-server.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f018-server.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/services/skill/importer.defaultBranch.test.ts apps/server/src/services/skill/skillSync.defaultBranch.test.ts apps/server/src/services/skill/importer.forgejo.test.ts apps/server/src/services/skill/importer.githubCollection.test.ts apps/server/src/services/skill/skillSync.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-018 - 'modules/GitHub|modules/Forgejo|services/skill' apps/server/src/modules/GitHub/*.ts apps/server/src/modules/Forgejo/*.ts apps/server/src/services/skill/*.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-018-a1-ba9ebd8907ff.log"
+}

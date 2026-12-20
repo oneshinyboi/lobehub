@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "feature": "F-018",
+  "attempt": 1,
+  "attemptId": "F-018-a1",
+  "base": "78be5e5796274eb64298630c97361ec9f5e15c46",
+  "head": "ba9ebd8907ff01074d7c41e2014e1cccd4058cca",
+  "branch": "feature/F-018-a1",
+  "contractHash": "ae18d1f0df199672a059a40470c5c8eaa3b4fcd4a0d897c830953abe30693e5c",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/modules/Forgejo/index.ts",
+    "apps/server/src/modules/GitHub/index.ts",
+    "apps/server/src/services/skill/forgejoRepository.ts",
+    "apps/server/src/services/skill/githubRepository.ts",
+    "apps/server/src/services/skill/importer.defaultBranch.test.ts",
+    "apps/server/src/services/skill/importer.forgejo.test.ts",
+    "apps/server/src/services/skill/importer.githubCollection.test.ts",
+    "apps/server/src/services/skill/importer.ts",
+    "apps/server/src/services/skill/skillSync.defaultBranch.test.ts",
+    "apps/server/src/services/skill/skillSync.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/modules/Forgejo/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/modules/GitHub/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/forgejoRepository.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/githubRepository.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/skill/importer.defaultBranch.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/importer.forgejo.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/importer.githubCollection.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/importer.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/skill/skillSync.defaultBranch.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/skillSync.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-20T03:33:32.398Z"
+}

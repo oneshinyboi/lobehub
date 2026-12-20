@@ -1035,16 +1035,58 @@
       "id": "F-018",
       "title": "Track the default branch for bare-URL imports",
       "description": "Fix from the F-017 evaluation (decision 013): a bare-URL import records upstream.ref HEAD and a push to main never matches. Resolve the repository's default branch at import (GitHub /repos/{o}/{r} default_branch; Forgejo /api/v1/repos/{o}/{r} default_branch) and store that name; applySkillSyncPush also matches a legacy HEAD-ref skill only on the default-branch push.",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "ba9ebd8907ff01074d7c41e2014e1cccd4058cca",
+        "mergeSha": "ba9ebd8907ff01074d7c41e2014e1cccd4058cca",
+        "receipt": ".loop/evaluations/F-018-a1-ba9ebd8907ff.json"
+      },
       "contract": ".loop/contracts/F-018.json",
       "branch": "feature/F-018-a1",
       "origin": {
         "stampedAt": "2026-12-20T03:10:40.650Z",
         "topicId": "tpc_SP3p4eURPWkh",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-018-a1",
+          "number": 1,
+          "base": "78be5e5796274eb64298630c97361ec9f5e15c46",
+          "branch": "feature/F-018-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-018-a1",
+          "contractHash": "ae18d1f0df199672a059a40470c5c8eaa3b4fcd4a0d897c830953abe30693e5c",
+          "state": "landed",
+          "createdAt": "2026-12-20T03:11:33.288Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_ieNe7PFlqk6n",
+          "implementTaskIdentifier": "T-97",
+          "head": "ba9ebd8907ff01074d7c41e2014e1cccd4058cca",
+          "candidate": ".loop/candidates/F-018-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_hz2JV8snSGhv",
+              "taskIdentifier": "T-98",
+              "sha": "ba9ebd8907ff01074d7c41e2014e1cccd4058cca",
+              "at": "2026-12-20T03:33:35.260Z"
+            }
+          ],
+          "evaluatorTaskId": "task_hz2JV8snSGhv",
+          "evaluatorTaskIdentifier": "T-98",
+          "verificationRound": 1,
+          "mergeSha": "ba9ebd8907ff01074d7c41e2014e1cccd4058cca",
+          "receipt": ".loop/evaluations/F-018-a1-ba9ebd8907ff.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-018 a1: PASS at ba9ebd8907ff01074d7c41e2014e1cccd4058cca. F-018 a1 PASS: bare-URL imports store the resolved default branch (GitHub/Forgejo), HEAD-ref pushes match only the default branch, explicit refs unchanged; both acceptance commands and live Forgejo/GitHub product probe pass.\n\nF-018 a1 evaluation notes — candidate ba9ebd8907ff01074d7c41e2014e1cccd4058cca (base 78be5e57)\n\n## Diff review\n10 changed files, all inside contract paths (modules/GitHub, modules/Forgejo, services/skill). No schema/migration, no webhook/route/UI/locale change, no skip/only/todo, no debug bypass, no disabled auth, no token logging. Existing-test modifications are only the two allowed files and replace the old `ref: 'HEAD'` fixture expectation with `main` plus added assertions (no lost assertion).\n- GitHub.resolveDefaultBranch / Forgejo.resolveDefaultBranch: GET /repos/{o}/{r} (api.github.com) / GET https://<host>/api/v1/repos/{o}/{r}; typed errors for 404/422/403/429, network and non-JSON; token only on the provider's own host.\n- GitHubSkillRepository.resolveDefaultBranch mirrors resolveCommit: anonymous -> Vault token (withVaultToken) -> Market connector (connectedDefaultBranch, GET /repos/{o}/{r}); ForgejoSkillRepository mirrors resolveCommit: anonymous -> host Vault token retry. GitHubAuthError drops a rejected token; 422 is not retried.\n- importer.ts: urlHasExplicitRef recognises GitHub tree/blob and Forgejo src/(branch|tag|commit) URLs + owner/repo shorthand; importFromGitHub resolves only when (!input.branch && !urlHasExplicitRef && repoInfo.branch === 'HEAD'); gitHubCollection (discovery + batch import) resolves only when branch is HEAD and no explicit ref. Failed lookup happens before any DB write and reaches typed SkillImportError (NOT_FOUND / DOWNLOAD_FAILED / CONNECT_GITHUB / GITHUB_ACCESS); never falls back to HEAD. sourceKey/identifiers exclude ref (unchanged).\n- skillSync.ts applySkillSyncPush: resolves the default branch once only when a provider/host/owner/repo-matching skill still has ref HEAD; matches HEAD-ref skills only when push.branch equals the resolved default branch; named refs keep exact matching; resolution errors log and leave HEAD-ref skills unmatched without touching named-ref matches. Provider/host scoping unchanged.\n- No GitHub token can reach a Forgejo host: ForgejoSkillRepository only calls its resolver with the host; in createSkillSyncImporter and the router that resolver is host-aware (host -> resolveVaultForgejoToken, no host -> resolveVaultGitHubToken); GitHub module only targets api.github.com.\n\n## Acceptance commands (fresh detached worktree at exact SHA)\n1. vitest + JSON \"ran with tests\" check — PASS (exit 0): importer.defaultBranch.test.ts 14, skillSync.defaultBranch.test.ts 8, importer.forgejo.test.ts 14, importer.githubCollection.test.ts 16, skillSync.test.ts 30.\n2. .loop/gates.sh F-018 - 'modules/GitHub|modules/Forgejo|services/skill' ... — PASS (exit 0): attempt worktree proven == candidate tree; 34 files lint clean (only pre-existing parser.test.ts unicorn warning, nothing rewritten); type-check exit 2 with 33 errors total (pre-existing baseline: MotionProxy + packages/achaos missing @achaos/core, unrelated to this feature), 0 naming this feature's files.\n\n## Manual / product checks — what was exercised\nLive probe using the candidate code (temporary evaluator test in my detached worktree, deleted afterwards; real PGlite/Postgres test DB, real network, real Forgejo 17.0.2 behind an HTTPS tunnel with evalowner/eval-skills default branch main, real GitHub repo Trystan-SA/product-engineer-skills, actual webhook route handlers in-process via Hono):\n1. Bare Forgejo URL: discoverGitHubSkills(bare) + importGitHubSkills and single importFromGitHub stored upstream.ref = 'main' (never HEAD); API calls hit /api/v1/repos/... and /git/commits/main, no /git/commits/HEAD. Pushing a real main commit and POSTing the native Forgejo push payload (Bearer sync token) to /api/webhooks/skills/forgejo returned 200 and recorded a delivery row status applied, ref main, repo <host>/evalowner/eval-skills; skill content changed to the pushed version and installedCommit advanced.\n2. Bare GitHub URL: discoverGitHubSkills(bare) + importGitHubSkills stored ref 'main' (not HEAD) from real api.github.com; GitHub.resolveDefaultBranch on octocat/Hello-World returned 'master' (non-main default). A skill installed at an older real commit (ref patched to main) was updated through POST /api/webhooks/skills/github with a real main commit: delivery applied, content changed. No GitHub repo/token was available to trigger a real GitHub Actions webhook; the route was exercised with a realistic push payload.\n3. Explicit ref: Forgejo /src/branch/release/skills/eval-forgejo-sync stored ref release; release push applied and updated content; following main push produced no match, no delivery and no change. GitHub /tree/<commit-sha>/... skill stayed untouched by a main push (no delivery). Unit tests additionally cover GitHub /tree/release, input.branch, Forgejo tag/commit.\n4. Legacy HEAD-ref skill: Forgejo row with upstream.ref HEAD — feature-branch push resolved default main via the live API and did not match (no delivery, content/commit unchanged); main push applied and updated content. Same on GitHub through the webhook route: HEAD-ref skill ignored a feature-branch push (after live default-branch resolution) and applied a main push.\n5. Private Forgejo repo: bare URL with no token failed with SkillImportError NOT_FOUND (discover and import) and stored nothing. With the host's token: anonymous repo GET 404/401 -> retry with `Authorization: token <forgejo token>` succeeded, stored ref main; a push synced through the real webhook route using the production host-aware Vault resolver and recorded an applied delivery. With only a GitHub Vault credential available, the push delivery failed and no GitHub token appeared in any Authorization header sent to the Forgejo host (all Forgejo requests had no auth or the Forgejo token).\n6. Live failure path: nonexistent Forgejo repo URL failed NOT_FOUND with nothing stored; unit tests cover GitHub 403/404/network and Forgejo 403/network.\n\n## Limitations\n- No full browser session was started for this evaluation (UI is unchanged by F-018 and was accepted in F-017); the server-side import and webhook paths were exercised directly through the candidate services and actual route handlers.\n- A real GitHub Actions push from a repo we control and a private GitHub repository were not available; those paths rely on the passing unit tests and the live public-GitHub/route checks above.\n\n## Verdict\nNo semantic defect, no disabled check/auth, no test weakening, no unrelated change; both acceptance commands pass and the live Forgejo/GitHub probe matches every contract-provided/manual outcome. PASS.\n Landed as ba9ebd8907ff01074d7c41e2014e1cccd4058cca.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "ae18d1f0df199672a059a40470c5c8eaa3b4fcd4a0d897c830953abe30693e5c",
+      "currentAttempt": 1
     }
   ]
 }
