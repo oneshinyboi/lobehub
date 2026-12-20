@@ -4,6 +4,7 @@
 import type * as LobeUI from '@lobehub/ui';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useWorkspaceStore, type WorkspaceListItem } from '../../store/workspace';
@@ -11,10 +12,14 @@ import WorkspaceGeneral from './index';
 
 const mocks = vi.hoisted(() => ({
   checkSlug: vi.fn(),
+  close: vi.fn(),
   confirmModal: vi.fn(),
   copyToClipboard: vi.fn(),
+  createModal: vi.fn(),
   list: vi.fn(),
   navigate: vi.fn(),
+  removeWorkspace: vi.fn(),
+  switchToPersonal: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
   update: vi.fn(),
@@ -27,7 +32,9 @@ vi.mock('@lobehub/ui', async (importOriginal) => {
     ...actual,
     confirmModal: mocks.confirmModal,
     copyToClipboard: mocks.copyToClipboard,
+    createModal: mocks.createModal,
     toast: { error: mocks.toastError, success: mocks.toastSuccess },
+    useModalContext: () => ({ close: mocks.close }),
   };
 });
 
@@ -35,6 +42,7 @@ vi.mock('@/libs/trpc/client', () => ({
   lambdaClient: {
     workspace: {
       checkSlugAvailable: { query: mocks.checkSlug },
+      delete: { mutate: mocks.removeWorkspace },
       list: { query: mocks.list },
       update: { mutate: mocks.update },
     },
@@ -43,6 +51,13 @@ vi.mock('@/libs/trpc/client', () => ({
 
 vi.mock('@/features/Workspace/useWorkspaceAwareNavigate', () => ({
   useWorkspaceAwareNavigate: () => mocks.navigate,
+}));
+
+vi.mock('../../hooks/useSwitchWorkspace', () => ({
+  useSwitchWorkspace: () => ({
+    switchToPersonal: mocks.switchToPersonal,
+    switchWorkspace: vi.fn(),
+  }),
 }));
 
 const workspace = (overrides: Partial<WorkspaceListItem> = {}): WorkspaceListItem =>
@@ -84,12 +99,34 @@ const confirmPendingSlugChange = async () => {
   });
 };
 
+const openDeleteDialog = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'workspace.general.delete.cta' }));
+
+  expect(mocks.createModal).toHaveBeenCalledTimes(1);
+  const options = mocks.createModal.mock.calls[0][0] as {
+    content: ReactNode;
+    title: string;
+  };
+
+  render(<>{options.content}</>);
+
+  return options;
+};
+
+const deleteConfirmButton = () =>
+  screen.getByRole('button', {
+    name: 'workspace.general.delete.confirm.ok',
+  }) as HTMLButtonElement;
+
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   mocks.checkSlug.mockResolvedValue({ available: true });
   mocks.copyToClipboard.mockResolvedValue(undefined);
+  mocks.createModal.mockReturnValue({ close: mocks.close });
   mocks.list.mockResolvedValue([workspace()]);
+  mocks.removeWorkspace.mockResolvedValue(undefined);
+  mocks.switchToPersonal.mockResolvedValue(undefined);
   mocks.update.mockResolvedValue(undefined);
   seedWorkspace();
 });
@@ -218,5 +255,110 @@ describe('WorkspaceGeneral page', () => {
     expect(screen.getByText('forbidden.title')).toBeInTheDocument();
     expect(screen.queryByLabelText('workspace.general.name.title')).not.toBeInTheDocument();
     expect(screen.queryByText('workspace.general.save')).not.toBeInTheDocument();
+  });
+});
+
+describe('WorkspaceGeneral page — delete workspace', () => {
+  it('shows the Danger zone to the workspace owner', () => {
+    render(<WorkspaceGeneral />);
+
+    expect(screen.getByText('workspace.general.delete.title')).toBeInTheDocument();
+    expect(screen.getByText('workspace.general.delete.description')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'workspace.general.delete.cta' }),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the Danger zone from an admin', () => {
+    seedWorkspace(workspace({ role: 'admin' }));
+
+    render(<WorkspaceGeneral />);
+
+    expect(screen.getByText('workspace.general.title')).toBeInTheDocument();
+    expect(screen.queryByText('workspace.general.delete.title')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'workspace.general.delete.cta' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens a type-to-confirm modal listing the non-billing consequences and arms only on the trimmed name', () => {
+    render(<WorkspaceGeneral />);
+
+    const options = openDeleteDialog();
+
+    expect(options.title).toBe('workspace.general.delete.confirm.title');
+    expect(screen.getByText('workspace.general.delete.confirm.warning.lead')).toBeInTheDocument();
+    for (const item of ['agents', 'conversations', 'files', 'members']) {
+      expect(
+        screen.getByText(`workspace.general.delete.confirm.warning.items.${item}`),
+      ).toBeInTheDocument();
+    }
+    expect(
+      screen.queryByText('workspace.general.delete.confirm.warning.items.billing'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('workspace.general.delete.confirm.content')).toBeInTheDocument();
+
+    const input = screen.getByPlaceholderText('Acme') as HTMLInputElement;
+
+    expect(deleteConfirmButton()).toBeDisabled();
+
+    fireEvent.change(input, { target: { value: 'Acm' } });
+    expect(deleteConfirmButton()).toBeDisabled();
+
+    fireEvent.change(input, { target: { value: '  acme  ' } });
+    expect(deleteConfirmButton()).toBeEnabled();
+
+    fireEvent.change(input, { target: { value: 'ACME' } });
+    expect(deleteConfirmButton()).toBeEnabled();
+
+    fireEvent.change(input, { target: { value: 'Acme 2' } });
+    expect(deleteConfirmButton()).toBeDisabled();
+  });
+
+  it('deletes the workspace, refreshes the list, switches to personal and toasts success', async () => {
+    mocks.list.mockResolvedValue([]);
+
+    render(<WorkspaceGeneral />);
+    openDeleteDialog();
+
+    fireEvent.change(screen.getByPlaceholderText('Acme'), { target: { value: 'Acme' } });
+    fireEvent.click(deleteConfirmButton());
+
+    await waitFor(() => expect(mocks.removeWorkspace).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.close).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.switchToPersonal).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mocks.toastSuccess).toHaveBeenCalledWith('workspace.general.delete.success'),
+    );
+    expect(useWorkspaceStore.getState().workspaces).toEqual([]);
+    expect(useWorkspaceStore.getState().activeWorkspaceId).toBeNull();
+  });
+
+  it.each([
+    [
+      'Cannot delete the workspace while an agent transfer is pending',
+      'workspace.general.delete.blocked.pendingTransfer',
+    ],
+    [
+      'Cannot delete the workspace while it still has environments',
+      'workspace.general.delete.blocked.environments',
+    ],
+    ['Something unexpected', 'workspace.general.delete.failed'],
+  ])('keeps the modal open and maps "%s" to %s', async (message, key) => {
+    mocks.removeWorkspace.mockRejectedValue(new TRPCClientError(message));
+
+    render(<WorkspaceGeneral />);
+    openDeleteDialog();
+
+    fireEvent.change(screen.getByPlaceholderText('Acme'), { target: { value: 'Acme' } });
+    fireEvent.click(deleteConfirmButton());
+
+    expect(await screen.findByText(key)).toBeInTheDocument();
+    expect(deleteConfirmButton()).toBeInTheDocument();
+    expect(mocks.close).not.toHaveBeenCalled();
+    expect(mocks.list).not.toHaveBeenCalled();
+    expect(mocks.switchToPersonal).not.toHaveBeenCalled();
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
   });
 });

@@ -10,10 +10,12 @@ import { z } from 'zod';
 import {
   wsAdminProcedure,
   wsCompatProcedure,
+  wsOwnerProcedure,
   wsProcedure,
 } from '@/business/server/trpc-middlewares/workspaceAuth';
 import { getServerDB } from '@/database/core/db-adaptor';
 import { AgentModel } from '@/database/models/agent';
+import { AGENT_TRANSFER_PENDING_OWNER_DELETE } from '@/database/models/agentTransferJob';
 import { MessageModel } from '@/database/models/message';
 import { TopicModel } from '@/database/models/topic';
 import { WorkspaceModel } from '@/database/models/workspace';
@@ -53,6 +55,27 @@ const workspaceStatisticsInput = z
 
 const INVALID_SLUG_MESSAGE = 'invalid-slug';
 const TAKEN_SLUG_MESSAGE = 'Workspace slug is already taken';
+const PENDING_AGENT_TRANSFER_MESSAGE =
+  'Cannot delete the workspace while an agent transfer is pending';
+const ENVIRONMENTS_BLOCKING_DELETE_MESSAGE =
+  'Cannot delete the workspace while it still has environments';
+
+/**
+ * Drizzle wraps driver errors, so the Postgres SQLSTATE sits somewhere down the
+ * `cause` chain. `23503` is the foreign-key violation raised by
+ * `environments.workspace_id` (`on delete restrict`) when a workspace still has
+ * environment rows.
+ */
+const isForeignKeyViolation = (error: unknown): boolean => {
+  let current: unknown = error;
+
+  for (let depth = 0; current && typeof current === 'object' && depth < 5; depth++) {
+    if ((current as { code?: unknown }).code === '23503') return true;
+    current = (current as { cause?: unknown }).cause;
+  }
+
+  return false;
+};
 
 /**
  * `create` / `update` validate the format through `workspaceSlugSchema`, but
@@ -151,6 +174,32 @@ export const workspaceRouter = router({
       // transaction; re-implementing that here would only risk drift.
       return new WorkspaceModel(db, ctx.userId).create(input);
     }),
+
+  delete: wsOwnerProcedure.mutation(async ({ ctx }): Promise<void> => {
+    const db = await getServerDB();
+
+    try {
+      await new WorkspaceModel(db, ctx.userId).delete(ctx.workspaceId);
+    } catch (error) {
+      // The model refuses while an agent-transfer backfill still references the
+      // workspace; a pending transfer is a precondition, not a server fault.
+      if (error instanceof Error && error.message.includes(AGENT_TRANSFER_PENDING_OWNER_DELETE)) {
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: PENDING_AGENT_TRANSFER_MESSAGE,
+        });
+      }
+
+      if (isForeignKeyViolation(error)) {
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: ENVIRONMENTS_BLOCKING_DELETE_MESSAGE,
+        });
+      }
+
+      throw error;
+    }
+  }),
 
   ensureMarketOrganization: authedProcedure
     .input(z.object({ autoProvision: z.boolean().optional() }).optional())

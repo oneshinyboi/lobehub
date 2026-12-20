@@ -3617,6 +3617,10 @@ When I am ___, I need ___
   'workspace.general.avatar.title': 'Workspace avatar',
   'workspace.general.avatar.tooLarge': 'Avatar file must be smaller than 5MB.',
   'workspace.general.avatar.uploadFailed': 'Failed to upload avatar',
+  'workspace.general.delete.blocked.environments':
+    'This workspace still has environments. Remove them in Environments & vault before deleting the workspace.',
+  'workspace.general.delete.blocked.pendingTransfer':
+    'An agent transfer is still in progress for this workspace. Wait for it to finish before deleting the workspace.',
   'workspace.general.delete.confirm.content':
     'This action cannot be undone. Type the workspace name "{{name}}" to confirm.',
   'workspace.general.delete.confirm.continue': 'Continue',
@@ -3648,6 +3652,7 @@ When I am ___, I need ___
   'workspace.general.delete.hint':
     'Cancel any active subscription before deletion. Billing history is kept for audit.',
   'workspace.general.delete.notOwner': 'Only the workspace owner can delete this workspace.',
+  'workspace.general.delete.success': 'Workspace deleted',
   'workspace.general.delete.title': 'Delete workspace',
   'workspace.general.devReset.confirm.cancel': 'Cancel',
   'workspace.general.devReset.confirm.description':

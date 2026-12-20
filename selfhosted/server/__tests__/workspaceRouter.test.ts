@@ -5,7 +5,16 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { workspaceRouter } from '@/business/server/lambda-routers/workspace';
 import { getServerDB } from '@/database/core/db-adaptor';
 import { getTestDB } from '@/database/core/getTestDB';
-import { agents, messages, topics, users, workspaceMembers, workspaces } from '@/database/schemas';
+import {
+  agentHistoryJobs,
+  agents,
+  environments,
+  messages,
+  topics,
+  users,
+  workspaceMembers,
+  workspaces,
+} from '@/database/schemas';
 import type { LobeChatDatabase } from '@/database/type';
 
 // The router reaches the database through `getServerDB` (as `cloudWorkspaceAuth`
@@ -96,6 +105,8 @@ beforeEach(async () => {
   await serverDB.delete(messages);
   await serverDB.delete(topics);
   await serverDB.delete(agents);
+  await serverDB.delete(environments);
+  await serverDB.delete(agentHistoryJobs);
   await serverDB.delete(workspaceMembers);
   await serverDB.delete(workspaces);
   await serverDB.delete(users);
@@ -285,6 +296,108 @@ describe('workspaceRouter membership gates', () => {
 
     // Keeping the current slug is not a conflict with itself.
     await expect(caller(adminId, workspaceId).update({ slug: 'acme' })).resolves.toBeUndefined();
+  });
+});
+
+describe('workspaceRouter.delete', () => {
+  it('lets the owner delete the workspace, cascades its rows and removes it from list', async () => {
+    await seedWorkspace();
+    await seedWorkspaceContent();
+
+    await expect(caller(ownerId, workspaceId).delete()).resolves.toBeUndefined();
+
+    expect(
+      await serverDB.select().from(workspaces).where(eq(workspaces.id, workspaceId)),
+    ).toHaveLength(0);
+    expect(
+      await serverDB
+        .select()
+        .from(workspaceMembers)
+        .where(eq(workspaceMembers.workspaceId, workspaceId)),
+    ).toHaveLength(0);
+    expect(
+      await serverDB.select().from(agents).where(eq(agents.workspaceId, workspaceId)),
+    ).toHaveLength(0);
+    expect(
+      await serverDB.select().from(topics).where(eq(topics.workspaceId, workspaceId)),
+    ).toHaveLength(0);
+    expect(
+      await serverDB.select().from(messages).where(eq(messages.workspaceId, workspaceId)),
+    ).toHaveLength(0);
+
+    await expect(caller(ownerId).list()).resolves.toEqual([]);
+  });
+
+  it.each([
+    ['admin', adminId],
+    ['member', memberId],
+    ['viewer', viewerId],
+    ['outsider', outsiderId],
+  ])('refuses a %s caller and leaves the workspace intact', async (_role, userId) => {
+    await seedWorkspace();
+
+    await expect(caller(userId, workspaceId).delete()).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+
+    expect(
+      await serverDB.select().from(workspaces).where(eq(workspaces.id, workspaceId)),
+    ).toHaveLength(1);
+  });
+
+  it('refuses personal mode without a workspace header', async () => {
+    await seedWorkspace();
+
+    await expect(caller(ownerId).delete()).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: 'workspaceId is required',
+    });
+
+    expect(
+      await serverDB.select().from(workspaces).where(eq(workspaces.id, workspaceId)),
+    ).toHaveLength(1);
+  });
+
+  it('maps a pending agent transfer to PRECONDITION_FAILED and keeps the workspace', async () => {
+    await seedWorkspace();
+    await serverDB.insert(agentHistoryJobs).values({
+      agentIds: [],
+      sessionIds: [],
+      sourceUserId: ownerId,
+      sourceWorkspaceId: workspaceId,
+      status: 'pending',
+      targetUserId: ownerId,
+      totalTopics: 1,
+      type: 'transfer',
+    });
+
+    await expect(caller(ownerId, workspaceId).delete()).rejects.toMatchObject({
+      code: 'PRECONDITION_FAILED',
+      message: expect.stringContaining('agent transfer'),
+    });
+
+    expect(
+      await serverDB.select().from(workspaces).where(eq(workspaces.id, workspaceId)),
+    ).toHaveLength(1);
+  });
+
+  it('maps the environments foreign-key restrict to PRECONDITION_FAILED and keeps the workspace', async () => {
+    await seedWorkspace();
+    await serverDB.insert(environments).values({
+      configuration: {},
+      name: 'dev',
+      userId: ownerId,
+      workspaceId,
+    });
+
+    await expect(caller(ownerId, workspaceId).delete()).rejects.toMatchObject({
+      code: 'PRECONDITION_FAILED',
+      message: expect.stringContaining('environments'),
+    });
+
+    expect(
+      await serverDB.select().from(workspaces).where(eq(workspaces.id, workspaceId)),
+    ).toHaveLength(1);
   });
 });
 

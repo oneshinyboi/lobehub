@@ -24,8 +24,10 @@ import WorkspaceAdminOnly from '@/features/WorkspaceSetting/AdminOnly';
 import { lambdaClient } from '@/libs/trpc/client';
 
 import { useActiveWorkspace } from '../../hooks/useActiveWorkspace';
+import { useIsWorkspaceOwner } from '../../hooks/useIsWorkspaceOwner';
 import { useWorkspaceStore, type WorkspaceListItem } from '../../store/workspace';
 import { isValidWorkspaceSlug, normalizeSlugInput } from '../WorkspaceSwitcher/slug';
+import { openDeleteWorkspaceModal } from './DeleteWorkspaceModal';
 
 /** Long enough to keep typing from firing a request per keystroke. */
 const AVAILABILITY_DEBOUNCE_MS = 350;
@@ -146,6 +148,7 @@ const WorkspaceGeneralContent = memo(() => {
   const { t } = useTranslation('setting');
   const navigate = useWorkspaceAwareNavigate();
   const workspace = useActiveWorkspace();
+  const isWorkspaceOwner = useIsWorkspaceOwner();
   const applyWorkspaces = useWorkspaceStore((state) => state.applyWorkspaces);
 
   const [name, setName] = useState(workspace?.name ?? '');
@@ -280,6 +283,12 @@ const WorkspaceGeneralContent = memo(() => {
     }
   }, [t, workspace]);
 
+  const handleOpenDelete = useCallback(() => {
+    if (!workspace) return;
+
+    openDeleteWorkspaceModal(workspace);
+  }, [workspace]);
+
   if (!workspace) return null;
 
   const role = workspace.role;
@@ -370,6 +379,23 @@ const WorkspaceGeneralContent = memo(() => {
           </Text>
         </Flexbox>
       </Flexbox>
+
+      {isWorkspaceOwner && (
+        <>
+          <Divider />
+          <Flexbox gap={12}>
+            <Text weight={500}>{t('workspace.general.delete.title')}</Text>
+            <Text fontSize={12} type={'secondary'}>
+              {t('workspace.general.delete.description')}
+            </Text>
+            <Flexbox horizontal>
+              <Button danger onClick={handleOpenDelete}>
+                {t('workspace.general.delete.cta')}
+              </Button>
+            </Flexbox>
+          </Flexbox>
+        </>
+      )}
     </Flexbox>
   );
 });
