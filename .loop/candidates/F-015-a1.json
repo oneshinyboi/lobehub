@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "feature": "F-015",
+  "attempt": 1,
+  "attemptId": "F-015-a1",
+  "base": "002b30b41dddf27b7dd71ab758c4a4f6c8d28e74",
+  "head": "c770836f7bbccc3952ef300895e2da341ea13a20",
+  "branch": "feature/F-015-a1",
+  "contractHash": "d1c6d77b95ca2b1b3092e577885bcd8637e3cc65c183a23ae05667cfadd57b4a",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/modules/Forgejo/index.ts",
+    "apps/server/src/routers/lambda/agentSkills.ts",
+    "apps/server/src/services/skill/forgejoRepository.ts",
+    "apps/server/src/services/skill/githubUpdates.ts",
+    "apps/server/src/services/skill/importer.forgejo.test.ts",
+    "apps/server/src/services/skill/importer.ts",
+    "apps/server/src/services/skill/skillSync.test.ts",
+    "apps/server/src/services/skill/skillSync.ts",
+    "apps/server/src/services/skill/vaultForgejoToken.ts",
+    "packages/types/src/skill/index.ts",
+    "src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts",
+    "src/features/Marketplace/Skills/github/githubInstalled.ts",
+    "src/features/Marketplace/Skills/github/githubSource.forgejo.test.ts",
+    "src/features/Marketplace/Skills/github/githubSource.test.ts",
+    "src/features/Marketplace/Skills/github/githubSource.ts",
+    "src/features/Marketplace/Skills/github/useGithubSkillImport.ts"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/modules/Forgejo/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/agentSkills.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/skill/forgejoRepository.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/githubUpdates.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/skill/importer.forgejo.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/importer.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/skillSync.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/skillSync.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/skill/vaultForgejoToken.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/types/src/skill/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/githubInstalled.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/githubSource.forgejo.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/githubSource.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/githubSource.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/useGithubSkillImport.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-20T00:57:58.020Z"
+}

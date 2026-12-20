@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "feature": "F-015",
+  "attempt": 2,
+  "attemptId": "F-015-a2",
+  "round": 1,
+  "sha": "e8077cd20b2b6e10692505096d861cb718ffaefd",
+  "base": "002b30b41dddf27b7dd71ab758c4a4f6c8d28e74",
+  "contractHash": "d1c6d77b95ca2b1b3092e577885bcd8637e3cc65c183a23ae05667cfadd57b4a",
+  "changedFiles": "A\tapps/server/src/modules/Forgejo/index.ts\nM\tapps/server/src/routers/lambda/agentSkills.ts\nA\tapps/server/src/services/skill/forgejoRepository.ts\nM\tapps/server/src/services/skill/githubUpdates.ts\nA\tapps/server/src/services/skill/importer.forgejo.test.ts\nM\tapps/server/src/services/skill/importer.githubCollection.test.ts\nM\tapps/server/src/services/skill/importer.ts\nM\tapps/server/src/services/skill/skillSync.test.ts\nM\tapps/server/src/services/skill/skillSync.ts\nA\tapps/server/src/services/skill/vaultForgejoToken.ts\nM\tpackages/types/src/skill/index.ts\nA\tsrc/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts\nM\tsrc/features/Marketplace/Skills/github/githubInstalled.ts\nA\tsrc/features/Marketplace/Skills/github/githubSource.forgejo.test.ts\nM\tsrc/features/Marketplace/Skills/github/githubSource.test.ts\nM\tsrc/features/Marketplace/Skills/github/githubSource.ts\nM\tsrc/features/Marketplace/Skills/github/useGithubSkillImport.ts",
+  "createdAt": "2026-12-20T01:21:59.717Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f015-server.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f015-server.json apps/server/src/services/skill/importer.forgejo.test.ts apps/server/src/services/skill/importer.githubCollection.test.ts apps/server/src/services/skill/skillSync.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f015-server.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f015-server.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/services/skill/importer.forgejo.test.ts apps/server/src/services/skill/importer.githubCollection.test.ts apps/server/src/services/skill/skillSync.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "rm -f /tmp/f015-client.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f015-client.json src/features/Marketplace/Skills/github/githubSource.forgejo.test.ts src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts src/features/Marketplace/Skills/github/githubSource.test.ts src/features/Marketplace/Skills/github/githubInstalled.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f015-client.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f015-client.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Marketplace/Skills/github/githubSource.forgejo.test.ts src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts src/features/Marketplace/Skills/github/githubSource.test.ts src/features/Marketplace/Skills/github/githubInstalled.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-015 - 'modules/Forgejo|modules/GitHub|services/skill|routers/lambda/agentSkills|types/src/skill|Marketplace/Skills/github|locales/src/default/setting' packages/types/src/skill/index.ts apps/server/src/modules/Forgejo/*.ts apps/server/src/modules/GitHub/*.ts apps/server/src/services/skill/*.ts apps/server/src/routers/lambda/agentSkills.ts src/features/Marketplace/Skills/github/*.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-015-a2-e8077cd20b2b.log"
+}
