@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "id": "F-017",
+  "title": "Git sync page: Forgejo wiring",
+  "description": "Add Forgejo wiring to the Git sync page's setup card (design .loop/design/forgejo-skill-sync.md S3, decision 011; the server endpoint shipped in F-016). The view is src/features/Marketplace/Skills/github/GitSyncPage.tsx; its SetupCard and GIT_SYNC_ENDPOINT (gitSyncFormat.ts) currently show one webhook endpoint POST /api/webhooks/skills/github and the GitHub Action steps. Extend the card to present both push backends: keep the GitHub endpoint and its two steps unchanged, and add a Forgejo section with the endpoint POST /api/webhooks/skills/forgejo (new constant beside GIT_SYNC_ENDPOINT) and the wiring: in the Forgejo repository open Settings -> Webhooks -> Add webhook (type Forgejo); target URL is your LobeHub host plus /api/webhooks/skills/forgejo, POST, application/json; add the header Authorization: Bearer <token> (the token minted below); enable Push events. Note that Forgejo sends branch deletion as a separate delete event and Push events are all that is needed. New copy goes under market.skills.gitSync.setup.* in packages/locales/src/default/setting.ts (en-US source), locales/en-US/setting.json and hand-translated locales/zh-CN/setting.json. New test file src/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx (same mocks as GitSyncPage.test.tsx) renders GitSyncPage and asserts both endpoints, the GitHub steps kept, and the Forgejo steps shown; the existing GitSyncPage and GitSyncDeliveries tests keep passing. Read .loop/design/forgejo-skill-sync.md, .loop/decisions/011-forgejo-git-sync-backend.md, .loop/decisions/003-delivery-log-skill-names.md and .loop/repo-notes.md before starting. The lint gate runs the repo check with autofix and then FAILS if it rewrote anything: give the attempt worktree its dependencies with .loop/link-deps.sh, run `bun run check <changed files> --lint` in the attempt worktree, review and commit the result before you submit.",
+  "base": "52e00fafeaf9a970251c88db220e4b26111eadf2",
+  "branch": "feature/F-017-a1",
+  "status": "draft",
+  "paths": [
+    "src/features/Marketplace/Skills/github/GitSyncPage.tsx",
+    "src/features/Marketplace/Skills/github/gitSyncFormat.ts",
+    "src/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx",
+    "src/features/Marketplace/Skills/github/GitSyncPage.test.tsx",
+    "src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx",
+    "packages/locales/src/default/setting.ts",
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json"
+  ],
+  "provides": [
+    "The Git sync setup card shall show both push webhook endpoints: POST /api/webhooks/skills/github labelled GitHub (existing, unchanged) and POST /api/webhooks/skills/forgejo labelled Forgejo.",
+    "The card shall keep the existing GitHub wiring copy and order: mint a sync token below (plaintext shown once), add it to the repository's GitHub Action as SKILL_SYNC_TOKEN, and send Authorization: Bearer <token> on push.",
+    "The card shall add Forgejo wiring steps: in the Forgejo repository Settings -> Webhooks -> Add webhook (type Forgejo); target URL <your LobeHub host>/api/webhooks/skills/forgejo with POST and application/json; the Authorization header Bearer <token> from the token minted below; Push events enabled — noting Forgejo sends branch deletion as a separate delete event and Push events are all that is needed.",
+    "Every new copy string shall exist under market.skills.gitSync.setup.* in packages/locales/src/default/setting.ts (en-US source), locales/en-US/setting.json and locales/zh-CN/setting.json (hand-translated); no other locale changes.",
+    "The rest of the Git sync view shall stay as it is: the text POST /api/webhooks/skills/github still renders once; mint/copy token, credential list/revoke, deliveries grouping and Back are unchanged."
+  ],
+  "invariants": [
+    "Server code (webhook endpoints, skillSync, importer, procedures) and the database schema/migrations shall be unchanged: this slice is client UI and copy only; no migration.",
+    "Existing locale keys keep their current values; new keys are added to all three locale sources with the same key set (default setting.ts, en-US, zh-CN) and locales other than en-US/zh-CN are not touched by hand.",
+    "No existing test loses an assertion without a same-meaning replacement, is skipped or is deleted.",
+    "No other UI surface changes (Skills catalog/installed headers, GitHub import page, deliveries grouping/rows).",
+    "No new dependency is added.",
+    "The type gate is per-file because main has a pre-existing type-check baseline unrelated to this feature (see .loop/repo-notes.md); it must report no error naming this feature's files.",
+    "The lint and type gates only trust an attempt worktree that is exactly the candidate: HEAD equal to the candidate SHA, no tracked changes, and a tree identical to the commit's tree. Otherwise they fail and report why.",
+    "Every changed file is within the contract paths; anything else is out of scope."
+  ],
+  "acceptance": {
+    "commands": [
+      "rm -f /tmp/f017-client.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f017-client.json src/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f017-client.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f017-client.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-017 - 'Marketplace/Skills/github|locales/src/default/setting' src/features/Marketplace/Skills/github/*.ts src/features/Marketplace/Skills/github/*.tsx packages/locales/src/default/setting.ts"
+    ],
+    "manual": [
+      "Setup: running candidate, open /marketplace/skill?gitSync= (Git sync view). Action: read the Set up push sync card. Expect: both endpoints POST /api/webhooks/skills/github (GitHub) and POST /api/webhooks/skills/forgejo (Forgejo) are visible, the GitHub steps are unchanged, and Forgejo steps mention Settings -> Webhooks -> Add webhook, the Authorization header Bearer <token> and Push events. Fail if: only the GitHub endpoint appears, or the Forgejo steps omit the Authorization header or Push events.",
+      "Setup: same view switched to 简体中文. Action: read the card. Expect: the Forgejo steps are translated Chinese copy. Fail if: raw keys or English text appear in zh-CN.",
+      "Setup: same view after minting a token. Action: follow the Forgejo steps against a Forgejo repository (type Forgejo, target URL <lobehub>/api/webhooks/skills/forgejo, POST, application/json, Authorization header Bearer <token>, Push events), push a commit. Expect: a delivery row appears and the skill updates. Fail if: following the shown wiring produces no delivery."
+    ]
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "src/features/Marketplace/Skills/github/GitSyncPage.test.tsx",
+      "src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx"
+    ]
+  },
+  "outOfScope": [
+    "server code, the webhook endpoints and the credentials/deliveries procedures (done in F-016/F-001/F-004)",
+    "the From Forgejo installed group, Forgejo repo search and update UI copy (F-018)",
+    "the GitHub import page, Skills catalog/installed headers and Git sync entry (F-004/F-005)",
+    "new locale files beyond en-US and zh-CN by hand",
+    "schema or migration changes"
+  ]
+}

@@ -972,6 +972,22 @@
         "topicId": "tpc_SP3p4eURPWkh",
         "note": "Stamp 2026-12-20: planned from the workspace topic while the Forgejo/skills conversation (this topic) was asking for it; see loop decision on per-feature origin"
       }
+    },
+    {
+      "id": "F-017",
+      "title": "Git sync page: Forgejo wiring",
+      "description": "Git sync view setup card (design .loop/design/forgejo-skill-sync.md S3): show the Forgejo webhook endpoint POST /api/webhooks/skills/forgejo and Forgejo wiring steps (repository Settings -> Webhooks -> Add webhook, type Forgejo, target URL, Authorization header Bearer token, Push events) beside the existing GitHub Action wiring; new copy en-US + zh-CN.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-017.json",
+      "branch": "feature/F-017-a1",
+      "origin": {
+        "agentId": "agt_K53pT283AoL6",
+        "note": "Stamp 2026-12-20: LOBEHUB_TOPIC_ID was unset in the planner shell (LOBEHUB_PROCESS_TOPIC=tpc_SP3p4eURPWkh), so loop feature add recorded no origin; hand-stamped to the skills topic like F-016.",
+        "stampedAt": "2026-12-20T02:37:32.409Z",
+        "topicId": "tpc_SP3p4eURPWkh"
+      }
     }
   ]
 }
