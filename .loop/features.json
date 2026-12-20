@@ -1144,6 +1144,21 @@
       ],
       "contractHash": "c3de8ee4244fb747afce454bb602c7894faf7a7a1e1454b6102f8819bbc5202d",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-020",
+      "title": "Workspace settings: owner-only delete workspace",
+      "description": "Add workspace deletion for the self-hosted build (decision 014): a wsOwnerProcedure workspace.delete mutation calling WorkspaceModel.delete with readable PRECONDITION_FAILED mapping for a pending agent transfer and a remaining environment row; an owner-only Danger zone on the Workspace General page opening a type-to-confirm modal that deletes, refreshes the workspace list, switches to personal and toasts; three new workspace.general.delete.* keys in en-US, zh-CN and default setting.ts; tests on server router and General page.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-020.json",
+      "branch": "feature/F-020-a1",
+      "origin": {
+        "stampedAt": "2026-12-20T05:05:07.942Z",
+        "topicId": "tpc_4Bn122uEYf4d",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
