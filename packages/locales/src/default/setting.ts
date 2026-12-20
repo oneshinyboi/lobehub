@@ -6041,6 +6041,8 @@ When I am ___, I need ___
   'market.skills.desc':
     'Reusable ways of working for your assistants. Install one, then turn it on in an assistant.',
   'market.skills.empty': 'No matching skills',
+  'market.skills.forgejo.installedGroup': 'From Forgejo',
+  'market.skills.forgejo.openOnForgejo': 'Open on Forgejo',
   'market.skills.github.add': 'Add selected ({{count}})',
   'market.skills.github.addressHint': 'Find the skills in this repository',
   'market.skills.github.desc':

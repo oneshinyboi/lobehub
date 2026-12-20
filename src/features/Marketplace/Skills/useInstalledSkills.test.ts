@@ -44,6 +44,23 @@ const fromSourceUrl = {
   name: 'Legacy GitHub Skill',
 };
 
+const fromForgejo = {
+  description: 'Installed from Forgejo',
+  id: 'forgejo',
+  identifier: 'forgejo',
+  manifest,
+  name: 'Tracked Forgejo Skill',
+  source: 'market' as const,
+  upstream: {
+    host: 'forgejo.veryshiny.net',
+    owner: 'o',
+    path: 'skills/pdf',
+    provider: 'forgejo' as const,
+    ref: 'main',
+    repo: 'r',
+  },
+};
+
 describe('useInstalledSkills', () => {
   beforeEach(() => {
     agentSkills = [];
@@ -65,6 +82,15 @@ describe('useInstalledSkills', () => {
     const { result } = renderHook(() => useInstalledSkills());
 
     expect(result.current).toEqual([]);
+  });
+
+  it('leaves out market skills that track a Forgejo upstream', () => {
+    agentSkills = [plain, fromForgejo];
+    const { result } = renderHook(() => useInstalledSkills());
+
+    expect(result.current).toEqual([
+      { description: plain.description, identifier: plain.identifier, name: plain.name },
+    ]);
   });
 
   it('keeps market skills with no GitHub address', () => {

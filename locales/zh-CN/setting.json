@@ -1488,6 +1488,8 @@
   "market.skills.customGroup": "自定义",
   "market.skills.desc": "给助手装上可复用的工作方法，安装后在助手里开启即可使用。",
   "market.skills.empty": "没有匹配的技能",
+  "market.skills.forgejo.installedGroup": "来自 Forgejo",
+  "market.skills.forgejo.openOnForgejo": "在 Forgejo 上打开",
   "market.skills.gitSync.copied": "已复制",
   "market.skills.gitSync.copy": "复制",
   "market.skills.gitSync.credentials.active": "有效",

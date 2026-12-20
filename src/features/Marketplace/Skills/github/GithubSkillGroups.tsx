@@ -8,7 +8,7 @@ import { useToolStore } from '@/store/tool';
 import { agentSkillsSelectors } from '@/store/tool/selectors';
 
 import { useSkillsNav } from '../useSkillsNav';
-import { githubSkillUrl } from './githubInstalled';
+import { forgejoSkillUrl, githubSkillUrl } from './githubInstalled';
 import { GithubRepoRow, GithubSkillRow } from './GithubRows';
 import { GithubSearchLimitError, searchGithubRepos } from './searchGithubRepos';
 import { useGithubSkillUpdates } from './useGithubSkillUpdates';
@@ -29,6 +29,21 @@ export const useInstalledGithubSkills = (query = '') => {
     const q = query.trim().toLowerCase();
     return skills.flatMap((skill) => {
       const url = githubSkillUrl(skill);
+      if (!url) return [];
+      if (q && ![skill.name, skill.description ?? '', url].some((v) => v.toLowerCase().includes(q)))
+        return [];
+      return [{ skill, url }];
+    });
+  }, [query, skills]);
+};
+
+/** Skills in the library that were installed from Forgejo, with the address each tracks. */
+export const useInstalledForgejoSkills = (query = '') => {
+  const skills = useToolStore(agentSkillsSelectors.getAgentSkills);
+  return useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return skills.flatMap((skill) => {
+      const url = forgejoSkillUrl(skill);
       if (!url) return [];
       if (q && ![skill.name, skill.description ?? '', url].some((v) => v.toLowerCase().includes(q)))
         return [];

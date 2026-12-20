@@ -1488,6 +1488,8 @@
   "market.skills.customGroup": "Custom",
   "market.skills.desc": "Reusable ways of working for your assistants. Install one, then turn it on in an assistant.",
   "market.skills.empty": "No matching skills",
+  "market.skills.forgejo.installedGroup": "From Forgejo",
+  "market.skills.forgejo.openOnForgejo": "Open on Forgejo",
   "market.skills.gitSync.copied": "Copied",
   "market.skills.gitSync.copy": "Copy",
   "market.skills.gitSync.credentials.active": "Active",

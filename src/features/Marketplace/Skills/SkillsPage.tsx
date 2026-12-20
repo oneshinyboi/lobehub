@@ -29,11 +29,13 @@ import DiscoverCatalogHeader from '../Catalog/DiscoverCatalogHeader';
 import { catalogStyles } from '../Catalog/styles';
 import BackLink from './BackLink';
 import { CustomSkills, useCustomSkills } from './CustomSkills';
+import { InstalledForgejoSkills } from './github/ForgejoSkillGroups';
 import GithubImportPage from './github/GithubImportPage';
 import { GithubAddressRow } from './github/GithubRows';
 import {
   GithubSearchResults,
   InstalledGithubSkills,
+  useInstalledForgejoSkills,
   useInstalledGithubSkills,
 } from './github/GithubSkillGroups';
 import { parseGithubSource } from './github/githubSource';
@@ -208,6 +210,7 @@ const Catalog = memo(() => {
   const { t } = useTranslation('setting');
   const installed = useInstalledSkills();
   const fromGithub = useInstalledGithubSkills();
+  const fromForgejo = useInstalledForgejoSkills();
   const custom = useCustomSkills();
   const { setGroup: setSkillGroup } = useSkillsNav();
   const useSkillCategories = useDiscoverStore((s) => s.useSkillCategories);
@@ -238,6 +241,11 @@ const Catalog = memo(() => {
           <InstalledGithubSkills items={fromGithub} />
         </Group>
       )}
+      {fromForgejo.length > 0 && (
+        <Group title={t('market.skills.forgejo.installedGroup')}>
+          <InstalledForgejoSkills items={fromForgejo} />
+        </Group>
+      )}
       {custom.length > 0 && (
         <Group title={t('market.skills.customGroup')}>
           <CustomSkills items={custom} />
@@ -265,6 +273,7 @@ const SearchResults = memo<{ query: string }>(({ query }) => {
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const installed = useInstalledSkills().filter((skill) => matches(skill, query));
   const fromGithub = useInstalledGithubSkills(query);
+  const fromForgejo = useInstalledForgejoSkills(query);
   const custom = useCustomSkills(query);
   const address = parseGithubSource(query);
   const { setGithubUrl } = useSkillsNav();
@@ -291,6 +300,11 @@ const SearchResults = memo<{ query: string }>(({ query }) => {
       {fromGithub.length > 0 && (
         <Group title={t('market.skills.github.installedGroup')}>
           <InstalledGithubSkills items={fromGithub} />
+        </Group>
+      )}
+      {fromForgejo.length > 0 && (
+        <Group title={t('market.skills.forgejo.installedGroup')}>
+          <InstalledForgejoSkills items={fromForgejo} />
         </Group>
       )}
       {custom.length > 0 && (
@@ -431,8 +445,8 @@ const SkillImportMenu = ({ onOpenGithub }: { onOpenGithub: () => void }) => {
 };
 
 /**
- * The Skills page: my skills (from the Market, from GitHub, then custom), then the LobeHub
- * Market's skills by category, each a short preview whose arrow opens the whole
+ * The Skills page: my skills (from the Market, from GitHub, from Forgejo, then custom), then
+ * the LobeHub Market's skills by category, each a short preview whose arrow opens the whole
  * group. Searching lists every match, then public GitHub repositories; a pasted
  * GitHub address offers that repository instead. The import menu opens the
  * GitHub import page, or the link / local archive import modal.
