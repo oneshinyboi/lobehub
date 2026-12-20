@@ -57,10 +57,11 @@ describe('parseGithubSource', () => {
     );
   });
 
-  it('leaves search words and other hosts alone', () => {
+  it('leaves search words and malformed addresses alone', () => {
     expect(parseGithubSource('pdf')).toBeNull();
     expect(parseGithubSource('pdf tools')).toBeNull();
-    expect(parseGithubSource('https://gitlab.com/o/r')).toBeNull();
+    expect(parseGithubSource('http://forgejo.example/o/r')).toBeNull();
+    expect(parseGithubSource('https://forgejo.example/o')).toBeNull();
     expect(parseGithubSource('https://github.com/o')).toBeNull();
     expect(parseGithubSource('a/b/c')).toBeNull();
   });

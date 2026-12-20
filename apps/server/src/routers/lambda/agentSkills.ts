@@ -22,6 +22,7 @@ import {
   SkillResourceError,
   SkillResourceService,
 } from '@/server/services/skill';
+import { resolveVaultForgejoToken } from '@/server/services/skill/vaultForgejoToken';
 import { resolveVaultGitHubToken, workspaceOwned } from '@/server/services/skill/vaultGitHubToken';
 import { renderSkillIndexContent } from '@/server/services/skillManagement/frontmatter';
 import { SkillRegistryError, SkillRegistryService } from '@/server/services/skillRegistry';
@@ -150,16 +151,19 @@ const skillProcedure = wsCompatProcedure.use(serverDatabase).use(async (opts) =>
   };
 
   // Read lazily: only a repository the anonymous request cannot read asks the Vault.
-  const githubToken = async () => {
+  // Without a host this answers the GitHub token; with a Forgejo host, that host's
+  // Forgejo token, so both repository readers share the same resolver.
+  const githubToken = async (host?: string) => {
     const { marketAccessToken, marketUserInfo } = await resolveMarketUserContext(ctx);
     const market = new MarketService({
       accessToken: marketAccessToken ?? ctx.marketAccessToken,
       userInfo: marketUserInfo,
     }).market;
-    return resolveVaultGitHubToken([
+    const readers = [
       market.creds,
       ...(workspaceId ? [workspaceOwned(market.organizations.creds({ workspaceId }))] : []),
-    ]);
+    ];
+    return host ? resolveVaultForgejoToken(readers, host) : resolveVaultGitHubToken(readers);
   };
 
   return opts.next({

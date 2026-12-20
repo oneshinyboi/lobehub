@@ -150,10 +150,16 @@ export const applySkillSyncPush = async ({
 
   const owner = push.owner.toLowerCase();
   const name = push.name.toLowerCase();
+  // GitHub pushes only apply to GitHub-tracked skills: a Forgejo skill with the
+  // same owner/repo/ref has its own upstream provider and host and must stay untouched.
+  const isGitHubTracked = (upstream: NonNullable<(typeof skills)[number]['upstream']>) =>
+    (upstream.provider ?? 'github') === 'github' &&
+    (!upstream.host || upstream.host.toLowerCase() === 'github.com');
   const matched = skills.filter((skill) => {
     const upstream = skill.upstream;
     return (
       !!upstream &&
+      isGitHubTracked(upstream) &&
       upstream.owner.toLowerCase() === owner &&
       upstream.repo.toLowerCase() === name &&
       upstream.ref === push.branch

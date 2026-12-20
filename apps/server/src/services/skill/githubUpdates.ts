@@ -3,17 +3,17 @@ import { createHash } from 'node:crypto';
 import type { GitHubSkillCheck, SkillItem } from '@lobechat/types';
 import pMap from 'p-map';
 
-import { GitHubRateLimitError, type GitHubRepoInfo } from '@/server/modules/GitHub';
+import type { SkillRepoInfo } from '@/server/modules/Forgejo';
+import { GitHubRateLimitError } from '@/server/modules/GitHub';
 
 import { readGitHubArchive } from './githubArchive';
-import type { GitHubSkillRepository } from './githubRepository';
 import type { SkillParser } from './parser';
 
 export const isCommit = (ref: string) => /^[a-f0-9]{40}$/i.test(ref);
 
 // A legacy URL can identify the installed snapshot without identifying its branch.
 // A bare URL may also have been imported with a separate CLI --branch argument.
-export const needsTrackingRef = (skill: SkillItem, info: GitHubRepoInfo) =>
+export const needsTrackingRef = (skill: SkillItem, info: SkillRepoInfo) =>
   !skill.upstream && (!info.branch || isCommit(info.branch));
 
 export const revisionOf = (skill: Pick<SkillItem, 'id' | 'updatedAt'>) =>
@@ -37,15 +37,23 @@ export function installedFingerprint(
   return createHash('sha256').update(serialized).digest('hex');
 }
 
-type TrackedRow = { info: GitHubRepoInfo; skill: SkillItem };
+export interface SkillRepoReader {
+  downloadCommitZip: (info: SkillRepoInfo, commit: string) => Promise<Buffer>;
+  resolveCommit: (
+    info: SkillRepoInfo,
+    cached?: boolean,
+  ) => Promise<{ commit: string; public: boolean }>;
+}
+
+type TrackedRow = { info: SkillRepoInfo; skill: SkillItem };
 
 /** A ref is resolved once per check. Cache only immutable package hashes, never ZIP buffers. */
 const packageHashes = new Map<string, string | null>();
 
 async function readPackageHashes(
-  github: GitHubSkillRepository,
+  repository: SkillRepoReader,
   parser: SkillParser,
-  info: GitHubRepoInfo,
+  info: SkillRepoInfo,
   commit: string,
   paths: Set<string>,
   isPublic: boolean,
@@ -53,7 +61,18 @@ async function readPackageHashes(
   const hashes = new Map<string, string | null>();
   const pending = [];
   const key = (path: string) =>
-    JSON.stringify([info.owner.toLowerCase(), info.repo.toLowerCase(), commit, path]);
+    JSON.stringify(
+      info.provider === 'forgejo'
+        ? [
+            'forgejo',
+            info.host?.toLowerCase(),
+            info.owner.toLowerCase(),
+            info.repo.toLowerCase(),
+            commit,
+            path,
+          ]
+        : [info.owner.toLowerCase(), info.repo.toLowerCase(), commit, path],
+    );
   for (const path of paths) {
     const cached = isPublic ? packageHashes.get(key(path)) : undefined;
     if (cached === undefined) pending.push(path);
@@ -61,7 +80,10 @@ async function readPackageHashes(
   }
   if (!pending.length) return hashes;
 
-  const archive = await readGitHubArchive(await github.downloadCommitZip(info, commit), pending);
+  const archive = await readGitHubArchive(
+    await repository.downloadCommitZip(info, commit),
+    pending,
+  );
   for (const path of pending) {
     const directory = archive.get(path);
     try {
@@ -86,7 +108,7 @@ async function readPackageHashes(
 
 export async function checkGitHubRows(
   rows: TrackedRow[],
-  github: GitHubSkillRepository,
+  repository: SkillRepoReader,
   parser: SkillParser,
 ) {
   const results: Record<string, GitHubSkillCheck> = {};
@@ -101,7 +123,13 @@ export async function checkGitHubRows(
       results[skill.id] = { status: 'pinned' };
       continue;
     }
-    const key = JSON.stringify([info.owner.toLowerCase(), info.repo.toLowerCase(), info.branch]);
+    const key = JSON.stringify([
+      info.provider === 'forgejo' ? 'forgejo' : 'github',
+      info.host?.toLowerCase() ?? '',
+      info.owner.toLowerCase(),
+      info.repo.toLowerCase(),
+      info.branch,
+    ]);
     const group = groups.get(key) ?? [];
     group.push(row);
     groups.set(key, group);
@@ -116,14 +144,14 @@ export async function checkGitHubRows(
           return;
         }
         const { info } = group[0];
-        const { commit, public: isPublic } = await github.resolveCommit(info, true);
+        const { commit, public: isPublic } = await repository.resolveCommit(info, true);
         const changed = group.filter(({ skill }) => {
           if (skill.upstream?.installedCommit !== commit) return true;
           results[skill.id] = { status: 'current' };
           return false;
         });
         const paths = new Set(changed.map(({ info }) => info.path ?? ''));
-        const hashes = await readPackageHashes(github, parser, info, commit, paths, isPublic);
+        const hashes = await readPackageHashes(repository, parser, info, commit, paths, isPublic);
         for (const { info: source, skill } of changed) {
           const hash = hashes.get(source.path ?? '');
           if (hash === undefined) results[skill.id] = { status: 'unavailable' };

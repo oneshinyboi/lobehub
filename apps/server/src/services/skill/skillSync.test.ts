@@ -561,6 +561,29 @@ describe('applySkillSyncPush', () => {
     expect(await serverDB.select().from(skillSyncDeliveries)).toHaveLength(1);
   });
 
+  it('does not match a Forgejo-tracked skill with the same owner, repo and ref', async () => {
+    const credential = await makeCredential();
+    const skill = await makeSkill({ name: 'forgejo-skill' });
+    await serverDB
+      .update(agentSkills)
+      .set({
+        upstream: {
+          ...(skill.upstream as Record<string, unknown>),
+          host: 'code.example.com',
+          provider: 'forgejo',
+        },
+      })
+      .where(eq(agentSkills.id, skill.id));
+
+    await expect(applySkillSyncPush({ credential, db: serverDB, push: push() })).resolves.toEqual(
+      [],
+    );
+
+    expect(mocks.importerCtor).not.toHaveBeenCalled();
+    expect(mocks.importerApply).not.toHaveBeenCalled();
+    expect(await serverDB.select().from(skillSyncDeliveries)).toHaveLength(0);
+  });
+
   it('records one row per matched skill with its own outcome', async () => {
     const credential = await makeCredential();
     const appliedSkill = await makeSkill({ name: 'applied-skill' });

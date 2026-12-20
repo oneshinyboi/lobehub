@@ -229,12 +229,19 @@ export interface SkillResourceContent {
 // ===== Skill Item (full structure, for detail queries) =====
 
 export interface GitHubSkillUpstream {
+  /**
+   * Bare lowercase hostname of a Forgejo host. Absent means GitHub on
+   * github.com, so legacy rows stay valid without a migration.
+   */
+  host?: string;
   /** Absent when a legacy import did not record its installed revision. */
   installedCommit?: string;
   /** Fingerprint of editable fields when this package was installed. */
   installedFingerprint?: string;
   owner: string;
   path: string;
+  /** `forgejo` for a Forgejo repository; absent or `github` means GitHub on github.com. */
+  provider?: 'github' | 'forgejo';
   /** HEAD follows the default branch. A full commit SHA is pinned. */
   ref: string;
   repo: string;

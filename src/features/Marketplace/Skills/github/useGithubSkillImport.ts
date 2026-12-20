@@ -9,7 +9,7 @@ import { normalizeAsyncError } from '@/libs/swr/normalizeError';
 import { agentSkillService } from '@/services/skill';
 import { useToolStore } from '@/store/tool';
 
-import { parseGithubSource } from './githubSource';
+import { isGithubSourceUrl, parseGithubSource } from './githubSource';
 
 export interface GithubSkillImportFailure {
   /** The server's own message, for anything without a recovery. */
@@ -27,10 +27,19 @@ export interface GithubSkillImportFailure {
 export const canImportCandidate = ({ status }: Pick<GitHubSkillCandidate, 'status'>) =>
   status === 'new' || status === 'update';
 
-const importFailure = (error: unknown, stage: 'find' | 'import'): GithubSkillImportFailure => {
+const importFailure = (
+  error: unknown,
+  stage: 'find' | 'import',
+  forgejo = false,
+): GithubSkillImportFailure => {
   const { code } = normalizeAsyncError(error);
   if (code === 'PRECONDITION_FAILED') return { recovery: 'connect', stage };
-  if (code === 'NOT_FOUND') return { recovery: 'access', stage };
+  if (code === 'NOT_FOUND') {
+    // A Forgejo host has no connector recovery; show the server's message instead.
+    return forgejo
+      ? { details: error instanceof Error ? error.message : String(error), stage }
+      : { recovery: 'access', stage };
+  }
   return { details: error instanceof Error ? error.message : String(error), stage };
 };
 
@@ -75,7 +84,7 @@ export const useGithubSkillImport = (initialUrl: string) => {
       setSelected(found.filter(canImportCandidate).map((item) => item.path));
     } catch (error) {
       setScan(undefined);
-      setFailure(importFailure(error, 'find'));
+      setFailure(importFailure(error, 'find', url ? !isGithubSourceUrl(url) : false));
     } finally {
       busy.current = false;
       setPending(undefined);
@@ -122,7 +131,7 @@ export const useGithubSkillImport = (initialUrl: string) => {
       setResults((prev) => [...prev.filter((item) => !paths.includes(item.path)), ...batch]);
       setSelected((prev) => prev.filter((path) => !paths.includes(path)));
     } catch (error) {
-      setFailure(importFailure(error, 'import'));
+      setFailure(importFailure(error, 'import', !isGithubSourceUrl(scan.url)));
       busy.current = false;
       setPending(undefined);
       return;

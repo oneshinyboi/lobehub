@@ -22,18 +22,27 @@ import debug from 'debug';
 
 import { AgentSkillModel } from '@/database/models/agentSkill';
 import {
+  Forgejo,
+  ForgejoError,
+  ForgejoNotFoundError,
+  ForgejoParseError,
+  isForgejoInfo,
+  isForgejoUrl,
+  type SkillRepoInfo,
+} from '@/server/modules/Forgejo';
+import {
   GitHub,
   GitHubError,
   GitHubNotFoundError,
   GitHubParseError,
   GitHubRateLimitError,
-  type GitHubRepoInfo,
 } from '@/server/modules/GitHub';
 import { FileService } from '@/server/services/file';
 import type { MarketService } from '@/server/services/market';
 import { redisService } from '@/server/services/redis';
 
 import { SkillImportError, SkillManifestError, SkillParseError } from './errors';
+import { ForgejoSkillRepository, type ForgejoTokenResolver } from './forgejoRepository';
 import { readGitHubArchive } from './githubArchive';
 import { GitHubSkillRepository, type GitHubTokenResolver } from './githubRepository';
 import {
@@ -46,8 +55,16 @@ import {
 import { SkillParser } from './parser';
 import { SkillResourceService } from './resource';
 
-const sourceKey = (info: GitHubRepoInfo) =>
-  JSON.stringify([info.owner.toLowerCase(), info.repo.toLowerCase(), info.path ?? '']);
+const sourceKey = (info: SkillRepoInfo) =>
+  isForgejoInfo(info)
+    ? JSON.stringify([
+        'forgejo',
+        info.host.toLowerCase(),
+        info.owner.toLowerCase(),
+        info.repo.toLowerCase(),
+        info.path ?? '',
+      ])
+    : JSON.stringify([info.owner.toLowerCase(), info.repo.toLowerCase(), info.path ?? '']);
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const revisionOf = (skill?: SkillItem) => (skill ? installedRevision(skill) : null);
 const unchanged = (skill: SkillItem, parsed: ParsedZipSkill) =>
@@ -59,12 +76,15 @@ const unchanged = (skill: SkillItem, parsed: ParsedZipSkill) =>
 
 const log = debug('lobe-chat:service:skill-importer');
 
-/** GitHub and package failures reach the client as import errors, not as a 500. */
+/** Repository and package failures reach the client as import errors, not as a 500. */
 const asImportError = (error: unknown): never => {
-  if (error instanceof GitHubNotFoundError) throw new SkillImportError(error.message, 'NOT_FOUND');
-  if (error instanceof GitHubParseError) throw new SkillImportError(error.message, 'INVALID_URL');
+  if (error instanceof GitHubNotFoundError || error instanceof ForgejoNotFoundError)
+    throw new SkillImportError(error.message, 'NOT_FOUND');
+  if (error instanceof GitHubParseError || error instanceof ForgejoParseError)
+    throw new SkillImportError(error.message, 'INVALID_URL');
   if (
     error instanceof GitHubError ||
+    error instanceof ForgejoError ||
     error instanceof SkillParseError ||
     error instanceof SkillManifestError
   )
@@ -77,6 +97,8 @@ export class SkillImporter {
   private parser: SkillParser;
   private resourceService: SkillResourceService;
   private fileService: FileService;
+  private forgejo: Forgejo;
+  private forgejoRepository: ForgejoSkillRepository;
   private github: GitHub;
   private repository: GitHubSkillRepository;
   private userId: string;
@@ -88,6 +110,12 @@ export class SkillImporter {
     userId: string,
     workspaceId?: string,
     options?: {
+      /**
+       * Vault token lookup by host. The router's `githubToken` resolver answers
+       * the GitHub token without a host and the Forgejo token for the given
+       * host, so it serves as the Forgejo resolver when this is not passed.
+       */
+      forgejoToken?: ForgejoTokenResolver;
       githubProxy?: MarketService['proxyOAuthRequest'];
       /** The caller's GitHub token from their Vault, tried before the connector. */
       githubToken?: GitHubTokenResolver;
@@ -104,9 +132,21 @@ export class SkillImporter {
       options?.githubProxy,
       options?.githubToken,
     );
+    this.forgejo = new Forgejo({ userAgent: 'LobeHub-Skill-Importer' });
+    this.forgejoRepository = new ForgejoSkillRepository(
+      this.forgejo,
+      options?.forgejoToken ?? options?.githubToken,
+    );
     this.userId = userId;
     this.workspaceId = workspaceId;
     this.workspaceRole = options?.workspaceRole;
+  }
+
+  /** GitHub URLs and `owner/repo` shorthand stay on GitHub; any other https host is Forgejo. */
+  private parseSourceUrl(gitUrl: string, defaultBranch: string): SkillRepoInfo {
+    return isForgejoUrl(gitUrl)
+      ? this.forgejo.parseRepoUrl(gitUrl, defaultBranch)
+      : this.github.parseRepoUrl(gitUrl, defaultBranch);
   }
 
   /**
@@ -228,14 +268,14 @@ export class SkillImporter {
   async importFromGitHub(input: ImportGitHubInput): Promise<SkillImportResult> {
     log('importFromGitHub: starting with gitUrl=%s, branch=%s', input.gitUrl, input.branch);
 
-    // 1. Parse GitHub URL
-    let repoInfo;
+    // 1. Parse the repository URL (GitHub, or a Forgejo host for any other https host)
+    let repoInfo: SkillRepoInfo;
     try {
-      repoInfo = this.github.parseRepoUrl(input.gitUrl, input.branch ?? 'HEAD');
+      repoInfo = this.parseSourceUrl(input.gitUrl, input.branch ?? 'HEAD');
       log('importFromGitHub: parsed repoInfo=%o', repoInfo);
     } catch (error) {
       log('importFromGitHub: failed to parse URL, error=%s', (error as Error).message);
-      if (error instanceof GitHubParseError) {
+      if (error instanceof GitHubParseError || error instanceof ForgejoParseError) {
         throw new SkillImportError(error.message, 'INVALID_URL');
       }
       throw error;
@@ -251,11 +291,12 @@ export class SkillImporter {
     } catch (error) {
       log('importFromGitHub: download failed, error=%s', (error as Error).message);
       if (error instanceof SkillImportError) throw error;
-      if (error instanceof GitHubNotFoundError) {
+      if (error instanceof GitHubNotFoundError || error instanceof ForgejoNotFoundError) {
         throw new SkillImportError(error.message, 'NOT_FOUND');
       }
+      const provider = isForgejoInfo(repoInfo) ? 'Forgejo' : 'GitHub';
       throw new SkillImportError(
-        `Failed to download GitHub repository: ${(error as Error).message}`,
+        `Failed to download ${provider} repository: ${(error as Error).message}`,
         'DOWNLOAD_FAILED',
       );
     }
@@ -267,21 +308,32 @@ export class SkillImporter {
       fallbackName: repoInfo.path?.split('/').at(-1) || repoInfo.repo,
       repackSkillZip: true,
     });
-    return this.saveGitHubSkill(repoInfo, input.gitUrl, parsed, commit, zipBuffer);
+    // A Forgejo install records the commit it was read at as its source link.
+    const sourceUrl = isForgejoInfo(repoInfo) ? this.snapshotUrl(repoInfo, commit) : input.gitUrl;
+    return this.saveGitHubSkill(repoInfo, sourceUrl, parsed, commit, zipBuffer);
   }
 
   /**
    * Resolve a ref live. Update checks share the answer, so they never offer an
    * older commit than the one this import is about to install.
    */
-  private async resolveCommit(info: GitHubRepoInfo) {
+  private async resolveCommit(info: SkillRepoInfo) {
+    if (isForgejoInfo(info)) {
+      return (await this.forgejoRepository.resolveCommit(info)).commit;
+    }
     return (await this.repository.resolveCommit(info)).commit;
   }
 
-  private async downloadRef(info: GitHubRepoInfo) {
+  private async downloadCommitZip(info: SkillRepoInfo, commit: string) {
+    return isForgejoInfo(info)
+      ? this.forgejoRepository.downloadCommitZip(info, commit)
+      : this.repository.downloadCommitZip(info, commit);
+  }
+
+  private async downloadRef(info: SkillRepoInfo) {
     try {
       const commit = await this.resolveCommit(info);
-      return { buffer: await this.repository.downloadCommitZip(info, commit), commit };
+      return { buffer: await this.downloadCommitZip(info, commit), commit };
     } catch (error) {
       if (!(error instanceof GitHubRateLimitError)) throw error;
       // The REST quota is shared by everyone behind this server's address. The
@@ -296,14 +348,20 @@ export class SkillImporter {
     }
   }
 
-  private gitHubIdentifiers(info: GitHubRepoInfo) {
-    const legacy = this.github.generateIdentifier(info);
+  private gitHubIdentifiers(info: SkillRepoInfo) {
+    const legacy = isForgejoInfo(info)
+      ? this.forgejo.generateIdentifier(info)
+      : this.github.generateIdentifier(info);
     return { legacy, identifier: `${legacy}-${digest(sourceKey(info)).slice(0, 20)}` };
   }
 
-  private installedSource(skill: SkillItem): GitHubRepoInfo | undefined {
+  private installedSource(skill: SkillItem): SkillRepoInfo | undefined {
     if (skill.upstream) {
-      const { owner, repo, path, ref } = skill.upstream;
+      const { owner, repo, path, ref, provider, host } = skill.upstream;
+      if (provider === 'forgejo') {
+        if (!host) return;
+        return { branch: ref, host, owner, path, provider: 'forgejo', repo };
+      }
       return { branch: ref, owner, path, repo };
     }
     if (skill.source !== 'market' || !skill.manifest.sourceUrl) return;
@@ -311,7 +369,7 @@ export class SkillImporter {
     // identity as well before adopting a legacy row. Preserve a missing ref:
     // older clients could send the branch separately from the URL.
     try {
-      const info = this.github.parseRepoUrl(skill.manifest.sourceUrl, '');
+      const info = this.parseSourceUrl(skill.manifest.sourceUrl, '');
       const { identifier, legacy } = this.gitHubIdentifiers(info);
       if (skill.identifier === identifier || skill.identifier === legacy) return info;
     } catch {
@@ -321,12 +379,20 @@ export class SkillImporter {
 
   async checkGitHubUpdates() {
     const rows = await this.skillModel.findGitHubInstalls();
+    const repository = {
+      downloadCommitZip: (info: SkillRepoInfo, commit: string) =>
+        this.downloadCommitZip(info, commit),
+      resolveCommit: (info: SkillRepoInfo, cached?: boolean) =>
+        isForgejoInfo(info)
+          ? this.forgejoRepository.resolveCommit(info)
+          : this.repository.resolveCommit(info, cached),
+    };
     return checkGitHubRows(
       rows.flatMap((skill) => {
         const info = this.installedSource(skill);
         return info ? [{ info, skill }] : [];
       }),
-      this.repository,
+      repository,
       this.parser,
     );
   }
@@ -352,20 +418,29 @@ export class SkillImporter {
     const tracking = { ...info, branch: ref };
     const archive = await this.resolveCommit(tracking)
       .then(async (commit) =>
-        readGitHubArchive(await this.repository.downloadCommitZip(info, commit), info.path),
+        readGitHubArchive(await this.downloadCommitZip(info, commit), info.path),
       )
       .catch(asImportError);
     if (!archive.get(info.path ?? ''))
       throw new SkillImportError('Skill not found on this branch', 'NOT_FOUND');
-    const row = await this.skillModel.replaceImportedSkill(skill, {
-      upstream: {
-        owner: info.owner,
-        repo: info.repo,
-        path: info.path ?? '',
-        ref,
-        installedCommit: info.branch || undefined,
-      },
-    });
+    const upstream = isForgejoInfo(info)
+      ? {
+          host: info.host,
+          owner: info.owner,
+          path: info.path ?? '',
+          provider: 'forgejo' as const,
+          ref,
+          repo: info.repo,
+          installedCommit: info.branch || undefined,
+        }
+      : {
+          owner: info.owner,
+          repo: info.repo,
+          path: info.path ?? '',
+          ref,
+          installedCommit: info.branch || undefined,
+        };
+    const row = await this.skillModel.replaceImportedSkill(skill, { upstream });
     if (!row) throw new SkillImportError('The installed skill changed', 'CONFLICT');
     return row;
   }
@@ -386,8 +461,7 @@ export class SkillImporter {
       skill.upstream?.installedFingerprint !== installedFingerprint(skill)
     )
       throw new SkillImportError('Confirm replacement of local changes', 'CONFLICT');
-    const parsed = await this.repository
-      .downloadCommitZip(info, input.commit)
+    const parsed = await this.downloadCommitZip(info, input.commit)
       .then((buffer) =>
         this.parser.parseZipPackage(buffer, {
           basePath: info.path,
@@ -406,11 +480,15 @@ export class SkillImporter {
     );
   }
 
-  private snapshotUrl(info: GitHubRepoInfo, commit: string) {
-    return `https://github.com/${info.owner}/${info.repo}/tree/${commit}${info.path ? '/' + info.path.split('/').map(encodeURIComponent).join('/') : ''}`;
+  private snapshotUrl(info: SkillRepoInfo, commit: string) {
+    const path = info.path ? '/' + info.path.split('/').map(encodeURIComponent).join('/') : '';
+    if (isForgejoInfo(info)) {
+      return `https://${info.host}/${info.owner}/${info.repo}/src/commit/${commit}${path}`;
+    }
+    return `https://github.com/${info.owner}/${info.repo}/tree/${commit}${path}`;
   }
 
-  private gitHubTarget(info: GitHubRepoInfo, byIdentifier: Map<string, SkillItem>) {
+  private gitHubTarget(info: SkillRepoInfo, byIdentifier: Map<string, SkillItem>) {
     const { identifier, legacy } = this.gitHubIdentifiers(info);
     const exact = byIdentifier.get(identifier);
     const existing = exact ?? byIdentifier.get(legacy);
@@ -422,7 +500,7 @@ export class SkillImporter {
   }
 
   private async saveGitHubSkill(
-    info: GitHubRepoInfo,
+    info: SkillRepoInfo,
     sourceUrl: string,
     parsed: ParsedZipSkill,
     commit: string,
@@ -430,13 +508,23 @@ export class SkillImporter {
     expectedRevision?: string | null,
   ): Promise<SkillImportResult> {
     const { content, manifest, resources, zipHash, skillZipBuffer } = parsed;
-    const upstream = {
-      owner: info.owner,
-      repo: info.repo,
-      path: info.path ?? '',
-      ref: info.branch,
-      installedCommit: commit,
-    };
+    const upstream = isForgejoInfo(info)
+      ? {
+          provider: 'forgejo' as const,
+          host: info.host,
+          owner: info.owner,
+          repo: info.repo,
+          path: info.path ?? '',
+          ref: info.branch,
+          installedCommit: commit,
+        }
+      : {
+          owner: info.owner,
+          repo: info.repo,
+          path: info.path ?? '',
+          ref: info.branch,
+          installedCommit: commit,
+        };
     // Replaying a create-only batch may find the same package already installed.
     // Leave its subsequent tracking choice alone.
     const matches = (skill: SkillItem) =>
@@ -486,7 +574,9 @@ export class SkillImporter {
     // 7. Build manifest with repository info
     const fullManifest: SkillManifest = {
       ...manifest,
-      repository: `https://github.com/${info.owner}/${info.repo}`,
+      repository: isForgejoInfo(info)
+        ? `https://${info.host}/${info.owner}/${info.repo}`
+        : `https://github.com/${info.owner}/${info.repo}`,
       sourceUrl,
     };
 
@@ -554,13 +644,10 @@ export class SkillImporter {
 
   private async gitHubCollection(gitUrl: string, pinnedCommit?: string) {
     const url = new URL(gitUrl);
-    const info = this.github.parseRepoUrl(url.origin + url.pathname.replace(/\/+$/, ''), 'HEAD');
+    const info = this.parseSourceUrl(url.origin + url.pathname.replace(/\/+$/, ''), 'HEAD');
     const commit = pinnedCommit ?? (await this.resolveCommit(info));
     const base = info.path ?? '';
-    const archive = await readGitHubArchive(
-      await this.repository.downloadCommitZip(info, commit),
-      base,
-    );
+    const archive = await readGitHubArchive(await this.downloadCommitZip(info, commit), base);
     const exact = url.pathname.split('/')[3] === 'blob' || (!!base && archive.has(base));
     const directories = [...archive].filter(([path]) =>
       exact ? path === base : !base || path === base || path.startsWith(base + '/'),
