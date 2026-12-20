@@ -90,6 +90,5 @@ src/styles/density.stylex.ts
 src/styles/densityTheme.ts
 src/styles/densityVars.ts
 
-# agent-loop kit and its ledger: vendored / machine-written and hash-verified
-tools/agent-loop/**
+# agent-loop ledger: machine-written and hash-verified
 .loop/**

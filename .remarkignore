@@ -5,8 +5,5 @@
 .agents/skills/lobe-design/**
 .agents/skills/lobe-design-cli/**
 
-# Vendored from oneshinyboi/agent-loop-kit; keep its bytes so a re-vendor is a clean diff.
-tools/agent-loop/**
-
 # The agent-loop ledger: contracts are rendered from hash-verified JSON, and decisions keep the planner's wording.
 .loop/**
