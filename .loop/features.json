@@ -885,11 +885,93 @@
       "id": "F-016",
       "title": "Forgejo push webhook for Git skill sync",
       "description": "Forgejo push webhook (design .loop/design/forgejo-skill-sync.md S2): POST /api/webhooks/skills/forgejo with the existing bearer sync token, Forgejo push payload parse (host from repository.html_url, zero-sha delete), provider/host-scoped matching in applySkillSyncPush (deliveries repo host/owner/name), host-aware Vault token resolver in createSkillSyncImporter. GitHub routing untouched.",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "d734aadc461cb7b53a007b62d4ca55b67dc57962",
+        "mergeSha": "d734aadc461cb7b53a007b62d4ca55b67dc57962",
+        "receipt": ".loop/evaluations/F-016-a2-d734aadc461c.json"
+      },
       "contract": ".loop/contracts/F-016.json",
-      "branch": "feature/F-016-a1"
+      "branch": "feature/F-016-a1",
+      "attempts": [
+        {
+          "id": "F-016-a1",
+          "number": 1,
+          "base": "851b65ec180f426adb00991f20ccb519ef21af3a",
+          "branch": "feature/F-016-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-016-a1",
+          "contractHash": "df95146956edd22bbabb030c4b250815303e1aff157cc20efe5c5aad44670ca6",
+          "state": "superseded",
+          "createdAt": "2026-12-20T01:27:05.508Z",
+          "implementerDispatched": false,
+          "implementTaskId": "task_PqdYOzVEkWZy",
+          "implementTaskIdentifier": "T-91",
+          "budgetRefunded": "contract_defect",
+          "head": "280c9de3671723b2303986b83e891759c8db9f7b",
+          "candidate": ".loop/candidates/F-016-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_gQ2BBZnelqM4",
+              "taskIdentifier": "T-92",
+              "sha": "280c9de3671723b2303986b83e891759c8db9f7b",
+              "at": "2026-12-20T02:07:03.391Z"
+            }
+          ],
+          "evaluatorTaskId": "task_gQ2BBZnelqM4",
+          "evaluatorTaskIdentifier": "T-92",
+          "verificationRound": 1,
+          "receipt": ".loop/evaluations/F-016-a1-280c9de36717.json",
+          "outcome": {
+            "kind": "contract_defect",
+            "comment": "F-016 a1: CONTRACT_DEFECT at 280c9de3671723b2303986b83e891759c8db9f7b. Forgejo 17.0.2 sends branch deletion as a separate delete event, not a push payload with a zero-sha after; a Push-only hook delivers nothing on delete, so manual check 2 cannot be met as written. Planner intervention required.",
+            "from": 1
+          }
+        },
+        {
+          "id": "F-016-a2",
+          "number": 2,
+          "base": "610326ab876ab5dea8d67b9100868e2d591cd97e",
+          "branch": "feature/F-016-a2",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-016-a2",
+          "contractHash": "066098949c1d415e4705eb80b091380558a785e8233be06ba16c74f0fb577769",
+          "state": "landed",
+          "createdAt": "2026-12-20T02:10:59.872Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_FD5gzHWqCAr2",
+          "implementTaskIdentifier": "T-93",
+          "head": "d734aadc461cb7b53a007b62d4ca55b67dc57962",
+          "candidate": ".loop/candidates/F-016-a2.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_HpIWNfHQmoUQ",
+              "taskIdentifier": "T-94",
+              "sha": "d734aadc461cb7b53a007b62d4ca55b67dc57962",
+              "at": "2026-12-20T02:25:26.211Z"
+            }
+          ],
+          "evaluatorTaskId": "task_HpIWNfHQmoUQ",
+          "evaluatorTaskIdentifier": "T-94",
+          "verificationRound": 1,
+          "mergeSha": "d734aadc461cb7b53a007b62d4ca55b67dc57962",
+          "receipt": ".loop/evaluations/F-016-a2-d734aadc461c.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-016 a2: PASS at d734aadc461cb7b53a007b62d4ca55b67dc57962. F-016 a2 passes: Forgejo push webhook, provider/host-scoped matching, host-aware Vault resolver; both acceptance commands green, live Forgejo parse/import/apply probe green; no defects found\n\nF-016 a2 evaluation notes — candidate d734aadc461cb7b53a007b62d4ca55b67dc57962\n\n## Candidate shape\n- Branch feature/F-016-a2, base 610326ab876ab5dea8d67b9100868e2d591cd97e, 5 changed files, all inside contract paths:\n  - apps/server/src/router-hono/webhooks/__tests__/routes.test.ts (allowed modification; only adds a POST-only route test)\n  - apps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts (new; 1001 lines, real DB, mocked importer/market)\n  - apps/server/src/router-hono/webhooks/handlers/skillSyncForgejo.ts (new)\n  - apps/server/src/router-hono/webhooks/index.ts (mounts /skills/forgejo POST-only)\n  - apps/server/src/services/skill/skillSync.ts (Forgejo parse + provider/host matching + host-aware token resolver)\n- No schema/migration, no locale/client changes, no skip/only/todo, no debug bypass, no disabled auth, no test weakening, no unrelated changes. Attempt worktree F-016-a2 is clean and its tree equals the candidate.\n\n## Semantic review\n- Handler mirrors GitHub: Authorization Bearer header only -> resolveSyncToken -> 401; malformed JSON / non-push -> 400 {error:'Invalid Forgejo push payload'}; touchSyncCredential; 200 {results}; 500 with error message on apply throw. No token from query/body, no token logged.\n- parseForgejoPushPayload: ref/after/repository required; host from repository.html_url (https, hostname lowercased, rejects github.com/http); owner/name from repository.full_name or owner.login+name; branch only for refs/heads/<branch>; after of 40 zeros -> deleted defensively; Forgejo delete-event payload (no after) -> null -> 400.\n- applySkillSyncPush: Forgejo push matches only upstream.provider==='forgejo' with matching host + owner/repo (case-insensitive) + ref; GitHub push matches only GitHub-tracked skills (existing predicate unchanged); Forgejo repo recorded as host/owner/name lowercase, GitHub repo unchanged; delivery key/status logic unchanged; zero-sha/non-commit -> ignored without apply.\n- createSkillSyncImporter: githubToken(host?) -> no host: resolveVaultGitHubToken(readers); host: resolveVaultForgejoToken(readers, host) (matches router agentSkills.ts host-aware resolver). SkillImporter passes it as both githubToken (called with no arg by GitHub reader) and forgejoToken (called with host by Forgejo reader), so a GitHub token is never sent to a Forgejo host.\n\n## Acceptance commands (evaluator's own detached worktree at exact SHA)\n1. vitest + JSON \"ran\" check — PASS (exit 0): skillSync.forgejo.test.ts 44 tests, skillSync.test.ts 8 tests, skillSync.test.ts (service) 30 tests, all passed.\n   Extra: routes.test.ts 7 tests and webhooks skillSync.test.ts 8 tests also passed.\n2. .loop/gates.sh F-016 - 'router-hono/webhooks|services/skill|modules/Forgejo' ... — PASS (exit 0): attempt worktree proven == candidate; 54 files lint clean (only pre-existing parser.test.ts unicorn warning, nothing rewritten); type-check exit 2 with the 6 known MotionProxy baseline errors, 0 naming this feature's files.\n\n## Manual / product checks — what was exercised vs not\n- Live probe against the real public Forgejo host (forgejo.veryshiny.net/oneshinyboi/agent-loop-kit), temporary evaluator test removed afterwards:\n  - Real Forgejo repo API JSON (with html_url https://forgejo.veryshiny.net/oneshinyboi/agent-loop-kit) parsed by parseForgejoPushPayload -> host forgejo.veryshiny.net, owner oneshinyboi, name agent-loop-kit, branch main, provider forgejo.\n  - Real Forgejo skill imported at an older real commit (6505f0f) via candidate createSkillSyncImporter; applySkillSyncPush with a push after a newer real commit (8ff8478) returned [{skillId, status:'applied'}]; stored skill content changed, installedCommit == 8ff8478, upstream provider/host kept, manifest.sourceUrl https://forgejo.veryshiny.net/oneshinyboi/agent-loop-kit/src/commit/8ff8478.../skills/planning-a-feature-with-the-loop-kit; one delivery row repo 'forgejo.veryshiny.net/oneshinyboi/agent-loop-kit', ref main, commit 8ff8478, status applied, error null.\n  - GitHub-tracked twin with same owner/repo/ref left content and upstream unchanged; no delivery row.\n  - Tag push (refs/tags/v1.0.0) parsed branch null and applySkillSyncPush returned [] with no delivery; Forgejo 17 delete-event payload (no after) parsed null (route answers 400 per handler + tests), no crash/500, skill unchanged.\n- Unit tests cover: 401 missing/other-scheme/malformed/unknown/revoked/query/body tokens (JSON error only, no stack trace), 400 for non-JSON/incomplete/delete payloads, ignored non-commit/zero-sha, unchanged/skipped_local_changes/failed/conflict outcomes, host-aware Vault resolver (host -> resolveVaultForgejoToken, no host -> resolveVaultGitHubToken, never GitHub token for a Forgejo host, workspace reader).\n- Not exercised live (recorded limitation): a real browser Git sync view render (no dev server/browser started); a live Forgejo webhook delivery (remote host cannot deliver to a local candidate server); a private Forgejo repo with a real Vault KV Forgejo credential (no private repo/credential available). These paths are covered by code review and the passing real-DB/unit tests above.\n\n## Verdict\nNo semantic defect, no disabled auth/check, no test weakening, no unrelated change; all acceptance commands pass and live Forgejo parse/import/apply probe passes. PASS.\n Landed as d734aadc461cb7b53a007b62d4ca55b67dc57962.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "066098949c1d415e4705eb80b091380558a785e8233be06ba16c74f0fb577769",
+      "currentAttempt": 2,
+      "origin": {
+        "agentId": "agt_K53pT283AoL6",
+        "stampedAt": "2026-12-20T01:41:46Z",
+        "topicId": "tpc_SP3p4eURPWkh",
+        "note": "Stamp 2026-12-20: planned from the workspace topic while the Forgejo/skills conversation (this topic) was asking for it; see loop decision on per-feature origin"
+      }
     }
   ]
 }

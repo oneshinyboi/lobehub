@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "feature": "F-016",
+  "attempt": 1,
+  "attemptId": "F-016-a1",
+  "base": "851b65ec180f426adb00991f20ccb519ef21af3a",
+  "head": "280c9de3671723b2303986b83e891759c8db9f7b",
+  "branch": "feature/F-016-a1",
+  "contractHash": "df95146956edd22bbabb030c4b250815303e1aff157cc20efe5c5aad44670ca6",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/router-hono/webhooks/__tests__/routes.test.ts",
+    "apps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts",
+    "apps/server/src/router-hono/webhooks/handlers/skillSyncForgejo.ts",
+    "apps/server/src/router-hono/webhooks/index.ts",
+    "apps/server/src/services/skill/skillSync.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/router-hono/webhooks/__tests__/routes.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/router-hono/webhooks/handlers/skillSyncForgejo.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/router-hono/webhooks/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/skillSync.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-20T01:40:45.323Z"
+}

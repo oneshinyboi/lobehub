@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-016",
+  "attempt": 2,
+  "attemptId": "F-016-a2",
+  "round": 1,
+  "sha": "d734aadc461cb7b53a007b62d4ca55b67dc57962",
+  "base": "610326ab876ab5dea8d67b9100868e2d591cd97e",
+  "contractHash": "066098949c1d415e4705eb80b091380558a785e8233be06ba16c74f0fb577769",
+  "changedFiles": "M\tapps/server/src/router-hono/webhooks/__tests__/routes.test.ts\nA\tapps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts\nA\tapps/server/src/router-hono/webhooks/handlers/skillSyncForgejo.ts\nM\tapps/server/src/router-hono/webhooks/index.ts\nM\tapps/server/src/services/skill/skillSync.ts",
+  "createdAt": "2026-12-20T02:34:04.198Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f016-server.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f016-server.json apps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/services/skill/skillSync.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f016-server.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f016-server.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/services/skill/skillSync.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-016 - 'router-hono/webhooks|services/skill|modules/Forgejo' apps/server/src/router-hono/webhooks/*.ts apps/server/src/router-hono/webhooks/handlers/*.ts apps/server/src/router-hono/webhooks/__tests__/*.ts apps/server/src/services/skill/*.ts apps/server/src/modules/Forgejo/*.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-016-a2-d734aadc461c.log"
+}
