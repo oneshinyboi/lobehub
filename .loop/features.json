@@ -1087,6 +1087,21 @@
       ],
       "contractHash": "ae18d1f0df199672a059a40470c5c8eaa3b4fcd4a0d897c830953abe30693e5c",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-019",
+      "title": "Skills page: From Forgejo installed group",
+      "description": "Parity slice S4 (design .loop/design/forgejo-skill-sync.md): skills installed from a Forgejo upstream get a From Forgejo group beside From GitHub on the Skills page (catalog + search) with host/owner/repo rows, the existing update check/apply action, Open on Forgejo and Uninstall; excluded from the plain Installed group; new copy under market.skills.forgejo.* in en-US and zh-CN.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-019.json",
+      "branch": "feature/F-019-a1",
+      "origin": {
+        "stampedAt": "2026-12-20T04:04:06.029Z",
+        "topicId": "tpc_SP3p4eURPWkh",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

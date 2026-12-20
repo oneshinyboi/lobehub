@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "F-019",
+  "title": "Skills page: From Forgejo installed group",
+  "description": "Complete the Forgejo parity slice on the Skills page (design .loop/design/forgejo-skill-sync.md S4; since F-015 githubSkillUrl returns null for Forgejo skills, so today they sit in the plain Installed group with no repo row or update action). Add a From Forgejo group beside From GitHub: a helper pair (forgejoSkillUrl/forgejoSkillRepo beside the GitHub ones in githubInstalled.ts) returning for a skill whose upstream.provider === 'forgejo' with a host the Forgejo address https://<host>/<owner>/<repo> plus /src/branch/<ref>/<path> (or /src/commit/<sha>/<path> when ref is a 40-hex commit sha) when the skill has a path, and the label host/owner/repo — null for GitHub-tracked and untracked skills. useInstalledForgejoSkills(query) (GithubSkillGroups.tsx) mirrors useInstalledGithubSkills and filters on name, description and url. InstalledForgejoSkills renders a row per item in the GitHub row's shape: skill name, host/owner/repo · description subtitle, the existing update check hook (useGithubSkillUpdates) and useApplyGithubUpdate (the server side handles Forgejo since F-015), an Update button when check.status === 'update', a menu item labelled market.skills.forgejo.openOnForgejo opening manifest.sourceUrl (or the Forgejo repo URL) in a new tab, and Uninstall. Render the group (title market.skills.forgejo.installedGroup) in both the catalog and the search results of SkillsPage when non-empty, and exclude Forgejo-tracked skills from useInstalledSkills. New copy under market.skills.forgejo.* in packages/locales/src/default/setting.ts (en-US), locales/en-US/setting.json and hand-translated locales/zh-CN/setting.json: installedGroup en-US 'From Forgejo' / zh-CN '来自 Forgejo', openOnForgejo en-US 'Open on Forgejo' / zh-CN '在 Forgejo 上打开'; generic row strings (Update, Couldn't update…, Uninstall) reuse the existing keys. New tests: src/features/Marketplace/Skills/github/forgejoInstalled.test.ts (helper + hook) and src/features/Marketplace/Skills/github/ForgejoSkillGroups.test.tsx (rows: host/owner/repo subtitle, Update on an update check, Open on Forgejo label, row click opens the Forgejo url); useInstalledSkills.test.ts gains the Forgejo exclusion. The GitHub grouping/row tests and the Git sync page tests keep passing. Read .loop/design/forgejo-skill-sync.md, .loop/design/skill-git-sync.md, .loop/decisions/011-forgejo-git-sync-backend.md and .loop/repo-notes.md before starting. The lint gate runs the repo check with autofix and then FAILS if it rewrote anything: give the attempt worktree its dependencies with .loop/link-deps.sh, run `bun run check <changed files> --lint` in the attempt worktree, review and commit the result before you submit.",
+  "base": "9bc0190430eadc2e7cfd042ed69c0d9a1e29412e",
+  "branch": "feature/F-019-a1",
+  "status": "draft",
+  "paths": [
+    "src/features/Marketplace/Skills/github/",
+    "src/features/Marketplace/Skills/SkillsPage.tsx",
+    "src/features/Marketplace/Skills/useInstalledSkills.ts",
+    "src/features/Marketplace/Skills/useInstalledSkills.test.ts",
+    "packages/locales/src/default/setting.ts",
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json"
+  ],
+  "provides": [
+    "A Forgejo helper pair beside githubSkillUrl/githubSkillRepo shall return, for a skill installed from a Forgejo upstream (upstream.provider === 'forgejo' with a host), the Forgejo address https://<host>/<owner>/<repo> — with /src/branch/<ref>/<path> (or /src/commit/<sha>/<path> when ref is a 40-hex commit sha) when the skill has a path — and the label host/owner/repo; both return null for GitHub-tracked and untracked skills.",
+    "useInstalledForgejoSkills(query?) shall return the installed Forgejo skills as { skill, url } rows, filtered by the query on name, description and url like useInstalledGithubSkills; useInstalledSkills (the plain Installed group) shall leave Forgejo-tracked skills out.",
+    "The Skills page catalog and search results shall render a From Forgejo group (title market.skills.forgejo.installedGroup: en-US 'From Forgejo', zh-CN '来自 Forgejo') beside the From GitHub group when any Forgejo skill is installed, and no group when none is.",
+    "Each Forgejo row shall show the skill name, a host/owner/repo · description subtitle, the existing update check state with an Update button when status is 'update' (through the existing checkGitHubUpdates/applyGitHubUpdate path — the server handles Forgejo since F-015), a menu item labelled market.skills.forgejo.openOnForgejo (en-US 'Open on Forgejo', zh-CN '在 Forgejo 上打开') that opens manifest.sourceUrl or the Forgejo repo URL in a new tab, and Uninstall; clicking the row shall open the import view on the Forgejo URL.",
+    "Every new copy key shall exist under market.skills.forgejo.* in packages/locales/src/default/setting.ts, locales/en-US/setting.json and locales/zh-CN/setting.json (hand-translated); no other locale file changes."
+  ],
+  "invariants": [
+    "GitHub grouping, rows, update and uninstall behaviour shall be unchanged; githubSkillUrl still returns null for Forgejo skills.",
+    "No server change (the update check/apply, import and sync paths already handle Forgejo), no schema change and no migration.",
+    "The Git sync page, deliveries, import page, webhook and locale keys other than the new market.skills.forgejo.* keys shall be unchanged.",
+    "No new dependency; no other UI surface changes.",
+    "No existing test loses an assertion without a same-meaning replacement, is skipped or is deleted.",
+    "No new user-facing string other than the new market.skills.forgejo.* keys; each exists in en-US and zh-CN and in packages/locales/src/default/setting.ts.",
+    "The type gate is per-file because main has a pre-existing type-check baseline unrelated to this feature (see .loop/repo-notes.md); it must report no error naming this feature's files.",
+    "The lint and type gates only trust an attempt worktree that is exactly the candidate: HEAD equal to the candidate SHA, no tracked changes, and a tree identical to the commit's tree. Otherwise they fail and report why.",
+    "Every changed file is within the contract paths; anything else is out of scope."
+  ],
+  "acceptance": {
+    "commands": [
+      "rm -f /tmp/f019-client.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f019-client.json src/features/Marketplace/Skills/github/forgejoInstalled.test.ts src/features/Marketplace/Skills/github/ForgejoSkillGroups.test.tsx src/features/Marketplace/Skills/useInstalledSkills.test.ts src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts src/features/Marketplace/Skills/github/githubInstalled.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f019-client.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f019-client.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Marketplace/Skills/github/forgejoInstalled.test.ts src/features/Marketplace/Skills/github/ForgejoSkillGroups.test.tsx src/features/Marketplace/Skills/useInstalledSkills.test.ts src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts src/features/Marketplace/Skills/github/githubInstalled.test.ts",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-019 - 'Marketplace/Skills|locales/src/default/setting' src/features/Marketplace/Skills/*.ts src/features/Marketplace/Skills/*.tsx src/features/Marketplace/Skills/github/*.ts src/features/Marketplace/Skills/github/*.tsx packages/locales/src/default/setting.ts"
+    ],
+    "manual": [
+      "Setup: running candidate with one skill installed from a Forgejo repo (F-015 import) and one from GitHub. Action: open the Skills page (/marketplace/skill). Expect: a From Forgejo group appears beside From GitHub; each row shows the skill name and host/owner/repo; the Forgejo skill no longer appears in the Installed grid. Fail if: the group is missing, the subtitle shows a github.com address, or the skill is listed twice.",
+      "Setup: same view with the Forgejo repo ahead of the installed commit. Action: reload the Skills page and look at the Forgejo row; click Update. Expect: the Update button appears, applies the update, and disappears. Fail if: no update is offered or clicking fails.",
+      "Setup: same view. Action: open a Forgejo row's menu and click 'Open on Forgejo', then click the row. Expect: the menu opens a new tab on https://<host>/<owner>/<repo>/... and clicking the row opens the import view on that Forgejo address. Fail if: the link points to github.com, or the row does nothing.",
+      "Setup: same view in 简体中文. Action: read the group title and the row menu. Expect: 来自 Forgejo and 在 Forgejo 上打开. Fail if: raw keys or English text appear."
+    ]
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "src/features/Marketplace/Skills/useInstalledSkills.test.ts",
+      "src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts",
+      "src/features/Marketplace/Skills/github/githubInstalled.test.ts",
+      "src/features/Marketplace/Skills/github/githubInstalled.market.test.ts"
+    ]
+  },
+  "outOfScope": [
+    "Forgejo repository search (needs a host picker and a server proxy — deferred, not in this slice)",
+    "server code, procedures, importer, webhook and schema/migrations",
+    "the Git sync page and its copy (F-017), deliveries (F-006), the import page and recovery copy",
+    "renaming GitHub-named helpers/components (githubInstalled, GithubSkillGroups, GithubSkillRow) or the From GitHub group",
+    "locales other than en-US and zh-CN by hand"
+  ]
+}

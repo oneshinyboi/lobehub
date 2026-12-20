@@ -73,7 +73,9 @@ token and delivery log as GitHub; GitHub skill sync keeps working unchanged.
 - F-017 Git sync page: Forgejo wiring (S3).
 - F-018 Default-branch tracking for bare-URL imports (decision 013 — inserted after F-017:
   a bare-URL import stored `ref: HEAD` and never matched a push; both providers).
-- F-019 Forgejo parity: From Forgejo group, repo search, update UI copy (S4).
+- F-019 From Forgejo installed group on the Skills page (S4 — rows with host/owner/repo,
+  update action, Open on Forgejo, en-US/zh-CN copy). Forgejo repo search is deferred
+  (needs a host picker and a server proxy); it is not on the critical path.
 
 ## Design and decisions
 
