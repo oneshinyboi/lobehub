@@ -61,6 +61,9 @@ token and delivery log as GitHub; GitHub skill sync keeps working unchanged.
   skills only and records `host/owner/repo` deliveries; a GitHub skill with the same
   owner/repo is not matched by a Forgejo push and vice versa.
 - GitHub import, update and push sync unchanged; existing suites pass.
+- A skill imported from a bare repository URL records the repository's default branch in
+  `upstream.ref` (not `HEAD`) and a push to that branch applies; a legacy `HEAD`-ref skill
+  matches only the repository's default-branch push (decision 013).
 
 ## Features (planned; only the next one is contracted)
 
@@ -68,10 +71,13 @@ token and delivery log as GitHub; GitHub skill sync keeps working unchanged.
   update check/apply, client URL parse + githubSkillUrl guard).
 - F-016 Forgejo push webhook → apply → deliveries (S2).
 - F-017 Git sync page: Forgejo wiring (S3).
-- F-018 Forgejo parity: From Forgejo group, repo search, update UI copy (S4).
+- F-018 Default-branch tracking for bare-URL imports (decision 013 — inserted after F-017:
+  a bare-URL import stored `ref: HEAD` and never matched a push; both providers).
+- F-019 Forgejo parity: From Forgejo group, repo search, update UI copy (S4).
 
 ## Design and decisions
 
 - `.loop/design/forgejo-skill-sync.md`
 - `.loop/decisions/011-forgejo-git-sync-backend.md`
+- `.loop/decisions/013-default-branch-ref-for-bare-imports.md`
 - `.loop/design/skill-git-sync.md`, `.loop/design/selfhosted-workspace.md` (completed work)

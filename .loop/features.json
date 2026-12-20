@@ -1030,6 +1030,21 @@
       ],
       "contractHash": "d716ca924734e5a1470fadc5822c0b7c5cf605d2a55f400aac7d0c0be9c23d8b",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-018",
+      "title": "Track the default branch for bare-URL imports",
+      "description": "Fix from the F-017 evaluation (decision 013): a bare-URL import records upstream.ref HEAD and a push to main never matches. Resolve the repository's default branch at import (GitHub /repos/{o}/{r} default_branch; Forgejo /api/v1/repos/{o}/{r} default_branch) and store that name; applySkillSyncPush also matches a legacy HEAD-ref skill only on the default-branch push.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-018.json",
+      "branch": "feature/F-018-a1",
+      "origin": {
+        "stampedAt": "2026-12-20T03:10:40.650Z",
+        "topicId": "tpc_SP3p4eURPWkh",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
