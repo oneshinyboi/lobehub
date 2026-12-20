@@ -45,7 +45,10 @@ forgejo.veryshiny.net) and the Forgejo docs:
   (HMAC-SHA256 hex when a secret is set); the webhook config carries an
   `authorization_header` field (Forgejo docs show it can send an
   `Authorization` header to the target).
-- Branch deletion: `after` is 40 zeros and there is no `deleted` boolean.
+- Branch deletion is a separate `delete` event (`X-Forgejo-Event: delete`, payload
+  `ref` / `ref_type` / `repository`, no `after`) — not a push with a zero `after` like
+  GitHub's `deleted: true`. A Push-only hook delivers nothing on delete; the parser still
+  treats a 40-zero `after` as deleted defensively.
 - API v1: `GET /repos/{o}/{r}/git/commits/{ref}` accepts a branch name and
   returns `.sha`; `GET /repos/{o}/{r}/archive/{sha}.zip` returns a zip with one
   top-level folder (same shape `readGitHubArchive` strips); auth is
@@ -71,7 +74,7 @@ the GitHub-named layer now.
    a Vault token resolver matched by host or Forgejo name.
 3. `POST /api/webhooks/skills/forgejo` beside `/api/webhooks/skills/github`,
    same `lhsk_…` bearer token from the webhook's Authorization header;
-   Forgejo push parse (delete = zero `after`); matching by provider + host +
+   Forgejo push parse (zero `after` treated as deleted defensively); matching by provider + host +
    owner/repo/ref; deliveries recorded as `host/owner/repo`.
 4. Git sync page: Forgejo wiring (endpoint, Authorization header, Push events)
    beside the GitHub Action wiring.

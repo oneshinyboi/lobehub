@@ -31,9 +31,12 @@ Sync (F-016 / F-017):
    `https://<lobehub>/api/webhooks/skills/forgejo`, POST JSON, Authorization header
    `Bearer lhsk_…`, Push events.
 3. Push → handler resolves the bearer token → parses the Forgejo push payload
-   (`ref`, `after`, `repository.full_name`, host from `repository.html_url`; delete = 40
-   zero `after`) → matches installed skills by provider + host + owner/repo/ref → same
-   apply outcomes as GitHub → delivery rows with `repo = host/owner/repo`.
+   (`ref`, `after`, `repository.full_name`, host from `repository.html_url`; a 40-zero
+   `after` is treated as deleted defensively) → matches installed skills by provider + host +
+   owner/repo/ref → same apply outcomes as GitHub → delivery rows with `repo = host/owner/repo`.
+   Branch deletion is a separate Forgejo `delete` event (`X-Forgejo-Event: delete`, no
+   `after`): a Push-only hook delivers nothing and the skill stays at its installed commit; a
+   delete payload posted to the route answers 400.
 
 ## States
 
@@ -74,8 +77,10 @@ Sync (F-016 / F-017):
 - GitHub push vs Forgejo skill: `applySkillSyncPush` matches GitHub-tracked skills only
   (provider/host check), so a Forgejo skill with the same owner/repo/ref is not touched.
 - Update check for a Forgejo skill resolves on its own host, never api.github.com.
-- Push edge cases (F-016): missing/invalid token → 401; invalid payload → 400; delete /
-  non-commit `after` → `ignored`; apply failure → `failed` with error text.
+- Push edge cases (F-016): missing/invalid token → 401; invalid payload → 400; zero-sha or
+  non-commit `after` → `ignored`; apply failure → `failed` with error text. A Forgejo 17
+  branch deletion is a separate `delete` event (no `after`): a Push-only hook delivers
+  nothing; a delete payload answers 400.
 
 ## Slices
 
