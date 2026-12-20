@@ -977,9 +977,13 @@
       "id": "F-017",
       "title": "Git sync page: Forgejo wiring",
       "description": "Git sync view setup card (design .loop/design/forgejo-skill-sync.md S3): show the Forgejo webhook endpoint POST /api/webhooks/skills/forgejo and Forgejo wiring steps (repository Settings -> Webhooks -> Add webhook, type Forgejo, target URL, Authorization header Bearer token, Push events) beside the existing GitHub Action wiring; new copy en-US + zh-CN.",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "058dd8f681f946ca7a74b52ff9221beb1ba979b0",
+        "mergeSha": "058dd8f681f946ca7a74b52ff9221beb1ba979b0",
+        "receipt": ".loop/evaluations/F-017-a1-058dd8f681f9.json"
+      },
       "contract": ".loop/contracts/F-017.json",
       "branch": "feature/F-017-a1",
       "origin": {
@@ -987,7 +991,45 @@
         "note": "Stamp 2026-12-20: LOBEHUB_TOPIC_ID was unset in the planner shell (LOBEHUB_PROCESS_TOPIC=tpc_SP3p4eURPWkh), so loop feature add recorded no origin; hand-stamped to the skills topic like F-016.",
         "stampedAt": "2026-12-20T02:37:32.409Z",
         "topicId": "tpc_SP3p4eURPWkh"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-017-a1",
+          "number": 1,
+          "base": "691ce7831541e80cf5b27fd9c04de22d47304fe1",
+          "branch": "feature/F-017-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-017-a1",
+          "contractHash": "d716ca924734e5a1470fadc5822c0b7c5cf605d2a55f400aac7d0c0be9c23d8b",
+          "state": "landed",
+          "createdAt": "2026-12-20T02:38:02.587Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_VgpzYOYDVCK6",
+          "implementTaskIdentifier": "T-95",
+          "head": "058dd8f681f946ca7a74b52ff9221beb1ba979b0",
+          "candidate": ".loop/candidates/F-017-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_d7X4FopysGlD",
+              "taskIdentifier": "T-96",
+              "sha": "058dd8f681f946ca7a74b52ff9221beb1ba979b0",
+              "at": "2026-12-20T02:45:51.541Z"
+            }
+          ],
+          "evaluatorTaskId": "task_d7X4FopysGlD",
+          "evaluatorTaskIdentifier": "T-96",
+          "verificationRound": 1,
+          "mergeSha": "058dd8f681f946ca7a74b52ff9221beb1ba979b0",
+          "receipt": ".loop/evaluations/F-017-a1-058dd8f681f9.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-017 a1: PASS at 058dd8f681f946ca7a74b52ff9221beb1ba979b0. Forgejo endpoint and wiring added to Git sync setup card with en-US/zh-CN copy; tests, lint/type gate and live Forgejo push delivery verified.\n\n# F-017 evaluator notes (candidate 058dd8f681f946ca7a74b52ff9221beb1ba979b0)\n\n## Diff review\nOnly the six contract files changed: GitSyncPage.tsx, gitSyncFormat.ts, new GitSyncPage.forgejo.test.tsx, packages/locales/src/default/setting.ts, locales/en-US/setting.json, locales/zh-CN/setting.json. No server, auth, schema/dependency changes; existing tests untouched. New keys (setup.forgejo, setup.github, setup.forgejoStep1-4) exist in all three locale sources with matching key sets; no other locale touched.\n\n## Acceptance commands (run in a fresh detached worktree at the candidate SHA)\n1. vitest: ran GitSyncPage.forgejo.test.tsx (1), GitSyncPage.test.tsx (5), GitSyncDeliveries.test.tsx (2) — all pass.\n2. .loop/gates.sh: lint clean; type-check exit 2 with 6 pre-existing baseline errors, 0 naming feature files — pass.\n\n## Product checks (candidate dev server, real browser session)\n1. /marketplace/skill?gitSync= (en-US): \"Set up push sync\" card shows GitHub + POST /api/webhooks/skills/github with unchanged steps 1-2, and Forgejo + POST /api/webhooks/skills/forgejo with steps: Settings -> Webhooks -> Add webhook (type Forgejo); target URL = LobeHub host + /api/webhooks/skills/forgejo, POST, application/json; Authorization: Bearer <token>; Push events (branch delete is a separate delete event). POST /api/webhooks/skills/github still renders once.\n2. Same view with LOBE_LOCALE=zh-CN: Chinese copy renders (设置推送同步; GitHub/Forgejo endpoints; \"在 Forgejo 仓库中打开 设置 -> Webhook -> 添加 Webhook（类型选择 Forgejo）\", target URL/POST/application/json, Authorization: Bearer <token>, Push events/delete note). No raw keys; only protocol/technical terms (Webhook, URL, POST, application/json, Authorization: Bearer, Push, delete) remain in English, consistent with the existing zh-CN GitHub step copy.\n3. Live Forgejo 17.0.2 (local, public HTTPS URL via tunnel): imported eval-forgejo-sync from /src/branch/main (upstream ref main); minted token \"forgejo-eval\" in the Git sync view; created Forgejo webhook per the shown steps (type forgejo, target URL http://localhost:26660/api/webhooks/skills/forgejo, POST json, authorization_header Bearer <token>, events [\"push\"]); pushed commit 6e72fcb26a7caa0eb1deac64523e17ecfd208980. Result: Forgejo hook_task delivered HTTP 200, POST /api/webhooks/skills/forgejo 200, Recent deliveries shows \"must-myspace-textbook-station.trycloudflare.com/evalowner/eval-skills · main · 6e72fcb · 1 Applied\" with eval-forgejo-sync Applied; skill installedCommit advanced to 6e72fcb and content is \"Version three.\"; token Last used updated. (First delivery attempt timed out only while Next.js dev compiled the route for the first time; after warm-up deliveries succeed.)\n   Note for planner (outside F-017 scope): importing via the bare repo URL stores upstream.ref=\"HEAD\" (pre-existing F-015/F-016 behavior), so a main-branch push does not match; importing via /src/branch/main/... stores ref main and syncs. No F-017 file is involved.\n Landed as 058dd8f681f946ca7a74b52ff9221beb1ba979b0.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "d716ca924734e5a1470fadc5822c0b7c5cf605d2a55f400aac7d0c0be9c23d8b",
+      "currentAttempt": 1
     }
   ]
 }

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-017",
+  "attempt": 1,
+  "attemptId": "F-017-a1",
+  "round": 1,
+  "sha": "058dd8f681f946ca7a74b52ff9221beb1ba979b0",
+  "base": "691ce7831541e80cf5b27fd9c04de22d47304fe1",
+  "contractHash": "d716ca924734e5a1470fadc5822c0b7c5cf605d2a55f400aac7d0c0be9c23d8b",
+  "changedFiles": "M\tlocales/en-US/setting.json\nM\tlocales/zh-CN/setting.json\nM\tpackages/locales/src/default/setting.ts\nA\tsrc/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx\nM\tsrc/features/Marketplace/Skills/github/GitSyncPage.tsx\nM\tsrc/features/Marketplace/Skills/github/gitSyncFormat.ts",
+  "createdAt": "2026-12-20T03:06:33.110Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f017-client.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f017-client.json src/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f017-client.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f017-client.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-017 - 'Marketplace/Skills/github|locales/src/default/setting' src/features/Marketplace/Skills/github/*.ts src/features/Marketplace/Skills/github/*.tsx packages/locales/src/default/setting.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-017-a1-058dd8f681f9.log"
+}

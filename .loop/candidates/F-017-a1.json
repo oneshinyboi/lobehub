@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "feature": "F-017",
+  "attempt": 1,
+  "attemptId": "F-017-a1",
+  "base": "691ce7831541e80cf5b27fd9c04de22d47304fe1",
+  "head": "058dd8f681f946ca7a74b52ff9221beb1ba979b0",
+  "branch": "feature/F-017-a1",
+  "contractHash": "d716ca924734e5a1470fadc5822c0b7c5cf605d2a55f400aac7d0c0be9c23d8b",
+  "tree": "clean",
+  "changedFiles": [
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json",
+    "packages/locales/src/default/setting.ts",
+    "src/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx",
+    "src/features/Marketplace/Skills/github/GitSyncPage.tsx",
+    "src/features/Marketplace/Skills/github/gitSyncFormat.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "locales/en-US/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/zh-CN/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/locales/src/default/setting.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/GitSyncPage.forgejo.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/GitSyncPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/gitSyncFormat.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-20T02:45:48.660Z"
+}
