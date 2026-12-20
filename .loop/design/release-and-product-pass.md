@@ -1,9 +1,9 @@
 # Release and two-account product pass — self-hosted workspace epic
 
-Status 2026-12-19: released **v2.3.9-fork.7** (run 50534954136, tag on `fc2d9b8b98`; contains
-F-012 `7c62ec951a`, F-013 `001e4a3812`, F-014 `aa5ae71e84` plus F-011 `d7b2027e24`).
-fork.6 (run 50530139251, tag on `b129440c26`) first shipped F-011; fork.5 (run 50469874473,
-tag on `243daee71c`) was the product-pass build. Do not use fork.3 / fork.4 (broken, see below).
+Status 2026-12-20: released **v2.3.9-fork.8** (run 50585805846, tag on `b0a1c27a49`; contains
+F-015 `e8077cd20b`, F-016 `d734aadc46`, F-017 `058dd8f681`, F-018 `ba9ebd8907`, F-019 `ce0e771a1e`,
+F-020 `bdfff198f6`). fork.7 (`fc2d9b8b98`) shipped F-012..F-014; fork.6 (`b129440c26`) shipped
+F-011; fork.5 (`243daee71c`) was the product-pass build. Do not use fork.3 / fork.4 (broken, see below).
 
 ## Release cut — 2026-12-19
 
@@ -39,6 +39,16 @@ tag on `243daee71c`) was the product-pass build. Do not use fork.3 / fork.4 (bro
   and F-014 `aa5ae71e84` (mobile/PWA Me page workspace switcher). Docker
   `diamondcoder295/lobehub:2.3.9-fork.7` + `:latest`, AppImage/Release published
   2026-12-19T20:43Z, all 7 jobs green (~25 min). **Deploy this one** next.
+- **v2.3.9-fork.8** — run [50585805846](https://github.com/oneshinyboi/lobehub/actions/runs/50585805846),
+  tag on `b0a1c27a49` (the run's `github.sha`; main did not move during the build).
+  Contains the Forgejo skill backend — F-015 `e8077cd20b` (import by URL), F-016 `d734aadc46`
+  (Forgejo push webhook / Git skill sync), F-017 `058dd8f681` (Git sync page Forgejo wiring),
+  F-018 `ba9ebd8907` (default-branch tracking for bare-URL imports), F-019 `ce0e771a1e`
+  (Skills page From Forgejo installed group) — plus F-020 `bdfff198f6` (owner-only delete
+  workspace on workspace settings → General). Docker `diamondcoder295/lobehub:2.3.9-fork.8` +
+  `:latest`, AppImage/Release published 2026-12-20T05:46Z, all 7 jobs green (~24 min).
+  **Deploy this one** next.
+
 ## Product pass — progress 2026-12-19 (browser, chat.veryshiny.net on fork.5)
 
 Passed so far on the deployed fork.5:
