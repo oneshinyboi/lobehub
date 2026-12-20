@@ -1092,16 +1092,58 @@
       "id": "F-019",
       "title": "Skills page: From Forgejo installed group",
       "description": "Parity slice S4 (design .loop/design/forgejo-skill-sync.md): skills installed from a Forgejo upstream get a From Forgejo group beside From GitHub on the Skills page (catalog + search) with host/owner/repo rows, the existing update check/apply action, Open on Forgejo and Uninstall; excluded from the plain Installed group; new copy under market.skills.forgejo.* in en-US and zh-CN.",
-      "passes": false,
-      "state": "open",
-      "evidence": null,
+      "passes": true,
+      "state": "done",
+      "evidence": {
+        "candidateSha": "ce0e771a1eb40d28574515ad26b60982c2ba918f",
+        "mergeSha": "ce0e771a1eb40d28574515ad26b60982c2ba918f",
+        "receipt": ".loop/evaluations/F-019-a1-ce0e771a1eb4.json"
+      },
       "contract": ".loop/contracts/F-019.json",
       "branch": "feature/F-019-a1",
       "origin": {
         "stampedAt": "2026-12-20T04:04:06.029Z",
         "topicId": "tpc_SP3p4eURPWkh",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-019-a1",
+          "number": 1,
+          "base": "a1b9775518a4b6294146bbc02e5d91df638371c0",
+          "branch": "feature/F-019-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-019-a1",
+          "contractHash": "c3de8ee4244fb747afce454bb602c7894faf7a7a1e1454b6102f8819bbc5202d",
+          "state": "landed",
+          "createdAt": "2026-12-20T04:04:41.667Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_Mbj8e8QQOYCt",
+          "implementTaskIdentifier": "T-99",
+          "head": "ce0e771a1eb40d28574515ad26b60982c2ba918f",
+          "candidate": ".loop/candidates/F-019-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_MgATBzZgJOfC",
+              "taskIdentifier": "T-100",
+              "sha": "ce0e771a1eb40d28574515ad26b60982c2ba918f",
+              "at": "2026-12-20T04:19:33.721Z"
+            }
+          ],
+          "evaluatorTaskId": "task_MgATBzZgJOfC",
+          "evaluatorTaskIdentifier": "T-100",
+          "verificationRound": 1,
+          "mergeSha": "ce0e771a1eb40d28574515ad26b60982c2ba918f",
+          "receipt": ".loop/evaluations/F-019-a1-ce0e771a1eb4.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-019 a1: PASS at ce0e771a1eb40d28574515ad26b60982c2ba918f. From Forgejo group, rows, update/open/uninstall and en-US/zh-CN copy match the contract; tests and gates pass; all four manual product checks observed on the candidate\n\n# F-019 evaluator notes — candidate ce0e771a1eb40d28574515ad26b60982c2ba918f\n\n## Diff review\n11 changed files, all inside the contract paths. No server/schema/migration/dependency change, no disabled auth or debug bypass, no skip/only/todo, no assertion removed.\n- githubInstalled.ts adds forgejoSkillUrl/forgejoSkillRepo beside the GitHub helpers: upstream.provider === 'forgejo' + host -> https://<host>/<owner>/<repo> (+ /src/branch/<ref>/<path>, or /src/commit/<sha>/<path> for a 40-hex ref, when path exists); host/owner/repo label; null for GitHub/untracked/no-host skills. githubSkillUrl/githubSkillRepo are unchanged.\n- GithubSkillGroups.tsx adds useInstalledForgejoSkills mirroring useInstalledGithubSkills (filters name, description, url). useInstalledSkills now excludes forgejoSkillUrl(skill) as well as githubSkillUrl(skill).\n- ForgejoSkillGroups.tsx renders the GitHub row shape: name, host/owner/repo · description subtitle, existing useGithubSkillUpdates/useApplyGithubUpdate (Update button when status === 'update'), Open on Forgejo (manifest.sourceUrl or repo URL, new tab) and Uninstall; row click calls setGithubUrl(forgejoSkillUrl).\n- SkillsPage.tsx renders the From Forgejo group (market.skills.forgejo.installedGroup) after From GitHub in both the catalog and plain search results, only when non-empty.\n- New keys market.skills.forgejo.installedGroup / openOnForgejo exist in packages/locales/src/default/setting.ts, locales/en-US/setting.json and locales/zh-CN/setting.json with the requested translations; no other locale files changed. Other row strings reuse existing keys.\n- Tests: new forgejoInstalled.test.ts and ForgejoSkillGroups.test.tsx; useInstalledSkills.test.ts gains a Forgejo exclusion test (allowed modification).\n\n## Acceptance commands — run in my own detached worktree at the exact SHA\n1. vitest + JSON ran-check — PASS (exit 0): forgejoInstalled.test.ts (8), ForgejoSkillGroups.test.tsx (4), useInstalledSkills.test.ts (4), githubInstalled.forgejo.test.ts (4), githubInstalled.test.ts (4); JSON report existed and every named file ran with tests.\n2. .loop/gates.sh F-019 - 'Marketplace/Skills|locales/src/default/setting' ... — PASS (exit 0): attempt worktree proven equal to the candidate tree; lint clean (only 2 pre-existing VirtualGrid react(set-state-in-effect) warnings, nothing rewritten); type-check exit 2 with 6 pre-existing baseline errors, 0 naming this feature's files.\n\n## Manual / product checks — exercised on the candidate product\nSetup: candidate full-stack dev server (eval worktree at exact SHA) on localhost:26660 with the seeded test user; real headless-browser session (agent-browser); real local Forgejo 17.0.2 behind an HTTPS trycloudflare tunnel; real GitHub repo Trystan-SA/product-engineer-skills. Imported via the product import page: Forgejo skill f019-forgejo from https://shaft-twins-kit-findings.trycloudflare.com/evalowner/eval-skills/src/branch/main/skills/f019-forgejo, and GitHub skill feature-brief from Trystan-SA/product-engineer-skills.\n\n1. /marketplace/skill: Installed group lists only the plain installed skills; opening the full Installed page (?group=installed) contains no f019-forgejo. \"From GitHub\" shows feature-brief (Trystan-SA/product-engineer-skills). \"From Forgejo\" appears directly after it with f019-forgejo and subtitle \"shaft-twins-kit-findings.trycloudflare.com/evalowner/eval-skills · F-019 Forgejo installed group fixture\" (no github.com, not listed twice). Screenshot: /tmp/f019-skills-en-forgejo.png.\n2. Pushed a newer Forgejo commit (03ef9794b6a6358a4354daa8eb0f4de45399bbc0) ahead of the installed commit (81d2db1c5a4ba8055d11685214311f40806e6a88), reloaded the Skills page: agentSkills.checkGitHubUpdates ran, the Forgejo row showed \"Update\". Clicked Update -> POST agentSkills.applyGitHubUpdate 200; DB installedCommit advanced to 03ef9794..., manifest.sourceUrl updated to .../src/commit/03ef9794.../skills/f019-forgejo, content changed to version two; the Update button disappeared after refresh.\n3. Opened the Forgejo row menu: items \"Open on Forgejo\" and \"Uninstall\". Clicking \"Open on Forgejo\" opened a new browser tab at https://shaft-twins-kit-findings.trycloudflare.com/evalowner/eval-skills/src/commit/03ef9794b6a6358a4354daa8eb0f4de45399bbc0/skills/f019-forgejo (Forgejo host, not github.com). After closing that tab, clicking the row navigated to /marketplace/skill?github=https%3A%2F%2Fshaft-twins-kit-findings.trycloudflare.com%2Fevalowner%2Feval-skills%2Fsrc%2Fbranch%2Fmain%2Fskills%2Ff019-forgejo and the import view opened with \"1 skills in evalowner/eval-skills\" and f019-forgejo marked Installed.\n4. With LOBE_LOCALE=zh-CN and reload: group title is \"来自 Forgejo\"; the row menu shows \"在 Forgejo 上打开\" and \"卸载\". No raw keys or English UI strings in the checked labels (the skill description is authored fixture content). Screenshot: /tmp/f019-skills-zh-menu.png.\n\n## Verdict\nNo semantic defect, no disabled check/auth, no test weakening, no unrelated or out-of-scope change; both acceptance commands pass and all four manual/product checks pass on the candidate product. PASS.\n Landed as ce0e771a1eb40d28574515ad26b60982c2ba918f.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "c3de8ee4244fb747afce454bb602c7894faf7a7a1e1454b6102f8819bbc5202d",
+      "currentAttempt": 1
     }
   ]
 }

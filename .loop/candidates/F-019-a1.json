@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "feature": "F-019",
+  "attempt": 1,
+  "attemptId": "F-019-a1",
+  "base": "a1b9775518a4b6294146bbc02e5d91df638371c0",
+  "head": "ce0e771a1eb40d28574515ad26b60982c2ba918f",
+  "branch": "feature/F-019-a1",
+  "contractHash": "c3de8ee4244fb747afce454bb602c7894faf7a7a1e1454b6102f8819bbc5202d",
+  "tree": "clean",
+  "changedFiles": [
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json",
+    "packages/locales/src/default/setting.ts",
+    "src/features/Marketplace/Skills/SkillsPage.tsx",
+    "src/features/Marketplace/Skills/github/ForgejoSkillGroups.test.tsx",
+    "src/features/Marketplace/Skills/github/ForgejoSkillGroups.tsx",
+    "src/features/Marketplace/Skills/github/GithubSkillGroups.tsx",
+    "src/features/Marketplace/Skills/github/forgejoInstalled.test.ts",
+    "src/features/Marketplace/Skills/github/githubInstalled.ts",
+    "src/features/Marketplace/Skills/useInstalledSkills.test.ts",
+    "src/features/Marketplace/Skills/useInstalledSkills.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "locales/en-US/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/zh-CN/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/locales/src/default/setting.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/SkillsPage.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/ForgejoSkillGroups.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/ForgejoSkillGroups.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/GithubSkillGroups.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/forgejoInstalled.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/githubInstalled.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/useInstalledSkills.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/useInstalledSkills.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-20T04:19:31.033Z"
+}

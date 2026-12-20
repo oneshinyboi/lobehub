@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-019",
+  "attempt": 1,
+  "attemptId": "F-019-a1",
+  "round": 1,
+  "sha": "ce0e771a1eb40d28574515ad26b60982c2ba918f",
+  "base": "a1b9775518a4b6294146bbc02e5d91df638371c0",
+  "contractHash": "c3de8ee4244fb747afce454bb602c7894faf7a7a1e1454b6102f8819bbc5202d",
+  "changedFiles": "M\tlocales/en-US/setting.json\nM\tlocales/zh-CN/setting.json\nM\tpackages/locales/src/default/setting.ts\nM\tsrc/features/Marketplace/Skills/SkillsPage.tsx\nA\tsrc/features/Marketplace/Skills/github/ForgejoSkillGroups.test.tsx\nA\tsrc/features/Marketplace/Skills/github/ForgejoSkillGroups.tsx\nM\tsrc/features/Marketplace/Skills/github/GithubSkillGroups.tsx\nA\tsrc/features/Marketplace/Skills/github/forgejoInstalled.test.ts\nM\tsrc/features/Marketplace/Skills/github/githubInstalled.ts\nM\tsrc/features/Marketplace/Skills/useInstalledSkills.test.ts\nM\tsrc/features/Marketplace/Skills/useInstalledSkills.ts",
+  "createdAt": "2026-12-20T04:36:59.718Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f019-client.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f019-client.json src/features/Marketplace/Skills/github/forgejoInstalled.test.ts src/features/Marketplace/Skills/github/ForgejoSkillGroups.test.tsx src/features/Marketplace/Skills/useInstalledSkills.test.ts src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts src/features/Marketplace/Skills/github/githubInstalled.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f019-client.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f019-client.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Marketplace/Skills/github/forgejoInstalled.test.ts src/features/Marketplace/Skills/github/ForgejoSkillGroups.test.tsx src/features/Marketplace/Skills/useInstalledSkills.test.ts src/features/Marketplace/Skills/github/githubInstalled.forgejo.test.ts src/features/Marketplace/Skills/github/githubInstalled.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-019 - 'Marketplace/Skills|locales/src/default/setting' src/features/Marketplace/Skills/*.ts src/features/Marketplace/Skills/*.tsx src/features/Marketplace/Skills/github/*.ts src/features/Marketplace/Skills/github/*.tsx packages/locales/src/default/setting.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-019-a1-ce0e771a1eb4.log"
+}
