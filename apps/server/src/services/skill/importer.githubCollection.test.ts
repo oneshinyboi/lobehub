@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
 
-import { globalFiles, users, workspaces } from '@lobechat/database/schemas';
-import { getTestDB } from '@lobechat/database/test-utils';
 import { eq } from 'drizzle-orm';
 import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getTestDB } from '@/database/core/getTestDB';
 import { AgentSkillModel } from '@/database/models/agentSkill';
+import { globalFiles, users, workspaces } from '@/database/schemas';
 import {
   GitHub,
   GitHubDownloadError,
