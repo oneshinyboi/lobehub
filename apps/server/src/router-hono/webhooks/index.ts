@@ -16,6 +16,7 @@ import { memoryUserMemoryConsolidation } from './handlers/memoryUserMemoryConsol
 import { memoryUserMemoryPersonaUpdateWriting } from './handlers/memoryUserMemoryPersonaUpdateWriting';
 import { musicWebhook } from './handlers/music';
 import { skillSyncWebhook } from './handlers/skillSync';
+import { skillSyncForgejoWebhook } from './handlers/skillSyncForgejo';
 import { videoWebhook } from './handlers/video';
 import { memoryWebhookAuth } from './middlewares/memoryWebhookAuth';
 
@@ -56,6 +57,12 @@ app.post('/music/:provider', musicWebhook);
 // GitHub Action push deliveries for git-synced skills; bearer-token authenticated.
 // Only POST is handled; other methods fall through to the app's 404.
 app.use('/skills/github', (c, next) => (c.req.method === 'POST' ? skillSyncWebhook(c) : next()));
+
+// Native Forgejo push deliveries for git-synced skills; bearer-token authenticated.
+// Only POST is handled; other methods fall through to the app's 404.
+app.use('/skills/forgejo', (c, next) =>
+  c.req.method === 'POST' ? skillSyncForgejoWebhook(c) : next(),
+);
 
 // GitHub App: signed event ingress plus the install / setup redirects GitHub
 // sends the user through. The GET routes share the prefix because the App's

@@ -118,6 +118,15 @@ describe('webhooks hono routes', () => {
     ]);
   });
 
+  it('serves the Git skill sync webhooks as POST-only routes', async () => {
+    for (const path of ['/api/webhooks/skills/github', '/api/webhooks/skills/forgejo']) {
+      const unauthorized = await app.request(path, { method: 'POST' });
+      expect(unauthorized.status).toBe(401);
+      const notFound = await app.request(path, { method: 'GET' });
+      expect(notFound.status).toBe(404);
+    }
+  });
+
   it('acknowledges music gateway callbacks without doing any work', async () => {
     const response = await app.request('/api/webhooks/music/fal', {
       body: JSON.stringify({ code: 200, data: { callbackType: 'complete' } }),
