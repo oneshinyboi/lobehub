@@ -793,6 +793,16 @@
       ],
       "contractHash": "868f821784a9b7651f442791bbea51e8ff2ae9b192039a35caa775fef3df835f",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-015",
+      "title": "Forgejo skill import by URL",
+      "description": "Forgejo as a second source for the existing skill import path (decision 011, design .loop/design/forgejo-skill-sync.md): provider/host on upstream, Forgejo URL parse + API v1 reader, Vault token, host-safe identifier, update check/apply, client URL parse + githubSkillUrl guard. GitHub unchanged.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-015.json",
+      "branch": "feature/F-015-a1"
     }
   ]
 }
