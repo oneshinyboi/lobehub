@@ -11,6 +11,7 @@ import MarketCard from '../MarketCard';
 import {
   formatGitSyncTime,
   GIT_SYNC_ENDPOINT,
+  GIT_SYNC_FORGEJO_ENDPOINT,
   groupDeliveriesByPush,
   shortCommit,
 } from './gitSyncFormat';
@@ -76,13 +77,29 @@ const SetupCard = memo(() => {
   return (
     <MarketCard gap={10}>
       <Text weight={600}>{t('market.skills.gitSync.setup.title')}</Text>
-      <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
-        <Text type={'secondary'}>{t('market.skills.gitSync.setup.endpoint')}</Text>
-        <Text {...stylex.props(styles.code)}>{GIT_SYNC_ENDPOINT}</Text>
+      <Flexbox gap={6}>
+        <Text weight={500}>{t('market.skills.gitSync.setup.github')}</Text>
+        <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
+          <Text type={'secondary'}>{t('market.skills.gitSync.setup.endpoint')}</Text>
+          <Text {...stylex.props(styles.code)}>{GIT_SYNC_ENDPOINT}</Text>
+        </Flexbox>
+        <Flexbox gap={6}>
+          <Text>1. {t('market.skills.gitSync.setup.step1')}</Text>
+          <Text>2. {t('market.skills.gitSync.setup.step2')}</Text>
+        </Flexbox>
       </Flexbox>
       <Flexbox gap={6}>
-        <Text>1. {t('market.skills.gitSync.setup.step1')}</Text>
-        <Text>2. {t('market.skills.gitSync.setup.step2')}</Text>
+        <Text weight={500}>{t('market.skills.gitSync.setup.forgejo')}</Text>
+        <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
+          <Text type={'secondary'}>{t('market.skills.gitSync.setup.endpoint')}</Text>
+          <Text {...stylex.props(styles.code)}>{GIT_SYNC_FORGEJO_ENDPOINT}</Text>
+        </Flexbox>
+        <Flexbox gap={6}>
+          <Text>1. {t('market.skills.gitSync.setup.forgejoStep1')}</Text>
+          <Text>2. {t('market.skills.gitSync.setup.forgejoStep2')}</Text>
+          <Text>3. {t('market.skills.gitSync.setup.forgejoStep3')}</Text>
+          <Text>4. {t('market.skills.gitSync.setup.forgejoStep4')}</Text>
+        </Flexbox>
       </Flexbox>
     </MarketCard>
   );

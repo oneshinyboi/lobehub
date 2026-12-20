@@ -4,6 +4,9 @@ import { SKILL_SYNC_DELIVERY_STATUSES } from '@lobechat/types';
 /** The endpoint a repository's GitHub Action posts push events to. */
 export const GIT_SYNC_ENDPOINT = 'POST /api/webhooks/skills/github';
 
+/** The endpoint a Forgejo repository's push webhook posts events to. */
+export const GIT_SYNC_FORGEJO_ENDPOINT = 'POST /api/webhooks/skills/forgejo';
+
 /** The commit a delivery tried, shortened for the row. */
 export const shortCommit = (commit: string) => commit.slice(0, 7);
 
