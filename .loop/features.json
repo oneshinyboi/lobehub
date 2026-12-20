@@ -1149,8 +1149,8 @@
       "id": "F-020",
       "title": "Workspace settings: owner-only delete workspace",
       "description": "Add workspace deletion for the self-hosted build (decision 014): a wsOwnerProcedure workspace.delete mutation calling WorkspaceModel.delete with readable PRECONDITION_FAILED mapping for a pending agent transfer and a remaining environment row; an owner-only Danger zone on the Workspace General page opening a type-to-confirm modal that deletes, refreshes the workspace list, switches to personal and toasts; three new workspace.general.delete.* keys in en-US, zh-CN and default setting.ts; tests on server router and General page.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-020.json",
       "branch": "feature/F-020-a1",
@@ -1158,7 +1158,45 @@
         "stampedAt": "2026-12-20T05:05:07.942Z",
         "topicId": "tpc_4Bn122uEYf4d",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-020-a1",
+          "number": 1,
+          "base": "029be9c32e251d85edefc881653606358431bd77",
+          "branch": "feature/F-020-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-020-a1",
+          "contractHash": "4de2ac220d527a05cbdc998aaed4fee46145c0be7947f13351a0ffb2376122d0",
+          "state": "landed",
+          "createdAt": "2026-12-20T05:06:42.006Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_NL8qGUZMf2tL",
+          "implementTaskIdentifier": "T-101",
+          "head": "bdfff198f689441416789a12305187a02eff8664",
+          "candidate": ".loop/candidates/F-020-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_tAhH79Mray0g",
+              "taskIdentifier": "T-102",
+              "sha": "bdfff198f689441416789a12305187a02eff8664",
+              "at": "2026-12-20T05:17:40.510Z"
+            }
+          ],
+          "evaluatorTaskId": "task_tAhH79Mray0g",
+          "evaluatorTaskIdentifier": "T-102",
+          "verificationRound": 1,
+          "mergeSha": "bdfff198f689441416789a12305187a02eff8664",
+          "receipt": ".loop/evaluations/F-020-a1-bdfff198f689.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-020 a1: PASS at bdfff198f689441416789a12305187a02eff8664. F-020 meets the contract: owner-only workspace.delete with PRECONDITION_FAILED mappings, owner-only Danger zone + type-to-confirm modal with success/error flows, three new locale keys, extended server/client tests; all acceptance commands pass (server 26, client 15, gates lint clean / 0 feature type errors).\n\nF-020 evaluator notes — candidate bdfff198f689441416789a12305187a02eff8664\n\nAcceptance commands (run in a fresh detached worktree at the candidate SHA):\n1. workspaceRouter.test.ts: 26 tests passed (JSON report asserted).\n2. WorkspaceGeneral/index.test.tsx: 15 tests passed (JSON report asserted).\n3. gates.sh F-020: lint clean (6 files), type-check exit 2 with 6 pre-existing baseline errors, 0 naming this feature's files -> pass.\n\nInspection:\n- Changed files: exactly 8, all within contract paths (server router/test, WorkspaceGeneral dir, locales default + en-US + zh-CN setting).\n- Server: `delete` mutation on wsOwnerProcedure with no input, calls new WorkspaceModel(db, ctx.userId).delete(ctx.workspaceId); maps AGENT_TRANSFER_PENDING_OWNER_DELETE -> PRECONDITION_FAILED \"Cannot delete the workspace while an agent transfer is pending\"; walks error `cause` chain for Postgres 23503 -> PRECONDITION_FAILED \"Cannot delete the workspace while it still has environments\"; other errors bubble. No auth middleware changes, no schema/migration/dependency change, no audit log.\n- Client: Danger zone rendered only when useIsWorkspaceOwner() (role === 'owner'); admin test confirms hidden. Modal uses createModal/ModalFooter/useModalContext like DeleteLabelModal; warning lead + content interpolate {{name}}; shows only agents/conversations/files/members items (no billing); confirm button workspace.general.delete.confirm.ok disabled until input.trim().toLowerCase() equals name trimmed lowercase. On success: delete.mutate(), close(), list.query() -> applyWorkspaces, switchToPersonal(), toast.success(success key). On failure modal stays open, inline error maps message includes 'agent transfer' -> blocked.pendingTransfer, includes 'environments' -> blocked.environments, else failed.\n- Locales: exactly the three new keys (workspace.general.delete.success / blocked.pendingTransfer / blocked.environments) added to packages/locales/src/default/setting.ts, locales/en-US/setting.json and hand-translated locales/zh-CN/setting.json; en source and en-US text match; no other locale key changes.\n- Tests: extensions only; the only removed line is an expanded import in workspaceRouter.test.ts; no skip/only/todo; existing assertions intact.\n- No console/debug leftovers or type/lint suppressions in changed files.\n Landed as bdfff198f689441416789a12305187a02eff8664.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "4de2ac220d527a05cbdc998aaed4fee46145c0be7947f13351a0ffb2376122d0",
+      "currentAttempt": 1
     }
   ]
 }

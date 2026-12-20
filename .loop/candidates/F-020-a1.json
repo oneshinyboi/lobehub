@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "feature": "F-020",
+  "attempt": 1,
+  "attemptId": "F-020-a1",
+  "base": "029be9c32e251d85edefc881653606358431bd77",
+  "head": "bdfff198f689441416789a12305187a02eff8664",
+  "branch": "feature/F-020-a1",
+  "contractHash": "4de2ac220d527a05cbdc998aaed4fee46145c0be7947f13351a0ffb2376122d0",
+  "tree": "clean",
+  "changedFiles": [
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json",
+    "packages/locales/src/default/setting.ts",
+    "selfhosted/client/features/WorkspaceGeneral/DeleteWorkspaceModal.tsx",
+    "selfhosted/client/features/WorkspaceGeneral/index.test.tsx",
+    "selfhosted/client/features/WorkspaceGeneral/index.tsx",
+    "selfhosted/server/__tests__/workspaceRouter.test.ts",
+    "selfhosted/server/routers/workspace.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "locales/en-US/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/zh-CN/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/locales/src/default/setting.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "selfhosted/client/features/WorkspaceGeneral/DeleteWorkspaceModal.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "selfhosted/client/features/WorkspaceGeneral/index.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "selfhosted/client/features/WorkspaceGeneral/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "selfhosted/server/__tests__/workspaceRouter.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "selfhosted/server/routers/workspace.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-20T05:17:37.523Z"
+}

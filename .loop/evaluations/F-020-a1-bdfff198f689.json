@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "feature": "F-020",
+  "attempt": 1,
+  "attemptId": "F-020-a1",
+  "round": 1,
+  "sha": "bdfff198f689441416789a12305187a02eff8664",
+  "base": "029be9c32e251d85edefc881653606358431bd77",
+  "contractHash": "4de2ac220d527a05cbdc998aaed4fee46145c0be7947f13351a0ffb2376122d0",
+  "changedFiles": "M\tlocales/en-US/setting.json\nM\tlocales/zh-CN/setting.json\nM\tpackages/locales/src/default/setting.ts\nA\tselfhosted/client/features/WorkspaceGeneral/DeleteWorkspaceModal.tsx\nM\tselfhosted/client/features/WorkspaceGeneral/index.test.tsx\nM\tselfhosted/client/features/WorkspaceGeneral/index.tsx\nM\tselfhosted/server/__tests__/workspaceRouter.test.ts\nM\tselfhosted/server/routers/workspace.ts",
+  "createdAt": "2026-12-20T05:23:50.714Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f020-server.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f020-server.json selfhosted/server/__tests__/workspaceRouter.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f020-server.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f020-server.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const t=r.testResults.find(x=>x.name.endsWith('/selfhosted/server/__tests__/workspaceRouter.test.ts'));if(!t||t.assertionResults.length===0){console.error('workspaceRouter.test.ts did not run with tests');process.exit(1)}const failed=t.assertionResults.filter(a=>a.status!=='passed');if(failed.length){console.error('failing: '+failed.map(a=>a.title).join(', '));process.exit(1)}console.log('workspaceRouter: '+t.assertionResults.length+' tests passed')\"",
+      "exit": 0
+    },
+    {
+      "command": "rm -f /tmp/f020-client.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f020-client.json selfhosted/client/features/WorkspaceGeneral/index.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f020-client.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f020-client.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const t=r.testResults.find(x=>x.name.endsWith('/selfhosted/client/features/WorkspaceGeneral/index.test.tsx'));if(!t||t.assertionResults.length===0){console.error('WorkspaceGeneral index.test.tsx did not run with tests');process.exit(1)}const failed=t.assertionResults.filter(a=>a.status!=='passed');if(failed.length){console.error('failing: '+failed.map(a=>a.title).join(', '));process.exit(1)}console.log('WorkspaceGeneral: '+t.assertionResults.length+' tests passed')\"",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-020 - 'selfhosted/server/routers/workspace|selfhosted/client/features/WorkspaceGeneral|locales/src/default/setting' selfhosted/server/routers/workspace.ts selfhosted/server/__tests__/workspaceRouter.test.ts selfhosted/client/features/WorkspaceGeneral/*.tsx packages/locales/src/default/setting.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-020-a1-bdfff198f689.log"
+}
