@@ -880,6 +880,16 @@
       ],
       "contractHash": "d1c6d77b95ca2b1b3092e577885bcd8637e3cc65c183a23ae05667cfadd57b4a",
       "currentAttempt": 2
+    },
+    {
+      "id": "F-016",
+      "title": "Forgejo push webhook for Git skill sync",
+      "description": "Forgejo push webhook (design .loop/design/forgejo-skill-sync.md S2): POST /api/webhooks/skills/forgejo with the existing bearer sync token, Forgejo push payload parse (host from repository.html_url, zero-sha delete), provider/host-scoped matching in applySkillSyncPush (deliveries repo host/owner/name), host-aware Vault token resolver in createSkillSyncImporter. GitHub routing untouched.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-016.json",
+      "branch": "feature/F-016-a1"
     }
   ]
 }
