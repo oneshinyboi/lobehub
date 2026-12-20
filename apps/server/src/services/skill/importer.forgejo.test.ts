@@ -44,6 +44,7 @@ const zipFor = (commit: string, body = 'Review changes') =>
 interface FetchOptions {
   archives?: Record<string, Buffer>;
   commits?: Record<string, string>;
+  defaultBranch?: string;
   rejectStatus?: number;
   token?: string;
 }
@@ -61,6 +62,12 @@ const mockForgejoFetch = (options: FetchOptions = {}) => {
       new Headers(init?.headers).get('authorization') !== `token ${options.token}`
     ) {
       return new Response('denied', { status: options.rejectStatus ?? 401 });
+    }
+    if (url === apiBase) {
+      return new Response(JSON.stringify({ default_branch: options.defaultBranch ?? 'main' }), {
+        headers: { 'content-type': 'application/json' },
+        status: 200,
+      });
     }
     if (url.startsWith(`${apiBase}/git/commits/`)) {
       const ref = decodeURIComponent(url.slice(`${apiBase}/git/commits/`.length));
@@ -117,8 +124,16 @@ describe('Forgejo skill import', () => {
       status: 'new',
     });
     expect(
+      calls.filter(({ url }) => url === `https://${host}/api/v1/repos/${owner}/${repo}`),
+    ).toHaveLength(1);
+    expect(
       calls.some(
         ({ url }) => url === `https://${host}/api/v1/repos/${owner}/${repo}/git/commits/HEAD`,
+      ),
+    ).toBe(false);
+    expect(
+      calls.some(
+        ({ url }) => url === `https://${host}/api/v1/repos/${owner}/${repo}/git/commits/main`,
       ),
     ).toBe(true);
     expect(
@@ -148,7 +163,7 @@ describe('Forgejo skill import', () => {
       owner,
       path: review,
       provider: 'forgejo',
-      ref: 'HEAD',
+      ref: 'main',
       repo,
     });
     expect(skill.manifest.sourceUrl).toBe(`${baseUrl}/src/commit/${commitA}/${review}`);
@@ -245,6 +260,12 @@ describe('Forgejo skill import', () => {
       const scan = await privateImporter.discoverGitHubSkills(baseUrl);
       expect(scan.candidates.map(({ path }) => path)).toContain(review);
       expect(forgejoToken).toHaveBeenCalledWith(host);
+      const repoCalls = calls.filter(
+        ({ url }) => url === `https://${host}/api/v1/repos/${owner}/${repo}`,
+      );
+      expect(repoCalls).toHaveLength(2);
+      expect(new Headers(repoCalls[0].init?.headers).get('authorization')).toBeNull();
+      expect(new Headers(repoCalls[1].init?.headers).get('authorization')).toBe(`token ${token}`);
       const commitCalls = calls.filter(({ url }) => url.includes('/git/commits/'));
       expect(commitCalls).toHaveLength(2);
       expect(new Headers(commitCalls[0].init?.headers).get('authorization')).toBeNull();

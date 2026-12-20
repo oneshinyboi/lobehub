@@ -52,6 +52,18 @@ export class ForgejoSkillRepository {
     }
   }
 
+  async resolveDefaultBranch(info: ForgejoRepoInfo) {
+    try {
+      return await this.forgejo.resolveDefaultBranch(info);
+    } catch (error) {
+      const branch = await this.withVaultToken(info, error, (token) =>
+        this.forgejo.resolveDefaultBranch(info, token),
+      );
+      if (branch) return branch;
+      throw error;
+    }
+  }
+
   async resolveCommit(info: ForgejoRepoInfo) {
     try {
       const commit = await this.forgejo.resolveCommit(info);

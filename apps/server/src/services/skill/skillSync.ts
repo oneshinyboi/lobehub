@@ -233,8 +233,10 @@ export const createSkillSyncImporter = async (
  * apply only to GitHub-tracked skills, and a Forgejo push requires
  * `upstream.provider === 'forgejo'` with the same host plus owner/repo/ref,
  * never to a GitHub-tracked skill with the same owner/repo/ref (and vice
- * versa). The delivery row's repo is `host/owner/name` (lowercase) for
- * Forgejo and `owner/name` for GitHub.
+ * versa). A legacy skill whose `upstream.ref` is still `'HEAD'` matches only
+ * when the pushed branch is the repository's default branch, resolved on the
+ * same provider, host and token path. The delivery row's repo is
+ * `host/owner/name` (lowercase) for Forgejo and `owner/name` for GitHub.
  *
  * Auto-apply never overwrites local edits: a skill whose current content no
  * longer matches its recorded installed fingerprint is recorded as
@@ -269,15 +271,49 @@ export const applySkillSyncPush = async ({
     !!upstream.host &&
     upstream.host.trim().toLowerCase() === forgejoHost;
   const matchesProvider = isForgejo ? isForgejoTracked : isGitHubTracked;
+  const matchesRepo = (upstream: NonNullable<(typeof skills)[number]['upstream']>) =>
+    matchesProvider(upstream) &&
+    upstream.owner.toLowerCase() === owner &&
+    upstream.repo.toLowerCase() === name;
+
+  let importer: SkillImporter | undefined;
+  const getImporter = async () => {
+    importer ??= await createSkillSyncImporter(db, credential);
+    return importer;
+  };
+
+  // Legacy bare-URL imports recorded `ref: 'HEAD'`. Match those only on the
+  // repository's default branch, resolved on the same provider, host and
+  // token path as the import uses.
+  let defaultBranch: string | undefined;
+  const hasHeadRef = skills.some(
+    (skill) => !!skill.upstream && matchesRepo(skill.upstream) && skill.upstream.ref === 'HEAD',
+  );
+  if (hasHeadRef) {
+    try {
+      defaultBranch = await (
+        await getImporter()
+      ).resolveDefaultBranch({
+        host: isForgejo ? forgejoHost : undefined,
+        owner: push.owner,
+        provider: isForgejo ? 'forgejo' : 'github',
+        repo: push.name,
+      });
+    } catch (error) {
+      log(
+        'could not resolve the default branch of %s/%s: %s',
+        push.owner,
+        push.name,
+        (error as Error).message,
+      );
+    }
+  }
+
   const matched = skills.filter((skill) => {
     const upstream = skill.upstream;
-    return (
-      !!upstream &&
-      matchesProvider(upstream) &&
-      upstream.owner.toLowerCase() === owner &&
-      upstream.repo.toLowerCase() === name &&
-      upstream.ref === push.branch
-    );
+    if (!upstream || !matchesRepo(upstream)) return false;
+    if (upstream.ref === push.branch) return true;
+    return upstream.ref === 'HEAD' && !!defaultBranch && defaultBranch === push.branch;
   });
   if (matched.length === 0) return [];
 
@@ -287,12 +323,6 @@ export const applySkillSyncPush = async ({
   ).toLowerCase();
   const deliveries = new SkillSyncDeliveryModel(db, credential.userId, workspaceId);
   const results: SkillSyncResult[] = [];
-
-  let importer: SkillImporter | undefined;
-  const getImporter = async () => {
-    importer ??= await createSkillSyncImporter(db, credential);
-    return importer;
-  };
 
   for (const skill of matched) {
     const key = { commit: push.after, ref: branch, repo, skillId: skill.id };

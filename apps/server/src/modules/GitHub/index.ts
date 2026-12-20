@@ -189,6 +189,65 @@ export class GitHub {
     return commit;
   }
 
+  /**
+   * Read the repository's default branch name. With `token`, the request is
+   * authenticated (api.github.com only) and a rejected token throws
+   * `GitHubAuthError`.
+   */
+  async resolveDefaultBranch(info: GitHubRepoInfo, token?: string): Promise<string> {
+    let response: Response;
+    try {
+      response = await fetch(this.apiRepoUrl(info), {
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': this.userAgent,
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (error) {
+      throw new GitHubDownloadError(
+        `Could not read GitHub repository: ${(error as Error).message}`,
+      );
+    }
+    if (token && response.status === 401) {
+      await response.body?.cancel().catch(() => {});
+      throw new GitHubAuthError('GitHub token was rejected');
+    }
+    if (response.status === 404 || response.status === 422) {
+      await response.body?.cancel().catch(() => {});
+      throw new GitHubNotFoundError('GitHub repository not found', response.status);
+    }
+    if (
+      response.status === 429 ||
+      (response.status === 403 &&
+        (response.headers.has('retry-after') ||
+          response.headers.get('x-ratelimit-remaining') === '0'))
+    ) {
+      await response.body?.cancel().catch(() => {});
+      throw new GitHubRateLimitError('GitHub rate limit reached');
+    }
+    if (response.status === 403) {
+      await response.body?.cancel().catch(() => {});
+      throw new GitHubNotFoundError('GitHub repository is inaccessible', 403);
+    }
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new GitHubDownloadError(`Could not read GitHub repository (HTTP ${response.status})`);
+    }
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      throw new GitHubDownloadError('GitHub repository response was not JSON');
+    }
+    const branch = (body as { default_branch?: unknown } | null)?.default_branch;
+    if (typeof branch !== 'string' || !branch.trim()) {
+      throw new GitHubDownloadError('GitHub repository did not name its default branch');
+    }
+    return branch.trim();
+  }
+
   async downloadCommitZip(info: GitHubRepoInfo, commit: string) {
     if (!/^[a-f0-9]{40}$/.test(commit)) throw new GitHubParseError('Invalid commit SHA');
     const url = `https://codeload.github.com/${encodeURIComponent(info.owner)}/${encodeURIComponent(info.repo)}/zip/${commit}`;

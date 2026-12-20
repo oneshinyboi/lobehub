@@ -76,6 +76,29 @@ const unchanged = (skill: SkillItem, parsed: ParsedZipSkill) =>
 
 const log = debug('lobe-chat:service:skill-importer');
 
+/**
+ * Whether a repository URL names its own ref. A bare repository URL has no
+ * ref and tracks the repository's default branch instead.
+ */
+const urlHasExplicitRef = (gitUrl: string): boolean => {
+  if (/^[\w.-]+\/[\w.-]+$/.test(gitUrl)) return false;
+  let url: URL;
+  try {
+    url = new URL(gitUrl.startsWith('http') ? gitUrl : `https://${gitUrl}`);
+  } catch {
+    return false;
+  }
+  const segments = url.pathname.split('/').filter(Boolean);
+  if (isForgejoUrl(gitUrl)) {
+    const [, , kind, refKind, ref] = segments;
+    return (
+      kind === 'src' && (refKind === 'branch' || refKind === 'tag' || refKind === 'commit') && !!ref
+    );
+  }
+  const [, , kind, ref] = segments;
+  return (kind === 'tree' || kind === 'blob') && !!ref;
+};
+
 /** Repository and package failures reach the client as import errors, not as a 500. */
 const asImportError = (error: unknown): never => {
   if (error instanceof GitHubNotFoundError || error instanceof ForgejoNotFoundError)
@@ -147,6 +170,32 @@ export class SkillImporter {
     return isForgejoUrl(gitUrl)
       ? this.forgejo.parseRepoUrl(gitUrl, defaultBranch)
       : this.github.parseRepoUrl(gitUrl, defaultBranch);
+  }
+
+  /** Resolve a repository's default branch through its provider reader. */
+  async resolveDefaultBranch(repo: {
+    host?: string;
+    owner: string;
+    provider?: 'github' | 'forgejo';
+    repo: string;
+  }): Promise<string> {
+    if (repo.provider === 'forgejo') {
+      if (!repo.host) {
+        throw new SkillImportError('Forgejo repository host is missing', 'INVALID_URL');
+      }
+      return this.forgejoRepository.resolveDefaultBranch({
+        branch: 'HEAD',
+        host: repo.host,
+        owner: repo.owner,
+        provider: 'forgejo',
+        repo: repo.repo,
+      });
+    }
+    return this.repository.resolveDefaultBranch({
+      branch: 'HEAD',
+      owner: repo.owner,
+      repo: repo.repo,
+    });
   }
 
   /**
@@ -285,6 +334,11 @@ export class SkillImporter {
     let zipBuffer;
     let commit: string;
     try {
+      if (!input.branch && !urlHasExplicitRef(input.gitUrl) && repoInfo.branch === 'HEAD') {
+        const branch = await this.resolveDefaultBranch(repoInfo);
+        repoInfo = { ...repoInfo, branch };
+        log('importFromGitHub: resolved default branch=%s', branch);
+      }
       log('importFromGitHub: downloading repository ZIP...');
       ({ buffer: zipBuffer, commit } = await this.downloadRef(repoInfo));
       log('importFromGitHub: downloaded ZIP size=%d bytes', zipBuffer.length);
@@ -644,7 +698,10 @@ export class SkillImporter {
 
   private async gitHubCollection(gitUrl: string, pinnedCommit?: string) {
     const url = new URL(gitUrl);
-    const info = this.parseSourceUrl(url.origin + url.pathname.replace(/\/+$/, ''), 'HEAD');
+    let info = this.parseSourceUrl(url.origin + url.pathname.replace(/\/+$/, ''), 'HEAD');
+    if (info.branch === 'HEAD' && !urlHasExplicitRef(gitUrl)) {
+      info = { ...info, branch: await this.resolveDefaultBranch(info) };
+    }
     const commit = pinnedCommit ?? (await this.resolveCommit(info));
     const base = info.path ?? '';
     const archive = await readGitHubArchive(await this.downloadCommitZip(info, commit), base);

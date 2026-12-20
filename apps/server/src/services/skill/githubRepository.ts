@@ -33,6 +33,7 @@ const envelopeSchema = z.object({
   errors: z.array(z.object({ type: z.string().optional() })).optional(),
   error: z.object({ code: z.string().optional() }).optional(),
 });
+const defaultBranchSchema = z.object({ default_branch: z.string() });
 
 const connectorRequired = () =>
   new SkillImportError(
@@ -126,6 +127,51 @@ export class GitHubSkillRepository {
     if (!snapshot) throw unavailable();
     this.archiveUrls.set(this.key(info, snapshot.oid), snapshot.zipballUrl);
     return snapshot;
+  }
+
+  private async connectedDefaultBranch(info: GitHubRepoInfo, cause: unknown) {
+    if (
+      !this.proxy ||
+      !(cause instanceof GitHubNotFoundError || cause instanceof GitHubRateLimitError)
+    )
+      throw cause;
+    if (cause instanceof GitHubNotFoundError && cause.status === 422) throw cause;
+    const { data, status } = await this.proxy({
+      endpoint: `/repos/${encodeURIComponent(info.owner)}/${encodeURIComponent(info.repo)}`,
+      method: 'GET',
+      provider: 'github',
+      signal: AbortSignal.timeout(15_000),
+    });
+    const payload =
+      data && typeof data === 'object' ? (data as Record<string, unknown>) : undefined;
+    const failure =
+      payload?.error && typeof payload.error === 'object'
+        ? (payload.error as { code?: unknown })
+        : undefined;
+    const code = typeof failure?.code === 'string' ? failure.code : undefined;
+    if (status === 401 || code === 'NOT_CONNECTED' || code === 'TOKEN_EXPIRED') {
+      throw connectorRequired();
+    }
+    if (status === 429) throw new GitHubRateLimitError('GitHub rate limit reached');
+    if (status === 403 || status === 404) throw unavailable();
+    if (status !== 200) {
+      throw new SkillImportError('GitHub connector request failed. Try again.', 'DOWNLOAD_FAILED');
+    }
+    const branch = defaultBranchSchema.safeParse(data).data?.default_branch.trim();
+    if (!branch) throw unavailable();
+    return branch;
+  }
+
+  async resolveDefaultBranch(info: GitHubRepoInfo) {
+    try {
+      return await this.github.resolveDefaultBranch(info);
+    } catch (error) {
+      const branch = await this.withVaultToken(error, (token) =>
+        this.github.resolveDefaultBranch(info, token),
+      );
+      if (branch) return branch;
+      return this.connectedDefaultBranch(info, error);
+    }
   }
 
   async resolveCommit(info: GitHubRepoInfo, cached = false) {

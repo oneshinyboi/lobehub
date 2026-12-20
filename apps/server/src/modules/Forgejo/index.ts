@@ -220,6 +220,63 @@ export class Forgejo {
     return sha.trim().toLowerCase();
   }
 
+  /**
+   * Read the repository's default branch name through Forgejo API v1. A
+   * rejected request throws `ForgejoNotFoundError` so the repository can retry
+   * with the owner's Vault token.
+   */
+  async resolveDefaultBranch(info: ForgejoRepoInfo, token?: string): Promise<string> {
+    log('resolveDefaultBranch: host=%s repo=%s/%s', info.host, info.owner, info.repo);
+    let response: Response;
+    try {
+      response = await fetch(this.apiRepoUrl(info), {
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': this.userAgent,
+          ...(token && { Authorization: `token ${token}` }),
+        },
+        signal: AbortSignal.timeout(RESOLVE_TIMEOUT_MS),
+      });
+    } catch (error) {
+      throw new ForgejoDownloadError(
+        `Could not read Forgejo repository: ${(error as Error).message}`,
+      );
+    }
+    if (
+      response.status === 401 ||
+      response.status === 403 ||
+      response.status === 404 ||
+      response.status === 422
+    ) {
+      await response.body?.cancel().catch(() => {});
+      throw new ForgejoNotFoundError('Forgejo repository not found', response.status);
+    }
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new ForgejoDownloadError(`Could not read Forgejo repository (HTTP ${response.status})`);
+    }
+
+    const text = await response.text();
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      // An HTML page (a host that is not Forgejo) reaches a typed NOT_FOUND error.
+      throw new ForgejoNotFoundError(
+        'Forgejo API did not return a JSON repository',
+        response.status,
+      );
+    }
+    const branch = (body as { default_branch?: unknown } | null)?.default_branch;
+    if (typeof branch !== 'string' || !branch.trim()) {
+      throw new ForgejoNotFoundError(
+        'Forgejo repository did not name its default branch',
+        response.status,
+      );
+    }
+    return branch.trim();
+  }
+
   /** Download the ZIP archive of a commit: one wrapper directory, like GitHub's. */
   async downloadCommitZip(info: ForgejoRepoInfo, commit: string, token?: string): Promise<Buffer> {
     if (!COMMIT_SHA.test(commit)) throw new ForgejoParseError('Invalid commit SHA');

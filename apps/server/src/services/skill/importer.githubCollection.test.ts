@@ -51,6 +51,7 @@ describe('GitHub skill collection import', () => {
     model = new AgentSkillModel(db, userId);
     vi.spyOn(GitHub.prototype, 'resolveCommit').mockResolvedValue(commit);
     vi.spyOn(GitHub.prototype, 'downloadCommitZip').mockResolvedValue(zip);
+    vi.spyOn(GitHub.prototype, 'resolveDefaultBranch').mockResolvedValue('main');
   });
 
   afterEach(async () => {
@@ -204,7 +205,7 @@ describe('GitHub skill collection import', () => {
     });
     const a = (await model.findByName('review'))!;
     const b = (await model.findByName('other'))!;
-    expect(a.upstream).toMatchObject({ path: review, ref: 'HEAD', installedCommit: commit });
+    expect(a.upstream).toMatchObject({ path: review, ref: 'main', installedCommit: commit });
     const next = 'b'.repeat(40);
     vi.mocked(GitHub.prototype.resolveCommit).mockResolvedValue(next);
     vi.mocked(GitHub.prototype.downloadCommitZip)
