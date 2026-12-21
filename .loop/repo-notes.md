@@ -31,10 +31,21 @@ Durable knowledge for every implementer session. Keep it short.
 
 `loop verdict` re-runs every acceptance command in a **fresh detached worktree with no `node_modules`** and no `init.sh`. Check every command against that before dispatch.
 
-- Unit tests work as-is: bun walks up to the main checkout's `node_modules`.
+- Unit tests run as-is only when the test never reaches a workspace package that imports a
+  tsconfig alias. Bun borrows the main checkout's `node_modules`, whose relative `@lobechat/*`
+  symlinks point at the MAIN checkout's `packages/…` (e.g. `@lobechat/edge-config` →
+  `packages/edge-config/src/index.ts`, which imports `@/envs/app`). That path is outside the
+  worktree's tsconfig `include`, so the alias is not mapped and the suite fails to load with
+  `Cannot find package '@/envs/app'` (7 of 8 F-022 server suites; `connector/exec.test.ts`
+  passed because it never reaches edge-config). Confirmed on base and on the candidate.
+- So an acceptance command that runs such tests must provision the fresh worktree first —
+  reflink copy from main, ~20 s, no disk:
+  `D="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"; if [ ! -d node_modules ]; then sh "$D/.loop/link-deps.sh" "$D" "$PWD"; fi; …`
+  before `bunx vitest run …` (same prelude as F-013; command 1 of F-022). `link-deps.sh`
+  refuses unless `$PWD` is under `.loop/worktrees/` — the verifier's detached worktree is.
 - `bun run check --lint` and `bun run type-check` **do not** work there. The check CLI resolves tools from its own repo root only, and type-check resolves `@lobechat/*` to the main checkout's packages.
-- So the attempt worktree needs a dependency tree of its own. Do not `bun install` there: no lockfile is tracked, so it re-resolves from the registry and may differ from the tree being verified. Instead copy `main`'s tree by reflink, which takes about 20 seconds and no disk:
-  `"<repo root>"/.loop/link-deps.sh "<repo root>" "<attempt worktree>"` (both paths absolute)
+- So the attempt worktree (and any fresh verify worktree that runs tests reaching workspace packages) needs a dependency tree of its own. Do not `bun install` there: no lockfile is tracked, so it re-resolves from the registry and may differ from the tree being verified. Instead copy `main`'s tree by reflink, which takes about 20 seconds and no disk:
+  `"<repo root>"/.loop/link-deps.sh "<repo root>" "<worktree>"` (both paths absolute)
   It copies the root `node_modules` and every per-package `node_modules`, then proves `@lobechat/database` resolves inside the worktree.
 - Use the gate instead, which runs both in the attempt worktree after proving that worktree is exactly the candidate:
   `"$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"/.loop/gates.sh <F-xxx> - '<ere naming feature paths>' <lint paths…>`
