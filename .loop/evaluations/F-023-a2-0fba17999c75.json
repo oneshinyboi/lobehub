@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-023",
+  "attempt": 2,
+  "attemptId": "F-023-a2",
+  "round": 1,
+  "sha": "0fba17999c75cbeb245db2a7fa16e626192f8e56",
+  "base": "f3605dc200a4122e84983950edc71d6f57e0441c",
+  "contractHash": "e5ad8fb8139ea4037f0bb3429c04b7c7f3a7265a1a1c8339acef3b4db453abcd",
+  "changedFiles": "M\tapps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts\nM\tapps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts\nA\tapps/server/src/services/skill/importer.commitScan.test.ts\nM\tapps/server/src/services/skill/importer.ts\nA\tapps/server/src/services/skill/skillSync.autoInstall.test.ts\nM\tapps/server/src/services/skill/skillSync.defaultBranch.test.ts\nM\tapps/server/src/services/skill/skillSync.test.ts\nM\tapps/server/src/services/skill/skillSync.ts",
+  "createdAt": "2026-12-21T07:45:10.321Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/f023-server.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f023-server.json --maxWorkers=4 apps/server/src/services/skill/skillSync.test.ts apps/server/src/services/skill/skillSync.defaultBranch.test.ts apps/server/src/services/skill/skillSync.autoInstall.test.ts apps/server/src/services/skill/importer.commitScan.test.ts apps/server/src/services/skill/importer.githubCollection.test.ts apps/server/src/services/skill/importer.forgejo.test.ts apps/server/src/services/skill/importer.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f023-server.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f023-server.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/services/skill/skillSync.test.ts apps/server/src/services/skill/skillSync.defaultBranch.test.ts apps/server/src/services/skill/skillSync.autoInstall.test.ts apps/server/src/services/skill/importer.commitScan.test.ts apps/server/src/services/skill/importer.githubCollection.test.ts apps/server/src/services/skill/importer.forgejo.test.ts apps/server/src/services/skill/importer.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-023 - 'services/skill/skillSync|services/skill/importer|webhooks/__tests__/skillSync' apps/server/src/services/skill/skillSync.ts apps/server/src/services/skill/importer.ts apps/server/src/services/skill/skillSync.test.ts apps/server/src/services/skill/skillSync.defaultBranch.test.ts apps/server/src/services/skill/skillSync.autoInstall.test.ts apps/server/src/services/skill/importer.commitScan.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.test.ts apps/server/src/router-hono/webhooks/__tests__/skillSync.forgejo.test.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-023-a2-0fba17999c75.log"
+}
