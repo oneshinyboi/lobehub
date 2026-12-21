@@ -157,9 +157,25 @@ describe("callConnectorToolById — an MCP App view's call relayed to a device",
     expect(sent()).toMatchObject({ deviceId: 'laptop', workspaceId: undefined });
   });
 
+  it("runs a shared connector's unbound view call on the caller's own personal device it names", async () => {
+    await call({ relayDeviceId: 'their-nas' }, connector(null, 'ws1'), 'ws1');
+
+    expect(resolveBoundMcpDevice).toHaveBeenCalledWith(
+      expect.objectContaining({ binding: { deviceId: 'their-nas' } }),
+    );
+    expect(sent()).toMatchObject({
+      deviceId: 'their-nas',
+      params: { ...stdioParams, mcpCall: { fromApp: true, mcpApps: true } },
+      workspaceId: undefined,
+    });
+    expect(redisService.mcpDeviceRelay.rememberTarget).toHaveBeenCalledWith(
+      { connectorId: 'c1', deviceId: 'their-nas', userId: 'u1', workspaceId: undefined },
+      expect.any(Function),
+    );
+  });
+
   // A device the caller names may only get the caller's own credentials
   it.each([
-    ['a shared connector to their own device', connector(null, 'ws1'), {}],
     [
       'a shared connector to a workspace device',
       connector(null, 'ws1'),
@@ -312,6 +328,22 @@ describe("readConnectorUiResourceById — a device-run connector's view", () => 
     expect(deviceGateway.readMcpUiResource).toHaveBeenCalledWith(
       expect.objectContaining({ deviceId: 'laptop' }),
     );
+  });
+
+  it("reads a shared connector's view on the caller's own personal device it names", async () => {
+    await read({ relayDeviceId: 'laptop' }, connector(null, 'ws1'));
+
+    expect(resolveBoundMcpDevice).toHaveBeenCalledWith(
+      expect.objectContaining({ binding: { deviceId: 'laptop' } }),
+    );
+    expect(deviceGateway.readMcpUiResource).toHaveBeenCalledWith({
+      clientKinds: ['cli'],
+      deviceId: 'laptop',
+      params: stdioParams,
+      uri: 'ui://poki/screen',
+      userId: 'u1',
+      workspaceId: undefined,
+    });
   });
 
   it('refuses a read from another server, or with no device to read on', async () => {

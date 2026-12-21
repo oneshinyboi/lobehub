@@ -263,6 +263,12 @@ const viewDeviceOf = (params: {
  * (`viewDevice`), never on one picked for it. A view from another device than
  * the binding names is refused: its server process lives elsewhere now.
  *
+ * Without a binding, a view device must be one of the caller's own personal
+ * devices: a personal-pool view device (no `workspaceId`) is accepted for a
+ * personal connector and for a workspace connector alike, while a view naming
+ * a workspace device is refused — a shared connector reaches a workspace
+ * device only through its binding, which its managers set.
+ *
  * Either device is checked the way every bound call is (`resolveBoundMcpDevice`:
  * registered, visible to the caller in its pool, online, a client that runs
  * MCP). For a view (`cached`), the answer is kept for a few seconds per user,
@@ -302,10 +308,12 @@ const resolveConnectorDevice = async (
     );
   }
   // A device the caller names gets the connector's credentials (stdio env,
-  // HTTP tokens), so it may only get the caller's own: their personal
-  // connector, on one of their personal devices. A shared connector shows a
-  // relayed view only through its binding, which its managers set.
-  if (!binding && viewDevice && (connector.workspaceId || viewDevice.workspaceId)) {
+  // HTTP tokens), so it may only get the caller's own: a personal device in
+  // their personal pool (`resolveBoundMcpDevice` proves that), for a personal
+  // connector and a workspace connector alike. A view naming a workspace device
+  // pool is refused: a shared connector reaches a workspace device only
+  // through its binding, which its managers set.
+  if (!binding && viewDevice && viewDevice.workspaceId) {
     throw new ConnectorToolCallError(
       'FORBIDDEN',
       `Connector '${connector.name}' shows interactive views from a device only when it is bound to one. Bind it to a device to use its views here.`,

@@ -608,10 +608,21 @@ export class ToolExecutionService {
         }
 
         // Unbound connector credentials can only go to devices in the connector's pool.
+        // A workspace connector may run on the caller's own personal device (This
+        // Device): the active device is theirs and the connector belongs to the run's
+        // content workspace, so the call tunnels to that device's personal pool.
         const deviceWorkspaceId = context.userId ? await resolveRunWorkspaceId(context) : undefined;
         const connectorWorkspaceId = relayConnector?.workspaceId;
+        const personalDevice =
+          relayConnector !== undefined &&
+          connectorWorkspaceId !== undefined &&
+          context.activeDeviceScope === 'personal' &&
+          !!context.activeDeviceId &&
+          connectorWorkspaceId === (await resolveContentWorkspaceId(context));
         const wrongPool =
-          relayConnector !== undefined && deviceWorkspaceId !== connectorWorkspaceId;
+          relayConnector !== undefined &&
+          deviceWorkspaceId !== connectorWorkspaceId &&
+          !personalDevice;
         const tunnelTarget =
           context.userId && !wrongPool
             ? await this.resolveMcpTunnelTarget(context, deviceWorkspaceId)
@@ -853,8 +864,9 @@ export class ToolExecutionService {
    * keep the MCP App view the device names (see `relayDeviceViewState`) while
    * the user's `mcp_apps` flag is on and the device's client serves views —
    * and only where the connector routes can relay it back: through the
-   * connector's binding, or for the caller's own unbound connector on their
-   * personal device (`resolveConnectorDevice`).
+   * connector's binding, or for an unbound connector on the caller's own
+   * personal device — their personal connector, or a workspace connector of
+   * the run's content workspace on This Device (`resolveConnectorDevice`).
    */
   private async executeMcpViaDevice(
     payload: ChatToolPayload,
@@ -891,9 +903,7 @@ export class ToolExecutionService {
 
     // MCP Apps on the device session too, so a view's later calls and reads
     // reach the same pooled server; an older client would ignore it
-    const relaysView =
-      !!relayConnector &&
-      (!!mcpParams.boundDevice || (!relayConnector.workspaceId && !target.workspaceId));
+    const relaysView = !!relayConnector && (!!mcpParams.boundDevice || !target.workspaceId);
     const mcpApps =
       relaysView &&
       (await isMcpAppsEnabled(context.userId)) &&

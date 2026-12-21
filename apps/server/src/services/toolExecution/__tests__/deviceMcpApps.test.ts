@@ -71,6 +71,7 @@ const run = (
   manifest: Record<string, unknown>,
   workspaceId?: string,
   activeDeviceScope?: 'personal',
+  contextOverrides: Record<string, unknown> = {},
 ) =>
   new ToolExecutionService({
     builtinToolsExecutor: {} as never,
@@ -82,6 +83,7 @@ const run = (
     toolManifestMap: { apps: manifest },
     userId: 'me',
     ...(workspaceId && { workspaceId }),
+    ...contextOverrides,
   } as any);
 const connectorManifest = { connector: { id: 'c', identifier: 'apps' }, mcpParams: stdio };
 const sentParams = () => vi.mocked(deviceGateway.executeMcpCall).mock.calls[0][0].params;
@@ -160,10 +162,41 @@ describe('ToolExecutionService — MCP Apps views of a tunneled call', () => {
     expect(result.state).not.toHaveProperty('mcpApp');
   });
 
-  it('does not tunnel an unbound workspace connector to the active personal device', async () => {
+  it('tunnels an unbound workspace connector to the active personal device and relays its view', async () => {
     row.workspaceId = 'ws1';
 
     const result = await run(connectorManifest, 'ws1', 'personal');
+
+    expect(deviceGateway.executeMcpCall).toHaveBeenCalledWith(
+      expect.objectContaining({ deviceId: 'nas', workspaceId: undefined }),
+      undefined,
+    );
+    expect(sentParams()).toMatchObject({ mcpCall: { mcpApps: true } });
+    expect(result.success).toBe(true);
+    expect((result.state as any).mcpApp).toEqual({
+      relayDeviceId: 'nas',
+      resourceUri: 'ui://apps/view',
+      server: await getMcpParamsFingerprint(stdio as any),
+    });
+    expect((result.state as any).mcpApp).not.toHaveProperty('relayWorkspaceId');
+  });
+
+  it('does not tunnel a workspace connector of another workspace to the active personal device', async () => {
+    row.workspaceId = 'other-ws';
+
+    const result = await run(connectorManifest, 'ws1', 'personal');
+
+    expect(result.success).toBe(false);
+    expect(result.content).toContain('Select a device in this workspace');
+    expect(deviceGateway.executeMcpCall).not.toHaveBeenCalled();
+  });
+
+  it('does not tunnel a workspace connector to a personal-scope run without an active device', async () => {
+    row.workspaceId = 'ws1';
+
+    const result = await run(connectorManifest, 'ws1', 'personal', {
+      activeDeviceId: undefined,
+    });
 
     expect(result.success).toBe(false);
     expect(result.content).toContain('Select a device in this workspace');
