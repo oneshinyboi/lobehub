@@ -1197,6 +1197,21 @@
       ],
       "contractHash": "4de2ac220d527a05cbdc998aaed4fee46145c0be7947f13351a0ffb2376122d0",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-021",
+      "title": "Delete sync tokens",
+      "description": "Git sync follow-up (decision 015, design .loop/design/git-sync-followups.md): hard-delete a sync credential end to end — SkillSyncCredentialModel.delete(id) (caller's own scope, active or revoked, deliveries cascade), deleteSyncCredential procedure, agentSkillService.deleteSyncCredential, Delete action on every Sync tokens row behind a confirm; en-US + zh-CN copy.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-021.json",
+      "branch": "feature/F-021-a1",
+      "origin": {
+        "stampedAt": "2026-12-21T01:04:14.428Z",
+        "topicId": "tpc_SP3p4eURPWkh",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
