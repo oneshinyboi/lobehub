@@ -150,4 +150,20 @@ export class SkillSyncCredentialModel {
 
     return revoked.length > 0;
   };
+
+  /**
+   * Hard-delete one of the caller's credentials, active or already revoked.
+   * Scoped like list and revoke (userId + workspaceId), so another owner's or
+   * another workspace's row is never touched. Answers false when no row of the
+   * caller's was removed. Delivery rows recorded with the credential go with
+   * it through the existing `skill_sync_deliveries.credential_id` cascade.
+   */
+  delete = async (id: string): Promise<boolean> => {
+    const deleted = await this.db
+      .delete(skillSyncCredentials)
+      .where(and(eq(skillSyncCredentials.id, id), this.owner()))
+      .returning({ id: skillSyncCredentials.id });
+
+    return deleted.length > 0;
+  };
 }

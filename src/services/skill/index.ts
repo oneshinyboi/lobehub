@@ -149,6 +149,11 @@ class AgentSkillService {
     return lambdaClient.agentSkills.revokeSyncCredential.mutate(params);
   }
 
+  /** Permanently delete one of the caller's sync tokens; its deliveries go with it. */
+  async deleteSyncCredential(params: { id: string }): Promise<{ deleted: boolean }> {
+    return lambdaClient.agentSkills.deleteSyncCredential.mutate(params);
+  }
+
   /** The caller's recent sync deliveries, newest first. */
   async listSyncDeliveries(params: { limit?: number } = {}): Promise<SkillSyncDeliverySummary[]> {
     return lambdaClient.agentSkills.listSyncDeliveries.query(params);

@@ -396,6 +396,17 @@ export const agentSkillsRouter = router({
       revoked: await ctx.syncCredentialModel.revoke(input.id),
     })),
 
+  /**
+   * Hard-delete one of the caller's credentials, active or revoked. Its
+   * recorded deliveries cascade away with the row. `deleted` is false for an
+   * unknown id or another owner's / another workspace's row.
+   */
+  deleteSyncCredential: skillWriteProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => ({
+      deleted: await ctx.syncCredentialModel.delete(input.id),
+    })),
+
   /** The caller's recent deliveries, newest first; 50 by default, at most 200. */
   listSyncDeliveries: skillProcedure
     .input(z.object({ limit: z.number().int().min(1).max(200).optional() }).optional())

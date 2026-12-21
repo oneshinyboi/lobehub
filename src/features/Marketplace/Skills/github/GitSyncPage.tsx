@@ -1,5 +1,14 @@
-import type { SkillSyncDeliveryStatus } from '@lobechat/types';
-import { Button, copyToClipboard, Flexbox, Input, Skeleton, Tag, Text } from '@lobehub/ui';
+import type { SkillSyncCredentialSummary, SkillSyncDeliveryStatus } from '@lobechat/types';
+import {
+  Button,
+  confirmModal,
+  copyToClipboard,
+  Flexbox,
+  Input,
+  Skeleton,
+  Tag,
+  Text,
+} from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Copy } from 'lucide-react';
@@ -195,78 +204,120 @@ const MintCard = memo<{ state: GitSyncCredentialsState }>(({ state }) => {
 
 MintCard.displayName = 'GitSyncMintCard';
 
-const CredentialsCard = memo<{ state: GitSyncCredentialsState }>(({ state }) => {
-  const { t } = useTranslation('setting');
-  const { credentials, error, loading, refresh, revoke, revokeError, revokingIds } = state;
+const CredentialsCard = memo<{ onDeleted?: () => void; state: GitSyncCredentialsState }>(
+  ({ onDeleted, state }) => {
+    const { t } = useTranslation('setting');
+    const {
+      credentials,
+      deleteCredential,
+      deleteError,
+      deletingIds,
+      error,
+      loading,
+      refresh,
+      revoke,
+      revokeError,
+      revokingIds,
+    } = state;
 
-  return (
-    <MarketCard gap={10}>
-      <Text weight={600}>{t('market.skills.gitSync.credentials.title')}</Text>
-      {error && (
-        <Flexbox horizontal align={'center'} gap={8} justify={'space-between'}>
+    const confirmDelete = (credential: SkillSyncCredentialSummary) => {
+      confirmModal({
+        content: t('market.skills.gitSync.credentials.deleteConfirmContent'),
+        okButtonProps: { danger: true },
+        okText: t('market.skills.gitSync.credentials.delete'),
+        onOk: async () => {
+          const deleted = await deleteCredential(credential.id);
+          if (deleted) onDeleted?.();
+        },
+        title: t('market.skills.gitSync.credentials.deleteConfirmTitle'),
+      });
+    };
+
+    return (
+      <MarketCard gap={10}>
+        <Text weight={600}>{t('market.skills.gitSync.credentials.title')}</Text>
+        {error && (
+          <Flexbox horizontal align={'center'} gap={8} justify={'space-between'}>
+            <Text type={'danger'}>
+              {t('market.skills.gitSync.credentials.loadFailed')} {error}
+            </Text>
+            <Button size={'small'} variant={'secondary'} onClick={() => void refresh()}>
+              {t('market.skills.gitSync.retry')}
+            </Button>
+          </Flexbox>
+        )}
+        {revokeError && (
           <Text type={'danger'}>
-            {t('market.skills.gitSync.credentials.loadFailed')} {error}
+            {t('market.skills.gitSync.credentials.revokeFailed')} {revokeError}
           </Text>
-          <Button size={'small'} variant={'secondary'} onClick={() => void refresh()}>
-            {t('market.skills.gitSync.retry')}
-          </Button>
-        </Flexbox>
-      )}
-      {revokeError && (
-        <Text type={'danger'}>
-          {t('market.skills.gitSync.credentials.revokeFailed')} {revokeError}
-        </Text>
-      )}
-      {loading && credentials.length === 0 ? (
-        <Skeleton.Text rows={2} />
-      ) : credentials.length === 0 ? (
-        <Text type={'secondary'}>{t('market.skills.gitSync.empty')}</Text>
-      ) : (
-        <Flexbox gap={0}>
-          {credentials.map((credential) => {
-            const revoked = !!credential.revokedAt;
-            return (
-              <div key={credential.id} {...stylex.props(styles.row)}>
-                <Flexbox flex={1} gap={4}>
-                  <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
-                    <Text weight={500}>{credential.label}</Text>
-                    <Tag color={revoked ? undefined : 'success'} size={'small'}>
-                      {revoked
-                        ? t('market.skills.gitSync.credentials.revoked')
-                        : t('market.skills.gitSync.credentials.active')}
-                    </Tag>
+        )}
+        {deleteError && (
+          <Text type={'danger'}>
+            {t('market.skills.gitSync.credentials.deleteFailed')} {deleteError}
+          </Text>
+        )}
+        {loading && credentials.length === 0 ? (
+          <Skeleton.Text rows={2} />
+        ) : credentials.length === 0 ? (
+          <Text type={'secondary'}>{t('market.skills.gitSync.empty')}</Text>
+        ) : (
+          <Flexbox gap={0}>
+            {credentials.map((credential) => {
+              const revoked = !!credential.revokedAt;
+              return (
+                <div key={credential.id} {...stylex.props(styles.row)}>
+                  <Flexbox flex={1} gap={4}>
+                    <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
+                      <Text weight={500}>{credential.label}</Text>
+                      <Tag color={revoked ? undefined : 'success'} size={'small'}>
+                        {revoked
+                          ? t('market.skills.gitSync.credentials.revoked')
+                          : t('market.skills.gitSync.credentials.active')}
+                      </Tag>
+                    </Flexbox>
+                    <Flexbox horizontal align={'center'} gap={12} wrap={'wrap'}>
+                      <Text fontSize={12} type={'secondary'}>
+                        {t('market.skills.gitSync.credentials.created')}:{' '}
+                        {formatGitSyncTime(credential.createdAt)}
+                      </Text>
+                      <Text fontSize={12} type={'secondary'}>
+                        {t('market.skills.gitSync.credentials.lastUsed')}:{' '}
+                        {credential.lastUsedAt
+                          ? formatGitSyncTime(credential.lastUsedAt)
+                          : t('market.skills.gitSync.credentials.neverUsed')}
+                      </Text>
+                    </Flexbox>
                   </Flexbox>
-                  <Flexbox horizontal align={'center'} gap={12} wrap={'wrap'}>
-                    <Text fontSize={12} type={'secondary'}>
-                      {t('market.skills.gitSync.credentials.created')}:{' '}
-                      {formatGitSyncTime(credential.createdAt)}
-                    </Text>
-                    <Text fontSize={12} type={'secondary'}>
-                      {t('market.skills.gitSync.credentials.lastUsed')}:{' '}
-                      {credential.lastUsedAt
-                        ? formatGitSyncTime(credential.lastUsedAt)
-                        : t('market.skills.gitSync.credentials.neverUsed')}
-                    </Text>
+                  <Flexbox horizontal align={'center'} gap={8}>
+                    {!revoked && (
+                      <Button
+                        loading={revokingIds.includes(credential.id)}
+                        size={'small'}
+                        variant={'secondary'}
+                        onClick={() => void revoke(credential.id)}
+                      >
+                        {t('market.skills.gitSync.credentials.revoke')}
+                      </Button>
+                    )}
+                    <Button
+                      danger
+                      loading={deletingIds.includes(credential.id)}
+                      size={'small'}
+                      variant={'secondary'}
+                      onClick={() => confirmDelete(credential)}
+                    >
+                      {t('market.skills.gitSync.credentials.delete')}
+                    </Button>
                   </Flexbox>
-                </Flexbox>
-                {!revoked && (
-                  <Button
-                    loading={revokingIds.includes(credential.id)}
-                    size={'small'}
-                    variant={'secondary'}
-                    onClick={() => void revoke(credential.id)}
-                  >
-                    {t('market.skills.gitSync.credentials.revoke')}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </Flexbox>
-      )}
-    </MarketCard>
-  );
-});
+                </div>
+              );
+            })}
+          </Flexbox>
+        )}
+      </MarketCard>
+    );
+  },
+);
 
 CredentialsCard.displayName = 'GitSyncCredentialsCard';
 
@@ -372,7 +423,7 @@ const GitSyncPage = memo<{ onBack: () => void }>(({ onBack }) => {
       </Flexbox>
       <SetupCard />
       <MintCard state={credentials} />
-      <CredentialsCard state={credentials} />
+      <CredentialsCard state={credentials} onDeleted={() => void deliveries.refresh()} />
       <DeliveriesCard state={deliveries} />
     </Flexbox>
   );

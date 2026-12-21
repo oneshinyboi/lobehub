@@ -12,6 +12,8 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
  */
 export const useGitSyncCredentials = () => {
   const [credentials, setCredentials] = useState<SkillSyncCredentialSummary[]>([]);
+  const [deleteError, setDeleteError] = useState<string>();
+  const [deletingIds, setDeletingIds] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [minted, setMinted] = useState<MintedSkillSyncCredential>();
@@ -89,10 +91,31 @@ export const useGitSyncCredentials = () => {
     [refresh],
   );
 
+  const deleteCredential = useCallback(
+    async (id: string) => {
+      setDeleteError(undefined);
+      setDeletingIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
+      try {
+        const result = await agentSkillService.deleteSyncCredential({ id });
+        await refresh();
+        return result.deleted;
+      } catch (deleteFailure) {
+        if (alive.current) setDeleteError(errorMessage(deleteFailure));
+        return false;
+      } finally {
+        if (alive.current) setDeletingIds((ids) => ids.filter((item) => item !== id));
+      }
+    },
+    [refresh],
+  );
+
   const dismissMinted = useCallback(() => setMinted(undefined), []);
 
   return {
     credentials,
+    deleteCredential,
+    deleteError,
+    deletingIds,
     dismissMinted,
     error,
     loading,

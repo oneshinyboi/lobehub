@@ -6103,6 +6103,11 @@ When I am ___, I need ___
   'market.skills.gitSync.copy': 'Copy',
   'market.skills.gitSync.credentials.active': 'Active',
   'market.skills.gitSync.credentials.created': 'Created',
+  'market.skills.gitSync.credentials.delete': 'Delete',
+  'market.skills.gitSync.credentials.deleteConfirmContent':
+    'The token stops working immediately and its deliveries are removed. This cannot be undone.',
+  'market.skills.gitSync.credentials.deleteConfirmTitle': 'Delete this sync token?',
+  'market.skills.gitSync.credentials.deleteFailed': "Couldn't delete the token. Try again.",
   'market.skills.gitSync.credentials.lastUsed': 'Last used',
   'market.skills.gitSync.credentials.loadFailed': "Couldn't load sync tokens.",
   'market.skills.gitSync.credentials.neverUsed': 'Never used',
