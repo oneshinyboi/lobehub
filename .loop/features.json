@@ -1431,8 +1431,8 @@
       "id": "F-024",
       "title": "Check for changes now on the Git sync page",
       "description": "Manual catch-up for missed webhooks (decision 018, design .loop/design/skill-sync-check-now.md).",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-024.json",
       "branch": "feature/F-024-a1",
@@ -1440,7 +1440,45 @@
         "stampedAt": "2026-12-21T07:52:34.843Z",
         "topicId": "tpc_4Bn122uEYf4d",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-024-a1",
+          "number": 1,
+          "base": "ab52ad47bd5773a164e9198416eca0ed155c619b",
+          "branch": "feature/F-024-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-024-a1",
+          "contractHash": "c09dbca1203023042c3b2912320816e4a96326b1d50e7daa691780948829f1ac",
+          "state": "landed",
+          "createdAt": "2026-12-21T07:54:26.747Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_A8jQ3yeqVBhE",
+          "implementTaskIdentifier": "T-113",
+          "head": "044b7693764f5271de353d4cad0d1069eee3ac9b",
+          "candidate": ".loop/candidates/F-024-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_aJGIAjYt4O9V",
+              "taskIdentifier": "T-114",
+              "sha": "044b7693764f5271de353d4cad0d1069eee3ac9b",
+              "at": "2026-12-21T08:07:16.152Z"
+            }
+          ],
+          "evaluatorTaskId": "task_aJGIAjYt4O9V",
+          "evaluatorTaskIdentifier": "T-114",
+          "verificationRound": 1,
+          "mergeSha": "044b7693764f5271de353d4cad0d1069eee3ac9b",
+          "receipt": ".loop/evaluations/F-024-a1-044b7693764f.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-024 a1: PASS at 044b7693764f5271de353d4cad0d1069eee3ac9b. F-024 passes: real checkSkillSyncNow/router/page harnesses show missed GitHub and Forgejo branch heads applied as pushes (updated skills + new folders, parity delivery rows), repeat checks write nothing, per-repo errors isolated, no-token button disabled with hint; contract invariants hold.\n\n# F-024 evaluation notes — candidate 044b7693764f5271de353d4cad0d1069eee3ac9b\n\nVerdict: pass.\n\n## Goal\n\nAfter this ships, a user whose library syncs GitHub or Forgejo repositories can press\nCheck for changes now on the Git sync page and whatever a missed webhook left behind —\nupdated installed skills and new skill folders — is applied to their library from the\nbranch head with the delivery rows a push would record, while a check with nothing new\nchanges nothing.\n\nObserved to hold end to end on the candidate's real code paths (see below).\n\n## What was exercised (product-level, real code paths)\n\nBuilt three throwaway evaluator harnesses in a fresh detached worktree at the candidate\nSHA (`.loop/worktrees/eval-F-024-a1`, removed afterwards; attempt worktree untouched and\nclean; copies kept at `/tmp/f024-eval-product.test.ts`, `/tmp/f024-eval-router.test.ts`,\n`/tmp/f024-eval-ui.test.tsx`; raw observations `/tmp/f024-eval-observations.json`,\n`/tmp/f024-eval-router-observations.json`).\n\nServer harness (`/tmp/f024-eval-product.test.ts`, 8/8 passed) ran the real\n`checkSkillSyncNow` → real `applySkillSyncPush` → real `SkillImporter` → real\nGitHub/Forgejo modules → real PGlite test DB, and the real Hono GitHub webhook handler\n(`/api/webhooks/skills/github`) as the push parity control. Only external HTTP (GitHub\nAPI/codeload, the Forgejo host), Market/Vault token lookups and S3 upload were stubbed.\n\nRouter harness (`/tmp/f024-eval-router.test.ts`, 3/3 passed) called the real\n`agentSkillsRouter.createCaller(...).checkSyncNow()` with the standard light router-test\nshims (trpc init/wsCompatProcedure/rbac pass-through, heavy service class stubs, stubbed\nGitHub network) but the real `checkSkillSyncNow`, real `SkillImporter`, real DB.\n\nUI harness (`/tmp/f024-eval-ui.test.tsx`, 7/7 passed) rendered the real `GitSyncPage`\n(happy-dom) with the real en-US copy read from `locales/en-US/setting.json` and a mocked\n`agentSkillService`.\n\n## Observed results\n\n### Manual check 1 (GitHub missed webhook, head B updates an installed skill)\n- Installed `skills/demo` via the real manual import flow at commit A (`1..1`), then\n  advanced the branch head to B (`2..2`) with no webhook.\n- `checkSkillSyncNow` returned `{checked: 1, outcomes: [{repo: 'acme-org/agent-skills',\n  ref: 'main', commit: B, deliveries: [{skillId, status: 'applied'}]}]}`.\n- Skill content went from \"v1 body\" to \"v2 updated body\"; upstream `installedCommit` = B,\n  `ref` = 'main', fingerprint set.\n- Delivery row: repo `acme-org/agent-skills`, ref `main`, commit B, status `applied`,\n  skillName `demo`, error null, credentialId = the minted token's id.\n- Parity control: the same head B delivered through the real webhook handler for a second\n  user recorded a row with identical push-controlled columns (repo/ref/commit/status/error/\n  skillName) and left the same skill state. The check resolves the head with one\n  `GET /repos/.../commits/main` and downloads the B archive only for the apply reads\n  (update + scan); `resolveBranchHead` itself reads no archive.\n- Second check at the same head: `deliveries: []`, row count still 1 (nothing new).\n- UI: clicking Check for changes now calls `checkSyncNow`, shows the loading state while\n  pending, renders \"Checked 2 repositories — 2 applied.\" for a 2-repo/2-applied summary and\n  refreshes the delivery list (list called twice; refreshed rows render).\n\n### Manual check 2 (new skill folder at head C)\n- Commit C (`3..3`) adds `skills/fresh` while `skills/demo` stays unchanged.\n- Check outcome: commit C; deliveries `demo` → `unchanged`, `fresh` → `applied`; `fresh`\n  installed with `source: 'market'`, upstream `{owner: 'Acme-Org', repo: 'Agent-Skills',\n  path: 'skills/fresh', ref: 'main', installedCommit: C}` (no provider/host for GitHub),\n  manifest sourceUrl at C; an Applied delivery row with name `fresh`.\n- Second press at C: `deliveries: []`, rows still 2, still 2 skills, no double install.\n- UI: an all-unchanged/skipped result renders \"Checked 1 repositories — nothing new.\"\n\n### Manual check 3a (already-delivered repo + unresolved repo)\n- Healthy repo head H1 was delivered once by the real webhook (1 Applied row for `demo`).\n  Broken repo's tracked branch was made unresolvable (GitHub API 422).\n- `checkSkillSyncNow` returned `checked: 2` with outcomes in stable repo order:\n  - `{repo: 'acme-org/broken-skills', ref: 'main', error: 'GitHub repository or ref not\n    found', deliveries: []}` (no commit);\n  - `{repo: 'acme-org/healthy-skills', ref: 'main', commit: H1, deliveries: []}`.\n- The already-delivered repo gained no rows (still exactly the one webhook row) and the\n  check did not abort on the first (broken) group.\n- UI: a summary with an errored outcome renders the per-repo line\n  \"acme-org/broken-skills (main): GitHub repository or ref not found\" and still refreshes\n  the delivery list.\n\n### Manual check 3b (no active sync token)\n- UI with only revoked tokens (and with no tokens): Check for changes now button is\n  disabled, the hint \"Add a sync token first to check for changes.\" is shown, and clicking\n  the disabled button calls nothing.\n- Router: no token, and revoked-only own tokens with another user's active token, both\n  reject `PRECONDITION_FAILED` \"Create a sync token before checking for changes.\" with no\n  network call. With an old active, a newer active and a newest revoked token, the newest\n  *active* token is used (delivery row credentialId = active token id) and the real check\n  applied head B returning the summary.\n\n### Additional goal/provides coverage observed\n- Forgejo: a real Forgejo-hosted skill at head A, head B (`6..6`) editing `demo` and adding\n  `forge-new`; check applied both, `forge-new` upstream `{provider: 'forgejo', host:\n  'forgejo.example.test', owner: 'Forge-Org', repo: 'skills-repo', path: 'skills/forge-new',\n  ref: 'main', installedCommit: B}`; outcome/row repo\n  `forgejo.example.test/forge-org/skills-repo`; all archive fetches stayed on the Forgejo\n  host, none on github.com.\n- Legacy `ref: 'HEAD'`: resolved the default branch via the real GitHub API, applied the\n  head on that branch; outcome ref `main`, commit B, applied row.\n- Two skills on the same repo+branch: one group, one `/commits/main` resolution, both\n  applied and rowed.\n- Skips: pinned installs (`ref` = 40-hex), upstream-less skills and another user's tracked\n  skill are not checked; with no tracked group the result is `{checked: 0, outcomes: []}`\n  and no fetch/archive happens.\n- Workspace credential: only the workspace-scoped skill is checked; the Applied row carries\n  `workspaceId`, personal scope gets no row.\n- UI empty state: `checked: 0` renders \"Nothing to check — no repository is synced yet.\"\n- UI rejection: a rejected check renders \"Couldn't check for changes.\" + the message and\n  keeps the existing delivery list.\n\n## Contract / invariants checked by diff (14 files, exactly the contract paths)\n- `applySkillSyncPush`, webhook handlers/routes, `applySkillUpdate` are unchanged: the\n  skillSync.ts diff is the header import plus appended `checkSkillSyncNow`; no webhook or\n  schema/migration/dependency/feature-flag files changed; no new locale keys beyond the 7.\n- `importer.ts` diff is only `RepoBranchSource` / `RepoSkillSource extends` /\n  `resolveBranchHead` / `repoCommitInfo` parameter widening; existing importer methods'\n  signatures and behaviour untouched.\n- The 7 `market.skills.gitSync.check.*` values in `packages/locales/src/default/setting.ts`,\n  `locales/en-US/setting.json` and `locales/zh-CN/setting.json` match the design table\n  byte-for-byte (script-checked, 7/7 in all three).\n- `SkillSyncCheckOutcome` / `SkillSyncCheckSummary` match the design exactly.\n- Existing client tests and server sync tests not touched (only the allowed\n  `importer.commitScan.test.ts` was modified); no `.skip`/`.only`/`.todo` added; no test\n  deleted.\n- Candidate worktree `.loop/worktrees/F-024-a1` is clean at the candidate SHA with its own\n  node_modules (the gates.sh precondition).\n\n## Limitations\n- No full Next.js + Vite server was booted against real github.com / a real Forgejo host;\n  external HTTP was stubbed at the fetch boundary. The real service, router, importer,\n  provider modules, webhook handler and DB were exercised.\n- Contract acceptance commands were not re-run here; `agent-loop verdict` reruns both in a\n  fresh detached worktree at the candidate SHA.\n Landed as 044b7693764f5271de353d4cad0d1069eee3ac9b.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "c09dbca1203023042c3b2912320816e4a96326b1d50e7daa691780948829f1ac",
+      "currentAttempt": 1
     }
   ]
 }

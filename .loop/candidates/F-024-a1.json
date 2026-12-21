@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "feature": "F-024",
+  "attempt": 1,
+  "attemptId": "F-024-a1",
+  "base": "ab52ad47bd5773a164e9198416eca0ed155c619b",
+  "head": "044b7693764f5271de353d4cad0d1069eee3ac9b",
+  "branch": "feature/F-024-a1",
+  "contractHash": "c09dbca1203023042c3b2912320816e4a96326b1d50e7daa691780948829f1ac",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/routers/lambda/agentSkills.checkSyncNow.test.ts",
+    "apps/server/src/routers/lambda/agentSkills.ts",
+    "apps/server/src/services/skill/importer.commitScan.test.ts",
+    "apps/server/src/services/skill/importer.ts",
+    "apps/server/src/services/skill/skillSync.checkNow.test.ts",
+    "apps/server/src/services/skill/skillSync.ts",
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json",
+    "packages/locales/src/default/setting.ts",
+    "packages/types/src/skill/index.ts",
+    "src/features/Marketplace/Skills/github/GitSyncPage.checkNow.test.tsx",
+    "src/features/Marketplace/Skills/github/GitSyncPage.tsx",
+    "src/features/Marketplace/Skills/github/useGitSyncCheck.ts",
+    "src/services/skill/index.ts"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/routers/lambda/agentSkills.checkSyncNow.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/agentSkills.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/importer.commitScan.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/importer.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/skill/skillSync.checkNow.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/skill/skillSync.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/en-US/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/zh-CN/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/locales/src/default/setting.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/types/src/skill/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/GitSyncPage.checkNow.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/GitSyncPage.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/useGitSyncCheck.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/services/skill/index.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-21T08:07:12.492Z"
+}
