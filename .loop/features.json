@@ -1338,6 +1338,21 @@
       ],
       "contractHash": "84b2303175cbe5e9d917dcf527ef265a868ae716e59effd9530c8e507506075f",
       "currentAttempt": 2
+    },
+    {
+      "id": "F-023",
+      "title": "Auto-install new skills found on a push in a tracked repository",
+      "description": "Auto-install new skills found on a push (decision 016, design .loop/design/skill-auto-install-on-push.md).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-023.json",
+      "branch": "feature/F-023-a1",
+      "origin": {
+        "stampedAt": "2026-12-21T07:08:04.114Z",
+        "topicId": "tpc_4Bn122uEYf4d",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
