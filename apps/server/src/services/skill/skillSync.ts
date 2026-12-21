@@ -10,7 +10,7 @@ import { MarketService } from '@/server/services/market';
 
 import { SkillImportError } from './errors';
 import { installedFingerprint, isCommit, revisionOf } from './githubUpdates';
-import { SkillImporter } from './importer';
+import { type RepoSkillSource, SkillImporter } from './importer';
 import { resolveVaultForgejoToken } from './vaultForgejoToken';
 import { resolveVaultGitHubToken, workspaceOwned } from './vaultGitHubToken';
 
@@ -173,7 +173,7 @@ export const parseForgejoPushPayload = (body: unknown): ForgejoPushPayload | nul
 };
 
 export interface SkillSyncResult {
-  skillId: string;
+  skillId: string | null;
   status: SkillSyncDeliveryStatus;
 }
 
@@ -365,6 +365,74 @@ export const applySkillSyncPush = async ({
       status,
     });
     if (inserted) results.push({ skillId: skill.id, status });
+  }
+
+  // A push to a tracked repository and branch also installs skill folders it
+  // adds: scan the whole repository at the pushed commit (never resolving the
+  // branch) and import only candidates discovery marks as new. A scan failure
+  // still keeps the matched skills' deliveries and records one failed row.
+  if (!push.deleted && !(isForgejo && push.after === ZERO_SHA) && isCommit(push.after)) {
+    const source: RepoSkillSource = {
+      branch,
+      commit: push.after,
+      owner: push.owner,
+      provider: isForgejo ? 'forgejo' : 'github',
+      repo: push.name,
+      ...(isForgejo ? { host: forgejoHost } : {}),
+    };
+    try {
+      const scanImporter = await getImporter();
+      const scan = await scanImporter.discoverRepoSkillsAtCommit(source);
+      const paths = scan.candidates
+        .filter((candidate) => candidate.status === 'new')
+        .map((candidate) => candidate.path)
+        .sort((a, b) => a.localeCompare(b));
+      if (paths.length > 0) {
+        const outcomes = await scanImporter.importRepoSkillsAtCommit(source, paths);
+        const ordered = [...outcomes].sort((a, b) => a.path.localeCompare(b.path));
+        for (const outcome of ordered) {
+          let status: SkillSyncDeliveryStatus;
+          let skillId: string | null = null;
+          let error: string | null = null;
+          if (outcome.status === 'created' || outcome.status === 'updated') {
+            status = 'applied';
+            skillId = outcome.skillId ?? null;
+          } else if (outcome.status === 'unchanged') {
+            status = 'unchanged';
+            skillId = outcome.skillId ?? null;
+          } else if (outcome.status === 'conflict' || outcome.status === 'forbidden') {
+            status = 'conflict';
+            error = `${outcome.path}: ${outcome.error ?? outcome.status}`;
+          } else {
+            status = 'failed';
+            error = `${outcome.path}: ${outcome.error ?? outcome.status}`;
+          }
+          const { inserted } = await deliveries.record({
+            commit: push.after,
+            credentialId: credential.credentialId,
+            error,
+            ref: branch,
+            repo,
+            skillId,
+            status,
+          });
+          if (inserted) results.push({ skillId, status });
+        }
+      }
+    } catch (cause) {
+      const error = cause instanceof Error ? cause.message : String(cause);
+      log('skill scan for %s at commit %s failed: %s', repo, push.after, error);
+      const { inserted } = await deliveries.record({
+        commit: push.after,
+        credentialId: credential.credentialId,
+        error,
+        ref: branch,
+        repo,
+        skillId: null,
+        status: 'failed',
+      });
+      if (inserted) results.push({ skillId: null, status: 'failed' });
+    }
   }
 
   return results;

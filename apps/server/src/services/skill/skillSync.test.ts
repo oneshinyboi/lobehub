@@ -23,6 +23,8 @@ import {
 const mocks = vi.hoisted(() => ({
   importerApply: vi.fn(),
   importerCtor: vi.fn(),
+  importerDiscover: vi.fn(),
+  importerImport: vi.fn(),
   marketCtor: vi.fn(),
   orgCreds: { kind: 'workspace-creds' },
   personalCreds: { kind: 'personal-creds' },
@@ -60,6 +62,8 @@ vi.mock('@/server/services/skill/vaultGitHubToken', () => ({
 vi.mock('./importer', () => ({
   SkillImporter: class {
     applyGitHubUpdate = mocks.importerApply;
+    discoverRepoSkillsAtCommit = mocks.importerDiscover;
+    importRepoSkillsAtCommit = mocks.importerImport;
 
     constructor(...args: unknown[]) {
       mocks.importerCtor(...args);
@@ -99,6 +103,12 @@ beforeEach(async () => {
   mocks.workspaceOwned.mockImplementation((reader) => ({ owned: reader }));
   mocks.proxyOAuthRequest.mockResolvedValue({ data: {}, status: 200 });
   mocks.importerApply.mockResolvedValue({ skill: {}, status: 'updated' });
+  mocks.importerDiscover.mockResolvedValue({
+    candidates: [],
+    commit: pushedCommit,
+    scope: 'scope',
+  });
+  mocks.importerImport.mockResolvedValue([]);
 });
 
 afterEach(async () => {
@@ -438,7 +448,20 @@ describe('applySkillSyncPush', () => {
     const results = await applySkillSyncPush({ credential, db: serverDB, push: push() });
 
     expect(results).toEqual([{ skillId: skill.id, status: 'unchanged' }]);
-    expect(mocks.importerCtor).not.toHaveBeenCalled();
+    expect(mocks.importerCtor).toHaveBeenCalledWith(
+      serverDB,
+      userId,
+      undefined,
+      expect.any(Object),
+    );
+    expect(mocks.importerDiscover).toHaveBeenCalledWith({
+      branch: 'main',
+      commit: pushedCommit,
+      owner: 'acme-org',
+      provider: 'github',
+      repo: 'Agent-Skills',
+    });
+    expect(mocks.importerImport).not.toHaveBeenCalled();
     expect(mocks.importerApply).not.toHaveBeenCalled();
 
     const [row] = await serverDB.select().from(skillSyncDeliveries);
@@ -467,7 +490,15 @@ describe('applySkillSyncPush', () => {
     const results = await applySkillSyncPush({ credential, db: serverDB, push: push() });
 
     expect(results).toEqual([{ skillId: skill.id, status: 'skipped_local_changes' }]);
-    expect(mocks.importerCtor).not.toHaveBeenCalled();
+    expect(mocks.importerCtor).toHaveBeenCalled();
+    expect(mocks.importerDiscover).toHaveBeenCalledWith({
+      branch: 'main',
+      commit: pushedCommit,
+      owner: 'acme-org',
+      provider: 'github',
+      repo: 'Agent-Skills',
+    });
+    expect(mocks.importerImport).not.toHaveBeenCalled();
     expect(mocks.importerApply).not.toHaveBeenCalled();
 
     const [row] = await serverDB.select().from(skillSyncDeliveries);
@@ -494,7 +525,16 @@ describe('applySkillSyncPush', () => {
     const results = await applySkillSyncPush({ credential, db: serverDB, push: push() });
 
     expect(results).toEqual([{ skillId: skill.id, status: 'skipped_local_changes' }]);
-    expect(mocks.importerCtor).not.toHaveBeenCalled();
+    expect(mocks.importerCtor).toHaveBeenCalled();
+    expect(mocks.importerDiscover).toHaveBeenCalledWith({
+      branch: 'main',
+      commit: pushedCommit,
+      owner: 'acme-org',
+      provider: 'github',
+      repo: 'Agent-Skills',
+    });
+    expect(mocks.importerImport).not.toHaveBeenCalled();
+    expect(mocks.importerApply).not.toHaveBeenCalled();
   });
 
   it('isolates per-skill failures as conflict and failed with their messages', async () => {

@@ -43,7 +43,7 @@ import { redisService } from '@/server/services/redis';
 
 import { SkillImportError, SkillManifestError, SkillParseError } from './errors';
 import { ForgejoSkillRepository, type ForgejoTokenResolver } from './forgejoRepository';
-import { readGitHubArchive } from './githubArchive';
+import { type GitHubSkillDirectory, readGitHubArchive } from './githubArchive';
 import { GitHubSkillRepository, type GitHubTokenResolver } from './githubRepository';
 import {
   checkGitHubRows,
@@ -54,6 +54,27 @@ import {
 } from './githubUpdates';
 import { SkillParser } from './parser';
 import { SkillResourceService } from './resource';
+
+/** Repository coordinates for a commit-pinned scan or import, without URL parsing. */
+export interface RepoSkillSource {
+  branch: string;
+  commit: string;
+  /** Forgejo host (lowercased); absent for GitHub. */
+  host?: string;
+  owner: string;
+  provider?: 'github' | 'forgejo';
+  repo: string;
+}
+
+export type RepoSkillImportStatus =
+  'created' | 'updated' | 'unchanged' | 'conflict' | 'forbidden' | 'failed';
+
+export interface RepoSkillImportOutcome {
+  error?: string;
+  path: string;
+  skillId?: string;
+  status: RepoSkillImportStatus;
+}
 
 const sourceKey = (info: SkillRepoInfo) =>
   isForgejoInfo(info)
@@ -712,8 +733,10 @@ export class SkillImporter {
     return { commit, directories, info };
   }
 
-  async discoverGitHubSkills(gitUrl: string): Promise<GitHubSkillDiscovery> {
-    const { commit, directories, info } = await this.gitHubCollection(gitUrl).catch(asImportError);
+  private async classifyRepoSkills(
+    directories: [string, GitHubSkillDirectory][],
+    info: SkillRepoInfo,
+  ): Promise<GitHubSkillCandidate[]> {
     const entries = directories.map(([path, directory]) => {
       const fallbackName = path.split('/').at(-1) || info.repo;
       const source = { ...info, path };
@@ -779,7 +802,16 @@ export class SkillImporter {
       });
     }
     candidates.sort((a, b) => a.path.localeCompare(b.path));
-    return { candidates, commit, scope: this.importScope };
+    return candidates;
+  }
+
+  async discoverGitHubSkills(gitUrl: string): Promise<GitHubSkillDiscovery> {
+    const { commit, directories, info } = await this.gitHubCollection(gitUrl).catch(asImportError);
+    return {
+      candidates: await this.classifyRepoSkills(directories, info),
+      commit,
+      scope: this.importScope,
+    };
   }
 
   async importGitHubSkills(input: GitHubSkillBatchInput): Promise<GitHubSkillOutcome[]> {
@@ -818,6 +850,81 @@ export class SkillImporter {
       }
     }
     return results;
+  }
+
+  private repoCommitInfo(source: RepoSkillSource): SkillRepoInfo {
+    if (source.provider === 'forgejo') {
+      const host = source.host?.trim().toLowerCase();
+      if (!host) throw new SkillImportError('Forgejo repository host is missing', 'INVALID_URL');
+      return {
+        branch: source.branch,
+        host,
+        owner: source.owner,
+        provider: 'forgejo',
+        repo: source.repo,
+      };
+    }
+    return { branch: source.branch, owner: source.owner, repo: source.repo };
+  }
+
+  /** Read the whole repository archive at one commit; no ref is resolved. */
+  private async readRepoCommitArchive(info: SkillRepoInfo, commit: string) {
+    return this.downloadCommitZip(info, commit)
+      .then((buffer) => readGitHubArchive(buffer, ''))
+      .catch(asImportError);
+  }
+
+  /**
+   * Scan the whole repository at one pinned commit without resolving a branch
+   * or a default branch, with the same classification as discoverGitHubSkills.
+   */
+  async discoverRepoSkillsAtCommit(source: RepoSkillSource): Promise<GitHubSkillDiscovery> {
+    const info = this.repoCommitInfo(source);
+    const archive = await this.readRepoCommitArchive(info, source.commit);
+    const candidates = await this.classifyRepoSkills([...archive], info);
+    return { candidates, commit: source.commit, scope: this.importScope };
+  }
+
+  /**
+   * Import chosen skill folders from one pinned commit. The archive is
+   * downloaded once for all paths; a per-path failure is returned as an outcome.
+   */
+  async importRepoSkillsAtCommit(
+    source: RepoSkillSource,
+    paths: string[],
+  ): Promise<RepoSkillImportOutcome[]> {
+    const info = this.repoCommitInfo(source);
+    const archive = await this.readRepoCommitArchive(info, source.commit);
+    const outcomes: RepoSkillImportOutcome[] = [];
+    for (const path of paths) {
+      try {
+        const directory = archive.get(path);
+        if (!directory) throw new SkillImportError('Skill outside selected scope', 'NOT_FOUND');
+        const parsed = await this.parser.parseGitHubDirectory(
+          directory,
+          path.split('/').at(-1) || info.repo,
+        );
+        const sourceUrl = this.snapshotUrl({ ...info, path }, source.commit);
+        const result = await this.saveGitHubSkill(
+          { ...info, path },
+          sourceUrl,
+          parsed,
+          source.commit,
+          undefined,
+          null,
+        );
+        outcomes.push({ path, skillId: result.skill.id, status: result.status });
+      } catch (error) {
+        log('repo skill import failed for %s: %O', path, error);
+        const code = error instanceof SkillImportError ? error.code : undefined;
+        outcomes.push({
+          error: error instanceof Error ? error.message : String(error),
+          path,
+          status: code === 'CONFLICT' ? 'conflict' : code === 'FORBIDDEN' ? 'forbidden' : 'failed',
+        });
+      }
+    }
+    return outcomes;
   }
 
   /**

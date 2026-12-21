@@ -163,6 +163,16 @@ describe('applySkillSyncPush default-branch matching for HEAD-ref skills', () =>
     vi
       .spyOn(SkillImporter.prototype, 'applyGitHubUpdate')
       .mockImplementation(async () => ({ skill: {} as never, status: 'updated' }));
+  // The real importer's fetch stub rejects every non-metadata URL; the scan
+  // after the matched skills is stubbed so no archive is requested.
+  const scanAtCommit = () =>
+    vi.spyOn(SkillImporter.prototype, 'discoverRepoSkillsAtCommit').mockResolvedValue({
+      candidates: [],
+      commit: pushedCommit,
+      scope: 'scope',
+    });
+  const importAtCommit = () =>
+    vi.spyOn(SkillImporter.prototype, 'importRepoSkillsAtCommit').mockResolvedValue([]);
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -178,6 +188,8 @@ describe('applySkillSyncPush default-branch matching for HEAD-ref skills', () =>
     mocks.workspaceOwned.mockImplementation((reader) => ({ owned: reader }));
     mocks.proxyOAuthRequest.mockResolvedValue({ data: {}, status: 200 });
     applyUpdate();
+    scanAtCommit();
+    importAtCommit();
   });
 
   afterEach(async () => {
