@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "feature": "F-021",
+  "attempt": 1,
+  "attemptId": "F-021-a1",
+  "base": "f46097d4e30665eb0e026173af0402f7af552037",
+  "head": "7a525e0766ef1e52e7e31d6ab31bc3511ac057b2",
+  "branch": "feature/F-021-a1",
+  "contractHash": "f7d229bcc20c35452971af796114755c6ad0f07b068b8ee3da911604efde4f6c",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/routers/lambda/agentSkills.ts",
+    "locales/en-US/setting.json",
+    "locales/zh-CN/setting.json",
+    "packages/database/src/models/skillSyncCredential.delete.test.ts",
+    "packages/database/src/models/skillSyncCredential.ts",
+    "packages/locales/src/default/setting.ts",
+    "src/features/Marketplace/Skills/github/GitSyncPage.deleteToken.test.tsx",
+    "src/features/Marketplace/Skills/github/GitSyncPage.tsx",
+    "src/features/Marketplace/Skills/github/useGitSyncCredentials.ts",
+    "src/services/skill/index.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/routers/lambda/agentSkills.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/en-US/setting.json"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "locales/zh-CN/setting.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/database/src/models/skillSyncCredential.delete.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/database/src/models/skillSyncCredential.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/locales/src/default/setting.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Marketplace/Skills/github/GitSyncPage.deleteToken.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/GitSyncPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Marketplace/Skills/github/useGitSyncCredentials.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/services/skill/index.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-21T01:13:44.961Z"
+}

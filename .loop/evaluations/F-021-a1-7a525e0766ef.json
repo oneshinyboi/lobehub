@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "feature": "F-021",
+  "attempt": 1,
+  "attemptId": "F-021-a1",
+  "round": 1,
+  "sha": "7a525e0766ef1e52e7e31d6ab31bc3511ac057b2",
+  "base": "f46097d4e30665eb0e026173af0402f7af552037",
+  "contractHash": "f7d229bcc20c35452971af796114755c6ad0f07b068b8ee3da911604efde4f6c",
+  "changedFiles": "M\tapps/server/src/routers/lambda/agentSkills.ts\nM\tlocales/en-US/setting.json\nM\tlocales/zh-CN/setting.json\nA\tpackages/database/src/models/skillSyncCredential.delete.test.ts\nM\tpackages/database/src/models/skillSyncCredential.ts\nM\tpackages/locales/src/default/setting.ts\nA\tsrc/features/Marketplace/Skills/github/GitSyncPage.deleteToken.test.tsx\nM\tsrc/features/Marketplace/Skills/github/GitSyncPage.tsx\nM\tsrc/features/Marketplace/Skills/github/useGitSyncCredentials.ts\nM\tsrc/services/skill/index.ts",
+  "createdAt": "2026-12-21T02:17:35.306Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f021-db.json; (cd packages/database && bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f021-db.json src/models/skillSyncCredential.delete.test.ts src/models/skillSyncCredential.test.ts) && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f021-db.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f021-db.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/models/skillSyncCredential.delete.test.ts src/models/skillSyncCredential.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "rm -f /tmp/f021-client.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f021-client.json src/features/Marketplace/Skills/github/GitSyncPage.deleteToken.test.tsx src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f021-client.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f021-client.json','utf8'));const ran=r.testResults.map(t=>t.name);let bad=0;for(const need of process.argv.slice(1)){const hit=ran.find(n=>n.endsWith('/'+need));const t=hit&&r.testResults.find(x=>x.name===hit);if(!t||t.assertionResults.length===0){console.error('did not run with tests: '+need);bad=1}else console.log('ran '+need+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Marketplace/Skills/github/GitSyncPage.deleteToken.test.tsx src/features/Marketplace/Skills/github/GitSyncPage.test.tsx src/features/Marketplace/Skills/github/GitSyncDeliveries.test.tsx",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-021 - 'skillSyncCredential|routers/lambda/agentSkills|services/skill|Marketplace/Skills/github|locales/src/default/setting' packages/database/src/models/skillSyncCredential.ts packages/database/src/models/skillSyncCredential.test.ts packages/database/src/models/skillSyncCredential.delete.test.ts apps/server/src/routers/lambda/agentSkills.ts src/services/skill/index.ts src/features/Marketplace/Skills/github/*.ts src/features/Marketplace/Skills/github/*.tsx packages/locales/src/default/setting.ts",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-021-a1-7a525e0766ef.log"
+}

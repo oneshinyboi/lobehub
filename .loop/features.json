@@ -1202,8 +1202,8 @@
       "id": "F-021",
       "title": "Delete sync tokens",
       "description": "Git sync follow-up (decision 015, design .loop/design/git-sync-followups.md): hard-delete a sync credential end to end — SkillSyncCredentialModel.delete(id) (caller's own scope, active or revoked, deliveries cascade), deleteSyncCredential procedure, agentSkillService.deleteSyncCredential, Delete action on every Sync tokens row behind a confirm; en-US + zh-CN copy.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-021.json",
       "branch": "feature/F-021-a1",
@@ -1211,7 +1211,45 @@
         "stampedAt": "2026-12-21T01:04:14.428Z",
         "topicId": "tpc_SP3p4eURPWkh",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-021-a1",
+          "number": 1,
+          "base": "f46097d4e30665eb0e026173af0402f7af552037",
+          "branch": "feature/F-021-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-021-a1",
+          "contractHash": "f7d229bcc20c35452971af796114755c6ad0f07b068b8ee3da911604efde4f6c",
+          "state": "landed",
+          "createdAt": "2026-12-21T01:05:05.418Z",
+          "implementerDispatched": true,
+          "implementTaskId": "task_kP7c94JyD8hp",
+          "implementTaskIdentifier": "T-103",
+          "head": "7a525e0766ef1e52e7e31d6ab31bc3511ac057b2",
+          "candidate": ".loop/candidates/F-021-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_mUdytEigqnaJ",
+              "taskIdentifier": "T-104",
+              "sha": "7a525e0766ef1e52e7e31d6ab31bc3511ac057b2",
+              "at": "2026-12-21T01:13:47.745Z"
+            }
+          ],
+          "evaluatorTaskId": "task_mUdytEigqnaJ",
+          "evaluatorTaskIdentifier": "T-104",
+          "verificationRound": 1,
+          "mergeSha": "7a525e0766ef1e52e7e31d6ab31bc3511ac057b2",
+          "receipt": ".loop/evaluations/F-021-a1-7a525e0766ef.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-021 a1: PASS at 7a525e0766ef1e52e7e31d6ab31bc3511ac057b2. Hard delete of sync tokens works end to end: acceptance commands pass; manual product checks show row/list/deliveries removal, 401 webhook, revoked-row delete, cancel and offline failure paths, and zh-CN translation.\n\nF-021 evaluation (candidate 7a525e0766ef1e52e7e31d6ab31bc3511ac057b2, attempt F-021-a1, verification round 1)\n\n## Diff review (base f46097d4e30665eb0e026173af0402f7af552037..candidate)\n- 10 changed files, all inside the contract `paths`: model, router procedure, client service, credentials hook, GitSyncPage, new model test, new UI test, default locale source, en-US and zh-CN `setting.json`. No unrelated changes, no schema/migration change, no existing test modified/deleted/skipped, no auth or debug bypass.\n- `SkillSyncCredentialModel.delete(id)` hard-deletes with `and(eq(id), this.owner())` (same userId + normalized workspaceId scope as list/revoke), returns `deleted.length > 0`; works for active and revoked rows and returns false for unknown/foreign rows. Cascade comes from the existing `skill_sync_deliveries.credential_id` FK (`ON DELETE CASCADE`, confirmed in schema + actual DB constraint).\n- `agentSkills.deleteSyncCredential` uses `skillWriteProcedure` beside `revokeSyncCredential`, input `{ id: string }`, output `{ deleted: boolean }`; `agentSkillService.deleteSyncCredential({ id })` calls it.\n- UI adds Delete (danger) to every row (active and revoked), keeps Revoke only on active rows; confirmModal title/content/okText use new keys; loading on the row via `deletingIds`; on success calls `refresh()` and `onDeleted()` (deliveries refresh); on failure sets `deleteError` shown in the card and does not refresh/remove the row.\n- en-US + zh-CN keys added under `market.skills.gitSync.credentials.*` in all three locale sources, hand-translated zh-CN (`删除`, `删除这个同步令牌？`, Chinese failure/confirm messages).\n\n## Acceptance commands (run in fresh detached worktree at 7a525e0766...)\n- Command 1 (database vitest + JSON report check): PASS — `ran src/models/skillSyncCredential.delete.test.ts (5 tests)`, `ran src/models/skillSyncCredential.test.ts (13 tests)`.\n- Command 2 (client vitest + JSON report check): PASS — `deleteToken.test.tsx (3 tests)`, `GitSyncPage.test.tsx (5 tests)`, `GitSyncDeliveries.test.tsx (2 tests)`.\n- Command 3 (`.loop/gates.sh F-021 - ...`): PASS — verified attempt worktree at exact candidate tree; lint clean (`✓ 32 files`); type-check exit 2 with 6 total baseline errors, 0 naming feature files.\n\n## Manual/product checks (real product: candidate worktree dev server + migrations + seeded user + agent-browser; DB postgres 5433, redis 6380; isolated DB `f021_eval`)\n1. Live token with recorded deliveries (eval-live-token): minted via UI, webhook POST with bearer token returned HTTP 200 before delete; recorded 2 deliveries (applied, unchanged) shown in Recent deliveries. Clicked Delete → confirmation showed title `Delete this sync token?`, content `The token stops working immediately and its deliveries are removed. This cannot be undone.`; confirmed. Row vanished; other rows stayed; webhook POST with that token now returns HTTP 401 `{\"error\":\"Unauthorized\"}`; Recent deliveries shows `No deliveries yet`; DB had 0 rows for the credential and 0 deliveries (FK cascade).\n2. Revoked row (eval-revoked-token): minted via UI, clicked Revoke → row showed `Revoked`, Revoke button gone, Delete present (Revoke behavior unchanged). Clicked Delete → confirmed: revoked row vanished, other row (eval-keep-token) stayed; DB left only eval-keep-token.\n3. Confirmation Cancel + failure: clicked Delete then Cancel → dialog closed and all rows stayed. Set browser offline, clicked Delete → confirmed: error text `Couldn't delete the token. Try again. Failed to fetch` appeared, row stayed, deliveries stayed; no silent failure and no disappearance. After going online, the next successful delete also cleared the old error message.\n4. 简体中文 (`?hl=zh-CN`): Delete action rendered `删除`, confirmation heading `删除这个同步令牌？`, content Chinese, buttons `取消` / `删除`; no raw `market.skills.gitSync.*` keys and no English confirmation copy. Cancelled the dialog afterwards and the row stayed.\n\nAll acceptance commands and manual/product checks passed; candidate is clean at the exact SHA.\n Landed as 7a525e0766ef1e52e7e31d6ab31bc3511ac057b2.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "f7d229bcc20c35452971af796114755c6ad0f07b068b8ee3da911604efde4f6c",
+      "currentAttempt": 1
     }
   ]
 }
