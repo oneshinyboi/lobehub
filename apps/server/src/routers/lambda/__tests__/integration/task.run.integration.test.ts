@@ -193,5 +193,35 @@ describe('Task Router run', () => {
         expect(run.status).toBe('running');
       });
     });
+
+    it('runs a wake as a message-only continuation attributed to its source operation', async () => {
+      const task = await caller.create(taskInput(testAgentId));
+
+      await caller.run({
+        continueTopicId: testTopicId,
+        id: task.data.id,
+        prompt: 'The contract was revised; resume this attempt.',
+        sourceOperationId: 'op_planner',
+        wake: true,
+      });
+
+      expect(mockExecAgent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          appContext: expect.objectContaining({ topicId: testTopicId }),
+          prompt: 'The contract was revised; resume this attempt.',
+          sourceOperationId: 'op_planner',
+        }),
+      );
+    });
+
+    it('rejects a wake without a continuation topic or prompt', async () => {
+      const task = await caller.create(taskInput(testAgentId));
+
+      await expect(caller.run({ id: task.data.id, wake: true })).rejects.toThrow(/continueTopicId/);
+      await expect(
+        caller.run({ continueTopicId: testTopicId, id: task.data.id, wake: true }),
+      ).rejects.toThrow(/requires prompt/);
+      expect(mockExecAgent).not.toHaveBeenCalled();
+    });
   });
 });

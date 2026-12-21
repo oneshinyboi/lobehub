@@ -249,6 +249,52 @@ describe('task lifecycle — following the agent stream', () => {
     process.exitCode = undefined;
   });
 
+  it('task run --wake sends the wake message and caller operation', async () => {
+    vi.stubEnv('LOBEHUB_OPERATION_ID', 'op_planner');
+    try {
+      await createProgram().parseAsync([
+        'node',
+        'test',
+        'task',
+        'run',
+        'T-1',
+        '--continue',
+        'tpc_1',
+        '--wake',
+        '--prompt',
+        'The contract was revised; resume.',
+      ]);
+
+      expect(client.task.run.mutate).toHaveBeenCalledWith({
+        continueTopicId: 'tpc_1',
+        id: 'T-1',
+        prompt: 'The contract was revised; resume.',
+        sourceOperationId: 'op_planner',
+        wake: true,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('task run --wake requires --continue and --prompt', async () => {
+    await createProgram().parseAsync(['node', 'test', 'task', 'run', 'T-1', '--wake', '-p', 'hi']);
+    expect(process.exitCode).toBe(1);
+
+    await createProgram().parseAsync([
+      'node',
+      'test',
+      'task',
+      'run',
+      'T-1',
+      '--continue',
+      'tpc_1',
+      '--wake',
+    ]);
+    expect(process.exitCode).toBe(1);
+    expect(client.task.run.mutate).not.toHaveBeenCalled();
+  });
+
   it('task run sends --model and --provider only with the first topic', async () => {
     followAgentRun.mockResolvedValue({ kind: 'completed' });
     await createProgram().parseAsync([

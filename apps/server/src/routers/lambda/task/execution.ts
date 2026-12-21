@@ -22,6 +22,16 @@ export const createTaskExecutionRouter = (
             model: z.string().optional(),
             prompt: z.string().optional(),
             provider: z.string().optional(),
+            /**
+             * The calling agent's in-flight operation. Used with `wake` so the
+             * server stamps the message as sent by that agent (`agentSender`).
+             */
+            sourceOperationId: z.string().optional(),
+            /**
+             * Message-only continuation: `prompt` is the whole wake message and the
+             * task brief is not rebuilt. Requires `continueTopicId` and `prompt`.
+             */
+            wake: z.boolean().optional(),
           }),
         ),
       )
@@ -34,6 +44,20 @@ export const createTaskExecutionRouter = (
             code: 'BAD_REQUEST',
             message: 'provider requires model: the Task model may not be served by that provider',
           });
+        }
+        if (input.wake) {
+          if (!input.continueTopicId) {
+            throw new TRPCError({
+              code: 'BAD_REQUEST',
+              message: 'wake requires continueTopicId: it resumes the task conversation',
+            });
+          }
+          if (!input.prompt?.trim()) {
+            throw new TRPCError({
+              code: 'BAD_REQUEST',
+              message: 'wake requires prompt: the message to send to the task conversation',
+            });
+          }
         }
 
         try {
@@ -50,7 +74,13 @@ export const createTaskExecutionRouter = (
             extraPrompt: input.prompt,
             model,
             provider,
+            // A wake is the only attributed task run: the attribute carries the
+            // calling agent that sent this message, not the task's own history.
+            sourceOperationId: input.wake
+              ? input.sourceOperationId?.trim() || undefined
+              : undefined,
             taskId: task.id,
+            wake: input.wake,
             ...(onOperationCreated ? { onOperationCreated } : {}),
           });
         } catch (error) {

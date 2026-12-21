@@ -70,6 +70,11 @@ export interface RunTaskParams {
   onOperationCreated?: (operationId: string) => Promise<void>;
   /** Provider for `model`. Omitted means it resolves like a model-only Task override. */
   provider?: string;
+  /**
+   * The calling agent's in-flight operation, used by a `wake` run to stamp the
+   * sent message with `metadata.agentSender`.
+   */
+  sourceOperationId?: string;
   taskId: string;
   /**
    * What triggered this run. Defaults to `'manual'` — the ad-hoc "run now"
@@ -78,6 +83,12 @@ export interface RunTaskParams {
    * from an automation tick ().
    */
   trigger?: TaskRunTrigger;
+  /**
+   * A message-only continuation of an existing task conversation: `extraPrompt`
+   * is sent as the whole message and the task brief is not rebuilt. Requires
+   * `continueTopicId` and a non-empty `extraPrompt`.
+   */
+  wake?: boolean;
 }
 
 export interface RunTaskResult extends ExecAgentResult {
@@ -182,8 +193,17 @@ export class TaskRunnerService {
       model,
       onOperationCreated,
       provider,
+      sourceOperationId,
       trigger = 'manual',
+      wake,
     } = params;
+
+    if (wake && (!continueTopicId || !extraPrompt?.trim())) {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        message: 'A wake run requires continueTopicId and a prompt',
+      });
+    }
 
     const task = await this.taskModel.findById(taskId);
     if (!task) {
@@ -279,22 +299,32 @@ export class TaskRunnerService {
         }
       }
 
-      const {
-        acceptanceEnabled,
-        fileIds: attachmentFileIds,
-        prompt,
-      } = await buildTaskPrompt(
-        task,
-        {
-          briefModel: this.briefModel,
-          db: this.db,
-          taskModel: this.taskModel,
-          taskTopicModel: this.taskTopicModel,
-          userId: this.userId,
-          workspaceId: this.workspaceId,
-        },
-        extraPrompt,
-      );
+      // A wake continues the existing conversation with exactly the message the
+      // caller passed; re-injecting the task brief would spend tokens repeating
+      // what the topic history already holds. Every other run builds the brief.
+      let acceptanceEnabled = false;
+      let attachmentFileIds: string[] = [];
+      let prompt: string;
+      if (wake) {
+        prompt = extraPrompt!.trim();
+      } else {
+        ({
+          acceptanceEnabled,
+          fileIds: attachmentFileIds,
+          prompt,
+        } = await buildTaskPrompt(
+          task,
+          {
+            briefModel: this.briefModel,
+            db: this.db,
+            taskModel: this.taskModel,
+            taskTopicModel: this.taskTopicModel,
+            userId: this.userId,
+            workspaceId: this.workspaceId,
+          },
+          extraPrompt,
+        ));
+      }
 
       if (task.status !== 'running') {
         // Conditional on the status read above: a task deleted (or started by
@@ -461,6 +491,7 @@ export class TaskRunnerService {
         ...(maxSteps ? { maxSteps } : {}),
         ...(channelDelivery && { instructions: channelDelivery.instructions }),
         prompt,
+        ...(wake && sourceOperationId ? { sourceOperationId } : {}),
         taskId: task.id,
         title: extraPrompt ? extraPrompt.slice(0, 100) : task.name || task.identifier,
         trigger: TopicTrigger.RunTask,

@@ -128,6 +128,10 @@ export function registerLifecycleCommands(task: Command) {
     .description('Run a task — trigger agent execution')
     .option('-p, --prompt <text>', 'Additional context for the agent')
     .option('-c, --continue <topicId>', 'Continue running on an existing topic')
+    .option(
+      '--wake',
+      "Message-only continuation: send --prompt as this run's message, attributed to the calling agent (requires --continue and --prompt)",
+    )
     .option('--model <model>', "Replace the task's pinned model, for this run and later ones")
     .option(
       '--provider <provider>',
@@ -156,10 +160,31 @@ export function registerLifecycleCommands(task: Command) {
           provider?: string;
           topics?: string;
           verbose?: boolean;
+          wake?: boolean;
         },
       ) => {
         const topicCount = Number.parseInt(options.topics || '1', 10);
         const delaySec = Number.parseInt(options.delay || '0', 10);
+        if (options.wake) {
+          if (!options.continue) {
+            log.error('--wake requires --continue <topicId>: it resumes the task conversation');
+            process.exitCode = 1;
+            return;
+          }
+          if (!options.prompt?.trim()) {
+            log.error('--wake requires -p/--prompt <message>');
+            process.exitCode = 1;
+            return;
+          }
+          if (topicCount !== 1) {
+            log.error('--wake cannot be combined with --topics > 1');
+            process.exitCode = 1;
+            return;
+          }
+        }
+        const sourceOperationId = options.wake
+          ? process.env.LOBEHUB_OPERATION_ID?.trim() || undefined
+          : undefined;
 
         let deviceId: string | undefined;
         if (options.device === 'local') {
@@ -205,6 +230,13 @@ export function registerLifecycleCommands(task: Command) {
             ...(deviceId && { deviceId }),
             ...(i === 0 && options.prompt && { prompt: options.prompt }),
             ...(i === 0 && options.continue && { continueTopicId: options.continue }),
+            // The caller's in-flight operation attributes the wake message in
+            // the task conversation; the server validates it.
+            ...(i === 0 &&
+              options.wake && {
+                sourceOperationId,
+                wake: true,
+              }),
             // Persisted on the task, so later topics in this sequence inherit it.
             ...(i === 0 && options.model && { model: options.model }),
             ...(i === 0 && options.provider && { provider: options.provider }),
