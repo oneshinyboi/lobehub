@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
 
+import type { GitHubSkillUpstream } from '@lobechat/types';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -265,7 +266,7 @@ describe('POST /api/webhooks/skills/github', () => {
     const skill = await makeSkill({ name: 'unchanged-skill' });
     await serverDB
       .update(agentSkills)
-      .set({ upstream: { ...skill.upstream, installedCommit: pushedCommit } })
+      .set({ upstream: { ...(skill.upstream as GitHubSkillUpstream), installedCommit: pushedCommit } })
       .where(eq(agentSkills.id, skill.id));
 
     const first = await post(payload(), { headers: bearer(minted.token) });

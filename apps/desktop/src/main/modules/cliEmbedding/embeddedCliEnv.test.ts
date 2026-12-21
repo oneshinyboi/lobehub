@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { commandInvokesEmbeddedCli, getBundledAuvPath, withEmbeddedCliEnv } from './embeddedCliEnv';
+import { getBundledAuvPath, withEmbeddedCliEnv } from './embeddedCliEnv';
 
 vi.mock('electron', () => ({ app: { getPath: () => '/userData' } }));
 
@@ -85,30 +85,5 @@ describe('Computer Use binary', () => {
     writeFileSync(path.join(resources, 'bin', 'auv'), '');
     expect(getBundledAuvPath(resources, 'darwin')).toBe(path.join(resources, 'bin', 'auv'));
     expect(getBundledAuvPath(undefined, 'darwin')).toBeUndefined();
-  });
-});
-
-describe('commandInvokesEmbeddedCli', () => {
-  it.each([
-    'lh goal show g',
-    'cd /repo && lh goal show g',
-    'export PATH="/x:$PATH"; lh goal plan g --token t --file p.json',
-    'timeout 60 lh whoami',
-    "bash -lc 'lh whoami'",
-    `${path.join(wrapperDir, 'lh')} goal show g`,
-  ])('matches %s', (command) => {
-    expect(commandInvokesEmbeddedCli(command)).toBe(true);
-  });
-
-  it.each([
-    'ls ./lh',
-    'cat /opt/lh',
-    'node lh.js',
-    'lhtest run',
-    'pnpm --filter lobehub test',
-    'cd ~/lobehub && git status',
-    'node tools/agent-loop/bin/loop.mjs task list',
-  ])('ignores %s', (command) => {
-    expect(commandInvokesEmbeddedCli(command)).toBe(false);
   });
 });

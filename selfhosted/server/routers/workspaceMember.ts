@@ -292,6 +292,28 @@ export const workspaceMemberRouter = router({
       return { removed: true };
     }),
 
+  /** OpenAPI (`workspaces.removeMember`) name for the same removal flow. */
+  remove: wsCompatAdminProcedure
+    .input(z.object({ userId: z.string().min(1) }))
+    .mutation(async ({ ctx, input }): Promise<{ removed: boolean }> => {
+      const workspaceId = workspaceIdOf(ctx);
+      const db = await getServerDB();
+      const model = new WorkspaceMemberModel(db, ctx.userId!);
+
+      const target = await model.getMember(workspaceId, input.userId);
+      if (!target) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: WORKSPACE_MEMBER_ERROR.MEMBER_NOT_FOUND,
+        });
+      }
+
+      await assertMemberIsNotLastOwner(model, workspaceId, input.userId);
+      await model.removeMember(workspaceId, input.userId);
+
+      return { removed: true };
+    }),
+
   /** Pending single-use invitations (link-only: no mail has been sent). */
   listInvitations: wsCompatAdminProcedure.query(
     async ({ ctx }): Promise<WorkspaceInvitationLink[]> => {
@@ -349,6 +371,27 @@ export const workspaceMemberRouter = router({
       );
 
       return { revoked };
+    }),
+
+  /**
+   * Revoke a single-use invitation of this workspace (the OpenAPI
+   * `workspaces.revokeInvitation` route). Scoped to the caller's workspace
+   * before the model's id-only update runs.
+   */
+  revokeInvitation: wsCompatAdminProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ ctx, input }): Promise<{ revoked: boolean }> => {
+      const workspaceId = workspaceIdOf(ctx);
+      const db = await getServerDB();
+      const model = new WorkspaceMemberModel(db, ctx.userId!);
+
+      const pending = await model.listPendingInvitations(workspaceId);
+      if (!pending.some((invitation) => invitation.id === input.id)) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Invitation not found' });
+      }
+
+      await model.revokeInvitation(input.id);
+      return { revoked: true };
     }),
 
   /**

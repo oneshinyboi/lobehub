@@ -1,3 +1,4 @@
+import type { GitHubSkillUpstream } from '@lobechat/types';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -39,7 +40,7 @@ const forgejo = {
 const skillWithUpstream = (upstream: Record<string, unknown>) => ({
   manifest,
   source: 'market' as const,
-  upstream,
+  upstream: upstream as unknown as GitHubSkillUpstream,
 });
 
 describe('forgejoSkillUrl / forgejoSkillRepo', () => {

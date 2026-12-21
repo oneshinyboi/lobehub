@@ -57,7 +57,7 @@ const row = (userId: string, options: RowOptions = {}) =>
       fullName: options.fullName ?? null,
       username: options.username ?? null,
     },
-  }) as never;
+  }) as any;
 
 beforeEach(async () => {
   listQuery.mockReset();

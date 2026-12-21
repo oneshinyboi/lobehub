@@ -519,6 +519,11 @@ export const WORKSPACE_SCOPED_SOURCES: WorkspaceScopedSource[] = [
     uses: ['wsCompatProcedure'],
   },
   {
+    file: 'packages/business-server/src/lambda-routers/marketDeployments.ts',
+    routerPath: 'market',
+    uses: ['wsCompatProcedure'],
+  },
+  {
     file: 'packages/business-server/src/lambda-routers/workspaceUsage.ts',
     routerPath: 'workspaceUsage',
     uses: ['wsCompatProcedure'],
@@ -547,5 +552,15 @@ export const WORKSPACE_SCOPED_SOURCES: WorkspaceScopedSource[] = [
     file: 'selfhosted/server/routers/workspace.ts',
     routerPath: 'workspace',
     uses: ['wsProcedure', 'wsCompatProcedure'],
+  },
+  {
+    file: 'apps/server/src/routers/lambda/liveSurface.ts',
+    routerPath: 'liveSurface',
+    uses: ['wsCompatProcedure'],
+  },
+  {
+    file: 'apps/server/src/routers/lambda/vault.ts',
+    routerPath: 'vault',
+    uses: ['wsCompatProcedure'],
   },
 ];

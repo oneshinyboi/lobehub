@@ -101,7 +101,7 @@ const mockForgejoFetch = (options: ForgejoFetchOptions = {}) => {
       const sha = url.slice(`${forgejoApi}/archive/`.length, -4);
       const archive = archives[sha];
       if (!archive) return new Response('not found', { status: 404 });
-      return new Response(archive, { status: 200 });
+      return new Response(archive as unknown as BodyInit, { status: 200 });
     }
     return new Response('not found', { status: 404 });
   });

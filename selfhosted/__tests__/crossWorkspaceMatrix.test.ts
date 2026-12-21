@@ -113,14 +113,14 @@ const collectScopedProcedures = (): ScopedProcedure[] => {
       caller: callerA,
       name: path,
       path,
-      proc: proc as ProcedureShape,
+      proc: proc as unknown as ProcedureShape,
     })),
     ...Object.entries(toolsRouter._def.procedures).map(([path, proc]) => ({
       caller: callerTools,
       // Namespaced for the report only; the caller path stays router-relative.
       name: `tools.${path}`,
       path,
-      proc: proc as ProcedureShape,
+      proc: proc as unknown as ProcedureShape,
     })),
   ];
 

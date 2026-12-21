@@ -287,7 +287,7 @@ describe('workspaceAuditLog.list — declared stub schema is preserved', () => {
     >;
     const procedure = procedures.list;
     const parser = procedure._def.inputs[0];
-    const schema = parser instanceof z.ZodOptional ? parser.unwrap() : parser;
+    const schema = (parser instanceof z.ZodOptional ? parser.unwrap() : parser) as z.ZodObject<any>;
 
     expect(Object.keys(schema.shape).sort()).toEqual([
       'action',

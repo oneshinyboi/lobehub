@@ -52,7 +52,7 @@ describe('OnlyboxesSandboxProvider', () => {
   });
 
   it('maps runCommand to the terminal command endpoint with a persistent session', async () => {
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn(async (_url?: string, _init?: RequestInit) => {
       return new Response(
         JSON.stringify({
           exit_code: 0,
@@ -106,7 +106,7 @@ describe('OnlyboxesSandboxProvider', () => {
   it('treats non-zero terminal exit codes as successful tool transport results', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
+      vi.fn(async (_url?: string, _init?: RequestInit) => {
         return new Response(
           JSON.stringify({
             exit_code: 2,
@@ -142,7 +142,7 @@ describe('OnlyboxesSandboxProvider', () => {
   it('returns a provider error when background command submission fails', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
+      vi.fn(async (_url?: string, _init?: RequestInit) => {
         return new Response(
           JSON.stringify({
             error: {
@@ -176,7 +176,7 @@ describe('OnlyboxesSandboxProvider', () => {
   });
 
   it('sources the injected credential file for background commands too', async () => {
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn(async (_url?: string, _init?: RequestInit) => {
       return new Response(JSON.stringify({ status: 'pending', task_id: 'task-1' }), {
         status: 200,
       });
@@ -201,7 +201,7 @@ describe('OnlyboxesSandboxProvider', () => {
   it('treats running background command polls as successful output retrievals', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
+      vi.fn(async (_url?: string, _init?: RequestInit) => {
         return new Response(
           JSON.stringify({
             result: {
@@ -237,7 +237,7 @@ describe('OnlyboxesSandboxProvider', () => {
   it('unwraps JSON output from terminal-backed file operations', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
+      vi.fn(async (_url?: string, _init?: RequestInit) => {
         return new Response(
           JSON.stringify({
             exit_code: 0,
@@ -580,7 +580,7 @@ describe('OnlyboxesSandboxProvider', () => {
   });
 
   it('sources the injected credential file before file-operation commands too', async () => {
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn(async (_url?: string, _init?: RequestInit) => {
       return new Response(
         JSON.stringify({
           exit_code: 0,
@@ -610,7 +610,7 @@ describe('OnlyboxesSandboxProvider', () => {
 
   describe('writeCredentials', () => {
     const stubFetch = (body: Record<string, unknown>, status = 200) => {
-      const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status }));
+      const fetchMock = vi.fn(async (_url?: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
       vi.stubGlobal('fetch', fetchMock);
       return fetchMock;
     };

@@ -13,7 +13,8 @@ import { Forgejo } from '@/server/modules/Forgejo';
 
 import { SkillImportError } from './errors';
 import { SkillImporter } from './importer';
-import { resolveVaultForgejoToken, type VaultCredsReader } from './vaultForgejoToken';
+import type { VaultCredsReader } from './vaultGitHubToken';
+import { resolveVaultForgejoToken } from './vaultForgejoToken';
 
 vi.mock('@/server/services/file/impls', () => ({
   createFileServiceModule: () => ({ uploadBuffer: vi.fn().mockResolvedValue({ key: 'test' }) }),
@@ -82,7 +83,7 @@ const mockForgejoFetch = (options: FetchOptions = {}) => {
       const sha = url.slice(`${apiBase}/archive/`.length, -4);
       const archive = archives[sha];
       if (!archive) return new Response('not found', { status: 404 });
-      return new Response(archive, { status: 200 });
+      return new Response(archive as unknown as BodyInit, { status: 200 });
     }
     return new Response('not found', { status: 404 });
   });

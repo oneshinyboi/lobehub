@@ -66,9 +66,9 @@ describe.skipIf(process.env.TEST_SERVER_DB !== '1')('pg_search scored scan compa
 
     expect(response.items).toHaveLength(1);
     expect(['compat-null', 'compat-false', 'compat-description', 'compat-other-agent']).toContain(
-      response.items[0].id,
+      (response.items[0] as { id: string }).id,
     );
-    expect(response.candidates.every(({ score }) => score > 0)).toBe(true);
+    expect(response.candidates.every(({ score }) => (score ?? 0) > 0)).toBe(true);
   });
 
   it('scores workspace topics without restricting results to their creator', async () => {
@@ -87,7 +87,7 @@ describe.skipIf(process.env.TEST_SERVER_DB !== '1')('pg_search scored scan compa
       scope,
     });
 
-    expect(response.items.map(({ id }) => id).sort()).toEqual([
+    expect((response.items as Array<{ id: string }>).map(({ id }) => id).sort()).toEqual([
       'compat-workspace',
       'compat-workspace-other-creator',
     ]);
@@ -103,7 +103,7 @@ describe.skipIf(process.env.TEST_SERVER_DB !== '1')('pg_search scored scan compa
       scope: { userId },
     });
 
-    expect(response.items.map(({ id }) => id).sort()).toEqual(
+    expect((response.items as Array<{ id: string }>).map(({ id }) => id).sort()).toEqual(
       [
         'compat-null',
         'compat-false',
@@ -140,7 +140,7 @@ describe.skipIf(process.env.TEST_SERVER_DB !== '1')('pg_search scored scan compa
         scope: { userId },
       });
 
-      expect(response.items.map(({ id }) => id).sort()).toEqual(
+      expect((response.items as Array<{ id: string }>).map(({ id }) => id).sort()).toEqual(
         [
           'compat-msg-null',
           'compat-msg-false',

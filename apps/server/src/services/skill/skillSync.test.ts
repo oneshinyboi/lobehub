@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
 
+import type { GitHubSkillUpstream } from '@lobechat/types';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -124,7 +125,7 @@ interface MakeSkillOptions {
   owner?: string;
   ref?: string;
   repo?: string;
-  resources?: Record<string, unknown>;
+  resources?: Record<string, any>;
   updatedAt?: Date;
   userId?: string;
   workspaceId?: string | null;
@@ -568,9 +569,9 @@ describe('applySkillSyncPush', () => {
       .update(agentSkills)
       .set({
         upstream: {
-          ...(skill.upstream as Record<string, unknown>),
+          ...(skill.upstream as GitHubSkillUpstream),
           host: 'code.example.com',
-          provider: 'forgejo',
+          provider: 'forgejo' as const,
         },
       })
       .where(eq(agentSkills.id, skill.id));

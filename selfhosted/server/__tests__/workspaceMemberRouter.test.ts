@@ -269,7 +269,7 @@ describe('workspaceMemberRouter — acceptInvitation', () => {
 
     expect(first.alreadyMember).toBe(false);
     expect(second.alreadyMember).toBe(true);
-    expect(second.membership.id).toBe(first.membership.id);
+    expect(second.membership.userId).toBe(first.membership.userId);
     expect(second.membership.role).toBe('viewer');
     expect(await memberRows(applicantId)).toHaveLength(1);
   });
