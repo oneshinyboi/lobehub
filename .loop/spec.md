@@ -1,69 +1,59 @@
-# lobehub-fork — spec: auto-install new skills found on a push (F-023)
+# lobehub-fork — spec: check synced repositories for changes now (F-024)
 
 Completed before this spec (on `main`, must keep working):
-- Git sync follow-ups — F-021 delete sync tokens (`.loop/decisions/015-git-sync-token-delete.md`).
-- Workspace connector on the caller's own personal device — F-022
-  (`.loop/decisions/017-workspace-connector-personal-device.md`).
+- Git sync follow-ups — F-021 delete sync tokens (decision `015`), F-023 auto-install new
+  skills on a push (decision `016`, design `.loop/design/skill-auto-install-on-push.md`).
+- Workspace connector on the caller's own personal device — F-022 (decision `017`).
 - Forgejo skill backend — F-015–F-019 (`.loop/design/forgejo-skill-sync.md`, decisions `011`, `013`).
-- Workspace delete — F-020 (`.loop/decisions/014-workspace-delete.md`).
+- Workspace delete — F-020 (decision `014`).
 - GitHub skill sync — F-001–F-006 (`.loop/design/skill-git-sync.md`, decisions `001`–`003`).
-- Self-hosted workspace epic — WS-0..WS-19, F-007–F-014 (`.loop/design/selfhosted-workspace.md`).
+- Self-hosted workspace epic — F-007–F-014 (`.loop/design/selfhosted-workspace.md`).
 
 ## Outcome
 
-After this ships, a Git sync owner who pushes a commit that adds a new skill folder to a
-repository + branch that already has an installed skill tracking it finds that skill
-installed in LobeHub from the push itself — for Forgejo and GitHub alike — with an Applied
-delivery row naming it.
+After this ships, a user whose library syncs GitHub or Forgejo repositories can press
+**Check for changes now** on the Git sync page and whatever a missed webhook left behind —
+updated installed skills and new skill folders — is applied to their library from the
+branch head with the delivery rows a push would record, while a check with nothing new
+changes nothing.
 
 ## Users
-
-- Diamond and any Git sync owner, personal or workspace scope.
+- Diamond and any skill owner (personal or workspace) using Git sync.
 
 ## Constraints
-
-- Only a push to a repo + branch that matches at least one installed skill triggers the scan
-  (the existing provider + host + owner/repo + ref match); untracked repos/branches, deleted
-  pushes, non-branch refs and non-sha `after` stay no-ops.
-- The scan reads the pushed commit's archive (`after`, pinned), whole repo, with the existing
-  discovery classification; only candidates with status `new` are installed, through the
-  existing import path (same upstream fields, identifier, manifest/sourceUrl at the commit,
-  `source: 'market'`).
-- Each installed skill records an `applied` delivery row (skillId = the new skill,
-  repo/ref/commit as the push); a candidate that cannot be installed records `conflict` or
-  `failed` with skillId null and an error naming its path; a failed scan records `failed`
-  with skillId null and the error without losing the matched skills' outcomes.
-- No schema change, no migration, no client/UI change, no locale strings, no new flags; the
-  webhook handlers and routers stay as they are.
-- One feature in flight; the loop lands on `main`.
+- One mutation `agentSkills.checkSyncNow`; one service `checkSkillSyncNow` reusing
+  `applySkillSyncPush` at the resolved branch head (`after = head`), so behaviour — updates,
+  local-change protection, new-folder install, delivery rows, dedupe by (repo, ref, commit,
+  skillId) — is identical to a webhook push at that commit.
+- Tracked groups come from installed skills' upstreams (provider, host for Forgejo,
+  owner/repo, ref); legacy `ref: 'HEAD'` resolves the default branch; pinned installs and
+  skills without upstream are skipped; no tracked repo → `{ checked: 0, outcomes: [] }`.
+- Delivery rows need a credential id: the caller's newest active (non-revoked) sync token
+  in the same scope is used; none → PRECONDITION_FAILED and the page disables the action
+  with a hint.
+- One repo's failure is an outcome `error`; other repos still run.
+- No schema change, no migration, no new flag; en-US + hand-translated zh-CN copy shipped.
+- One feature in flight; loop lands on `main`.
 
 ## Non-goals
-
-- Removing skills when their folder disappears from the repo.
-- Installing candidates whose status is not `new` (updates stay the per-skill apply).
-- Rescanning or watching repositories without a matching push; a manual "rescan repository" button.
-- Per-repo opt-out; schema changes; other forges.
+- Scheduled / automatic catch-up; per-repo or per-token buttons; check without any sync
+  token; changing webhook, push or delivery semantics; schema changes.
 
 ## Acceptance (epic)
-
-- A push to a tracked repo/branch adding a new skill folder installs the skill (upstream
-  provider/host/owner/repo/path/ref/installedCommit, identifier, sourceUrl at the commit,
-  source market) in the credential's scope and records an `applied` delivery row naming it.
-- Installed skills keep updating on the same push; unchanged/update/conflict/invalid/forbidden
-  candidates are not installed; a conflicting or failing new candidate records conflict/failed
-  with skillId null and the error; a failed scan keeps the matched outcomes and records the
-  error; a redelivery adds nothing twice; untracked repos/branches stay no-ops; GitHub and
-  Forgejo both.
+- Pressing Check for changes now on the Git sync page resolves every tracked repo + branch
+  head and applies it like a push: updated installed skills get Applied rows, new folders
+  install with Applied rows, local edits stay `skipped_local_changes`, repeated checks at
+  the same head write nothing.
+- Failures are reported per repo (error listed in the page) without stopping the others;
+  the delivery list refreshes after a check; button disabled with a hint when no active
+  sync token exists.
 - Everything from the earlier epics keeps working.
 
 ## Features
-
-- F-023 Auto-install new skills found on a push in a tracked repository — commit-pinned
-  discovery + new-candidate import in the shared `applySkillSyncPush` path, delivery rows;
-  server only; tests.
+- F-024 Check for changes now on the Git sync page — `resolveBranchHead` on the importer,
+  `checkSkillSyncNow` service, `checkSyncNow` mutation, types, client service + hook +
+  GitSyncPage action and summary, en-US + zh-CN copy, tests.
 
 ## Design and decisions
-
-- `.loop/design/git-sync-followups.md`
-- `.loop/design/skill-auto-install-on-push.md`
-- `.loop/decisions/016-new-skills-on-push.md`
+- `.loop/design/skill-sync-check-now.md`
+- `.loop/decisions/018-manual-sync-check.md`

@@ -1426,6 +1426,21 @@
       ],
       "contractHash": "e5ad8fb8139ea4037f0bb3429c04b7c7f3a7265a1a1c8339acef3b4db453abcd",
       "currentAttempt": 2
+    },
+    {
+      "id": "F-024",
+      "title": "Check for changes now on the Git sync page",
+      "description": "Manual catch-up for missed webhooks (decision 018, design .loop/design/skill-sync-check-now.md).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-024.json",
+      "branch": "feature/F-024-a1",
+      "origin": {
+        "stampedAt": "2026-12-21T07:52:34.843Z",
+        "topicId": "tpc_4Bn122uEYf4d",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
