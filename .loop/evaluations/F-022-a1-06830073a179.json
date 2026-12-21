@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "feature": "F-022",
+  "attempt": 1,
+  "attemptId": "F-022-a1",
+  "round": 1,
+  "sha": "06830073a1797acc795cce385b64ad0dd6166c09",
+  "base": "151a94beffd39f405ab478013c5bbd7eee53c930",
+  "contractHash": "111539ad160cb2c2593255e4fda4c0df68a1ab5d4583e8fec3ad1d4e1ce05f38",
+  "changedFiles": "M\tapps/server/src/services/connector/exec.deviceView.test.ts\nM\tapps/server/src/services/connector/exec.ts\nA\tapps/server/src/services/connector/exec.workspaceConnectorView.test.ts\nM\tapps/server/src/services/toolExecution/__tests__/deviceMcpApps.test.ts\nA\tapps/server/src/services/toolExecution/__tests__/personalDeviceWorkspaceConnector.test.ts\nM\tapps/server/src/services/toolExecution/index.ts\nM\tdocs/selfhosted/SELFHOSTED.md",
+  "createdAt": "2026-12-21T05:35:14.552Z",
+  "result": "fail",
+  "commands": [
+    {
+      "command": "rm -f /tmp/f022-server.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/f022-server.json --maxWorkers=4 apps/server/src/services/toolExecution/__tests__/deviceMcpApps.test.ts apps/server/src/services/toolExecution/__tests__/personalDeviceWorkspaceConnector.test.ts apps/server/src/services/toolExecution/__tests__/boundDeviceMcp.test.ts apps/server/src/services/toolExecution/__tests__/index.test.ts apps/server/src/services/connector/exec.deviceView.test.ts apps/server/src/services/connector/exec.workspaceConnectorView.test.ts apps/server/src/services/connector/exec.boundDevice.test.ts apps/server/src/services/connector/exec.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/f022-server.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/f022-server.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/services/toolExecution/__tests__/deviceMcpApps.test.ts apps/server/src/services/toolExecution/__tests__/personalDeviceWorkspaceConnector.test.ts apps/server/src/services/toolExecution/__tests__/boundDeviceMcp.test.ts apps/server/src/services/toolExecution/__tests__/index.test.ts apps/server/src/services/connector/exec.deviceView.test.ts apps/server/src/services/connector/exec.workspaceConnectorView.test.ts apps/server/src/services/connector/exec.boundDevice.test.ts apps/server/src/services/connector/exec.test.ts",
+      "exit": 1
+    },
+    {
+      "command": "node -e 'const fs=require(\"fs\");const cp=require(\"child_process\");const parse=(t)=>[...t.matchAll(/^\\|\\s*`([^`]+)`/gm)].map(m=>m[1]);const cur=parse(fs.readFileSync(\"docs/selfhosted/SELFHOSTED.md\",\"utf8\"));const base=cp.execFileSync(\"git\",[\"merge-base\",\"HEAD\",\"main\"],{encoding:\"utf8\"}).trim();const prev=parse(cp.execFileSync(\"git\",[\"show\",base+\":docs/selfhosted/SELFHOSTED.md\"],{encoding:\"utf8\"}));const changed=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",base,\"HEAD\"],{encoding:\"utf8\"}).trim().split(\"\\n\").filter(f=>f&&!f.startsWith(\"selfhosted/\")&&!f.startsWith(\"docs/selfhosted/\")&&!f.startsWith(\".loop/\"));const expected=new Set([...prev,...changed]);const curSet=new Set(cur);const missing=[...expected].filter(f=>!curSet.has(f));const extra=cur.filter(f=>!expected.has(f));if(missing.length||extra.length){console.error(\"inventory mismatch; missing: \"+missing.join(\", \")+\" | extra: \"+extra.join(\", \"));process.exit(1)}for(const r of [\"apps/server/src/services/toolExecution/index.ts\",\"apps/server/src/services/connector/exec.ts\"]){if(!curSet.has(r)){console.error(\"inventory must list \"+r);process.exit(1)}}console.log(\"inventory: \"+cur.length+\" rows = previous \"+prev.length+\" + \"+changed.length+\" changed upstream files\")'",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-022 - 'toolExecution/index|services/connector/exec|deviceMcpApps|personalDeviceWorkspaceConnector|workspaceConnectorView|SELFHOSTED' apps/server/src/services/toolExecution/index.ts apps/server/src/services/connector/exec.ts apps/server/src/services/toolExecution/__tests__/deviceMcpApps.test.ts apps/server/src/services/toolExecution/__tests__/personalDeviceWorkspaceConnector.test.ts apps/server/src/services/connector/exec.deviceView.test.ts apps/server/src/services/connector/exec.workspaceConnectorView.test.ts docs/selfhosted/SELFHOSTED.md",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-022-a1-06830073a179.log"
+}

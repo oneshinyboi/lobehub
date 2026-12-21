@@ -101,5 +101,13 @@
   "F-021-a1": {
     "implementTaskId": "task_kP7c94JyD8hp",
     "evaluatorTaskId": "task_mUdytEigqnaJ"
+  },
+  "F-022-a1": {
+    "implementTaskId": "task_9UZfamenWSNy",
+    "evaluatorTaskId": "task_gCjXHZJnuSkJ"
+  },
+  "F-022-a2": {
+    "implementTaskId": "task_6ucX3CmkaZoN",
+    "evaluatorTaskId": "task_7vOCdqFM7V3P"
   }
 }

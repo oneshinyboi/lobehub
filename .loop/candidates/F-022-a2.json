@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "feature": "F-022",
+  "attempt": 2,
+  "attemptId": "F-022-a2",
+  "base": "02b97726edb374dfbf7d6092a7eebd6e34e8f3ce",
+  "head": "2b2a227c5f7d4306213e216f40175ac730e4cdd7",
+  "branch": "feature/F-022-a2",
+  "contractHash": "84b2303175cbe5e9d917dcf527ef265a868ae716e59effd9530c8e507506075f",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/services/connector/exec.deviceView.test.ts",
+    "apps/server/src/services/connector/exec.ts",
+    "apps/server/src/services/connector/exec.workspaceConnectorView.test.ts",
+    "apps/server/src/services/toolExecution/__tests__/deviceMcpApps.test.ts",
+    "apps/server/src/services/toolExecution/__tests__/personalDeviceWorkspaceConnector.test.ts",
+    "apps/server/src/services/toolExecution/index.ts",
+    "docs/selfhosted/SELFHOSTED.md"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/connector/exec.deviceView.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/connector/exec.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/connector/exec.workspaceConnectorView.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/toolExecution/__tests__/deviceMcpApps.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/toolExecution/__tests__/personalDeviceWorkspaceConnector.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/toolExecution/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "docs/selfhosted/SELFHOSTED.md"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-21T05:43:06.949Z"
+}
