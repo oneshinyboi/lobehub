@@ -55,15 +55,19 @@ import {
 import { SkillParser } from './parser';
 import { SkillResourceService } from './resource';
 
-/** Repository coordinates for a commit-pinned scan or import, without URL parsing. */
-export interface RepoSkillSource {
+/** Repository coordinates and the branch to resolve, without URL parsing. */
+export interface RepoBranchSource {
   branch: string;
-  commit: string;
   /** Forgejo host (lowercased); absent for GitHub. */
   host?: string;
   owner: string;
   provider?: 'github' | 'forgejo';
   repo: string;
+}
+
+/** Repository coordinates for a commit-pinned scan or import, without URL parsing. */
+export interface RepoSkillSource extends RepoBranchSource {
+  commit: string;
 }
 
 export type RepoSkillImportStatus =
@@ -217,6 +221,14 @@ export class SkillImporter {
       owner: repo.owner,
       repo: repo.repo,
     });
+  }
+
+  /**
+   * Resolve a branch (or another ref) to its head commit through its provider
+   * reader. No archive is read and no default branch is resolved.
+   */
+  async resolveBranchHead(source: RepoBranchSource): Promise<string> {
+    return this.resolveCommit(this.repoCommitInfo(source));
   }
 
   /**
@@ -852,7 +864,7 @@ export class SkillImporter {
     return results;
   }
 
-  private repoCommitInfo(source: RepoSkillSource): SkillRepoInfo {
+  private repoCommitInfo(source: RepoBranchSource): SkillRepoInfo {
     if (source.provider === 'forgejo') {
       const host = source.host?.trim().toLowerCase();
       if (!host) throw new SkillImportError('Forgejo repository host is missing', 'INVALID_URL');

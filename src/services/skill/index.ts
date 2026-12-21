@@ -13,6 +13,7 @@ import type {
   SkillResourceContent,
   SkillResourceTreeNode,
   SkillSource,
+  SkillSyncCheckSummary,
   SkillSyncCredentialSummary,
   SkillSyncDeliverySummary,
   SkillVisibility,
@@ -172,6 +173,11 @@ class AgentSkillService {
   /** The caller's recent sync deliveries, newest first. */
   async listSyncDeliveries(params: { limit?: number } = {}): Promise<SkillSyncDeliverySummary[]> {
     return lambdaClient.agentSkills.listSyncDeliveries.query(params);
+  }
+
+  /** Check every tracked repository + branch now and apply whatever changed. */
+  async checkSyncNow(): Promise<SkillSyncCheckSummary> {
+    return lambdaClient.agentSkills.checkSyncNow.mutate();
   }
 
   // ===== Update =====

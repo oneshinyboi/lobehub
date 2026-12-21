@@ -23,6 +23,7 @@ import {
   SkillResourceError,
   SkillResourceService,
 } from '@/server/services/skill';
+import { checkSkillSyncNow } from '@/server/services/skill/skillSync';
 import { resolveVaultForgejoToken } from '@/server/services/skill/vaultForgejoToken';
 import { resolveVaultGitHubToken, workspaceOwned } from '@/server/services/skill/vaultGitHubToken';
 import { renderSkillIndexContent } from '@/server/services/skillManagement/frontmatter';
@@ -471,6 +472,32 @@ export const agentSkillsRouter = router({
   listSyncDeliveries: skillProcedure
     .input(z.object({ limit: z.number().int().min(1).max(200).optional() }).optional())
     .query(({ ctx, input }) => ctx.syncDeliveryModel.list({ limit: input?.limit })),
+
+  /**
+   * Check every tracked repository + branch in the caller's scope now and
+   * apply each branch head as a push would. Deliveries record under the
+   * caller's newest active sync token; without one there is no identity to
+   * record them on, so the check refuses.
+   */
+  checkSyncNow: skillWriteProcedure.mutation(async ({ ctx }) => {
+    const active = (await ctx.syncCredentialModel.list()).find(
+      (credential) => credential.revokedAt === null,
+    );
+    if (!active) {
+      throw new TRPCError({
+        code: 'PRECONDITION_FAILED',
+        message: 'Create a sync token before checking for changes.',
+      });
+    }
+    return checkSkillSyncNow({
+      credential: {
+        credentialId: active.id,
+        userId: ctx.userId,
+        workspaceId: ctx.workspaceId ?? null,
+      },
+      db: ctx.serverDB,
+    });
+  }),
 
   // ===== Query =====
 

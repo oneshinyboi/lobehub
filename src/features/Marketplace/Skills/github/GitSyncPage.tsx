@@ -24,6 +24,7 @@ import {
   groupDeliveriesByPush,
   shortCommit,
 } from './gitSyncFormat';
+import { type GitSyncCheckState, useGitSyncCheck } from './useGitSyncCheck';
 import { type GitSyncCredentialsState, useGitSyncCredentials } from './useGitSyncCredentials';
 import { type GitSyncDeliveriesState, useGitSyncDeliveries } from './useGitSyncDeliveries';
 
@@ -321,14 +322,78 @@ const CredentialsCard = memo<{ onDeleted?: () => void; state: GitSyncCredentials
 
 CredentialsCard.displayName = 'GitSyncCredentialsCard';
 
-const DeliveriesCard = memo<{ state: GitSyncDeliveriesState }>(({ state }) => {
+const DeliveriesCard = memo<{
+  check: GitSyncCheckState;
+  hasActiveToken: boolean;
+  state: GitSyncDeliveriesState;
+}>(({ check, hasActiveToken, state }) => {
   const { t } = useTranslation('setting');
   const { deliveries, error, loading, refresh } = state;
   const pushes = groupDeliveriesByPush(deliveries);
+  const summary = check.result;
+  const failedOutcomes = summary?.outcomes.filter((outcome) => !!outcome.error) ?? [];
+  const applied =
+    summary?.outcomes.reduce(
+      (total, outcome) =>
+        total + outcome.deliveries.filter((delivery) => delivery.status === 'applied').length,
+      0,
+    ) ?? 0;
 
   return (
     <MarketCard gap={10}>
-      <Text weight={600}>{t('market.skills.gitSync.deliveries.title')}</Text>
+      <Flexbox horizontal align={'center'} gap={8} justify={'space-between'} wrap={'wrap'}>
+        <Text weight={600}>{t('market.skills.gitSync.deliveries.title')}</Text>
+        <Flexbox horizontal align={'center'} gap={8} wrap={'wrap'}>
+          {!hasActiveToken && (
+            <Text fontSize={12} type={'secondary'}>
+              {t('market.skills.gitSync.check.needsToken')}
+            </Text>
+          )}
+          <Button
+            disabled={!hasActiveToken}
+            loading={check.checking}
+            size={'small'}
+            variant={'secondary'}
+            onClick={() => void check.check()}
+          >
+            {t('market.skills.gitSync.check.button')}
+          </Button>
+        </Flexbox>
+      </Flexbox>
+      {check.error && (
+        <Text type={'danger'}>
+          {t('market.skills.gitSync.check.failed')} {check.error}
+        </Text>
+      )}
+      {summary && summary.checked === 0 && (
+        <Text type={'secondary'}>{t('market.skills.gitSync.check.empty')}</Text>
+      )}
+      {summary && summary.checked > 0 && failedOutcomes.length > 0 && (
+        <Flexbox gap={4}>
+          {failedOutcomes.map((outcome) => (
+            <Text key={`${outcome.repo}:${outcome.ref}`} type={'danger'}>
+              {t('market.skills.gitSync.check.repoFailed', {
+                error: outcome.error,
+                ref: outcome.ref,
+                repo: outcome.repo,
+              })}
+            </Text>
+          ))}
+        </Flexbox>
+      )}
+      {summary && summary.checked > 0 && failedOutcomes.length === 0 && applied > 0 && (
+        <Text type={'success'}>
+          {t('market.skills.gitSync.check.summary', {
+            applied,
+            repos: summary.checked,
+          })}
+        </Text>
+      )}
+      {summary && summary.checked > 0 && failedOutcomes.length === 0 && applied === 0 && (
+        <Text type={'secondary'}>
+          {t('market.skills.gitSync.check.upToDate', { repos: summary.checked })}
+        </Text>
+      )}
       {error && (
         <Flexbox horizontal align={'center'} gap={8} justify={'space-between'}>
           <Text type={'danger'}>
@@ -409,6 +474,8 @@ const GitSyncPage = memo<{ onBack: () => void }>(({ onBack }) => {
   const { t } = useTranslation('setting');
   const credentials = useGitSyncCredentials();
   const deliveries = useGitSyncDeliveries();
+  const check = useGitSyncCheck(() => deliveries.refresh());
+  const hasActiveToken = credentials.credentials.some((credential) => !credential.revokedAt);
 
   return (
     <Flexbox gap={20}>
@@ -424,7 +491,7 @@ const GitSyncPage = memo<{ onBack: () => void }>(({ onBack }) => {
       <SetupCard />
       <MintCard state={credentials} />
       <CredentialsCard state={credentials} onDeleted={() => void deliveries.refresh()} />
-      <DeliveriesCard state={deliveries} />
+      <DeliveriesCard check={check} hasActiveToken={hasActiveToken} state={deliveries} />
     </Flexbox>
   );
 });

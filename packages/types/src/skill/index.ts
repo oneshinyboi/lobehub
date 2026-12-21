@@ -175,6 +175,23 @@ export interface SkillSyncDeliverySummary {
   workspaceId: string | null;
 }
 
+/** One outcome of the manual "check for changes now" per tracked repo + branch. */
+export interface SkillSyncCheckOutcome {
+  /** Branch head commit the check applied, when the branch resolved. */
+  commit?: string;
+  /** Delivery rows recorded by this check (empty when nothing new was recorded). */
+  deliveries: { skillId: string | null; status: SkillSyncDeliveryStatus }[];
+  /** Why this repository could not be checked. */
+  error?: string;
+  ref: string;
+  repo: string;
+}
+
+export interface SkillSyncCheckSummary {
+  checked: number;
+  outcomes: SkillSyncCheckOutcome[];
+}
+
 // ===== Parsed Skill =====
 
 export interface ParsedSkill {

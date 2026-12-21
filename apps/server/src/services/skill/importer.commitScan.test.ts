@@ -339,4 +339,69 @@ describe('SkillImporter commit-pinned repository scan and import', () => {
     expect(stored.name).toBe('taken');
     expect((await model.findAll()).total).toBe(2);
   });
+
+  it('resolves a GitHub branch head through the provider reader without reading an archive', async () => {
+    const head = 'b'.repeat(40);
+    const resolveCommit = vi.spyOn(GitHub.prototype, 'resolveCommit').mockResolvedValue(head);
+    const download = vi.spyOn(GitHub.prototype, 'downloadCommitZip');
+    const resolveDefaultBranch = vi.spyOn(GitHub.prototype, 'resolveDefaultBranch');
+
+    await expect(
+      importer.resolveBranchHead({
+        branch: 'release',
+        owner,
+        provider: 'github',
+        repo,
+      }),
+    ).resolves.toBe(head);
+
+    expect(resolveCommit).toHaveBeenCalledTimes(1);
+    expect(resolveCommit).toHaveBeenCalledWith({ branch: 'release', owner, repo });
+    expect(download).not.toHaveBeenCalled();
+    expect(resolveDefaultBranch).not.toHaveBeenCalled();
+  });
+
+  it('resolves a Forgejo branch head through its lowercased host without reading an archive', async () => {
+    const head = 'c'.repeat(40);
+    const resolveCommit = vi.spyOn(Forgejo.prototype, 'resolveCommit').mockResolvedValue(head);
+    const download = vi.spyOn(Forgejo.prototype, 'downloadCommitZip');
+    const resolveDefaultBranch = vi.spyOn(Forgejo.prototype, 'resolveDefaultBranch');
+
+    await expect(
+      importer.resolveBranchHead({
+        branch: 'release',
+        host: 'CODE.EXAMPLE.COM',
+        owner,
+        provider: 'forgejo',
+        repo,
+      }),
+    ).resolves.toBe(head);
+
+    expect(resolveCommit).toHaveBeenCalledTimes(1);
+    expect(resolveCommit).toHaveBeenCalledWith({
+      branch: 'release',
+      host,
+      owner,
+      provider: 'forgejo',
+      repo,
+    });
+    expect(download).not.toHaveBeenCalled();
+    expect(resolveDefaultBranch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a Forgejo branch source without a host before reading anything', async () => {
+    const resolveCommit = vi.spyOn(Forgejo.prototype, 'resolveCommit');
+    const download = vi.spyOn(Forgejo.prototype, 'downloadCommitZip');
+
+    await expect(
+      importer.resolveBranchHead({
+        branch: 'main',
+        owner,
+        provider: 'forgejo',
+        repo,
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_URL', name: 'SkillImportError' });
+    expect(resolveCommit).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
+  });
 });

@@ -1,4 +1,8 @@
-import type { SkillSyncDeliveryStatus } from '@lobechat/types';
+import type {
+  SkillSyncCheckOutcome,
+  SkillSyncCheckSummary,
+  SkillSyncDeliveryStatus,
+} from '@lobechat/types';
 import debug from 'debug';
 
 import { AgentSkillModel } from '@/database/models/agentSkill';
@@ -436,4 +440,123 @@ export const applySkillSyncPush = async ({
   }
 
   return results;
+};
+
+export interface CheckSkillSyncNowParams {
+  credential: ResolvedSkillSyncToken;
+  db: LobeChatDatabase;
+}
+
+interface TrackedRepoBranch {
+  host?: string;
+  owner: string;
+  provider: SkillSyncProvider;
+  ref: string;
+  repo: string;
+  /** The delivery log's repo string: `host/owner/name` or `owner/name`, lowercased. */
+  repoKey: string;
+}
+
+/**
+ * Check every tracked repository + branch of the caller's scope now: resolve
+ * each branch head and apply it as a non-deleted push (matched skills plus
+ * new skill folders, through the same apply path a webhook uses). A group
+ * whose default branch, head or apply fails records an error outcome and the
+ * remaining groups still run.
+ */
+export const checkSkillSyncNow = async ({
+  credential,
+  db,
+}: CheckSkillSyncNowParams): Promise<SkillSyncCheckSummary> => {
+  const workspaceId = credential.workspaceId ?? undefined;
+  const skills = await new AgentSkillModel(db, credential.userId, workspaceId).findGitHubInstalls();
+
+  const groups = new Map<string, TrackedRepoBranch>();
+  for (const skill of skills) {
+    const upstream = skill.upstream;
+    if (!upstream || isCommit(upstream.ref)) continue;
+
+    const provider: SkillSyncProvider = upstream.provider === 'forgejo' ? 'forgejo' : 'github';
+    const host = provider === 'forgejo' ? upstream.host?.trim().toLowerCase() : undefined;
+    if (provider === 'forgejo' && !host) continue;
+
+    const key = JSON.stringify([
+      provider,
+      host ?? '',
+      upstream.owner.toLowerCase(),
+      upstream.repo.toLowerCase(),
+      upstream.ref,
+    ]);
+    if (groups.has(key)) continue;
+    groups.set(key, {
+      ...(host ? { host } : {}),
+      owner: upstream.owner,
+      provider,
+      ref: upstream.ref,
+      repo: upstream.repo,
+      repoKey: (provider === 'forgejo'
+        ? `${host}/${upstream.owner}/${upstream.repo}`
+        : `${upstream.owner}/${upstream.repo}`
+      ).toLowerCase(),
+    });
+  }
+
+  const ordered = [...groups.values()].sort(
+    (a, b) => a.repoKey.localeCompare(b.repoKey) || a.ref.localeCompare(b.ref),
+  );
+  if (ordered.length === 0) return { checked: 0, outcomes: [] };
+
+  const importer = await createSkillSyncImporter(db, credential);
+  const outcomes: SkillSyncCheckOutcome[] = [];
+
+  for (const { host, owner, provider, ref: trackedRef, repo, repoKey } of ordered) {
+    let ref = trackedRef;
+    let commit: string | undefined;
+
+    try {
+      if (ref === 'HEAD') {
+        ref = await importer.resolveDefaultBranch({
+          ...(host ? { host } : {}),
+          owner,
+          provider,
+          repo,
+        });
+      }
+      const branch = ref;
+      const head = await importer.resolveBranchHead({
+        branch,
+        ...(host ? { host } : {}),
+        owner,
+        provider,
+        repo,
+      });
+      commit = head;
+      const deliveries = await applySkillSyncPush({
+        credential,
+        db,
+        push: {
+          after: head,
+          branch,
+          deleted: false,
+          name: repo,
+          owner,
+          provider,
+          ...(host ? { host } : {}),
+        },
+      });
+      outcomes.push({ commit: head, deliveries, repo: repoKey, ref: branch });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      log('could not check %s at %s: %s', repoKey, ref, message);
+      outcomes.push({
+        ...(commit ? { commit } : {}),
+        deliveries: [],
+        error: message,
+        repo: repoKey,
+        ref,
+      });
+    }
+  }
+
+  return { checked: outcomes.length, outcomes };
 };
