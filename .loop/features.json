@@ -1250,6 +1250,21 @@
       ],
       "contractHash": "f7d229bcc20c35452971af796114755c6ad0f07b068b8ee3da911604efde4f6c",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-022",
+      "title": "A workspace connector on the caller's own personal device",
+      "description": "In a workspace chat with This Device selected (per-user local override: activeDeviceScope personal + activeDeviceId, device unshared from the workspace), a shared workspace connector fails with 'requires a workspace device' and its MCP App views are dropped/refused. Decision .loop/decisions/017-workspace-connector-personal-device.md, design .loop/design/mcp-connector-personal-device.md.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-022.json",
+      "branch": "feature/F-022-a1",
+      "origin": {
+        "stampedAt": "2026-12-21T05:10:50.325Z",
+        "topicId": "tpc_4Bn122uEYf4d",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

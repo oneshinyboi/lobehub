@@ -14,7 +14,7 @@ Decisions: `.loop/decisions/015-git-sync-token-delete.md`,
 4. The token answers 401 from the next request (`resolveSyncToken` no longer finds it); the
    delivery rows recorded with it are gone (FK cascade).
 
-## Flow — new skill on push (F-022)
+## Flow — new skill on push (F-023)
 
 1. A push arrives (GitHub or Forgejo) for provider + host + owner/repo + branch, commit `after`.
 2. Existing step (unchanged): every installed skill tracking that repo + branch is applied
@@ -64,4 +64,4 @@ Decisions: `.loop/decisions/015-git-sync-token-delete.md`,
 
 - F-021 Delete sync tokens (S1) — walking skeleton: model → procedure → service → card +
   confirm.
-- F-022 Auto-install new skills on push (S2) — server only.
+- F-023 Auto-install new skills on push (S2) — server only (planned; F-022 is the workspace connector personal-device fix).
