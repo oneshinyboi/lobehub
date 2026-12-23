@@ -47,7 +47,7 @@ export type ModelMediaCapabilities = Pick<ModelAbilities, 'audio' | 'video' | 'v
 /**
  * Every model fact an operation read once when it was created: the cards the
  * rules match against, the user's own model row, the media capabilities and the
- * reasoning config that won the topic-pin → user-config precedence.
+ * reasoning config pinned by the topic.
  *
  * Carried on `AgentState.modelRuntimeConfig` (plain JSON, like the rest of the
  * state) so all of a run's LLM attempts — first step, last step and every retry
@@ -61,7 +61,7 @@ export interface FrozenModelFacts {
   /** The model the facts were read for; a mismatch (e.g. a compression model) means resolve live. */
   model: string;
   provider: string;
-  /** Absent when the model cannot consume reasoning params at all. */
+  /** The topic's reasoning pin at creation; absent when nothing was pinned or the model cannot consume reasoning params. */
   reasoningConfig?: AiModelReasoningConfig;
   userModelRow?: UserModelRowFacts;
 }

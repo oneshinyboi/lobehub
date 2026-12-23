@@ -1982,7 +1982,7 @@ describe('ChatService private methods', () => {
       expect(callArgs).not.toHaveProperty('enabledContextCaching');
     });
 
-    it('should set reasoning_effort when model supports reasoningEffort and user configures it', async () => {
+    it('should set reasoning_effort when model supports reasoningEffort and the agent configures it', async () => {
       const getChatCompletionSpy = vi.spyOn(chatService, 'getChatCompletion');
       const messages = [{ content: 'Test reasoning effort', role: 'user' }] as UIChatMessage[];
 
@@ -1995,11 +1995,6 @@ describe('ChatService private methods', () => {
             settings: { reasoningEffort: { default: 'medium', levels: ['low', 'medium', 'high'] } },
           }) as any,
       );
-      // The user-level model-instance config supplies the effort; the legacy
-      // agent chatConfig value below must be ignored by the resolver
-      vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({
-        reasoningEffort: 'high',
-      }));
 
       await chatService.createAssistantMessage({
         messages,
@@ -2007,7 +2002,7 @@ describe('ChatService private methods', () => {
         provider: 'test-provider',
         resolvedAgentConfig: createMockResolvedConfig({
           agentConfig: { model: 'test-model', provider: 'test-provider' },
-          chatConfig: { reasoningEffort: 'low' },
+          chatConfig: { reasoningEffort: 'high' },
         }),
       });
 

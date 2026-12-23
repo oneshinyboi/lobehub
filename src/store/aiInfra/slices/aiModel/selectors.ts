@@ -9,8 +9,6 @@ import {
 import { type AIProviderStoreState } from '@/store/aiInfra/initialState';
 import { ModelSearchImplement } from '@/types/search';
 
-import { modelReasoningConfigKey } from './initialState';
-
 /**
  * The models of the provider whose settings page is open. The list is a
  * replica (`aiModelListMap[providerId]`); `activeAiProvider` is set by the
@@ -170,42 +168,19 @@ const isModelHasReasoningMode = (id: string, provider: string) => (s: AIProvider
   !!modelExtendParams(id, provider)(s)?.includes('reasoningMode');
 
 /**
- * Whether the model has a control covered by the user-level model-instance
- * reasoning config: an effort control or a reasoning mode.
+ * Whether the model has an effort control or a reasoning mode control.
  */
 const isModelHasReasoningControls = (id: string, provider: string) => (s: AIProviderStoreState) =>
   !!modelReasoningEffortSettings(id, provider)(s) || isModelHasReasoningMode(id, provider)(s);
 
 /**
- * Whether the model exposes extend params beyond the reasoning controls. Those
- * are edited through the ChatInput Effort control (user-level model-instance
- * config), so surfaces rendering a ControlsForm with `hideReasoningParams`
- * must gate on this instead of `isModelHasExtendParams`, otherwise a
- * reasoning-only model shows an empty popover.
+ * Whether the model exposes extend params beyond the reasoning controls. Surfaces
+ * rendering a ControlsForm with `hideReasoningParams` gate on this instead of
+ * `isModelHasExtendParams`, otherwise a reasoning-only model shows an empty popover.
  */
 const isModelHasNonReasoningExtendParams =
   (id: string, provider: string) => (s: AIProviderStoreState) =>
     (modelExtendParams(id, provider)(s) ?? []).some((param) => param !== 'reasoningMode');
-
-/**
- * The user's saved per-model-instance reasoning defaults (personal scope).
- */
-const modelReasoningConfig = (id: string, provider: string) => (s: AIProviderStoreState) =>
-  s.modelReasoningConfigMap?.[modelReasoningConfigKey(provider, id)];
-
-/**
- * Whether the replica holds a saved config for this model (the key is kept
- * even when nothing is saved) — confirmed by the server, or restored from the
- * local copy for display. Topic snapshots must not pin "model defaults" while
- * the real value is still in flight, so they run `ensureModelReasoningConfig`
- * (which confirms a restored-only value) and skip pinning until this is true.
- */
-const isModelReasoningConfigLoaded = (id: string, provider: string) => (s: AIProviderStoreState) =>
-  modelReasoningConfigKey(provider, id) in (s.modelReasoningConfigMap ?? {});
-
-const isModelReasoningConfigUpdating =
-  (id: string, provider: string) => (s: AIProviderStoreState) =>
-    !!s.modelReasoningConfigUpdatingKeys?.includes(modelReasoningConfigKey(provider, id));
 
 const modelDisabledParams = (id: string, provider: string) => (s: AIProviderStoreState) => {
   const model = getEnabledModelById(id, provider)(s);
@@ -276,8 +251,6 @@ export const aiModelSelectors = {
   isModelHasReasoningControls,
   isModelHasReasoningMode,
   isModelLoading,
-  isModelReasoningConfigLoaded,
-  isModelReasoningConfigUpdating,
   isModelSupportAudio,
   isModelSupportFiles,
   isModelSupportImageOutput,
@@ -290,7 +263,6 @@ export const aiModelSelectors = {
   modelContextWindowTokens,
   modelDisabledParams,
   modelExtendParams,
-  modelReasoningConfig,
   modelReasoningEffortSettings,
   totalAiProviderModelList,
 };

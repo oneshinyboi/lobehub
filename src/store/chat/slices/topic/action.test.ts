@@ -16,6 +16,7 @@ import { chatService } from '@/services/chat';
 import { messageService } from '@/services/message';
 import { topicService } from '@/services/topic';
 import { useAgentStore } from '@/store/agent';
+import { agentByIdSelectors } from '@/store/agent/selectors';
 import { useAiInfraStore } from '@/store/aiInfra';
 import { aiModelSelectors } from '@/store/aiInfra/slices/aiModel/selectors';
 import { operationSelectors } from '@/store/chat/slices/operation/selectors';
@@ -4134,42 +4135,24 @@ describe('topic action', () => {
   });
   describe('createTopic', () => {
     it.each(['createTopic', 'saveToTopic'] as const)(
-      '%s waits for saved reasoning before persisting',
+      '%s snapshots the agent reasoning config',
       async (method) => {
         const agentId = 'test-session-id';
+        vi.spyOn(useAiInfraStore.getState(), 'ensureAiProviderRuntimeStateReady').mockResolvedValue(
+          undefined,
+        );
         useChatStore.setState({
           activeAgentId: agentId,
           messagesMap: { [messageMapKey({ agentId })]: [{ id: 'message-1' } as UIChatMessage] },
           summaryTopicTitle: vi.fn().mockResolvedValue(undefined),
         });
-        let loaded = false;
-        let finishLoad!: () => void;
         vi.spyOn(aiModelSelectors, 'isModelHasReasoningControls').mockReturnValue(() => true);
-        vi.spyOn(aiModelSelectors, 'isModelReasoningConfigLoaded').mockReturnValue(() => loaded);
-        vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({
-          reasoningEffort: 'high',
-        }));
-        const ensure = vi
-          .spyOn(useAiInfraStore.getState(), 'ensureModelReasoningConfig')
-          .mockImplementation(
-            () =>
-              new Promise<void>((resolve) => {
-                finishLoad = () => {
-                  loaded = true;
-                  resolve();
-                };
-              }),
-          );
+        vi.spyOn(agentByIdSelectors, 'getAgentConfigById').mockReturnValue(
+          () => ({ chatConfig: { reasoningEffort: 'high' } }) as any,
+        );
         const persist = vi.spyOn(topicService, 'createTopic').mockResolvedValue('loaded-topic');
-        let pending!: Promise<string | undefined>;
-        act(() => {
-          pending = useChatStore.getState()[method]();
-        });
-        await waitFor(() => expect(ensure).toHaveBeenCalled());
-        expect(persist).not.toHaveBeenCalled();
         await act(async () => {
-          finishLoad();
-          await pending;
+          await useChatStore.getState()[method]();
         });
         expect(persist).toHaveBeenCalledWith(
           expect.objectContaining({

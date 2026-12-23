@@ -15,20 +15,19 @@ vi.mock('@/store/agent', () => ({ getAgentStoreState: () => ({ agentMap }) }));
 
 const aiInfra = vi.hoisted(() => ({
   state: {
-    loaded: false,
-    reasoningConfig: undefined as Record<string, string> | undefined,
     reasoningParams: false,
   },
 }));
 
 vi.mock('@/store/aiInfra', () => ({
-  getAiInfraStoreState: () => ({ ...aiInfra.state, ensureModelReasoningConfig: () => {} }),
+  getAiInfraStoreState: () => ({
+    ...aiInfra.state,
+    ensureAiProviderRuntimeStateReady: () => Promise.resolve(),
+  }),
 }));
 vi.mock('@/store/aiInfra/slices/aiModel/selectors', () => ({
   aiModelSelectors: {
     isModelHasReasoningControls: () => (s: typeof aiInfra.state) => s.reasoningParams,
-    isModelReasoningConfigLoaded: () => (s: typeof aiInfra.state) => s.loaded,
-    modelReasoningConfig: () => (s: typeof aiInfra.state) => s.reasoningConfig,
   },
 }));
 
@@ -173,7 +172,7 @@ describe('snapshotAgentReasoning', () => {
   const modelSnapshot = { model: 'gpt-5.5', provider: 'openai' };
 
   beforeEach(() => {
-    aiInfra.state = { loaded: false, reasoningConfig: undefined, reasoningParams: false };
+    aiInfra.state = { reasoningParams: false };
   });
 
   it('returns nothing without an agent', async () => {
@@ -226,25 +225,29 @@ describe('snapshotAgentReasoning', () => {
     expect(await snapshotAgentReasoning(id, modelSnapshot)).toBeUndefined();
   });
 
-  it('pins the loaded user-level config, an empty object when nothing is saved', async () => {
-    const id = seedAgent('reasoning', { model: 'gpt-5.5', provider: 'openai' });
-    aiInfra.state = {
-      loaded: true,
-      reasoningConfig: { reasoningEffort: 'high' },
-      reasoningParams: true,
-    };
+  it("pins the agent's reasoning config, an empty object when the agent has none", async () => {
+    const id = seedAgent('reasoning', {
+      chatConfig: { reasoningEffort: 'high', reasoningMode: 'pro' },
+      model: 'gpt-5.5',
+      provider: 'openai',
+    });
+    aiInfra.state = { reasoningParams: true };
     expect(await snapshotAgentReasoning(id, modelSnapshot)).toEqual({
-      reasoningConfig: { reasoningEffort: 'high' },
+      reasoningConfig: { reasoningEffort: 'high', reasoningMode: 'pro' },
     });
 
-    aiInfra.state = { loaded: true, reasoningConfig: undefined, reasoningParams: true };
-    expect(await snapshotAgentReasoning(id, modelSnapshot)).toEqual({ reasoningConfig: {} });
-  });
+    const none = seedAgent('reasoning-none', {
+      chatConfig: {},
+      model: 'gpt-5.5',
+      provider: 'openai',
+    });
+    expect(await snapshotAgentReasoning(none, modelSnapshot)).toEqual({
+      reasoningConfig: {},
+    });
 
-  it('retains fallback when the user-level config could not be loaded', async () => {
-    const id = seedAgent('loading', { model: 'gpt-5.5', provider: 'openai' });
-    aiInfra.state = { loaded: false, reasoningConfig: undefined, reasoningParams: true };
-
-    expect(await snapshotAgentReasoning(id, modelSnapshot)).toBeUndefined();
+    const noConfig = seedAgent('reasoning-unset', { model: 'gpt-5.5', provider: 'openai' });
+    expect(await snapshotAgentReasoning(noConfig, modelSnapshot)).toEqual({
+      reasoningConfig: {},
+    });
   });
 });

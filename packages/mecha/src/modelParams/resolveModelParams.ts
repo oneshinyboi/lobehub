@@ -120,10 +120,11 @@ export const resolveModelExtendParamList = async (
 };
 
 /**
- * Reasoning fields resolve as: topic pin → user-level model-instance config.
- * The pin only counts when the topic pinned exactly this model (a sub-agent
- * `modelOverride` or a stale snapshot must not leak another model's effort)
- * and, in a group topic, when it belongs to the agent that is answering.
+ * The reasoning config pinned by the topic, or the config frozen onto the
+ * operation when it was read. The pin only counts when the topic pinned
+ * exactly this model (a sub-agent `modelOverride` or a stale snapshot must not
+ * leak another model's effort) and, in a group topic, when it belongs to the
+ * agent that is answering.
  */
 const resolveReasoningConfig = async (
   request: ModelParamsRequest,
@@ -133,8 +134,8 @@ const resolveReasoningConfig = async (
   if (topicId && providers.findTopicReasoningPin) {
     const { findTopicReasoningPin } = providers;
     const pin = await attempt('topicReasoningPin', () => findTopicReasoningPin(topicId));
-    // An empty pin is a pin (the model defaults); a legacy topic without one
-    // follows the user-level config until the user pins something.
+    // An empty pin is a pin (the agent's defaults); a legacy topic without one
+    // follows the agent's chatConfig.
     if (
       pin?.model === model &&
       pin.provider === provider &&
@@ -144,8 +145,8 @@ const resolveReasoningConfig = async (
       return pin.reasoningConfig;
     }
   }
-  return attempt('modelReasoningConfig', () =>
-    providers.getModelReasoningConfig?.(model, provider),
+  return attempt('frozenReasoningConfig', () =>
+    providers.getFrozenReasoningConfig?.(model, provider),
   );
 };
 
@@ -169,8 +170,8 @@ export const readFrozenModelFacts = async (
     modelReasoningEffort,
     userModelRow,
   } = await resolveModelExtendParamList(request, providers);
-  // Read the reasoning sources only for models that can consume them, exactly
-  // as the per-attempt rules do: a non-reasoning model freezes none.
+  // Read the reasoning pin only for models that can consume it, exactly as the
+  // per-attempt rules do: a non-reasoning model freezes none.
   const reasoningConfig = modelHasReasoningControls
     ? await resolveReasoningConfig(request, providers)
     : undefined;
@@ -243,7 +244,7 @@ export const createFrozenModelParamsProviders = (facts: FrozenModelFacts): Model
     // Explicitly absent, so overlaying these onto a host's live providers cannot
     // reintroduce the topic read the snapshot already resolved.
     findTopicReasoningPin: undefined,
-    getModelReasoningConfig: async (model, provider) =>
+    getFrozenReasoningConfig: async (model, provider) =>
       isFrozenModel(model, provider) ? facts.reasoningConfig : undefined,
     getUserModelRow: async (model, provider) =>
       isFrozenModel(model, provider) ? facts.userModelRow : undefined,
@@ -256,7 +257,7 @@ const isNonEmptyRecord = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * Decide the model parameters of an LLM call from the agent's chat config,
- * the model's cards and the user's per-model settings. The rules — what a
+ * the topic's reasoning pin and the model's cards. The rules — what a
  * model can consume, where reasoning effort comes from, when assistant
  * reasoning must be replayed, what capabilities the context may assume —
  * live here for every host; hosts only answer the lookups.
@@ -289,10 +290,10 @@ export const resolveModelParams = async (
     (provider === ModelProvider.LobeHub ? canonicalModelCard?.displayName : undefined) ??
     undefined;
 
-  // Only read the reasoning sources when the model can actually consume them
-  // (`applyModelExtendParams` ignores them otherwise) — this runs on every
-  // LLM attempt, so non-reasoning models must not pay the extra reads.
-  const modelReasoningConfig = modelHasReasoningControls
+  // Only read the reasoning source when the model can actually consume it
+  // (`applyModelExtendParams` ignores it otherwise) — this runs on every LLM
+  // attempt, so non-reasoning models must not pay the extra reads.
+  const topicReasoningConfig = modelHasReasoningControls
     ? await resolveReasoningConfig(request, providers)
     : undefined;
 
@@ -300,11 +301,11 @@ export const resolveModelParams = async (
   // A model with an effort control always resolves, so its card default is sent
   // even when nothing else is configured.
   const effectiveChatConfig =
-    chatConfig || modelReasoningConfig || subAgentChatConfigOverride || modelReasoningEffort
+    chatConfig || topicReasoningConfig || subAgentChatConfigOverride || modelReasoningEffort
       ? resolveEffectiveReasoningChatConfig({
           agentChatConfig: chatConfig ?? {},
-          modelReasoningConfig,
           subAgentReasoningOverrides: subAgentChatConfigOverride,
+          topicReasoningConfig,
         })
       : undefined;
 

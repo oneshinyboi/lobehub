@@ -10,8 +10,8 @@ import { aiChatService } from '@/services/aiChat';
 import { chatService } from '@/services/chat';
 import * as skillPreload from '@/services/chat/mecha/skillPreload';
 import { messageService } from '@/services/message';
+import { agentByIdSelectors } from '@/store/agent/selectors';
 import * as agentGroupStore from '@/store/agentGroup';
-import { useAiInfraStore } from '@/store/aiInfra';
 import { aiModelSelectors } from '@/store/aiInfra/slices/aiModel/selectors';
 import { setPendingTopicRepos } from '@/store/chat/pendingTopicRepos';
 import { operationSelectors } from '@/store/chat/slices/operation/selectors';
@@ -1880,17 +1880,9 @@ describe('ConversationLifecycle actions', () => {
         const { result } = renderHook(() => useChatStore());
         const agentId = TEST_IDS.SESSION_ID;
         vi.spyOn(aiModelSelectors, 'isModelHasReasoningControls').mockReturnValue(() => true);
-        let loaded = false;
-        vi.spyOn(aiModelSelectors, 'isModelReasoningConfigLoaded').mockReturnValue(() => loaded);
-        vi.spyOn(useAiInfraStore.getState(), 'ensureModelReasoningConfig').mockImplementation(
-          async () => {
-            await Promise.resolve();
-            loaded = true;
-          },
+        vi.spyOn(agentByIdSelectors, 'getAgentConfigById').mockReturnValue(
+          () => ({ chatConfig: { reasoningEffort: 'high' } }) as any,
         );
-        vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({
-          reasoningEffort: 'high',
-        }));
         const newTopicId = TEST_IDS.NEW_TOPIC_ID;
 
         act(() => {

@@ -40,7 +40,6 @@ vi.mock('@/database/models/aiModel', () => ({
   AiModelModel: vi.fn().mockImplementation(function () {
     return {
       findByIdAndProvider: vi.fn().mockResolvedValue(undefined),
-      getModelReasoningConfig: vi.fn().mockResolvedValue({ reasoningEffort: 'high' }),
     };
   }),
 }));
@@ -50,7 +49,7 @@ vi.mock('@/database/models/agent', () => ({
   AgentModel: vi.fn().mockImplementation(function () {
     return {
       getAgentConfig: vi.fn().mockResolvedValue({
-        chatConfig: {},
+        chatConfig: { reasoningEffort: 'high' },
         files: [],
         id: 'agent-1',
         knowledgeBases: [],
@@ -69,7 +68,7 @@ vi.mock('@/server/services/agent', () => ({
   AgentService: vi.fn().mockImplementation(function () {
     return {
       getAgentConfig: vi.fn().mockResolvedValue({
-        chatConfig: {},
+        chatConfig: { reasoningEffort: 'high' },
         files: [],
         id: 'agent-1',
         knowledgeBases: [],

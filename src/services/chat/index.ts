@@ -214,13 +214,6 @@ class ChatService {
 
     // =================== 1.2 resolve model parameters =================== //
 
-    // Make sure the user's saved model-instance reasoning config is loaded
-    // before the synchronous store reads below — after a reload the
-    // ReasoningConfigLoader SWR fetch may still be in flight when the user
-    // sends the first message. No-op once cached; failures fall back to
-    // level defaults.
-    await getAiInfraStoreState().ensureModelReasoningConfig(payload.model, payload.provider!);
-
     // Which extend params apply, where the reasoning effort comes from,
     // whether assistant reasoning is replayed, the history window and the
     // stream flag are decided by the shared rules — the same ones the server

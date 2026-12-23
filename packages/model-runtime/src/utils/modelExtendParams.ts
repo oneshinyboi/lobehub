@@ -14,23 +14,20 @@ import { isAdaptiveThinkingDefaultOnModel } from '../providers/anthropic/modelId
 
 export interface ResolveEffectiveReasoningChatConfigContext {
   /**
-   * The agent's chat config. Migrated reasoning fields (reasoningEffort +
-   * reasoningMode) are stripped — since the model-instance migration they are
-   * user-level per-model settings, and legacy agent values must not leak into
-   * outbound payloads.
+   * The agent's chat config. `reasoningEffort` / `reasoningMode` here are the
+   * agent's own defaults.
    */
   agentChatConfig: LobeAgentChatConfig;
   /**
-   * The user's per-model-instance defaults (`ai_models.config.chatConfig`,
-   * personal scope).
-   */
-  modelReasoningConfig?: AiModelReasoningConfig | null;
-  /**
-   * Explicit sub-agent overrides (`agencyConfig.subagent.chatConfig`). Unlike the
-   * main agent, a sub-agent's reasoning fields stay honored when the user set them,
-   * winning over the model-instance defaults.
+   * Explicit sub-agent overrides (`agencyConfig.subagent.chatConfig`). A
+   * sub-agent's reasoning fields win over the agent defaults.
    */
   subAgentReasoningOverrides?: AiModelReasoningConfig | null;
+  /**
+   * Reasoning params pinned by the topic (`ChatTopicMetadata.reasoningConfig`),
+   * overriding the agent default for that conversation only.
+   */
+  topicReasoningConfig?: AiModelReasoningConfig | null;
 }
 
 const pickReasoningFields = (config?: AiModelReasoningConfig | null): AiModelReasoningConfig => {
@@ -48,19 +45,23 @@ const pickReasoningFields = (config?: AiModelReasoningConfig | null): AiModelRea
 /**
  * Builds the effective chat config for reasoning-param resolution, shared by the
  * client chat service and the server agent runtime so both produce the same
- * payload: agent config without the migrated fields ← model-instance defaults ←
- * explicit sub-agent overrides. Field-level model support is still enforced by
+ * payload: the agent's own config ← the topic's reasoning pin ← explicit
+ * sub-agent overrides. Field-level model support is still enforced by
  * `applyModelExtendParams`, which only reads fields the model card declares.
  */
 export const resolveEffectiveReasoningChatConfig = (
   ctx: ResolveEffectiveReasoningChatConfigContext,
 ): LobeAgentChatConfig => {
   const base: LobeAgentChatConfig = { ...ctx.agentChatConfig };
-  for (const key of MODEL_REASONING_CONFIG_KEYS) delete base[key];
+  // A pin is the topic's complete reasoning config: an empty one pins the
+  // model's defaults, so the agent's own pick must not leak through it.
+  if (ctx.topicReasoningConfig) {
+    for (const key of MODEL_REASONING_CONFIG_KEYS) delete base[key];
+  }
 
   return {
     ...base,
-    ...pickReasoningFields(ctx.modelReasoningConfig),
+    ...pickReasoningFields(ctx.topicReasoningConfig),
     ...pickReasoningFields(ctx.subAgentReasoningOverrides),
   };
 };

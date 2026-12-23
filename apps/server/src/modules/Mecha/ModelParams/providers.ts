@@ -59,8 +59,8 @@ export const toUserModelRowFacts = (row: UserModelRow): UserModelRowFacts => ({
 
 /**
  * How the server answers the model-parameter rules: the bundled bank plus,
- * when the run has a user scope, that user's own model row, model-instance
- * reasoning config and the topic's reasoning pin.
+ * when the run has a user scope, that user's own model row and the topic's
+ * reasoning pin.
  */
 export const createServerModelParamsProviders = ({
   builtinModels,
@@ -91,8 +91,6 @@ export const createServerModelParamsProviders = ({
         reasoningConfig: topic.metadata?.reasoningConfig,
       };
     },
-    getModelReasoningConfig: (model, provider) =>
-      aiModelModel.getModelReasoningConfig(model, provider),
     getUserModelRow: async (model, provider) => {
       const row = await aiModelModel.findByIdAndProvider(model, provider);
       return row ? toUserModelRowFacts(row) : null;

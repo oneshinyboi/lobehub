@@ -190,8 +190,8 @@ export interface TopicReasoningPin {
  * for (`ChatTopicMetadata.reasoningConfig` + `ChatTopic.model`). Consumers must
  * only honor `reasoningConfig` when the pinned model matches the model they are
  * about to run — a sub-agent `modelOverride` or a stale snapshot must not leak
- * another model's effort — and fall back to the user-level model-instance
- * config otherwise. Undefined when the topic has no model pinned at all.
+ * another model's effort — and fall back to the agent's chatConfig otherwise.
+ * Undefined when the topic has no model pinned at all.
  */
 const getTopicReasoningPinById =
   (id: string) =>

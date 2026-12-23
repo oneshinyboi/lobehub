@@ -284,7 +284,7 @@ export const useChatInputNotices = (): ChatInputNotice[] => {
           // is known, the agent (or member override) otherwise — an unlisted
           // topic was judged by its agent default, so that is what gets fixed.
           if (topicId && hasTopicRow)
-            await updateTopicModel(topicId, { model, provider: providerId });
+            await updateTopicModel(topicId, { model, provider: providerId }, agentId);
           else await selectModel({ model, provider: providerId });
         } catch (error) {
           console.error('Failed to select the enabled chat model provider:', error);
@@ -298,6 +298,7 @@ export const useChatInputNotices = (): ChatInputNotice[] => {
       setActionLoading(false);
     }
   }, [
+    agentId,
     enableTargetProviderId,
     enabledChatModelList,
     hasTopicRow,

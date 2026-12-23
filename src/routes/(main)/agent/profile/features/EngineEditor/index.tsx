@@ -227,6 +227,7 @@ const EngineEditor = memo(() => {
                       {
                         children: (
                           <ReasoningEffortSelect
+                            agentId={agentId}
                             disabled={!canEdit}
                             model={config.model}
                             provider={config.provider}

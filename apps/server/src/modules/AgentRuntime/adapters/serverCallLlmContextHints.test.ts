@@ -28,7 +28,6 @@ const topicReasoningConfig = () => ({
 
 const loadModelsMock = vi.hoisted(() => vi.fn());
 const findByIdAndProviderMock = vi.hoisted(() => vi.fn());
-const getModelReasoningConfigMock = vi.hoisted(() => vi.fn());
 const resolveExecutionModelIdMock = vi.hoisted(() =>
   vi.fn(async ({ model }: { model: string }) => model),
 );
@@ -44,7 +43,6 @@ vi.mock('@/business/server/resolveExecutionModel', () => ({
 vi.mock('@/database/models/aiModel', () => ({
   AiModelModel: class {
     findByIdAndProvider = findByIdAndProviderMock;
-    getModelReasoningConfig = getModelReasoningConfigMock;
   },
 }));
 
@@ -119,7 +117,6 @@ beforeEach(() => {
     },
   ]);
   findByIdAndProviderMock.mockResolvedValue(undefined);
-  getModelReasoningConfigMock.mockResolvedValue(undefined);
   findTopicByIdMock.mockResolvedValue(undefined);
   resolveExecutionModelIdMock.mockImplementation(async ({ model }: { model: string }) => model);
 });
@@ -292,7 +289,6 @@ describe('resolveServerCallLlmContextHints - topic reasoning pin', () => {
     ['supervisor', 'high'],
     ['member', 'low'],
   ])('uses group topic reasoning only for its owning agent (%s)', async (id, effort) => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'low' });
     findTopicByIdMock.mockResolvedValue({
       agentId: 'supervisor',
       groupId: 'group-1',
@@ -302,7 +298,7 @@ describe('resolveServerCallLlmContextHints - topic reasoning pin', () => {
     });
     const hints = await resolveServerCallLlmContextHints({
       ctx: ctxWithTopic(),
-      world: { agent: { id, chatConfig: {} } },
+      world: { agent: { id, chatConfig: { reasoningEffort: 'low' } } },
       llmPayload,
       model: 'gpt-4',
       provider: 'openai',
@@ -310,16 +306,18 @@ describe('resolveServerCallLlmContextHints - topic reasoning pin', () => {
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: effort });
   });
 
-  it('should let the topic pin win over the model-instance config', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'low' });
+  it('should let the topic pin win over the agent config', async () => {
     findTopicByIdMock.mockResolvedValue(topicReasoningConfig());
 
-    const hints = await resolveServerCallLlmContextHints(
-      contextHintsInput(ctxWithTopic(), llmPayload),
-    );
+    const hints = await resolveServerCallLlmContextHints({
+      ctx: ctxWithTopic(),
+      world: { agent: { chatConfig: { reasoningEffort: 'low' } } },
+      llmPayload,
+      model: 'gpt-4',
+      provider: 'openai',
+    });
 
     expect(findTopicByIdMock).toHaveBeenCalledWith('topic-1');
-    expect(getModelReasoningConfigMock).not.toHaveBeenCalled();
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'high' });
   });
 
@@ -337,46 +335,53 @@ describe('resolveServerCallLlmContextHints - topic reasoning pin', () => {
     );
   });
 
-  it('should treat an empty topic pin as the model defaults', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'low' });
+  it('should treat an empty topic pin as the model defaults over the agent config', async () => {
     findTopicByIdMock.mockResolvedValue({
       metadata: { reasoningConfig: {} },
       model: 'gpt-4',
       provider: 'openai',
     });
 
-    const hints = await resolveServerCallLlmContextHints(
-      contextHintsInput(ctxWithTopic(), llmPayload),
-    );
+    const hints = await resolveServerCallLlmContextHints({
+      ctx: ctxWithTopic(),
+      world: { agent: { chatConfig: { reasoningEffort: 'low' } } },
+      llmPayload,
+      model: 'gpt-4',
+      provider: 'openai',
+    });
 
-    // An empty pin runs at the card default, not the instance config
-    expect(getModelReasoningConfigMock).not.toHaveBeenCalled();
+    // An empty pin runs at the card default, not the agent's pick
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'medium' });
   });
 
   it('should ignore a topic pin taken for another model (sub-agent modelOverride)', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'low' });
     findTopicByIdMock.mockResolvedValue({
       metadata: { reasoningConfig: { reasoningEffort: 'high' } },
       model: 'other-model',
       provider: 'openai',
     });
 
-    const hints = await resolveServerCallLlmContextHints(
-      contextHintsInput(ctxWithTopic(), llmPayload),
-    );
+    const hints = await resolveServerCallLlmContextHints({
+      ctx: ctxWithTopic(),
+      world: { agent: { chatConfig: { reasoningEffort: 'low' } } },
+      llmPayload,
+      model: 'gpt-4',
+      provider: 'openai',
+    });
 
-    expect(getModelReasoningConfigMock).toHaveBeenCalledWith('gpt-4', 'openai');
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'low' });
   });
 
-  it('should fall back to the model-instance config for a legacy topic without a pin', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'low' });
+  it('should follow the agent config for a legacy topic without a pin', async () => {
     findTopicByIdMock.mockResolvedValue({ metadata: {}, model: 'gpt-4', provider: 'openai' });
 
-    const hints = await resolveServerCallLlmContextHints(
-      contextHintsInput(ctxWithTopic(), llmPayload),
-    );
+    const hints = await resolveServerCallLlmContextHints({
+      ctx: ctxWithTopic(),
+      world: { agent: { chatConfig: { reasoningEffort: 'low' } } },
+      llmPayload,
+      model: 'gpt-4',
+      provider: 'openai',
+    });
 
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'low' });
   });
@@ -413,7 +418,7 @@ describe('resolveServerCallLlmContextHints - topic reasoning pin', () => {
   });
 });
 
-describe('resolveServerCallLlmContextHints - model-instance reasoning config', () => {
+describe('resolveServerCallLlmContextHints - agent reasoning config', () => {
   it.each([
     { preserveThinking: undefined, provider: 'meta', replay: true },
     { preserveThinking: false, provider: 'meta', replay: true },
@@ -467,14 +472,15 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
     },
   );
 
-  it('should apply the user model-instance reasoning config', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'high' });
+  it('should apply the agent reasoning config', async () => {
+    const hints = await resolveServerCallLlmContextHints({
+      ctx: createCtx(),
+      world: { agent: { chatConfig: { reasoningEffort: 'high' } } },
+      llmPayload,
+      model: 'gpt-4',
+      provider: 'openai',
+    });
 
-    const hints = await resolveServerCallLlmContextHints(
-      contextHintsInput(createCtx(), llmPayload),
-    );
-
-    expect(getModelReasoningConfigMock).toHaveBeenCalledWith('gpt-4', 'openai');
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'high' });
   });
 
@@ -483,17 +489,15 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
       displayName: 'My Custom Reasoner',
       settings: { reasoningEffort: { default: 'medium', levels: ['low', 'medium', 'high'] } },
     });
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'high' });
 
     const hints = await resolveServerCallLlmContextHints({
       ctx: createCtx(),
-      world: { agent: { chatConfig: {} } },
+      world: { agent: { chatConfig: { reasoningEffort: 'high' } } },
       llmPayload,
       model: 'my-custom-model',
       provider: 'custom-provider',
     });
 
-    expect(getModelReasoningConfigMock).toHaveBeenCalledWith('my-custom-model', 'custom-provider');
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'high' });
   });
 
@@ -503,17 +507,15 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
     findByIdAndProviderMock.mockResolvedValue({
       settings: { reasoningEffort: { default: 'medium', levels: ['low', 'medium', 'high'] } },
     });
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'high' });
 
     const hints = await resolveServerCallLlmContextHints({
       ctx: createCtx(),
-      world: { agent: { chatConfig: {} } },
+      world: { agent: { chatConfig: { reasoningEffort: 'high' } } },
       llmPayload,
       model: 'gpt-4o-mini',
       provider: 'openai',
     });
 
-    expect(getModelReasoningConfigMock).toHaveBeenCalledWith('gpt-4o-mini', 'openai');
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'high' });
   });
 
@@ -522,30 +524,31 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
     // params, but the effort control lives in `settings.reasoningEffort`, which
     // the row does not override, so it still resolves from the card
     findByIdAndProviderMock.mockResolvedValue({ settings: { extendParams: [] } });
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'high' });
 
-    const hints = await resolveServerCallLlmContextHints(
-      contextHintsInput(createCtx(), llmPayload),
-    );
+    const hints = await resolveServerCallLlmContextHints({
+      ctx: createCtx(),
+      world: { agent: { chatConfig: { reasoningEffort: 'high' } } },
+      llmPayload,
+      model: 'gpt-4',
+      provider: 'openai',
+    });
 
-    expect(getModelReasoningConfigMock).toHaveBeenCalledWith('gpt-4', 'openai');
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'high' });
   });
 
-  it('should skip the reasoning config DB read for models without reasoning extend params', async () => {
+  it('should resolve no extend params for models without any reasoning controls', async () => {
     const hints = await resolveServerCallLlmContextHints({
       ctx: createCtx(),
-      world: { agent: { chatConfig: {} } },
+      world: { agent: { chatConfig: { reasoningEffort: 'high' } } },
       llmPayload,
       model: 'gpt-4o-mini',
       provider: 'openai',
     });
 
-    expect(getModelReasoningConfigMock).not.toHaveBeenCalled();
     expect(hints.resolvedExtendParams).toEqual({});
   });
 
-  it('should ignore stale reasoning fields left in agent chatConfig', async () => {
+  it("should send the agent's reasoning pick", async () => {
     const hints = await resolveServerCallLlmContextHints({
       ctx: createCtx(),
       world: { agent: { chatConfig: { reasoningEffort: 'low' } } },
@@ -554,13 +557,10 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
       provider: 'openai',
     });
 
-    // The stale agent value is dropped; the card default applies
-    expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'medium' });
+    expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'low' });
   });
 
-  it('should apply extend params from instance config even without agent chatConfig', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'medium' });
-
+  it('should send the card default when the agent has no chatConfig', async () => {
     const hints = await resolveServerCallLlmContextHints({
       ctx: createCtx(),
       llmPayload,
@@ -571,14 +571,12 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'medium' });
   });
 
-  it('should let explicit sub-agent overrides win over the instance config', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'low' });
-
+  it('should let explicit sub-agent overrides win over the agent config', async () => {
     const hints = await resolveServerCallLlmContextHints({
       ctx: createCtx(),
       world: {
         agent: {
-          chatConfig: {},
+          chatConfig: { reasoningEffort: 'low' },
           subAgentChatConfigOverride: { reasoningEffort: 'high' },
         },
       },
@@ -590,13 +588,10 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
     expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'high' });
   });
 
-  it('should derive the DeepSeek V4 thinking opt-out from the instance config', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'none' });
-
+  it('should derive the DeepSeek V4 thinking opt-out from the agent config', async () => {
     const hints = await resolveServerCallLlmContextHints({
-      // stale agent value says 'high', but the instance config opts out
       ctx: createCtx(),
-      world: { agent: { chatConfig: { reasoningEffort: 'high' } } },
+      world: { agent: { chatConfig: { reasoningEffort: 'none' } } },
       llmPayload,
       model: 'deepseek-v4-pro',
       provider: 'deepseek',
@@ -606,12 +601,10 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
     expect(hints.resolvedExtendParams).toEqual({ thinking: { type: 'disabled' } });
   });
 
-  it('should derive the DeepSeek V4 GA thinking opt-out from the instance config', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'none' });
-
+  it('should derive the DeepSeek V4 GA thinking opt-out from the agent config', async () => {
     const hints = await resolveServerCallLlmContextHints({
       ctx: createCtx(),
-      world: { agent: { chatConfig: { reasoningEffort: 'high' } } },
+      world: { agent: { chatConfig: { reasoningEffort: 'none' } } },
       llmPayload,
       model: 'deepseek-v4-flash',
       provider: 'deepseek',
@@ -633,18 +626,19 @@ describe('resolveServerCallLlmContextHints - model-instance reasoning config', (
     expect(hints.shouldReplayAssistantReasoning).toBe(true);
   });
 
-  it('should not read the instance config when the ctx has no user scope', async () => {
+  it('should apply the agent config without a user scope', async () => {
     const ctx = createCtx();
     ctx.userId = undefined;
 
-    await resolveServerCallLlmContextHints({
+    const hints = await resolveServerCallLlmContextHints({
       ctx,
+      world: { agent: { chatConfig: { reasoningEffort: 'high' } } },
       llmPayload,
       model: 'gpt-4',
       provider: 'openai',
     });
 
-    expect(getModelReasoningConfigMock).not.toHaveBeenCalled();
+    expect(hints.resolvedExtendParams).toEqual({ reasoning_effort: 'high' });
   });
 });
 
@@ -678,7 +672,6 @@ describe('resolveServerCallLlmContextHints - frozen operation facts', () => {
 
   it('reads no model source on a step and keeps the effort the run started with', async () => {
     // What the user changed after the run started — none of it may be read.
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'high' });
     findTopicByIdMock.mockResolvedValue(topicReasoningConfig());
 
     const hints = await resolveServerCallLlmContextHints({
@@ -694,12 +687,10 @@ describe('resolveServerCallLlmContextHints - frozen operation facts', () => {
     expect(hints.capabilities.isCanUseVision('gpt-4', 'openai')).toBe(true);
     expect(loadModelsMock).not.toHaveBeenCalled();
     expect(findByIdAndProviderMock).not.toHaveBeenCalled();
-    expect(getModelReasoningConfigMock).not.toHaveBeenCalled();
     expect(findTopicByIdMock).not.toHaveBeenCalled();
   });
 
   it('resolves a step exactly as the live sources would have', async () => {
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'high' });
     findByIdAndProviderMock.mockResolvedValue({
       abilities: { vision: true },
       displayName: 'My GPT-4',
@@ -710,12 +701,12 @@ describe('resolveServerCallLlmContextHints - frozen operation facts', () => {
       llmPayload,
       model: 'gpt-4',
       provider: 'openai',
-      world: { agent: { chatConfig: {} } },
+      world: { agent: { chatConfig: { reasoningEffort: 'high' as const } } },
     };
 
     const live = await resolveServerCallLlmContextHints({ ...args, ctx });
-    // Non-trivial to compare against: the user's row and reasoning config both
-    // reached the payload.
+    // Non-trivial to compare against: the user's row and the agent's reasoning
+    // config both reached the payload.
     expect(live.resolvedExtendParams).toMatchObject({ reasoning_effort: 'high' });
     expect(live.modelDisplayName).toBe('My GPT-4');
 
@@ -833,7 +824,6 @@ describe('resolveServerCallLlmContextHints - remapped execution model', () => {
     // Regression: a virtual model resolved only in the transport hook used to lose
     // assistant reasoning on multi-step tool loops and skip the target model's default effort.
     resolveExecutionModelIdMock.mockResolvedValue('deepseek-v4-flash');
-    getModelReasoningConfigMock.mockResolvedValue({ reasoningEffort: 'none' });
 
     const messages = [
       { content: 'Check the file', id: 'u1', role: 'user' },
@@ -890,7 +880,6 @@ describe('resolveServerCallLlmContextHints - remapped execution model', () => {
     expect(hints.capabilities.isCanUseVision('virtual-model', 'lobehub')).toBe(true);
     expect(hints.capabilities.isCanUseFC('virtual-model', 'lobehub')).toBe(true);
     // Unrelated per-model user overrides for the hidden target must not be queried or applied.
-    expect(getModelReasoningConfigMock).not.toHaveBeenCalled();
   });
 
   it('passes only the visible history window to execution model resolution when historyCount is enabled', async () => {

@@ -7,6 +7,7 @@ import type {
   HeterogeneousProviderConfig,
   HeterogeneousRuntimePinSources,
   HeterogeneousTopicPin,
+  LobeAgentChatConfig,
   SentAtMetadata,
 } from '@lobechat/types';
 import {
@@ -72,15 +73,17 @@ export interface TurnSetupDeps {
  * `ChatTopicMetadata.reasoningConfig` / `heteroEffort` / `heteroSpeed`. Returns
  * undefined when there is nothing to pin (non-reasoning model, hetero agent
  * without effort or speed), leaving metadata untouched. Never throws: a failed
- * lookup means the topic follows the user-level config until the user pins one.
+ * lookup means the topic follows the agent's config until the user pins one.
  */
 const resolveTopicReasoningSnapshot = async ({
+  agentChatConfig,
   deps,
   heterogeneousProvider,
   isHeteroTopic,
   model,
   provider,
 }: {
+  agentChatConfig?: LobeAgentChatConfig;
   deps: Pick<TurnSetupDeps, 'db' | 'userId' | 'workspaceId'>;
   heterogeneousProvider: HeterogeneousProviderConfig | undefined;
   isHeteroTopic: boolean;
@@ -103,8 +106,14 @@ const resolveTopicReasoningSnapshot = async ({
     });
     if (!modelHasReasoningControls) return undefined;
 
-    const reasoningConfig = await aiModelModel.getModelReasoningConfig(model, provider);
-    return { reasoningConfig: reasoningConfig ?? {} };
+    const reasoningConfig: NonNullable<ChatTopicMetadata['reasoningConfig']> = {};
+    if (agentChatConfig?.reasoningEffort !== undefined) {
+      reasoningConfig.reasoningEffort = agentChatConfig.reasoningEffort;
+    }
+    if (agentChatConfig?.reasoningMode !== undefined) {
+      reasoningConfig.reasoningMode = agentChatConfig.reasoningMode;
+    }
+    return { reasoningConfig };
   } catch (error) {
     log('execAgent: failed to snapshot topic reasoning config for %s: %O', model, error);
     return undefined;
@@ -127,6 +136,7 @@ export const resolveNewTopicSnapshot = async (
     : undefined;
   return {
     metadata: await resolveTopicReasoningSnapshot({
+      agentChatConfig: agentConfig.chatConfig,
       deps,
       heterogeneousProvider,
       isHeteroTopic: !!heteroType,

@@ -1,16 +1,20 @@
+import type { LobeAgentChatConfig } from '@lobechat/types';
 import { act, renderHook } from '@testing-library/react';
 import type { AiModelReasoningConfig, AiModelReasoningEffortSettings } from 'model-bank';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useReasoningEffortControl } from './useReasoningEffortControl';
 
+const AGENT_ID = 'agent-1';
+
 const testState = vi.hoisted(() => ({
+  agent: {
+    chatConfigs: {} as Record<string, Partial<LobeAgentChatConfig> | undefined>,
+    updateAgentChatConfigById: vi.fn(() => Promise.resolve()),
+  },
   ai: {
-    config: undefined as AiModelReasoningConfig | undefined,
     effort: undefined as AiModelReasoningEffortSettings | undefined,
     reasoningMode: false,
-    updateModelReasoningConfig: vi.fn(() => Promise.resolve()),
-    updating: false,
   },
   chat: {
     topicEffortUpdatingIds: [] as string[],
@@ -37,11 +41,20 @@ vi.mock('@/store/aiInfra', () => ({
     isModelHasReasoningControls: () => (state: typeof testState.ai) =>
       !!state.effort || state.reasoningMode,
     isModelHasReasoningMode: () => (state: typeof testState.ai) => state.reasoningMode,
-    isModelReasoningConfigUpdating: () => (state: typeof testState.ai) => state.updating,
-    modelReasoningConfig: () => (state: typeof testState.ai) => state.config,
     modelReasoningEffortSettings: () => (state: typeof testState.ai) => state.effort,
   },
   useAiInfraStore: <T>(selector: (state: typeof testState.ai) => T) => selector(testState.ai),
+}));
+
+vi.mock('@/store/agent', () => ({
+  useAgentStore: <T>(selector: (state: typeof testState.agent) => T) => selector(testState.agent),
+}));
+
+vi.mock('@/store/agent/selectors', () => ({
+  chatConfigByIdSelectors: {
+    getChatConfigById: (agentId: string) => (state: typeof testState.agent) =>
+      state.chatConfigs[agentId] ?? {},
+  },
 }));
 
 const CLAUDE_EFFORT: AiModelReasoningEffortSettings = {
@@ -50,11 +63,11 @@ const CLAUDE_EFFORT: AiModelReasoningEffortSettings = {
 };
 
 beforeEach(() => {
-  testState.ai.config = undefined;
   testState.ai.effort = undefined;
   testState.ai.reasoningMode = false;
-  testState.ai.updating = false;
-  testState.ai.updateModelReasoningConfig.mockClear();
+  testState.agent.chatConfigs = {};
+  testState.agent.updateAgentChatConfigById.mockClear();
+  testState.agent.updateAgentChatConfigById.mockImplementation(() => Promise.resolve());
   testState.chat.topicConfigs = {};
   testState.chat.topicEffortUpdatingIds = [];
   testState.chat.updateTopicReasoningConfig.mockClear();
@@ -62,7 +75,9 @@ beforeEach(() => {
 
 describe('useReasoningEffortControl', () => {
   it('reports no reasoning params when the model declares none', () => {
-    const { result } = renderHook(() => useReasoningEffortControl('gpt-4o', 'openai'));
+    const { result } = renderHook(() =>
+      useReasoningEffortControl('gpt-4o', 'openai', undefined, AGENT_ID),
+    );
 
     expect(result.current.hasReasoningParams).toBe(false);
     expect(result.current.hasEffort).toBe(false);
@@ -71,30 +86,36 @@ describe('useReasoningEffortControl', () => {
     expect(result.current.hasReasoningMode).toBe(false);
   });
 
-  it('exposes the card levels and the saved value', () => {
+  it('exposes the card levels and the action config value', () => {
     testState.ai.effort = { default: 'medium', levels: ['minimal', 'low', 'medium', 'high'] };
-    testState.ai.config = { reasoningEffort: 'high' };
+    testState.agent.chatConfigs[AGENT_ID] = { reasoningEffort: 'high' };
 
-    const { result } = renderHook(() => useReasoningEffortControl('gpt-5', 'openai'));
+    const { result } = renderHook(() =>
+      useReasoningEffortControl('gpt-5', 'openai', undefined, AGENT_ID),
+    );
 
     expect(result.current.hasEffort).toBe(true);
     expect(result.current.effortLevels).toEqual(['minimal', 'low', 'medium', 'high']);
     expect(result.current.effortValue).toBe('high');
   });
 
-  it('shows the card default — the level the runtime sends — when nothing is picked', () => {
+  it('shows the card default — the level the runtime sends — when the agent picked nothing', () => {
     testState.ai.effort = { default: 'high', levels: ['low', 'medium', 'high', 'max'] };
 
-    const { result } = renderHook(() => useReasoningEffortControl('MiniMax-M3.1-Flash', 'minimax'));
+    const { result } = renderHook(() =>
+      useReasoningEffortControl('MiniMax-M3.1-Flash', 'minimax', undefined, AGENT_ID),
+    );
 
     expect(result.current.effortValue).toBe('high');
   });
 
-  it('falls back to the card default when the saved pick is no longer offered', () => {
+  it('falls back to the card default when the agent pick is no longer offered', () => {
     testState.ai.effort = { default: 'high', levels: ['low', 'high'] };
-    testState.ai.config = { reasoningEffort: 'medium' };
+    testState.agent.chatConfigs[AGENT_ID] = { reasoningEffort: 'medium' };
 
-    const { result } = renderHook(() => useReasoningEffortControl('gemini-3-pro', 'google'));
+    const { result } = renderHook(() =>
+      useReasoningEffortControl('gemini-3-pro', 'google', undefined, AGENT_ID),
+    );
 
     expect(result.current.effortValue).toBe('high');
   });
@@ -102,9 +123,11 @@ describe('useReasoningEffortControl', () => {
   it('keeps the reasoning mode separate from the effort level', () => {
     testState.ai.effort = CLAUDE_EFFORT;
     testState.ai.reasoningMode = true;
-    testState.ai.config = { reasoningMode: 'pro' };
+    testState.agent.chatConfigs[AGENT_ID] = { reasoningMode: 'pro' };
 
-    const { result } = renderHook(() => useReasoningEffortControl('claude', 'anthropic'));
+    const { result } = renderHook(() =>
+      useReasoningEffortControl('claude', 'anthropic', undefined, AGENT_ID),
+    );
 
     expect(result.current.effortValue).toBe('high');
     expect(result.current.hasReasoningMode).toBe(true);
@@ -112,19 +135,29 @@ describe('useReasoningEffortControl', () => {
     expect(result.current.modeLevels).toEqual(['standard', 'pro']);
   });
 
-  it('writes the model-instance config, and sends the last pick made during a write once it settles', () => {
+  it('writes the agent config, and sends the last pick made during a write once it settles', async () => {
+    let release!: () => void;
+    testState.agent.updateAgentChatConfigById.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
     testState.ai.effort = CLAUDE_EFFORT;
     testState.ai.reasoningMode = true;
 
-    const { result, rerender } = renderHook(() => useReasoningEffortControl('claude', 'anthropic'));
-    result.current.select({ reasoningEffort: 'max' });
-
-    expect(testState.ai.updateModelReasoningConfig).toHaveBeenCalledWith('claude', 'anthropic', {
-      reasoningEffort: 'max',
+    const { result } = renderHook(() =>
+      useReasoningEffortControl('claude', 'anthropic', undefined, AGENT_ID),
+    );
+    act(() => {
+      result.current.select({ reasoningEffort: 'max' });
     });
 
-    testState.ai.updating = true;
-    rerender();
+    expect(testState.agent.updateAgentChatConfigById).toHaveBeenCalledWith(AGENT_ID, {
+      reasoningEffort: 'max',
+    });
+    expect(result.current.updating).toBe(true);
+
     act(() => {
       result.current.select({ reasoningEffort: 'low' });
       result.current.select({ reasoningEffort: 'medium' });
@@ -132,67 +165,75 @@ describe('useReasoningEffortControl', () => {
     });
 
     // Held, not sent, while the first write is in flight — but already shown.
-    expect(testState.ai.updateModelReasoningConfig).toHaveBeenCalledTimes(1);
+    expect(testState.agent.updateAgentChatConfigById).toHaveBeenCalledTimes(1);
     expect(result.current.effortValue).toBe('medium');
     expect(result.current.modeValue).toBe('pro');
 
-    testState.ai.updating = false;
-    rerender();
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
 
-    expect(testState.ai.updateModelReasoningConfig).toHaveBeenCalledTimes(2);
-    expect(testState.ai.updateModelReasoningConfig).toHaveBeenLastCalledWith(
-      'claude',
-      'anthropic',
-      {
-        reasoningEffort: 'medium',
-        reasoningMode: 'pro',
-      },
-    );
+    expect(testState.agent.updateAgentChatConfigById).toHaveBeenCalledTimes(2);
+    expect(testState.agent.updateAgentChatConfigById).toHaveBeenLastCalledWith(AGENT_ID, {
+      reasoningEffort: 'medium',
+      reasoningMode: 'pro',
+    });
   });
 
-  it('drops a held pick when the model changes before the write settles', () => {
+  it('drops a held pick when the model changes before the write settles', async () => {
+    let release!: () => void;
+    testState.agent.updateAgentChatConfigById.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
     testState.ai.effort = CLAUDE_EFFORT;
-    testState.ai.updating = true;
 
     const { result, rerender } = renderHook(
-      ({ model }) => useReasoningEffortControl(model, 'anthropic'),
-      {
-        initialProps: { model: 'claude' },
-      },
+      ({ model }) => useReasoningEffortControl(model, 'anthropic', undefined, AGENT_ID),
+      { initialProps: { model: 'claude' } },
     );
-    act(() => result.current.select({ reasoningEffort: 'low' }));
+    act(() => {
+      result.current.select({ reasoningEffort: 'high' });
+    });
+    expect(testState.agent.updateAgentChatConfigById).toHaveBeenCalledTimes(1);
 
+    act(() => {
+      result.current.select({ reasoningEffort: 'low' });
+    });
     rerender({ model: 'claude-next' });
-    testState.ai.updating = false;
-    rerender({ model: 'claude-next' });
-    // coming back must not revive the pick left behind
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
     rerender({ model: 'claude' });
 
-    expect(testState.ai.updateModelReasoningConfig).not.toHaveBeenCalled();
+    expect(testState.agent.updateAgentChatConfigById).toHaveBeenCalledTimes(1);
   });
 
   describe('topic scope', () => {
-    it('uses the topic in-flight state rather than the shared default mutation', () => {
-      testState.ai.updating = true;
-      const { result, rerender } = renderHook(() =>
-        useReasoningEffortControl('claude', 'anthropic', 'topic-1'),
-      );
-      expect(result.current.updating).toBe(false);
+    it('uses the topic in-flight state rather than the agent-config write state', () => {
       testState.chat.topicEffortUpdatingIds = ['topic-1'];
-      rerender();
+
+      const { result } = renderHook(() =>
+        useReasoningEffortControl('claude', 'anthropic', 'topic-1', AGENT_ID),
+      );
       expect(result.current.updating).toBe(true);
-      result.current.select({ reasoningEffort: 'high' });
+      act(() => result.current.select({ reasoningEffort: 'high' }));
+
       expect(testState.chat.updateTopicReasoningConfig).not.toHaveBeenCalled();
     });
 
-    it('shows the topic pin over the user-level config when pinned for this model', () => {
+    it('shows the topic pin over the agent config when pinned for this model', () => {
       testState.ai.effort = CLAUDE_EFFORT;
       testState.ai.reasoningMode = true;
-      testState.ai.config = { reasoningEffort: 'low', reasoningMode: 'pro' };
+      testState.agent.chatConfigs[AGENT_ID] = { reasoningEffort: 'low', reasoningMode: 'pro' };
       testState.chat.topicConfigs['topic-1/anthropic/claude'] = { reasoningEffort: 'max' };
 
       const { result } = renderHook(() =>
-        useReasoningEffortControl('claude', 'anthropic', 'topic-1'),
+        useReasoningEffortControl('claude', 'anthropic', 'topic-1', AGENT_ID),
       );
 
       expect(result.current.effortValue).toBe('max');
@@ -200,33 +241,33 @@ describe('useReasoningEffortControl', () => {
       expect(result.current.modeValue).toBe('standard');
     });
 
-    it('falls back to the user-level config when the topic has no pin for this model', () => {
+    it('falls back to the agent config when the topic has no pin for this model', () => {
       testState.ai.effort = CLAUDE_EFFORT;
-      testState.ai.config = { reasoningEffort: 'low' };
+      testState.agent.chatConfigs[AGENT_ID] = { reasoningEffort: 'low' };
 
       const { result } = renderHook(() =>
-        useReasoningEffortControl('claude', 'anthropic', 'topic-1'),
+        useReasoningEffortControl('claude', 'anthropic', 'topic-1', AGENT_ID),
       );
 
       expect(result.current.effortValue).toBe('low');
     });
 
-    it('writes the topic pin (seeded from the user-level config) instead of the user config', () => {
+    it('writes the topic pin (seeded from the agent config) instead of the agent config', () => {
       testState.ai.effort = CLAUDE_EFFORT;
       testState.ai.reasoningMode = true;
-      testState.ai.config = { reasoningEffort: 'low', reasoningMode: 'pro' };
+      testState.agent.chatConfigs[AGENT_ID] = { reasoningEffort: 'low', reasoningMode: 'pro' };
 
       const { result } = renderHook(() =>
-        useReasoningEffortControl('claude', 'anthropic', 'topic-1'),
+        useReasoningEffortControl('claude', 'anthropic', 'topic-1', AGENT_ID),
       );
-      result.current.select({ reasoningEffort: 'max' });
+      act(() => result.current.select({ reasoningEffort: 'max' }));
 
       expect(testState.chat.updateTopicReasoningConfig).toHaveBeenCalledWith(
         'topic-1',
         { reasoningEffort: 'max' },
         { reasoningEffort: 'low', reasoningMode: 'pro' },
       );
-      expect(testState.ai.updateModelReasoningConfig).not.toHaveBeenCalled();
+      expect(testState.agent.updateAgentChatConfigById).not.toHaveBeenCalled();
     });
   });
 });

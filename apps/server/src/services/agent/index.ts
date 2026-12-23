@@ -87,7 +87,7 @@ export type AgentConfigWithId = LobeAgentConfig &
     /**
      * Raw callSubAgent chatConfig override, stamped by execAgent alongside the
      * merged chatConfig. The LLM context hints need it to re-apply explicit
-     * sub-agent reasoning choices over the user's model-instance defaults.
+     * sub-agent reasoning choices over the agent's reasoning defaults.
      */
     subAgentChatConfigOverride?: Partial<LobeAgentChatConfig>;
   };

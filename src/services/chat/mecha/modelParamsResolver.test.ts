@@ -27,7 +27,6 @@ beforeEach(() => {
       { abilities: { vision: true }, id: 'bank-only', providerId: 'openai' },
     ],
     enabledAiModels: [reasoningCard],
-    modelReasoningConfigMap: { 'openai/gpt-4': { reasoningEffort: 'low' } },
   } as any);
   useChatStore.setState({ topicDataMap: {}, topicDetailMap: {} } as any);
 });
@@ -69,10 +68,8 @@ describe('createBrowserModelParamsProviders', () => {
     expect(resolved.modelExtendParams).toEqual([]);
   });
 
-  it('reads the cached model-instance reasoning config', async () => {
-    await expect(
-      createBrowserModelParamsProviders().getModelReasoningConfig!('gpt-4', 'openai'),
-    ).resolves.toEqual({ reasoningEffort: 'low' });
+  it('does not expose a model-instance reasoning lookup', () => {
+    expect(createBrowserModelParamsProviders()).not.toHaveProperty('getModelReasoningConfig');
   });
 
   it('returns the topic pin with its ownership so a group pin is scoped to its agent', async () => {
@@ -112,7 +109,7 @@ describe('resolveBrowserModelParams', () => {
   it('applies the shared rules over the stores', async () => {
     const resolved = await resolveBrowserModelParams({
       agentId: 'agt_1',
-      chatConfig: { enableStreaming: false, historyCount: 4 },
+      chatConfig: { enableStreaming: false, historyCount: 4, reasoningEffort: 'low' },
       model: 'gpt-4',
       provider: 'openai',
       searchDecision: { enabledSearch: true, useModelSearch: true },
@@ -142,7 +139,12 @@ describe('resolveBrowserModelParams', () => {
         },
       },
     } as any);
-    const base = { chatConfig: {}, model: 'gpt-4', provider: 'openai', topicId: 'tpc_1' };
+    const base = {
+      chatConfig: { reasoningEffort: 'low' as const },
+      model: 'gpt-4',
+      provider: 'openai',
+      topicId: 'tpc_1',
+    };
 
     const other = await resolveBrowserModelParams({ ...base, agentId: 'agt_1' });
     expect(other.resolvedExtendParams).toMatchObject({ reasoning_effort: 'low' });
@@ -171,7 +173,7 @@ describe('resolveBrowserModelParams', () => {
     } as any);
     const base = {
       agentId: 'agt_1',
-      chatConfig: {},
+      chatConfig: { reasoningEffort: 'low' as const },
       groupId: 'grp_1',
       model: 'gpt-4',
       provider: 'openai',

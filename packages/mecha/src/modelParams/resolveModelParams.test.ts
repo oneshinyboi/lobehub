@@ -1,4 +1,4 @@
-import type { AiModelReasoningEffortSettings } from 'model-bank';
+import type { AiModelReasoningConfig, AiModelReasoningEffortSettings } from 'model-bank';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -138,10 +138,10 @@ describe('resolveModelParams', () => {
       expect(facts.modelReasoningEffort?.levels).toEqual(['low', 'medium', 'high']);
     });
 
-    it('applies the effective config to the payload params', async () => {
+    it('applies the agent reasoning pick to the payload params', async () => {
       const facts = await resolveModelParams(
-        request(),
-        providers({ getModelReasoningConfig: async () => ({ reasoningEffort: 'high' }) }),
+        request({ agent: { chatConfig: { reasoningEffort: 'high' }, id: 'agt_1' } }),
+        providers(),
       );
       expect(facts.resolvedExtendParams).toMatchObject({ reasoning_effort: 'high' });
     });
@@ -245,38 +245,38 @@ describe('resolveModelParams', () => {
   });
 
   describe('reasoning config precedence', () => {
-    it('lets the topic pin win over the model-instance config', async () => {
+    const withAgentEffort = (effort: AiModelReasoningConfig['reasoningEffort']) =>
+      request({ agent: { chatConfig: { reasoningEffort: effort }, id: 'agt_1' } });
+
+    it('lets the topic pin win over the agent config', async () => {
       const facts = await resolveModelParams(
-        request(),
+        withAgentEffort('high'),
         providers({
           findTopicReasoningPin: async () => ({
             model: 'gpt-4',
             provider: 'openai',
             reasoningConfig: { reasoningEffort: 'low' },
           }),
-          getModelReasoningConfig: async () => ({ reasoningEffort: 'high' }),
         }),
       );
       expect(facts.resolvedExtendParams).toMatchObject({ reasoning_effort: 'low' });
     });
 
     it('ignores a pin taken for another model or, in a group topic, for another agent', async () => {
-      const getModelReasoningConfig = vi.fn(async () => ({ reasoningEffort: 'high' as const }));
       const otherModel = await resolveModelParams(
-        request(),
+        withAgentEffort('high'),
         providers({
           findTopicReasoningPin: async () => ({
             model: 'gpt-4o',
             provider: 'openai',
             reasoningConfig: { reasoningEffort: 'low' },
           }),
-          getModelReasoningConfig,
         }),
       );
       expect(otherModel.resolvedExtendParams).toMatchObject({ reasoning_effort: 'high' });
 
       const otherAgent = await resolveModelParams(
-        request(),
+        withAgentEffort('high'),
         providers({
           findTopicReasoningPin: async () => ({
             agentId: 'agt_2',
@@ -285,56 +285,56 @@ describe('resolveModelParams', () => {
             provider: 'openai',
             reasoningConfig: { reasoningEffort: 'low' },
           }),
-          getModelReasoningConfig,
         }),
       );
       expect(otherAgent.resolvedExtendParams).toMatchObject({ reasoning_effort: 'high' });
     });
 
-    it('treats an empty pin as the defaults but a legacy topic without one as unpinned', async () => {
-      const getModelReasoningConfig = vi.fn(async () => ({ reasoningEffort: 'low' as const }));
+    it('treats an empty pin as the model defaults but a legacy topic without one as following the agent', async () => {
       const pinned = await resolveModelParams(
-        request(),
+        withAgentEffort('high'),
         providers({
           findTopicReasoningPin: async () => ({
             model: 'gpt-4',
             provider: 'openai',
             reasoningConfig: {},
           }),
-          getModelReasoningConfig,
         }),
       );
-      expect(getModelReasoningConfig).not.toHaveBeenCalled();
-      // An empty pin runs at the card default, not the user-level pick.
+      // An empty pin runs at the card default, not the agent's pick.
       expect(pinned.resolvedExtendParams).toEqual({ reasoning_effort: 'medium' });
 
       const legacy = await resolveModelParams(
-        request(),
+        withAgentEffort('high'),
         providers({
           findTopicReasoningPin: async () => ({ model: 'gpt-4', provider: 'openai' }),
-          getModelReasoningConfig,
         }),
       );
-      expect(legacy.resolvedExtendParams).toMatchObject({ reasoning_effort: 'low' });
+      expect(legacy.resolvedExtendParams).toMatchObject({ reasoning_effort: 'high' });
     });
 
-    it('does not read either source for a model without reasoning extend params', async () => {
+    it('does not read the pin for a model without reasoning extend params', async () => {
       const findTopicReasoningPin = vi.fn();
-      const getModelReasoningConfig = vi.fn();
-      await resolveModelParams(
-        request({ model: 'plain' }),
-        providers({ findTopicReasoningPin, getModelReasoningConfig }),
-      );
+      await resolveModelParams(request({ model: 'plain' }), providers({ findTopicReasoningPin }));
       expect(findTopicReasoningPin).not.toHaveBeenCalled();
-      expect(getModelReasoningConfig).not.toHaveBeenCalled();
     });
 
-    it('lets explicit sub-agent overrides win over the instance config', async () => {
+    it('lets explicit sub-agent overrides win over the topic pin and agent config', async () => {
       const facts = await resolveModelParams(
         request({
-          agent: { chatConfig: {}, subAgentChatConfigOverride: { reasoningEffort: 'low' } },
+          agent: {
+            chatConfig: { reasoningEffort: 'high' },
+            id: 'agt_1',
+            subAgentChatConfigOverride: { reasoningEffort: 'low' },
+          },
         }),
-        providers({ getModelReasoningConfig: async () => ({ reasoningEffort: 'high' }) }),
+        providers({
+          findTopicReasoningPin: async () => ({
+            model: 'gpt-4',
+            provider: 'openai',
+            reasoningConfig: { reasoningEffort: 'max' },
+          }),
+        }),
       );
       expect(facts.resolvedExtendParams).toMatchObject({ reasoning_effort: 'low' });
     });
@@ -373,10 +373,12 @@ describe('resolveModelParams', () => {
       expect(forced.preserveThinkingForPayload).toBe(true);
 
       const disabled = await resolveModelParams(
-        request({ model: 'deepseek-v4-pro', provider: 'deepseek' }),
-        providers({
-          getModelReasoningConfig: async () => ({ reasoningEffort: 'none' }),
+        request({
+          agent: { chatConfig: { reasoningEffort: 'none' }, id: 'agt_1' },
+          model: 'deepseek-v4-pro',
+          provider: 'deepseek',
         }),
+        providers(),
       );
       expect(disabled.shouldReplayAssistantReasoning).toBe(false);
     });
@@ -483,9 +485,6 @@ describe('frozen model facts', () => {
         reasoningConfig: { reasoningEffort: 'low' },
       }),
     ),
-    getModelReasoningConfig: vi.fn<NonNullable<ModelParamsProviders['getModelReasoningConfig']>>(
-      async () => ({ reasoningEffort: 'high' }),
-    ),
     getUserModelRow: vi.fn<NonNullable<ModelParamsProviders['getUserModelRow']>>(async () => ({
       displayName: 'My GPT-4',
     })),
@@ -512,7 +511,6 @@ describe('frozen model facts', () => {
     expect(fromSnapshot.capabilities.isCanUseFC('gpt-4', 'openai')).toBe(true);
     expect(fromSnapshot.capabilities.isCanUseVision('gpt-4', 'openai')).toBe(true);
     expect(reads.findTopicReasoningPin).not.toHaveBeenCalled();
-    expect(reads.getModelReasoningConfig).not.toHaveBeenCalled();
     expect(reads.getUserModelRow).not.toHaveBeenCalled();
     expect(reads.listModelCards).not.toHaveBeenCalled();
   });
@@ -539,7 +537,6 @@ describe('frozen model facts', () => {
       ...(reasoningEffort ? { reasoningEffort } : {}),
     });
     const live = providers({
-      getModelReasoningConfig: async () => ({ reasoningEffort: 'high' }),
       listModelCards: () => [
         o3('openrouter'),
         o3('github'),
@@ -547,7 +544,11 @@ describe('frozen model facts', () => {
         o3('openai', { default: 'medium', levels: ['low', 'medium', 'high'] }),
       ],
     });
-    const req = request({ model: 'o3', provider: 'openrouter' });
+    const req = request({
+      agent: { chatConfig: { reasoningEffort: 'high' }, id: 'agt_1' },
+      model: 'o3',
+      provider: 'openrouter',
+    });
 
     const facts = await readFrozenModelFacts(req, live);
     expect(facts.cards.map((card) => card.providerId)).toEqual(['openrouter', 'github']);
@@ -565,8 +566,8 @@ describe('frozen model facts', () => {
     const facts = await readFrozenModelFacts(request(), live);
     expect(facts.reasoningConfig).toEqual({ reasoningEffort: 'low' });
 
-    // The user re-pins the topic and changes the model-instance config: the
-    // running operation must keep answering with what it froze.
+    // The user re-pins the topic: the running operation must keep answering
+    // with what it froze.
     live.findTopicReasoningPin.mockResolvedValue({
       model: 'gpt-4',
       provider: 'openai',
@@ -581,7 +582,6 @@ describe('frozen model facts', () => {
     const facts = await readFrozenModelFacts(request({ model: 'plain' }), live);
     expect(facts.reasoningConfig).toBeUndefined();
     expect(live.findTopicReasoningPin).not.toHaveBeenCalled();
-    expect(live.getModelReasoningConfig).not.toHaveBeenCalled();
   });
 
   it('answers for the frozen model only, so another model cannot inherit its row', async () => {

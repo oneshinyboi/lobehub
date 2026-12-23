@@ -38,6 +38,8 @@ import { aiChatService } from '@/services/aiChat';
 import { messageService } from '@/services/message';
 import type { TopicBatchDeleteScope } from '@/services/topic';
 import { topicService } from '@/services/topic';
+import { getAgentStoreState } from '@/store/agent';
+import { agentByIdSelectors } from '@/store/agent/selectors';
 import { getAiInfraStoreState } from '@/store/aiInfra';
 import { aiModelSelectors } from '@/store/aiInfra/slices/aiModel/selectors';
 import { type ChatStore } from '@/store/chat';
@@ -603,12 +605,15 @@ export class ChatTopicActionImpl {
   updateTopicModel = async (
     id: string,
     { model, provider }: { model: string; provider: string },
+    agentId?: string,
   ): Promise<void> => {
     await this.#enqueueTopicEffortWrite(id, async () => {
       // The effort pin belongs to the model it was taken for (the param names
-      // are model-specific), so switching model re-snapshots it from the user's
-      // config for the new model — same "remembers what it started with" rule.
+      // are model-specific), so switching model re-snapshots it from the
+      // agent's config for the new model — same "remembers what it started
+      // with" rule.
       const reasoningConfig = await this.#get().internal_resolveTopicReasoningSnapshot({
+        agentId: agentId ?? this.#get().activeAgentId,
         model,
         provider,
       });
@@ -672,30 +677,43 @@ export class ChatTopicActionImpl {
   };
 
   /**
-   * Resolve the user-level reasoning config to pin for `model`, fetching it when
-   * not cached yet. Returns `undefined` for models without reasoning extend
-   * params (nothing to pin).
+   * Resolve the agent's reasoning config to pin for `model`. Returns `undefined`
+   * for models without reasoning extend params (nothing to pin).
    */
   internal_resolveTopicReasoningSnapshot = async ({
+    agentId,
     model,
     provider,
   }: {
+    agentId?: string;
     model: string;
     provider: string;
   }): Promise<AiModelReasoningConfig | undefined> => {
-    const aiInfraStore = getAiInfraStoreState();
-    if (!aiModelSelectors.isModelHasReasoningControls(model, provider)(aiInfraStore)) return;
+    await getAiInfraStoreState().ensureAiProviderRuntimeStateReady();
+    const aiInfraState = getAiInfraStoreState();
+    if (!aiModelSelectors.isModelHasReasoningControls(model, provider)(aiInfraState)) return;
 
-    await aiInfraStore.ensureModelReasoningConfig(model, provider);
-    return aiModelSelectors.modelReasoningConfig(model, provider)(getAiInfraStoreState()) ?? {};
+    const targetAgentId = agentId ?? this.#get().activeAgentId;
+    if (!targetAgentId) return;
+
+    const chatConfig =
+      agentByIdSelectors.getAgentConfigById(targetAgentId)(getAgentStoreState())?.chatConfig;
+    const reasoningConfig: AiModelReasoningConfig = {};
+    if (chatConfig?.reasoningEffort !== undefined) {
+      reasoningConfig.reasoningEffort = chatConfig.reasoningEffort;
+    }
+    if (chatConfig?.reasoningMode !== undefined) {
+      reasoningConfig.reasoningMode = chatConfig.reasoningMode;
+    }
+    return reasoningConfig;
   };
 
   /**
    * Change the reasoning effort / mode of one topic without touching the
-   * user-level model-instance config. The patch is merged over the topic's
-   * current pin (seeded with `base` — normally the user-level config — when the
-   * topic has no pin yet), so a topic that only ever changed its effort still
-   * keeps the user's reasoning mode.
+   * agent config. The patch is merged over the topic's current pin (seeded with
+   * `base` — normally the agent's config — when the topic has no pin yet), so
+   * a topic that only ever changed its effort still keeps the agent's
+   * reasoning mode.
    */
   updateTopicReasoningConfig = async (
     id: string,
@@ -794,7 +812,7 @@ export class ChatTopicActionImpl {
    * `updateTopicMetadata` shows the new value optimistically and has no
    * rollback, so a failed effort write would leave the picker (and client-side
    * generation) on a value that was never persisted. Revalidate and tell the
-   * user, mirroring `updateModelReasoningConfig` for the user-level default.
+   * user, mirroring the agent-config save for the agent default.
    */
   #writeTopicEffortPin = async (
     id: string,

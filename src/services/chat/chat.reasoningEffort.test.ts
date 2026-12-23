@@ -158,7 +158,7 @@ const mockCardReasoningEffort = (reasoningEffort: AiModelReasoningEffortSettings
     .spyOn(aiModelSelectors, 'getEnabledModelById')
     .mockReturnValue(() => ({ settings: { reasoningEffort } }) as any);
 describe('ChatService.createAssistantMessage reasoning effort', () => {
-  it('should set reasoning_effort when model supports reasoningEffort and user configures it', async () => {
+  it('should set reasoning_effort when model supports reasoningEffort and the agent configures it', async () => {
     const getChatCompletionSpy = vi.spyOn(chatService, 'getChatCompletion');
     const messages = [{ content: 'Test reasoning effort', role: 'user' }] as UIChatMessage[];
 
@@ -166,11 +166,6 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
     vi.spyOn(aiModelSelectors, 'isModelHasExtendParams').mockReturnValue(() => true);
     vi.spyOn(aiModelSelectors, 'modelExtendParams').mockReturnValue(() => []);
     mockCardReasoningEffort({ default: 'medium', levels: ['low', 'medium', 'high'] });
-    // The user-level model-instance config supplies the effort; the legacy
-    // agent chatConfig value below must be ignored by the resolver
-    vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({
-      reasoningEffort: 'high',
-    }));
 
     await chatService.createAssistantMessage({
       messages,
@@ -178,7 +173,7 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
       provider: 'test-provider',
       resolvedAgentConfig: createMockResolvedConfig({
         agentConfig: { model: 'test-model', provider: 'test-provider' },
-        chatConfig: { reasoningEffort: 'low' },
+        chatConfig: { reasoningEffort: 'high' },
       }),
     });
 
@@ -191,14 +186,13 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
   });
 
   // Regression: the control showed "high" while nothing was sent, so MiniMax ran at "max".
-  it('sends the card default effort when the user has not picked one', async () => {
+  it('sends the card default effort when the agent has not picked one', async () => {
     const getChatCompletionSpy = vi.spyOn(chatService, 'getChatCompletion');
     const messages = [{ content: 'Test default effort', role: 'user' }] as UIChatMessage[];
 
     vi.spyOn(aiModelSelectors, 'isModelHasExtendParams').mockReturnValue(() => true);
     vi.spyOn(aiModelSelectors, 'modelExtendParams').mockReturnValue(() => []);
     mockCardReasoningEffort({ default: 'high', levels: ['low', 'medium', 'high', 'max'] });
-    vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({}));
 
     await chatService.createAssistantMessage({
       messages,
@@ -228,11 +222,6 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
       default: 'high',
       levels: ['none', 'high', 'max'],
     });
-    // Reasoning fields are user-level model-instance settings now — agent
-    // chatConfig values are ignored by the resolver
-    vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({
-      reasoningEffort: 'max',
-    }));
 
     await chatService.createAssistantMessage({
       messages,
@@ -240,6 +229,7 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
       provider: 'deepseek',
       resolvedAgentConfig: createMockResolvedConfig({
         agentConfig: { model: 'deepseek-v4-pro', provider: 'deepseek' },
+        chatConfig: { reasoningEffort: 'max' },
       }),
     });
 
@@ -267,9 +257,6 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
       default: 'high',
       levels: ['none', 'high', 'max'],
     });
-    vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({
-      reasoningEffort: 'none',
-    }));
 
     await chatService.createAssistantMessage({
       messages,
@@ -277,6 +264,7 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
       provider: 'deepseek',
       resolvedAgentConfig: createMockResolvedConfig({
         agentConfig: { model: 'deepseek-v4-pro', provider: 'deepseek' },
+        chatConfig: { reasoningEffort: 'none' },
       }),
     });
 
@@ -304,16 +292,13 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
       levels: ['none', 'low', 'medium', 'xhigh'],
     });
 
-    vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({
-      reasoningEffort: 'medium',
-    }));
-
     await chatService.createAssistantMessage({
       messages,
       model: 'qwen3.8-max',
       provider: 'qwen',
       resolvedAgentConfig: createMockResolvedConfig({
         agentConfig: { model: 'qwen3.8-max', provider: 'qwen' },
+        chatConfig: { reasoningEffort: 'medium' },
       }),
     });
 
@@ -342,16 +327,13 @@ describe('ChatService.createAssistantMessage reasoning effort', () => {
       levels: ['none', 'low', 'medium', 'xhigh'],
     });
 
-    vi.spyOn(aiModelSelectors, 'modelReasoningConfig').mockReturnValue(() => ({
-      reasoningEffort: 'none',
-    }));
-
     await chatService.createAssistantMessage({
       messages,
       model: 'qwen3.8-max',
       provider: 'qwen',
       resolvedAgentConfig: createMockResolvedConfig({
         agentConfig: { model: 'qwen3.8-max', provider: 'qwen' },
+        chatConfig: { reasoningEffort: 'none' },
       }),
     });
 

@@ -37,10 +37,10 @@ interface ControlsFormProps {
   disabled?: boolean;
   /**
    * Hide the reasoning effort + reasoningMode controls. The main-agent
-   * params panel sets this: those fields migrated to user-level model-instance
-   * settings edited via the ChatInput Effort control, so agent chatConfig
-   * writes here would be ignored at send time. The sub-agent panel keeps them
-   * as explicit per-sub-agent overrides.
+   * params panel sets this: those fields are edited by the agent's effort
+   * control (agent default + topic pin), so showing them here too would give
+   * this form a second editor for the same agent field. The sub-agent panel
+   * keeps them as explicit per-sub-agent overrides.
    */
   hideReasoningParams?: boolean;
   model?: string;

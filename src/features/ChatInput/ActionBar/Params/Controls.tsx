@@ -324,8 +324,8 @@ const Controls = ({ variant = 'popover' }: ControlsProps) => {
     isEqual,
   );
   const { model, provider } = useParamsModelConfig(agentId);
-  // Reasoning fields are user-level model-instance settings now (edited via
-  // the ChatInput Effort control); only non-reasoning params warrant this section
+  // Reasoning fields live in the agent's chatConfig (edited via the effort
+  // control); only non-reasoning params warrant this section
   const hasModelConfig = useAiInfraStore(
     aiModelSelectors.isModelHasNonReasoningExtendParams(model, provider),
   );
@@ -386,40 +386,16 @@ const Controls = ({ variant = 'popover' }: ControlsProps) => {
     ? resolveSubAgentModel(config.agencyConfig.subagent)
     : undefined;
   const rawSubAgentChatConfig = config.agencyConfig?.subagent?.chatConfig;
-  const subAgentHasReasoningParams = useAiInfraStore(
-    aiModelSelectors.isModelHasReasoningControls(
-      subAgentModelValue?.model || '',
-      subAgentModelValue?.provider || '',
-    ),
-  );
-  const subAgentModelReasoningConfig = useAiInfraStore(
-    aiModelSelectors.modelReasoningConfig(
-      subAgentModelValue?.model || '',
-      subAgentModelValue?.provider || '',
-    ),
-    isEqual,
-  );
-  // Warm the overridden sub-agent model's saved reasoning defaults —
-  // ReasoningConfigLoader only fetches the main effective model
-  const useFetchAiModelReasoningConfig = useAiInfraStore((s) => s.useFetchAiModelReasoningConfig);
-  useFetchAiModelReasoningConfig(
-    subAgentHasReasoningParams ? subAgentModelValue?.model : undefined,
-    subAgentHasReasoningParams ? subAgentModelValue?.provider : undefined,
-  );
   // Effective sub-agent chatConfig, built the same way the run does
-  // (resolveModelExtendParams / serverCallLlmContextHints): merged parent
-  // config with the migrated reasoning fields stripped ← model-instance
-  // defaults ← explicit sub-agent overrides. Without the same sanitizing, a
-  // legacy parent `chatConfig.reasoningEffort` would show a value the run
-  // ignores, so the controls below stay WYSIWYG.
+  // (resolveModelExtendParams / serverCallLlmContextHints): the agent's config
+  // ← explicit sub-agent overrides.
   const subAgentChatConfig = useMemo(
     () =>
       resolveEffectiveReasoningChatConfig({
         agentChatConfig: resolveSubAgentChatConfig(config.chatConfig, rawSubAgentChatConfig) ?? {},
-        modelReasoningConfig: subAgentModelReasoningConfig,
         subAgentReasoningOverrides: rawSubAgentChatConfig,
       }),
-    [config.chatConfig, rawSubAgentChatConfig, subAgentModelReasoningConfig],
+    [config.chatConfig, rawSubAgentChatConfig],
   );
   const subAgentHasModelConfig = useAiInfraStore(
     aiModelSelectors.isModelHasExtendParams(

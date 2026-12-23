@@ -373,9 +373,8 @@ export const resolveRunAgentConfig = async (
       resolveSubAgentChatConfig(agentConfig.chatConfig, chatConfigOverride) ??
       agentConfig.chatConfig;
     // Keep the raw override so the LLM context hints can re-apply explicit
-    // sub-agent reasoning choices over the user's model-instance defaults —
-    // the merged chatConfig alone can't distinguish them from stale agent
-    // values, which the reasoning-config migration ignores.
+    // sub-agent reasoning choices over the agent's config — the merged
+    // chatConfig alone can't distinguish them from the agent's own values.
     agentConfig.subAgentChatConfigOverride = chatConfigOverride;
   }
 

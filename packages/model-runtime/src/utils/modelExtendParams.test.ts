@@ -263,7 +263,7 @@ describe('resolveDefaultEnableAdaptiveThinkingForModel', () => {
 });
 
 describe('resolveEffectiveReasoningChatConfig', () => {
-  it('should strip migrated reasoning fields from the agent chat config', () => {
+  it('keeps the agent reasoning fields and its other chat config', () => {
     const result = resolveEffectiveReasoningChatConfig({
       agentChatConfig: chatConfig({
         reasoningEffort: 'high',
@@ -273,49 +273,57 @@ describe('resolveEffectiveReasoningChatConfig', () => {
       }),
     });
 
-    // Legacy agent-level values must not leak into the payload path
-    expect(result.reasoningEffort).toBeUndefined();
-    expect(result.reasoningMode).toBeUndefined();
-    // Non-migrated params stay agent-scoped
+    // The agent's own pick is first-class and stays in the payload path
+    expect(result.reasoningEffort).toBe('high');
+    expect(result.reasoningMode).toBe('pro');
     expect(result.textVerbosity).toBe('low');
     expect(result.thinkingBudget).toBe(2048);
   });
 
-  it('should apply model-instance defaults over the stripped agent config', () => {
+  it('should let a pin, even an empty one, replace the agent reasoning pick', () => {
+    const result = resolveEffectiveReasoningChatConfig({
+      agentChatConfig: chatConfig({ reasoningEffort: 'low', reasoningMode: 'pro' }),
+      topicReasoningConfig: {},
+    });
+
+    expect(result.reasoningEffort).toBeUndefined();
+    expect(result.reasoningMode).toBeUndefined();
+  });
+
+  it('should apply the topic pin over the agent config', () => {
     const result = resolveEffectiveReasoningChatConfig({
       agentChatConfig: chatConfig({ reasoningEffort: 'low' }),
-      modelReasoningConfig: { reasoningEffort: 'xhigh', reasoningMode: 'pro' },
+      topicReasoningConfig: { reasoningEffort: 'xhigh', reasoningMode: 'pro' },
     });
 
     expect(result.reasoningEffort).toBe('xhigh');
     expect(result.reasoningMode).toBe('pro');
   });
 
-  it('should let explicit sub-agent overrides win over model-instance defaults', () => {
+  it('should let explicit sub-agent overrides win over the topic pin', () => {
     const result = resolveEffectiveReasoningChatConfig({
       agentChatConfig: chatConfig(),
-      modelReasoningConfig: { reasoningEffort: 'xhigh', reasoningMode: 'pro' },
+      topicReasoningConfig: { reasoningEffort: 'xhigh', reasoningMode: 'pro' },
       subAgentReasoningOverrides: { reasoningEffort: 'low' },
     });
 
     expect(result.reasoningEffort).toBe('low');
-    // Fields the sub-agent did not set still fall back to the model-instance value
+    // Fields the sub-agent did not set still fall back to the topic pin
     expect(result.reasoningMode).toBe('pro');
   });
 
   it('should ignore non-reasoning fields smuggled into the override objects', () => {
     const result = resolveEffectiveReasoningChatConfig({
       agentChatConfig: chatConfig({ textVerbosity: 'high' }),
-      modelReasoningConfig: { textVerbosity: 'low' } as never,
+      topicReasoningConfig: { textVerbosity: 'low' } as never,
     });
 
     expect(result.textVerbosity).toBe('high');
   });
 
-  it('should produce the same extend params on both runtimes for a stale agent value', () => {
+  it('should produce the same extend params on both runtimes from the agent pick', () => {
     const effective = resolveEffectiveReasoningChatConfig({
       agentChatConfig: chatConfig({ reasoningEffort: 'low' }),
-      modelReasoningConfig: { reasoningEffort: 'max' },
     });
 
     const params = applyModelExtendParams({
@@ -325,6 +333,6 @@ describe('resolveEffectiveReasoningChatConfig', () => {
       reasoningEffort: GPT_EFFORT,
     });
 
-    expect(params.reasoning_effort).toBe('max');
+    expect(params.reasoning_effort).toBe('low');
   });
 });

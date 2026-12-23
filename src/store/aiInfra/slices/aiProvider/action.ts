@@ -592,11 +592,6 @@ const aiProviderListLens: ReplicaLens<AiInfraStore, AiProviderListItem[]> = {
  * Projects a confirmed runtime-state value onto the flat fields the many
  * existing selectors read. `enabled*` stays derived here rather than becoming a
  * selector over the entry map, so no reader has to change.
- *
- * The saved reasoning configs are the one field not written here: they belong to
- * the aiModel replica, which seeds them through `seedModelReasoningConfigs` (see
- * the `runtimeState` effects) so a storage hydration cannot repaint an older row
- * over this server snapshot.
  */
 const projectRuntimeState = (data: AiProviderRuntimeStateView): Partial<AiInfraStore> => ({
   aiProviderRuntimeConfig: data.runtimeConfig,
@@ -705,17 +700,6 @@ export class AiProviderActionImpl {
     });
     this.#runtimeState = createReplicaSlice(aiProviderRuntimeStateResource, {
       actionPrefix: n('runtimeState'),
-      // The runtime state carries the complete saved reasoning-config snapshot.
-      // Seeding it through the aiModel replica keeps those values *confirmed*
-      // entries, so a storage hydration that resolves after this response can no
-      // longer repaint an older persisted row over the server's value.
-      effects: {
-        onApplied: (data) => {
-          if (data.isDisplaySnapshot || !data.modelReasoningConfigs) return;
-
-          get().seedModelReasoningConfigs(data.modelReasoningConfigs, data.enabledAiModels);
-        },
-      },
       fetcher: (params) => fetchAiProviderRuntimeState(params.isLogin),
       get,
       set,

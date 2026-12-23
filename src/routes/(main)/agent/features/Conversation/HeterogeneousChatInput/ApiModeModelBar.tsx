@@ -87,10 +87,14 @@ const ApiModeModelBar = memo<ApiModeModelBarProps>(({ agentId }) => {
 
   const persist = async (apiConfig: HeterogeneousApiConfig) => {
     if (topicId && apiConfig.source !== 'server-default' && apiConfig.providerId) {
-      await updateTopicModel(topicId, {
-        model: apiConfig.model,
-        provider: apiConfig.providerId,
-      });
+      await updateTopicModel(
+        topicId,
+        {
+          model: apiConfig.model,
+          provider: apiConfig.providerId,
+        },
+        agentId,
+      );
       return;
     }
 

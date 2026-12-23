@@ -51,7 +51,7 @@ export const useTopicModelSwitch = ({
     async (params: ModelAndProvider) => {
       if (!canSelectModel) return;
 
-      if (topicId) await updateTopicModel(topicId, params);
+      if (topicId) await updateTopicModel(topicId, params, agentId);
       else if (topicModel) setPendingNewTopicModel({ agentId, ...params });
       else await selectModel(params);
     },

@@ -3,6 +3,7 @@ import {
   resolveHeterogeneousProviderTopicModel,
   resolveHeterogeneousTopicRuntimeSnapshot,
 } from '@lobechat/types';
+import type { AiModelReasoningConfig } from 'model-bank';
 
 import { getAgentStoreState } from '@/store/agent';
 import { agentByIdSelectors } from '@/store/agent/selectors';
@@ -93,11 +94,9 @@ export type TopicReasoningSnapshot = Pick<
  *
  * - Heterogeneous agents pin the agent's `heterogeneousProvider.effort` and
  *   resolved speed.
- * - API models pin the user's model-instance reasoning config for the
- *   snapshotted model — an empty object when nothing is saved, which pins the
- *   topic to the model's own defaults. Wait for the saved config before
- *   snapshotting; if loading fails, retain the generation fallback instead
- *   of freezing an unverified default.
+ * - API models pin the agent's own `chatConfig.reasoningEffort` /
+ *   `reasoningMode` — an empty object when the agent has none, which pins the
+ *   topic to the model's own defaults.
  *
  * Returns undefined when there is nothing to pin, so callers can spread it
  * into `metadata` without leaving empty keys behind.
@@ -127,13 +126,20 @@ export const snapshotAgentReasoning = async (
   const { model, provider } = modelSnapshot;
   if (!model || !provider) return undefined;
 
-  /** Creation must settle the saved config before persistence, including a first send after reload. */
-  await getAiInfraStoreState().ensureModelReasoningConfig(model, provider);
+  // The model's controls decide whether a pin is meaningful at all.
+  await getAiInfraStoreState().ensureAiProviderRuntimeStateReady();
   const aiInfraState = getAiInfraStoreState();
   if (!aiModelSelectors.isModelHasReasoningControls(model, provider)(aiInfraState)) return;
-  if (!aiModelSelectors.isModelReasoningConfigLoaded(model, provider)(aiInfraState)) return;
 
-  return {
-    reasoningConfig: aiModelSelectors.modelReasoningConfig(model, provider)(aiInfraState) ?? {},
-  };
+  const chatConfig =
+    agentByIdSelectors.getAgentConfigById(agentId)(getAgentStoreState())?.chatConfig;
+  const reasoningConfig: AiModelReasoningConfig = {};
+  if (chatConfig?.reasoningEffort !== undefined) {
+    reasoningConfig.reasoningEffort = chatConfig.reasoningEffort;
+  }
+  if (chatConfig?.reasoningMode !== undefined) {
+    reasoningConfig.reasoningMode = chatConfig.reasoningMode;
+  }
+
+  return { reasoningConfig };
 };

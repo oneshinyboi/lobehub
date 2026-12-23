@@ -462,12 +462,12 @@ export interface ChatTopicMetadata {
   pullRequests?: TopicPullRequestsMeta;
   /**
    * Topic-pinned reasoning effort / mode for the pinned API model
-   * (`ChatTopic.model`). Mirrors the model pin: snapshotted from the user's
-   * model-instance reasoning config when the topic is created, re-snapshotted
-   * for the new model when the user switches model while the topic is active,
-   * and overwritten when the user picks an effort while the topic is active.
+   * (`ChatTopic.model`). Mirrors the model pin: snapshotted from the agent's
+   * reasoning config when the topic is created, re-snapshotted for the new
+   * model when the user switches model while the topic is active, and
+   * overwritten when the user picks an effort while the topic is active.
    * Generation resolves "topic config if present (and its pinned model matches
-   * the run model), else the user-level model-instance config" — see
+   * the run model), else the agent's chatConfig" — see
    * `resolveEffectiveReasoningChatConfig`. An empty object is a valid snapshot:
    * it pins the topic to the model's own defaults.
    */

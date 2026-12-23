@@ -9,6 +9,8 @@ import type {
 import { REASONING_MODES, resolveReasoningEffortLevel } from 'model-bank/aiModel';
 import { useCallback, useEffect, useState } from 'react';
 
+import { useAgentStore } from '@/store/agent';
+import { chatConfigByIdSelectors } from '@/store/agent/selectors';
 import { aiModelSelectors, useAiInfraStore } from '@/store/aiInfra';
 import { useChatStore } from '@/store/chat';
 import { topicSelectors } from '@/store/chat/slices/topic/selectors';
@@ -41,28 +43,26 @@ export const resolveReasoningEffortValue = (
   settings ? resolveReasoningEffortLevel(settings, config?.reasoningEffort) : undefined;
 
 /**
- * Reasoning effort / mode for one model instance.
+ * Reasoning effort / mode for one model.
  *
  * Two scopes, mirroring the model pin (`ChatTopic.model`):
  * - With `topicId` (chat input while a topic is active): reads and writes the
  *   topic's own pin (`ChatTopicMetadata.reasoningConfig`), so one session can
  *   run at a higher effort without retuning anything else. The pin only
- *   applies when it was taken for this very model; otherwise the user-level
+ *   applies when it was taken for this very model; otherwise the agent's
  *   value shows and the first pick seeds a pin from it.
- * - Without `topicId` (new conversation, agent profile): the user-level
- *   model-instance setting (userId + providerId + modelId, personal scope) —
- *   not part of the agent's chatConfig, so it follows the user across agents
- *   and stays writable for chat-only members. It is also what a new topic
- *   snapshots.
+ * - Without `topicId` (new conversation, agent profile): the agent's own
+ *   chatConfig (`agents.chat_config.reasoningEffort/reasoningMode`), so each
+ *   agent keeps its own setting.
  *
- * The saved user-level defaults are fetched by ReasoningConfigLoader (mounted
- * in ChatInputProvider), so every control built on this hook and the send
- * pipeline (modelParamsResolver) read the same store value.
+ * The agent config is already in the agent store, so no separate warm-up
+ * loader is needed.
  */
 export const useReasoningEffortControl = (
   model: string,
   provider: string,
   topicId?: string,
+  agentId?: string,
 ): ReasoningEffortControl => {
   const hasReasoningParams = useAiInfraStore(
     aiModelSelectors.isModelHasReasoningControls(model, provider),
@@ -74,10 +74,17 @@ export const useReasoningEffortControl = (
   const hasReasoningMode = useAiInfraStore(
     aiModelSelectors.isModelHasReasoningMode(model, provider),
   );
-  const userConfig = useAiInfraStore(
-    aiModelSelectors.modelReasoningConfig(model, provider),
+  const agentChatConfig = useAgentStore(
+    chatConfigByIdSelectors.getChatConfigById(agentId ?? ''),
     isEqual,
   );
+  const agentConfig: AiModelReasoningConfig = {};
+  if (agentChatConfig.reasoningEffort !== undefined) {
+    agentConfig.reasoningEffort = agentChatConfig.reasoningEffort;
+  }
+  if (agentChatConfig.reasoningMode !== undefined) {
+    agentConfig.reasoningMode = agentChatConfig.reasoningMode;
+  }
   const topicConfig = useChatStore(
     (s) =>
       topicId
@@ -85,40 +92,39 @@ export const useReasoningEffortControl = (
         : undefined,
     isEqual,
   );
-  const config = topicConfig ?? userConfig;
-  const modelUpdating = useAiInfraStore(
-    aiModelSelectors.isModelReasoningConfigUpdating(model, provider),
-  );
+  const config = topicConfig ?? agentConfig;
   const topicUpdating = useChatStore(
     (s) => !!topicId && s.topicEffortUpdatingIds.includes(topicId),
   );
-  const updating = topicId ? topicUpdating : modelUpdating;
-  const updateModelReasoningConfig = useAiInfraStore((s) => s.updateModelReasoningConfig);
   const updateTopicReasoningConfig = useChatStore((s) => s.updateTopicReasoningConfig);
+  const updateAgentChatConfigById = useAgentStore((s) => s.updateAgentChatConfigById);
+  const [agentUpdating, setAgentUpdating] = useState(false);
+  const updating = topicId ? topicUpdating : agentUpdating;
 
   const write = useCallback(
     (patch: AiModelReasoningConfig) => {
       if (topicId) {
-        // Seed a first-time pin from the user-level config so the topic keeps
-        // e.g. the user's reasoning mode when only the effort was changed.
-        void updateTopicReasoningConfig(topicId, patch, userConfig).catch(() => {});
+        // Seed a first-time pin from the agent's config so the topic keeps
+        // e.g. its reasoning mode when only the effort was changed.
+        void updateTopicReasoningConfig(topicId, patch, agentConfig).catch(() => {});
         return;
       }
-      // failure already rolls back and toasts inside the store action
-      void updateModelReasoningConfig(model, provider, patch).catch(() => {});
+      if (!agentId) return;
+      setAgentUpdating(true);
+      void updateAgentChatConfigById(agentId, patch).finally(() => setAgentUpdating(false));
     },
-    [model, provider, topicId, updateModelReasoningConfig, updateTopicReasoningConfig, userConfig],
+    [agentConfig, agentId, topicId, updateAgentChatConfigById, updateTopicReasoningConfig],
   );
 
   /**
    * Picks made while a save is in flight, merged and sent once it settles, so
    * the last pick wins instead of being dropped (a slider stepped by arrow
-   * keys, or the mode toggled right after the effort). The user-level save is
+   * keys, or the mode toggled right after the effort). The agent-config save is
    * not queued in the store, so overlapping requests could land out of order.
    * Held here rather than in a popup, which may close before the save settles;
    * keyed by scope so a pick never lands on another model or topic.
    */
-  const scope = `${topicId ?? ''}/${provider}/${model}`;
+  const scope = `${agentId ?? ''}/${topicId ?? ''}/${provider}/${model}`;
   const [pending, setPending] = useState<{ patch: AiModelReasoningConfig; scope: string }>();
   const heldPatch = pending?.scope === scope ? pending.patch : undefined;
 

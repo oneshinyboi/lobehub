@@ -79,8 +79,8 @@ const ModelSwitch = memo(() => {
   );
   // Reasoning effort rides along with the model trigger instead of claiming a
   // second action slot. Like the model, it pins to the composer's topic when
-  // there is one and edits the user's per-model default otherwise.
-  const effort = useReasoningEffortControl(model, provider, topicId ?? undefined);
+  // there is one and edits the agent's default otherwise.
+  const effort = useReasoningEffortControl(model, provider, topicId ?? undefined, agentId);
   // A pinned model still opens the menu when there is an effort to pick there.
   const interactive = canSelectModel || effort.hasReasoningParams;
 
@@ -147,7 +147,7 @@ const ModelSwitch = memo(() => {
 
   return (
     <ModelSwitchPanel
-      // The row's own label reads the user-level default; a topic pin overrides it.
+      // The active row's label reads the agent default; a topic pin overrides it.
       activeSecondaryText={effortLabel}
       enabledList={enabledList}
       footer={effortBar}

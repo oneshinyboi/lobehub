@@ -7,7 +7,6 @@ import { memo } from 'react';
 import { ProviderIcon } from '@/components/LobeIcons';
 import { ModelItemRender } from '@/components/ModelSelect';
 
-import { useModelEffortLabel } from '../../hooks/useModelEffortLabel';
 import { type ProviderSummary } from '../../types';
 import { FavoriteToggle } from './FavoriteToggle';
 import { ImageOutputMark, ModelRowMeta } from './ModelRowMeta';
@@ -31,8 +30,8 @@ export interface RowFavorite {
 
 interface ModelRowRenderProps {
   /**
-   * Effort label from the host for the active row. It wins over the saved
-   * per-model default because a topic can pin its own effort for that model.
+   * Effort label from the host for the active row (the agent default, or the
+   * topic's own pin when it has one for this model).
    */
   activeEffortLabel?: string;
   /** Tag after the name, e.g. what sets a featured model apart. */
@@ -72,8 +71,6 @@ export const ModelRowRender = memo<ModelRowRenderProps>(
     provider,
     restricted,
   }) => {
-    const effortLabel = useModelEffortLabel(model.id, provider);
-
     return (
       <ModelItemRender
         {...model}
@@ -84,7 +81,7 @@ export const ModelRowRender = memo<ModelRowRenderProps>(
         newBadgeLabel={newLabel}
         proBadgeLabel={proBadgeLabel}
         provider={provider}
-        secondaryText={(isActive && activeEffortLabel) || effortLabel}
+        secondaryText={isActive ? activeEffortLabel : undefined}
         style={restricted ? RESTRICTED_STYLE : undefined}
         extra={
           <Flexbox horizontal align={'center'} gap={4} style={{ flex: 'none' }}>

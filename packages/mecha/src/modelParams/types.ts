@@ -45,14 +45,18 @@ export interface ModelParamsRequest {
 
 /**
  * How a host fetches model facts. Cards are synchronous (both hosts hold the
- * bank in memory); the user row, the reasoning config and the topic pin are
- * lookups the rules only make when the model can consume the result.
+ * bank in memory); the user row and the topic pin are lookups the rules only
+ * make when the model can consume the result.
  */
 export interface ModelParamsProviders {
   /** The topic's reasoning pin. Share-visitor topics must be readable too. */
   findTopicReasoningPin?: (topicId: string) => Promise<TopicReasoningPinFacts | null | undefined>;
-  /** The user's model-instance reasoning config (personal scope). */
-  getModelReasoningConfig?: (
+  /**
+   * The reasoning pin frozen onto the operation when it was created. Only the
+   * frozen providers set it, so later attempts of a run reuse the pin they
+   * resolved up front instead of reading the topic again.
+   */
+  getFrozenReasoningConfig?: (
     model: string,
     provider: string,
   ) => Promise<AiModelReasoningConfig | null | undefined>;
