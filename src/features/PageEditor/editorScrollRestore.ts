@@ -34,6 +34,13 @@ export interface EditorScrollState {
   /** Document whose offset this state describes. */
   documentId: string | undefined;
   /**
+   * A real scroll gesture just cancelled or overrode the restore. The scroll
+   * event it produces belongs to the reader — even when it lands at the top
+   * (0) or on the transient max — so it is adopted instead of being treated as
+   * the non-pending reset guard would.
+   */
+  fromUserGesture: boolean;
+  /**
    * Last trusted offset for the document. While a restore is pending this stays
    * at the remembered target — a clamped transient offset never overwrites it.
    */
@@ -89,6 +96,7 @@ export const createDocumentScrollState = (
   return {
     appliedScrollTop: null,
     documentId,
+    fromUserGesture: false,
     lastScrollTop,
     pending: lastScrollTop > 0 ? { documentId, target: lastScrollTop } : null,
   };
@@ -165,6 +173,7 @@ const adoptScrollTop = (state: EditorScrollState, scrollTop: number): EditorScro
   state: {
     ...state,
     appliedScrollTop: null,
+    fromUserGesture: false,
     lastScrollTop: scrollTop,
     pending: null,
   },
@@ -208,14 +217,14 @@ export const isScrollGestureKey = (key: string) => SCROLL_GESTURE_KEYS.has(key);
 /**
  * Decide what a scroll event or a real reader gesture does to the restore.
  *
- * While a restore is pending, only layout noise (the offset our own restore
- * applies, the browser's clamp to `maxScrollTop`, a late programmatic event, or
- * a position back at the top from a reset) is ignored — it keeps pending and
- * the remembered offset untouched. Anything else moved the host to a position
- * the restore never asked for, so the reader scrolled (for example with the
- * wheel over the sandboxed HTML frame, whose wheel event never reaches the
- * host's own listener) and the offset is adopted. An explicit `gesture` event
- * always cancels a pending restore and adopts the reader's current offset.
+ * While a restore is pending, only layout noise is ignored: the offset our own
+ * restore applies, the browser clamping down to a shrinking `maxScrollTop`, a
+ * late programmatic event, or the untouched top before anything was applied.
+ * Any other move — including a reader scrolling all the way back to the top
+ * after the clamped offset was applied (a wheel over the sandboxed HTML frame
+ * surfaces only as this host scroll) — was the reader scrolling, so the offset
+ * is adopted and pending is cancelled. An explicit `gesture` event always
+ * cancels a pending restore and marks the scroll it produces as the reader's.
  */
 export const reduceEditorScrollEvent = (
   state: EditorScrollState,
@@ -224,10 +233,15 @@ export const reduceEditorScrollEvent = (
   const scrollTop = Math.max(event.scrollTop, 0);
 
   if (event.type === 'gesture') {
-    if (!state.pending) {
-      return { rememberScrollTop: null, scheduleRestore: false, state };
-    }
+    const adopted = state.pending
+      ? adoptScrollTop(state, scrollTop)
+      : { rememberScrollTop: null, scheduleRestore: false, state };
 
+    // Whatever scroll this gesture produces is the reader's own position.
+    return { ...adopted, state: { ...adopted.state, fromUserGesture: true } };
+  }
+
+  if (state.fromUserGesture) {
     return adoptScrollTop(state, scrollTop);
   }
 
@@ -236,16 +250,26 @@ export const reduceEditorScrollEvent = (
 
   if (pending && pending.documentId === state.documentId) {
     const clamped = Math.min(pending.target, maxScrollTop);
+    const appliedScrollTop = state.appliedScrollTop;
     const isLayoutNoise =
-      scrollTop <= 0 ||
-      sameOffset(scrollTop, clamped) || // the restore's own clamped offset
-      sameOffset(scrollTop, maxScrollTop) || // the browser clamped to the bottom
-      (state.appliedScrollTop !== null && sameOffset(scrollTop, state.appliedScrollTop));
+      // a late scroll event for the offset the restore itself applied
+      (appliedScrollTop !== null && sameOffset(scrollTop, appliedScrollTop)) ||
+      // the offset the restore aims for at the current height (the clamped
+      // bottom while the content is short)
+      sameOffset(scrollTop, clamped) ||
+      // the browser clamping down to a shrinking maxScrollTop
+      (sameOffset(scrollTop, maxScrollTop) &&
+        (appliedScrollTop === null || scrollTop <= appliedScrollTop + 1)) ||
+      // still at the top before anything was applied: reset/empty content
+      (scrollTop <= 0 && (appliedScrollTop === null || appliedScrollTop <= 0));
 
     if (isLayoutNoise) {
       return { rememberScrollTop: null, scheduleRestore: true, state };
     }
 
+    // The host moved to a position the restore did not ask for (including the
+    // top when a wheel over the sandboxed frame chained through to the host):
+    // the reader scrolled. Adopt it.
     return adoptScrollTop(state, scrollTop);
   }
 

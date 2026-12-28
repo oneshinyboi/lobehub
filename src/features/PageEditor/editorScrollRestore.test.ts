@@ -45,6 +45,59 @@ describe('editorScrollRestore', () => {
     expect(lateEvent.state.pending).toEqual({ documentId: 'doc-html', target: 1200 });
     expect(lateEvent.state.lastScrollTop).toBe(1200);
     expect(lateEvent.rememberScrollTop).toBeNull();
+
+    // A browser clamp after the content shrinks is layout noise as well.
+    const shrunk = reduceEditorScrollEvent(clamped.state, {
+      isUserInteracting: true,
+      maxScrollTop: 300,
+      scrollTop: 300,
+      type: 'scroll',
+    });
+
+    expect(shrunk.state.pending).toEqual({ documentId: 'doc-html', target: 1200 });
+    expect(shrunk.state.lastScrollTop).toBe(1200);
+    expect(shrunk.rememberScrollTop).toBeNull();
+  });
+
+  it('adopts a scroll to the top while pending (wheel over the sandboxed frame chains to the host)', () => {
+    const pending = createDocumentScrollState('doc-delayed', 1200);
+    const clamped = applyPendingScrollRestore(pending, 1035);
+    expect(clamped.scrollTop).toBe(1035);
+    expect(clamped.state.appliedScrollTop).toBe(1035);
+
+    const scrolledToTop = reduceEditorScrollEvent(clamped.state, {
+      isUserInteracting: false,
+      maxScrollTop: 1035,
+      scrollTop: 0,
+      type: 'scroll',
+    });
+
+    expect(scrolledToTop.state.pending).toBeNull();
+    expect(scrolledToTop.state.lastScrollTop).toBe(0);
+    expect(scrolledToTop.rememberScrollTop).toBe(0);
+    expect(scrolledToTop.scheduleRestore).toBe(false);
+  });
+
+  it('adopts the scroll produced by a real gesture even when it lands at the top', () => {
+    const pending = createDocumentScrollState('doc-html', 1200);
+    const clamped = applyPendingScrollRestore(pending, 1035).state;
+
+    const gesture = reduceEditorScrollEvent(clamped, { scrollTop: 1035, type: 'gesture' });
+    expect(gesture.state.fromUserGesture).toBe(true);
+
+    // The pointer heuristic says "not interacting"; the gesture already decided.
+    const afterGesture = reduceEditorScrollEvent(gesture.state, {
+      isUserInteracting: false,
+      maxScrollTop: 1035,
+      scrollTop: 0,
+      type: 'scroll',
+    });
+
+    expect(afterGesture.state.pending).toBeNull();
+    expect(afterGesture.state.fromUserGesture).toBe(false);
+    expect(afterGesture.state.lastScrollTop).toBe(0);
+    expect(afterGesture.rememberScrollTop).toBe(0);
+    expect(afterGesture.scheduleRestore).toBe(false);
   });
 
   it('cancels pending and adopts/remembers the offset on a real scroll gesture', () => {
@@ -157,6 +210,7 @@ describe('editorScrollRestore', () => {
     expect(fresh).toEqual({
       appliedScrollTop: null,
       documentId: 'doc-fresh',
+      fromUserGesture: false,
       lastScrollTop: 0,
       pending: null,
     });

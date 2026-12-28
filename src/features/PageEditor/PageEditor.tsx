@@ -66,6 +66,7 @@ const getMaxScrollTop = (node: HTMLElement) => Math.max(node.scrollHeight - node
 const INITIAL_EDITOR_SCROLL_STATE: EditorScrollState = {
   appliedScrollTop: null,
   documentId: undefined,
+  fromUserGesture: false,
   lastScrollTop: 0,
   pending: null,
 };
@@ -175,10 +176,22 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
   const editorPaneRef = useRef<HTMLDivElement>(null);
   const contentWrapperRef = useRef<HTMLDivElement>(null);
   const editorContentRef = useRef<HTMLDivElement>(null);
-  // The rich-text and HTML branches render different content nodes. Track the
-  // live node so the ResizeObserver re-arms across branch and document swaps
-  // instead of watching a detached node.
+  // In a workspace, DocumentCommentsProvider keys its subtree by documentId,
+  // so an in-place switch remounts the scroll host and the pane as well as the
+  // content node. Track every live DOM node through a callback ref + state so
+  // observers and gesture listeners re-arm on the current nodes instead of
+  // staying attached to detached ones.
+  const [editorPaneNode, setEditorPaneNode] = useState<HTMLDivElement | null>(null);
+  const [contentWrapperNode, setContentWrapperNode] = useState<HTMLDivElement | null>(null);
   const [editorContentNode, setEditorContentNode] = useState<HTMLDivElement | null>(null);
+  const handleEditorPaneRef = useCallback((node: HTMLDivElement | null) => {
+    editorPaneRef.current = node;
+    setEditorPaneNode(node);
+  }, []);
+  const handleContentWrapperRef = useCallback((node: HTMLDivElement | null) => {
+    contentWrapperRef.current = node;
+    setContentWrapperNode(node);
+  }, []);
   const handleEditorContentRef = useCallback((node: HTMLDivElement | null) => {
     editorContentRef.current = node;
     setEditorContentNode(node);
@@ -296,9 +309,10 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
   }, []);
 
   // A real scroll gesture cancels a pending restore; the pointer-inside and
-  // activeElement heuristic must not. Listen on the scroll host itself.
-  useEffect(() => {
-    const node = contentWrapperRef.current;
+  // activeElement heuristic must not. Listen on the live scroll host itself
+  // (in a workspace a document switch remounts it, so re-arm with the node).
+  useLayoutEffect(() => {
+    const node = contentWrapperNode;
     if (!node) return;
 
     const onWheel = (event: WheelEvent) => {
@@ -321,7 +335,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
       node.removeEventListener('touchmove', onTouch);
       node.removeEventListener('keydown', onKeyDown);
     };
-  }, [handleUserScrollGesture]);
+  }, [contentWrapperNode, handleUserScrollGesture]);
 
   // Every document keeps its own scroll offset. Switching documents in place
   // (ResourceManager renders PageEditor without a key) must not carry the
@@ -386,7 +400,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
   }, [scheduleRestoreEditorScrollPosition]);
 
   useEffect(() => {
-    const node = editorPaneRef.current;
+    const node = editorPaneNode;
     if (!node || typeof ResizeObserver === 'undefined') return;
 
     const observer = new ResizeObserver(() => notifyEditorLayoutChange());
@@ -395,7 +409,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
     return () => {
       observer.disconnect();
     };
-  }, [notifyEditorLayoutChange]);
+  }, [editorPaneNode, notifyEditorLayoutChange]);
 
   useEffect(
     () => () => {
@@ -439,7 +453,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
     <Flexbox
       flex={1}
       height={'100%'}
-      ref={editorPaneRef}
+      ref={handleEditorPaneRef}
       style={styles.editorContainer}
       onPointerEnter={() => {
         isPointerInsideEditorPaneRef.current = true;
@@ -452,7 +466,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
       <Flexbox
         horizontal
         height={'100%'}
-        ref={contentWrapperRef}
+        ref={handleContentWrapperRef}
         style={styles.contentWrapper}
         width={'100%'}
         onScroll={handleEditorScroll}
