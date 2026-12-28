@@ -1479,6 +1479,51 @@
       ],
       "contractHash": "c09dbca1203023042c3b2912320816e4a96326b1d50e7daa691780948829f1ac",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-025",
+      "title": "Docs HTML page layout: full-height frame and a scrolling page (workspace + personal)",
+      "description": "Workspace/personal Docs HTML page: the HTML frame stops mid-content and the page does not scroll while the like + comments block takes half the view (screenshot; see decision/design .loop/design/docs-html-artifacts.md F-025).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-025.json",
+      "branch": "feature/F-025-a1",
+      "origin": {
+        "stampedAt": "2026-12-28T08:17:33.749Z",
+        "topicId": "tpc_Tm8yZckv1IAE",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-026",
+      "title": "Agent ↔ Docs page association: auto-associate agent-created Docs pages and associateDocument tool",
+      "description": "A Docs HTML page created in a conversation has no agent_documents binding, so the conversation's Documents tab stays empty (decision 020, design .loop/design/docs-html-artifacts.md F-026).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-026.json",
+      "branch": "feature/F-026-a1",
+      "origin": {
+        "stampedAt": "2026-12-28T08:17:34.050Z",
+        "topicId": "tpc_Tm8yZckv1IAE",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-027",
+      "title": "Docs HTML artifact persistent storage: document_kv + documentKv router + window.storage bridge",
+      "description": "Per-document KV (document_kv) and the Claude-compatible window.storage API through the HtmlDocumentFrame postMessage bridge (decision 019, design .loop/design/docs-html-artifacts.md F-027).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-027.json",
+      "branch": "feature/F-027-a1",
+      "origin": {
+        "stampedAt": "2026-12-28T08:17:34.346Z",
+        "topicId": "tpc_Tm8yZckv1IAE",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
