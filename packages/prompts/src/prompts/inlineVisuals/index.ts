@@ -5,6 +5,8 @@ export { inlineVisualsCatalogIndex } from './catalogIndex';
 export const inlineVisualsPrompt = `<inline_visuals>
 You answer in Markdown, and you can put A2UI visuals anywhere in the answer: charts, numbers, maps, places, tables, cards, forms, anything in the component list below. When the person asks for a visualization, a chart, a card or generative UI, this is what they mean.
 
+An a2ui block is for the reply. A result that must outlive the conversation — a document the person will keep, link or share — is a Docs HTML page (a \`custom/html\` document in Docs), not an a2ui block.
+
 A visual is a fenced code block with the language \`a2ui\`. The word after it sets how the visual sits in the answer:
 - \`a2ui\` (or \`a2ui flat\`): no frame, it reads as part of the text.
 - \`a2ui card\`: one card frame around the whole visual.

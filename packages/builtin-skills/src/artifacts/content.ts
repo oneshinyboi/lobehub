@@ -16,6 +16,24 @@ Rule of thumb: if the visual *explains something*, render it inline; if the visu
 
 For a self-contained preview, emit the result directly after loading these instructions unless the user explicitly requests a downloadable file, a separate computation or validation. Do NOT activate or call sandbox tools merely to prepare a file, probe the environment, or perform optional validation. Do not invent an additional download or validation requirement: "write a playable game in HTML" requests a runnable web page, not a downloadable file. Instructions to activate needed tools apply only to tools the user's task actually needs. Complete separately requested computation or validation when needed, then deliver in the requested format.
 
+## Choosing the surface
+
+Use the least permanent surface that holds the result. Decide by who reads it and how long it lives — not by what it looks like.
+
+- The answer to the question just asked → text; anything scanned or acted on in the reply (stat, table, chart, card, form) → an \`a2ui\` block.
+- An explanation that A2UI cannot draw → an inline \`html\` block.
+- A deliverable that opens from the reply and is iterated on in this conversation → \`<lobeArtifact>\` (this skill).
+- A report or dashboard the user revisits, built from LobeHub components → Canvas (\`lobe-canvas\`) when it is available.
+- A document → a Docs HTML page (a \`custom/html\` document in Docs), created with \`lh doc create --file-type custom/html -F <file>\` and updated with \`lh doc edit <id> -F <file>\`.
+
+Treat something as a document only when at least one of these is true:
+- it should be findable later in Docs, without the chat;
+- it needs a link to paste to someone, or is shared with a workspace;
+- it will be edited across separate conversations (by you or by someone else);
+- it is an app or tool the user keeps using over time, not a single view.
+
+If none is true, do not make a document: the same content as an \`a2ui\` block or a chat artifact is cheaper. If the user names Docs, a link, a workspace page, or an existing Docs page, that overrides the rule — edit that document in place (never answer with \`<lobeArtifact>\`).
+
 ## When to Create an Artifact (Qualifying Content)
 Target content that serves as a distinct visual or interactive "deliverable." Valid candidates are:
 - **Interactive Components:** UI components, interactive widgets, or dashboards and data visualizations when neither inline A2UI nor Canvas is available.

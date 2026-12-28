@@ -128,7 +128,7 @@ export const CanvasManifest: BuiltinToolManifest = {
   meta: {
     avatar: '🖼️',
     description:
-      'Default for reports, analyses, comparisons and data dashboards: a versioned page built from LobeHub components that the user can revisit and publish. Prefer it over inline HTML or Artifacts for these',
+      'Default for reports, analyses, comparisons and data dashboards: a versioned page built from LobeHub components that the user can revisit and publish. Prefer it over inline HTML or Artifacts for these — unless the result is a document the user keeps in Docs (a Docs HTML page), not a Canvas',
     title: 'Canvas',
   },
   systemRole: systemPrompt,
