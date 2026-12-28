@@ -1137,6 +1137,7 @@ const AgentWorkingSidebar = memo<AgentWorkingSidebarProps>(({ availableWidth }) 
                         deviceId={remoteDeviceId}
                         enabled={showRightPanel && activeTab === resourceTab}
                         filter={resourceTab as 'skills' | 'documents' | 'web'}
+                        showLocalProjectSkills={isLocalExecution}
                       />
                     </Flexbox>
                   </Activity>

@@ -94,6 +94,9 @@ vi.mock('../PullRequest', async () => {
 const filesProps = vi.hoisted(() => ({
   current: undefined as { deviceId?: string; workingDirectory: string } | undefined,
 }));
+const resourcesProps = vi.hoisted(() => ({
+  calls: [] as { deviceId?: string; filter: string; showLocalProjectSkills?: boolean }[],
+}));
 const filesPrefetchProps = vi.hoisted(() => ({
   current: undefined as { deviceId?: string; workingDirectory: string } | undefined,
 }));
@@ -219,7 +222,12 @@ vi.mock('../Review', () => ({
   },
 }));
 vi.mock('../ProgressSection', () => ({ default: () => <div /> }));
-vi.mock('../ResourcesSection', () => ({ default: () => <div /> }));
+vi.mock('../ResourcesSection', () => ({
+  default: (props: { deviceId?: string; filter: string; showLocalProjectSkills?: boolean }) => {
+    resourcesProps.calls.push(props);
+    return <div />;
+  },
+}));
 vi.mock('@/features/NavPanel/components/SkeletonList', () => ({
   default: () => <div data-testid="sidebar-skeleton" />,
 }));
@@ -516,6 +524,7 @@ beforeEach(() => {
   chatStore.topicDetailMap = {};
   filesProps.current = undefined;
   filesPrefetchProps.current = undefined;
+  resourcesProps.calls = [];
   localStorage.clear();
   useDeviceStore.setState({ deviceListMap: {} });
   renderedReview.current = undefined;
@@ -559,6 +568,7 @@ export {
   paramsSectionState,
   platform,
   renderedReview,
+  resourcesProps,
   reviewState,
   rightPanel,
   workspace,

@@ -30,46 +30,56 @@ interface ResourcesSectionProps {
   enabled?: boolean;
   /** Which resource kind this pane shows — skills / documents / web are separate tabs. */
   filter: ResourceFilter;
+  /**
+   * The effective execution target is this desktop, including a member's
+   * "Only me" override on a workspace agent. The stored agent config can still
+   * say `sandbox`, so the sidebar must pass this instead of relying on the
+   * raw-config `isLocalSystemEnabledById` check.
+   */
+  showLocalProjectSkills?: boolean;
 }
 
-const ResourcesSection = memo<ResourcesSectionProps>(({ deviceId, enabled = true, filter }) => {
-  const isHetero = useAgentStore(agentSelectors.isCurrentAgentHeterogeneous);
-  const activeAgentId = useAgentStore((s) => s.activeAgentId);
-  // Resolve the cwd the same way the runtime bar / WorkingSidebar do
-  // (`useEffectiveWorkingDirectory`). The old `topicCwd || agentCwd` pattern
-  // missed `workingDirByDevice[deviceId]` / `device.defaultCwd`, so a
-  // device-bound agent resolved to `undefined` here and the skills fetch never
-  // fired even though `deviceId` was set.
-  const workingDirectory = useEffectiveWorkingDirectory(activeAgentId);
-  const { sectionGap } = useDensityTokens();
+const ResourcesSection = memo<ResourcesSectionProps>(
+  ({ deviceId, enabled = true, filter, showLocalProjectSkills }) => {
+    const isHetero = useAgentStore(agentSelectors.isCurrentAgentHeterogeneous);
+    const activeAgentId = useAgentStore((s) => s.activeAgentId);
+    // Resolve the cwd the same way the runtime bar / WorkingSidebar do
+    // (`useEffectiveWorkingDirectory`). The old `topicCwd || agentCwd` pattern
+    // missed `workingDirByDevice[deviceId]` / `device.defaultCwd`, so a
+    // device-bound agent resolved to `undefined` here and the skills fetch never
+    // fired even though `deviceId` was set.
+    const workingDirectory = useEffectiveWorkingDirectory(activeAgentId);
+    const { sectionGap } = useDensityTokens();
 
-  return (
-    <Flexbox
-      // The document tree owns its insets: its toolbar follows the pane toolbar
-      // and its rows sit inside pierre's own inline padding.
-      className={filter === 'documents' ? undefined : stylex.props(styles.pane).className}
-      data-testid={`workspace-${filter}`}
-      flex={1}
-      gap={sectionGap}
-      style={{ minHeight: 0 }}
-    >
-      {isHetero && workingDirectory && filter === 'skills' && (
-        <SkillsGroup deviceId={deviceId} workingDirectory={workingDirectory} />
-      )}
-      {!isHetero && (
-        <AgentDocumentsGroup
-          compact
-          activeFilter={filter}
-          deviceId={deviceId}
-          enabled={enabled}
-          showFilterTabs={false}
-          style={{ flex: 1, minHeight: 0 }}
-          workingDirectory={workingDirectory}
-        />
-      )}
-    </Flexbox>
-  );
-});
+    return (
+      <Flexbox
+        // The document tree owns its insets: its toolbar follows the pane toolbar
+        // and its rows sit inside pierre's own inline padding.
+        className={filter === 'documents' ? undefined : stylex.props(styles.pane).className}
+        data-testid={`workspace-${filter}`}
+        flex={1}
+        gap={sectionGap}
+        style={{ minHeight: 0 }}
+      >
+        {isHetero && workingDirectory && filter === 'skills' && (
+          <SkillsGroup deviceId={deviceId} workingDirectory={workingDirectory} />
+        )}
+        {!isHetero && (
+          <AgentDocumentsGroup
+            compact
+            activeFilter={filter}
+            deviceId={deviceId}
+            enabled={enabled}
+            showFilterTabs={false}
+            showLocalProjectSkills={showLocalProjectSkills}
+            style={{ flex: 1, minHeight: 0 }}
+            workingDirectory={workingDirectory}
+          />
+        )}
+      </Flexbox>
+    );
+  },
+);
 
 ResourcesSection.displayName = 'ResourcesSection';
 

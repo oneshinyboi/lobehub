@@ -20,6 +20,7 @@ import {
   paramsSectionState,
   platform,
   renderedReview,
+  resourcesProps,
   reviewState,
   rightPanel,
   workspace,
@@ -225,6 +226,29 @@ describe('AgentWorkingSidebar — controlled panel width', () => {
       deviceId: undefined,
       sandboxEphemeral: false,
       workingDirectory: '/Users/me/project',
+    });
+  });
+
+  it('shows project skills for a workspace-local override without a workspace device', () => {
+    agentStore.activeAgentId = 'agent';
+    // The shared workspace row still says `sandbox`; this member's "Only me"
+    // pick runs on their desktop. The sidebar must treat that as local so the
+    // project-skills scan is not gated on a workspace device id.
+    effectiveConfig.agencyConfig = {
+      boundDeviceId: 'personal-device',
+      executionTarget: 'local',
+    };
+    effectiveConfig.workspaceScoped = false;
+    reviewState.workingDirectory = '/Users/me/project';
+    localStorageState.openTabsByContext = {};
+    globalStore.status.workingSidebarTab = 'skills';
+
+    render(<AgentWorkingSidebar />);
+
+    expect(resourcesProps.calls.find((call) => call.filter === 'skills')).toMatchObject({
+      deviceId: undefined,
+      filter: 'skills',
+      showLocalProjectSkills: true,
     });
   });
 
