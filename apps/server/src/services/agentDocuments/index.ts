@@ -41,7 +41,7 @@ import {
   writeAgentDocumentBody,
   writeSnapshotThroughRoom,
 } from './bodyWrite';
-import { isRawTextAgentDocument } from './contentFormat';
+import { collapsesContent, isHtmlAgentDocument, isRawTextAgentDocument } from './contentFormat';
 import { toAgentDocumentContextPayload } from './contextPayload';
 import {
   attachEmptyParseShellLiteXML,
@@ -186,10 +186,9 @@ export class AgentDocumentsService {
         fallbackContent: doc.content,
       });
 
-      const content =
-        snapshot.content.trim().length === 0 && doc.content.trim().length > 0
-          ? doc.content
-          : snapshot.content;
+      const content = collapsesContent(snapshot.content, doc.content)
+        ? doc.content
+        : snapshot.content;
 
       return { ...doc, content };
     } catch (error) {
@@ -211,7 +210,7 @@ export class AgentDocumentsService {
     doc: AgentDocument,
     retriesLeft = 2,
   ): Promise<AgentDocumentWithLiteXML> {
-    if (isRawTextAgentDocument(doc)) return doc;
+    if (isRawTextAgentDocument(doc) || isHtmlAgentDocument(doc)) return doc;
 
     // Empty-parse shells cannot hydrate (Lexical error #38). Expose the static
     // empty LiteXML document instead of re-entering the editor, so reads and
@@ -224,6 +223,8 @@ export class AgentDocumentsService {
       fallbackContent: doc.content,
       litexml: true,
     });
+
+    if (collapsesContent(snapshot.content, doc.content)) return doc;
 
     if (snapshot.recoveredFromMarkdown) {
       // Persist the repaired snapshot before exposing its LiteXML IDs. A later
