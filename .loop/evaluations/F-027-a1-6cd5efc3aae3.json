@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "feature": "F-027",
+  "attempt": 1,
+  "attemptId": "F-027-a1",
+  "round": 1,
+  "sha": "6cd5efc3aae3bf79b7c9462c18d4eb30a22cb56b",
+  "base": "2371b83c9c17981d539369b47affa63bc1502ae4",
+  "contractHash": "5032fde4cb4d41d7facf0fd22d06fd68f3643f0e13a3e933d881fccc074c7602",
+  "changedFiles": "A\tapps/server/src/routers/lambda/documentKv.test.ts\nA\tapps/server/src/routers/lambda/documentKv.ts\nM\tapps/server/src/routers/lambda/index.ts\nM\tdocs/development/database-schema.dbml\nA\tpackages/database/migrations/0252_demonic_kat_farrell.sql\nD\tpackages/database/migrations/meta/0239_snapshot.json\nD\tpackages/database/migrations/meta/0240_snapshot.json\nR097\tpackages/database/migrations/meta/0241_snapshot.json\tpackages/database/migrations/meta/0252_snapshot.json\nM\tpackages/database/migrations/meta/_journal.json\nA\tpackages/database/src/models/documentKv.ts\nA\tpackages/database/src/schemas/documentKv.ts\nM\tpackages/database/src/schemas/index.ts\nA\tpackages/types/src/documentKv.ts\nM\tpackages/types/src/index.ts\nM\tselfhosted/__tests__/fixtures/workspaceScopedRouters.ts\nM\tsrc/components/HtmlPreview/HtmlDocumentFrame.tsx\nA\tsrc/components/HtmlPreview/documentKvBridge.test.ts\nA\tsrc/components/HtmlPreview/documentKvBridge.ts\nM\tsrc/features/AgentGoals/ProcessControl/GoalReportPage.tsx\nM\tsrc/features/PageEditor/HtmlPageBody.tsx\nM\tsrc/features/Portal/Document/Body.tsx\nA\tsrc/services/documentKv.ts",
+  "createdAt": "2026-12-28T17:36:13.289Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/F-027.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-027.json --maxWorkers=4 apps/server/src/routers/lambda/documentKv.test.ts src/components/HtmlPreview/documentKvBridge.test.ts selfhosted/__tests__/crossWorkspaceMatrix.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-027.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-027.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/routers/lambda/documentKv.test.ts src/components/HtmlPreview/documentKvBridge.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "node -e \"const fs=require('fs');const p='packages/database/migrations';const sql=fs.readdirSync(p).filter(f=>/^0252_.*\\.sql$/.test(f));if(sql.length!==1){console.error('expected exactly one new 0252_*.sql migration, got: '+sql.join(', '));process.exit(1)}const t=fs.readFileSync(p+'/'+sql[0],'utf8');for(const s of ['document_kv','document_kv_document_id_scope_user_id_key_unique']){if(!t.includes(s)){console.error('migration missing '+s);process.exit(1)}}const dbml=fs.readFileSync('docs/development/database-schema.dbml','utf8');if(!/table\\s+\\\"?document_kv/.test(dbml)){console.error('DBML missing document_kv');process.exit(1)}const j=JSON.parse(fs.readFileSync(p+'/meta/_journal.json','utf8'));if(!j.entries.some(e=>String(e.tag||'').startsWith('0252_'))){console.error('journal missing 0252 entry');process.exit(1)}console.log('migration '+sql[0]+', journal entry and DBML carry document_kv')\"",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-027 - 'documentKv|document_kv|documentKvBridge|HtmlDocumentFrame|HtmlPageBody|Portal/Document/Body|GoalReportPage|schemas/documentKv|models/documentKv|types/src/documentKv|services/documentKv|workspaceScopedRouters' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-027-a1-6cd5efc3aae3.log"
+}
