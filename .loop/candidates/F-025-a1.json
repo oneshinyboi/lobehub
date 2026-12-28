@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "feature": "F-025",
+  "attempt": 1,
+  "attemptId": "F-025-a1",
+  "base": "c72766ffda53c99785f7a6ad769a725f09ddba9c",
+  "head": "ee468e4b5e025ca02e645dd99d72db3cb1e4af9b",
+  "branch": "feature/F-025-a1",
+  "contractHash": "65c1411ae59cd17709e3bfdf8f6ed7eea940a09d18bc6e6f8f0633d41d27db68",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/PageEditor/PageEditor.tsx"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "src/features/PageEditor/PageEditor.tsx"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-28T08:28:32.554Z"
+}

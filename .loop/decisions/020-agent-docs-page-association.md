@@ -1,7 +1,9 @@
 # 020 — Agent-created Docs pages attach to the agent (auto-associate + associateDocument tool)
 
-Status: accepted
-Date: 2026-12-28
+Status: superseded (2026-12-28) — scrapped before implementation; F-026 is blocked in the ledger.
+The sidebar Works tab already shows the HTML documents (existing Works surface), so no
+agent↔Docs binding, auto-association or `associateDocument` tool is added. The record below is
+kept for history only and is not a decision to implement.
 
 ## Context
 

@@ -1,18 +1,23 @@
-# Design — Docs HTML artifacts work like real documents (F-025–F-027)
+# Design — Docs HTML artifacts work like real documents (F-025, F-027)
 
-Epic spec: `.loop/spec.md`. Decisions: `019-docs-html-kv-storage.md`,
-`020-agent-docs-page-association.md`. Read those first; this file is the code
-map and the order of work.
+Epic spec: `.loop/spec.md`. Decisions: `019-docs-html-kv-storage.md`
+(`020-agent-docs-page-association.md` is superseded). Read those first; this file
+is the code map and the order of work.
 
 ## What already works (do not re-specify)
 
 - Docs listing, links, workspace sharing, General access and member permissions
   for HTML pages.
+- The sidebar Works tab already lists the HTML documents (existing Works
+  surface). F-026 (agent ↔ Docs binding / conversation Documents tab) was
+  scrapped on 2026-12-28 in favour of it; decision `020` is superseded and the
+  feature is blocked in the ledger — do not build it.
 - The medium-choice rule from commit `6a83f99a4e`: artifacts skill + inline
   visuals + Canvas description route document-shaped results to a Docs HTML page
   (`lh doc create --file-type custom/html -F <file>`). Keep it.
 - `agentDocument.associateDocument` procedure, `AgentDocumentsService.associateDocument`,
-  `AgentDocumentModel.associate` (`policyLoad: progressive` by default).
+  `AgentDocumentModel.associate` (`policyLoad: progressive` by default) exist and
+  are used by web browsing; no surface is added for them.
 
 ## F-025 — Docs HTML page layout (workspace + personal)
 
@@ -72,51 +77,16 @@ not add a test that only matches stylesheet source strings). Existing
 `src/features/PageEditor/**` and `src/components/HtmlPreview/**` suites must
 pass unchanged.
 
-## F-026 — Agent ↔ Docs page association
+## F-026 — Agent ↔ Docs page association — SCRAPPED (not to implement)
 
-Decision 020. Two code paths:
-
-1. **Auto-associate on create** — `apps/server/src/routers/lambda/document.ts`:
-   `registerRunDocumentWork(ctx, { changeType: 'created', documentId, operationId, toolName })`
-   already resolves the running, caller-owned operation and its root
-   (`_helpers/runProvenance.ts` `resolveRootOperation`). In the same place (or a
-   sibling helper called from `createDocument`), associate
-   `AgentDocumentModel(ctx.serverDB, ctx.userId, ctx.workspaceId ?? undefined).associate({ agentId, documentId })`
-   with the root operation's `agentId` (fallback: the operation's `agentId`),
-   best effort (try/catch + console.error, never fails the request), only when
-   creating (`createDocument`, not `updateDocument`/`createDocuments`).
-   The default `associate()` policy is `PolicyLoad.PROGRESSIVE` — keep it.
-2. **`associateDocument` tool function** — `packages/builtin-tool-agent-documents`:
-   - `types.ts`: `AgentDocumentsApiName.associateDocument`, `AssociateDocumentArgs { documentId: string }`,
-     `AssociateDocumentState { agentDocumentId?: string; agentId?: string; documentId: string }`.
-   - `manifest.ts`: api entry `associateDocument`, required `documentId` (description:
-     Docs document id `docs_…`; accept `id` as alias), `work` not required.
-   - `ExecutionRuntime/index.ts`: add `associateDocument` to `AgentDocumentsRuntimeService`
-     (`(params: { agentId: string; documentId: string }) => Promise<{ id: string }>` or
-     the record) and implement `associateDocument(args, context)` — validate
-     `documentId` (or `id`), call the service with the context agent, resolve an
-     empty id into a failure message, format success, return
-     `state: { agentDocumentId, agentId, documentId }`.
-   - `executor/index.ts`: `associateDocument = async (params, ctx) => this.runtime.associateDocument(params, { agentId: ctx.agentId, ... })`;
-     add to `LIST_MUTATING_APIS`; add to `fallbackRuntime`.
-   - `apps/server/src/services/toolExecution/serverRuntimes/agentDocuments.ts`:
-     `associateDocument: async ({ agentId, documentId }) => (await getService()).associateDocument(agentId, documentId)`
-     (refuse share-visitor topics: share visitors must not bind).
-   - `src/store/tool/slices/builtin/executors/lobe-agent-documents.ts`: client
-     runtime `associateDocument` → `agentDocumentService.associateDocument({ agentId, documentId })`.
-   - `systemRole.ts`: core capabilities list + tool_selection_guidelines entry
-     for `associateDocument`; manifest description.
-   - `packages/prompts/src/prompts/agentDocuments/formatResults.ts`: e.g.
-     `formatAssociateDocumentResult({ id, title?, url? })` (same link/id policy
-     as the other write results).
-   - `packages/builtin-skills/src/artifacts/content.ts`: one sentence on the
-     Docs bullet (created in a conversation → attached to the agent, appears in
-     the conversation's Documents tab; existing page → `associateDocument`).
-   - Do not add it to `AGENT_SHARE_DOCUMENT_API_NAMES`.
-3. Binding policy: progressive (listed in `<agent_documents_index>` and in the
-   Documents tab, not injected). The bound doc's `sourceType` (`api` from
-   `DocumentModel.create`) keeps it in the `document` category
-   (`deriveAgentDocumentFields`), not `web`/`skill`.
+Decision 020 was superseded on 2026-12-28 and F-026 is blocked in the ledger: the
+sidebar Works tab already shows the HTML documents, so the conversation Documents
+tab binding, the auto-association on `document.createDocument` and the
+`lobe-agent-documents.associateDocument` tool function are dropped. Do not add
+them; do not touch `document.ts`, the `lobe-agent-documents` manifest/runtime/
+executor, the result formatters or `packages/builtin-skills/src/artifacts`.
+The existing `agentDocument.associateDocument` procedure/model stay as they are
+(used by web browsing).
 
 ## F-027 — Docs HTML artifact persistent KV (`window.storage`)
 
@@ -183,7 +153,7 @@ Decision 019 is the spec. Code map:
 
 ## Order and base hygiene
 
-F-025 → F-026 → F-027, one feature in flight. The plan (spec, decisions, design,
+F-025 → F-027, one feature in flight (F-026 is scrapped/blocked). The plan (spec, decisions, design,
 contracts) is committed to `main` before the first `task create`; the attempt
 worktree takes current `main` as base. Every feature gives its attempt worktree
 its dependencies with `.loop/link-deps.sh`, runs `bun run check <changed files> --lint`

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-025",
+  "attempt": 1,
+  "attemptId": "F-025-a1",
+  "round": 1,
+  "sha": "ee468e4b5e025ca02e645dd99d72db3cb1e4af9b",
+  "base": "c72766ffda53c99785f7a6ad769a725f09ddba9c",
+  "contractHash": "65c1411ae59cd17709e3bfdf8f6ed7eea940a09d18bc6e6f8f0633d41d27db68",
+  "changedFiles": "M\tsrc/features/PageEditor/PageEditor.tsx",
+  "createdAt": "2026-12-28T08:53:19.172Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/F-025.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-025.json --maxWorkers=4 src/features/PageEditor/PageEditor.test.tsx src/features/PageEditor/DocumentComments/index.test.ts src/features/PageEditor/DocumentComments/styles.test.ts src/features/PageEditor/DocumentComments/Gutter/layout.test.ts src/features/PageEditor/DocumentComments/useDocumentCommentDeepLink.test.ts src/features/PageEditor/editorScrollMemory.test.ts src/features/Portal/Document/Body.test.tsx src/components/HtmlPreview/widenRemount.test.ts src/components/HtmlPreview/fileType.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-025.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-025.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/PageEditor/PageEditor.test.tsx src/features/PageEditor/DocumentComments/index.test.ts src/features/PageEditor/DocumentComments/styles.test.ts src/features/PageEditor/DocumentComments/Gutter/layout.test.ts src/features/PageEditor/DocumentComments/useDocumentCommentDeepLink.test.ts src/features/PageEditor/editorScrollMemory.test.ts src/features/Portal/Document/Body.test.tsx src/components/HtmlPreview/widenRemount.test.ts src/components/HtmlPreview/fileType.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-025 - 'PageEditor|HtmlPageBody|HtmlDocumentFrame|WideScreenContainer|DocumentComments|DocumentLikes' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-025-a1-ee468e4b5e02.log"
+}

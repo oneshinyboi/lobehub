@@ -1,4 +1,4 @@
-# lobehub-fork — spec: Docs HTML artifacts work like real documents (F-025–F-027)
+# lobehub-fork — spec: Docs HTML artifacts work like real documents (F-025, F-027)
 
 Completed before this spec (on `main`, must keep working):
 - Check synced repositories for changes now — F-024 (decision `018`, design
@@ -15,6 +15,10 @@ Completed before this spec (on `main`, must keep working):
 - Self-hosted workspace epic — F-007–F-014 (`.loop/design/selfhosted-workspace.md`).
 - Docs listing, links and workspace sharing/permissions for HTML pages — already
   work; do not re-specify.
+- The sidebar Works tab already lists the HTML documents (existing Works
+  surface). F-026 (agent ↔ Docs binding in the conversation's Documents tab) was
+  scrapped on 2026-12-28 in favour of it; decision `020` is superseded and
+  F-026 is blocked in the ledger — do not build it.
 - The medium-choice rule from commit `6a83f99a4e` (artifacts skill +
   `inline_visuals` + Canvas description route document-shaped results to a Docs
   HTML page) — keep it unchanged.
@@ -22,31 +26,24 @@ Completed before this spec (on `main`, must keep working):
 ## Outcome
 
 After this ships, a Docs HTML artifact (a `custom/html` document) works like a
-real document in personal and workspace spaces: an agent can attach one to
-itself so it appears in the conversation's Documents tab, the page view scrolls
-properly with comments in their place, and an app-style artifact can keep its
-data across reloads through `window.storage` (per-document KV). Everything Docs
-pages already do (listing, links, General access, member permissions, edit lock,
-comments) keeps working.
+real document in personal and workspace spaces: the page view scrolls properly
+with comments in their place, and an app-style artifact can keep its data across
+reloads through `window.storage` (per-document KV). Everything Docs pages
+already do (listing, links, General access, member permissions, edit lock,
+comments) and the existing Works tab listing keep working.
 
 ## Users
 
 - Anyone reading or sharing a Docs HTML page, in personal space or as a
   workspace member.
-- Any agent, and the person talking to it, creating or attaching a Docs HTML
-  page in a conversation.
+- Anyone building an app-style Docs HTML artifact whose state must survive a
+  reload.
 
 ## Constraints
 
 - Workspace HTML page layout: the HTML frame gets its full content height, the
   page scrolls, and likes + comments sit below the page at natural height
   (personal and workspace, comments panel closed or open).
-- Agent ↔ Docs link: auto-associate a Docs document created in an agent run
-  (`document.createDocument` with a running `operationId`) **and** add an
-  `associateDocument` function to `lobe-agent-documents` with guidance. The
-  binding uses the progressive load policy — listed in the documents index and
-  the Documents tab, never auto-injected into the model context. Associate
-  binds: the page stays in Docs (no move, no copy).
 - Persistent storage (decision `019`, settled): per-document KV
   (`document_kv` table: `document_id` FK cascade, `scope shared|personal`,
   `user_id ''` for shared, `key`, `value` text, unique
@@ -70,10 +67,12 @@ comments) keeps working.
 
 - Rebuilding docs listing, links, sharing, General access, member permissions,
   edit lock or comments.
+- Agent ↔ Docs binding, auto-association on agent-created pages, the
+  conversation Documents tab, or an `associateDocument` tool — F-026 was scrapped
+  on 2026-12-28 (decision `020` superseded); the sidebar Works tab already shows
+  the HTML documents. Do not add any of it.
 - Persistent storage for chat artifacts, Canvas, the share app or non-HTML
   documents; binary/large values; cross-document storage.
-- A CLI command or OpenAPI route for associating a document; changes to web
-  browsing's associate call or agent-share document permissions.
 - Changing the `lh doc` CLI, the `document.createDocument` API shape, or the
   artifacts medium-choice rule.
 
@@ -84,30 +83,28 @@ comments) keeps working.
   comments block no longer takes half the view; with the comments panel open or
   closed the layout still works; rich-text pages, listing, links, General
   access, member permissions, edit lock and comments keep working.
-- A Docs HTML page created by an agent in a conversation is bound to that agent
-  and appears in the conversation's Documents tab while staying in Docs
-  (Library → My docs still lists it); the agent can also attach an existing
-  Docs page via the `associateDocument` tool; the binding is listed in the
-  documents index, not injected; unbound/foreign pages are refused.
 - A Docs HTML page's app data survives reload through `window.storage`: shared
   keys readable by viewers and writable only by editors, personal keys per
   user; value > 64 KB → `too_large`; key/size quotas → `quota_exceeded`;
   no access → `forbidden`; deleting the page removes its KV; copying the page
   starts empty; editing or restoring its content leaves KV intact; the chat
   artifact renderer, share app and Canvas do not get `window.storage`.
-- Everything from earlier epics keeps working.
+- Everything from earlier epics keeps working, including the sidebar Works tab
+  listing HTML documents.
 
 ## Features
 
 - F-025 Docs HTML page layout: full-height frame and a scrolling page (workspace
   + personal).
-- F-026 Agent ↔ Docs page association: auto-associate agent-created Docs pages
-  and an `associateDocument` tool function with guidance.
+- F-026 ~~Agent ↔ Docs page association: auto-associate agent-created Docs pages
+  and an `associateDocument` tool function with guidance.~~ **Scrapped (blocked in
+  the ledger, decision `020` superseded)** — the sidebar Works tab already shows
+  HTML documents.
 - F-027 Docs HTML artifact persistent KV storage: `document_kv` table +
   `documentKv` router + `window.storage` bridge in `HtmlDocumentFrame`.
 
 ## Design and decisions
 
 - `.loop/decisions/019-docs-html-kv-storage.md`
-- `.loop/decisions/020-agent-docs-page-association.md`
+- `.loop/decisions/020-agent-docs-page-association.md` (superseded — not to implement)
 - `.loop/design/docs-html-artifacts.md`

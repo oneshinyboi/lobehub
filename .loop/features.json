@@ -1484,8 +1484,8 @@
       "id": "F-025",
       "title": "Docs HTML page layout: full-height frame and a scrolling page (workspace + personal)",
       "description": "Workspace/personal Docs HTML page: the HTML frame stops mid-content and the page does not scroll while the like + comments block takes half the view (screenshot; see decision/design .loop/design/docs-html-artifacts.md F-025).",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-025.json",
       "branch": "feature/F-025-a1",
@@ -1493,14 +1493,51 @@
         "stampedAt": "2026-12-28T08:17:33.749Z",
         "topicId": "tpc_Tm8yZckv1IAE",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-025-a1",
+          "number": 1,
+          "base": "c72766ffda53c99785f7a6ad769a725f09ddba9c",
+          "branch": "feature/F-025-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-025-a1",
+          "contractHash": "65c1411ae59cd17709e3bfdf8f6ed7eea940a09d18bc6e6f8f0633d41d27db68",
+          "state": "landed",
+          "createdAt": "2026-12-28T08:21:01.251Z",
+          "implementTaskId": "task_hw07K6urTGiS",
+          "implementTaskIdentifier": "T-115",
+          "head": "ee468e4b5e025ca02e645dd99d72db3cb1e4af9b",
+          "candidate": ".loop/candidates/F-025-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_JH4T9UkAfPNX",
+              "taskIdentifier": "T-116",
+              "sha": "ee468e4b5e025ca02e645dd99d72db3cb1e4af9b",
+              "at": "2026-12-28T08:28:36.033Z"
+            }
+          ],
+          "evaluatorTaskId": "task_JH4T9UkAfPNX",
+          "evaluatorTaskIdentifier": "T-116",
+          "verificationRound": 1,
+          "mergeSha": "ee468e4b5e025ca02e645dd99d72db3cb1e4af9b",
+          "receipt": ".loop/evaluations/F-025-a1-ee468e4b5e02.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-025 a1: PASS at ee468e4b5e025ca02e645dd99d72db3cb1e4af9b. HTML Docs page shows its whole content in the frame and scrolls through likes/comments below it (workspace + personal); panels, resize, rich-text and untouched surfaces hold.\n\n# F-025 evaluation notes — candidate ee468e4b5e025ca02e645dd99d72db3cb1e4af9b\n\n## Candidate\n- Branch `feature/F-025-a1`, worktree `.loop/worktrees/F-025-a1`, HEAD = `ee468e4b5e025ca02e645dd99d72db3cb1e4af9b`, tree clean (`git status --porcelain` empty).\n- Diff vs base `c72766ffda...`: only `src/features/PageEditor/PageEditor.tsx`, +6 lines: `alignSelf: 'flex-start'` on `styles.artifactContent` plus an explanatory comment.\n- No test changes, no skipped/deleted tests, no dependency or schema/locale changes. The generated CSS rule is `align-self: flex-start` (Chrome 159 reports the canonical computed value `flow-start`); the only consumer of `styles.artifactContent` is the HTML branch.\n\n## Product checks (real product, candidate dev server from the candidate worktree)\nEnvironment: Next + Vite dev server started from the candidate worktree on port 26660; local Postgres (migrated through 0251, seeded user `agent-testing@lobehub.com`); active workspace `member-identity` (owner `user_agent_testing_001`, already a workspace member). Browser: headless Chrome 159 via Playwright, signed in through `/signin`. Seeded docs: workspace/personal `custom/html` pages (50 fixed 60px blocks → measured iframe height 3178px), workspace/personal rich-text pages (60 paragraphs, ~12.4KB), one like on each workspace doc and one comment on the workspace HTML doc.\n\n### 1. Workspace HTML page (`/member-identity/resource/page/f025-html-ws`, viewport 1440×900)\n- iframe measured height 3178px; `HtmlPageBody` frame height 3180px (clientHeight 3178, overflow hidden) → **not clipped**, full content rendered.\n- `artifactContent` column height 3939px (content height, not the 822px viewport); `contentWrapper` (scroll host) clientHeight 822 / scrollHeight 3939 / overflow-y auto → **page scrolls**.\n- Mouse wheel from the top reached scrollTop 3117 (= max 3117); at the bottom the like button (y 208–264) and the Comments composer (y 668–696) are visible.\n- Likes block 140px and comments block 435px sit below the frame (72px gap after the frame) at natural height; neither is stretched and the frame is not shrunk.\n- Causal base check on the live page: overriding the column's `align-self` to `auto` reproduces the reported bug exactly (column 822px, frame shrinks to 63px and clips the 3178px iframe, contentWrapper scrollHeight 822 = clientHeight → not scrollable). Restoring the candidate's value returns to frame 3180px / scrollHeight 3939.\n\n### 2. Panels and resize (same workspace HTML page)\n- Comments panel (header message toggle → DocumentCommentsPanel): active, panel renders \"Comments / Select text in the document to comment on it\"; iframe 780×3178 inside a 3180px frame, scroll host 822/3939, still scrolls to the composer. Closing restores the previous width/height.\n- RightPanel (header sparkles toggle): opened and closed via the real header button; in both states frame is 3180px vs iframe 3178px (not clipped), scroll host scrollable, scroll to bottom reaches the composer; no stale height.\n- Window resized 1100×800 → 1620×1000 → 1440×900: iframe stays 3178px, frame 3180px, `contentWrapper` clientHeight 722 / 922 / 822, scrollHeight 3939, scroll to bottom works at each size, no clipping or stale height.\n\n### 3. Personal space and rich-text\n- Personal HTML (`/resource/page/f025-html-personal`, no workspace slug, activeWorkspaceId null): iframe 3178px, frame 3180px, not clipped; scroll host 822/3252, scrolls to bottom (max 2430); `[data-document-likes]` and `[data-document-comments]` absent as expected.\n- Workspace rich-text (`/member-identity/resource/page/f025-rich-ws`, long content): no iframe; rich-text scroll host 822/6224, scrolls to bottom (max 5402); title/body/likes/comments in their usual order, like button and composer visible at the bottom; likes 140px, comments 253px.\n- Personal rich-text (`/resource/page/f025-rich-personal`, long content): scrolls to bottom (max 4897); no likes/comments. Rich-text branch is untouched by the diff.\n\n### 4. Untouched surfaces\n- `Portal/Document/Body.tsx`, `AgentGoals/ProcessControl/GoalReportPage.tsx` and `HtmlDocumentFrame.tsx` are not modified by the candidate (single-file diff), so the portal document body (auto-height frame) and GoalReportPage (480px clipped card) are unchanged by construction; `src/features/Portal/Document/Body.test.tsx` is in the acceptance suite rerun by the verdict.\n\n## Minor non-blocking observation\n- In-app document switching restores the shared `editorScrollMemory` correctly for rich-text (scrolled 1200 → away → back → restored 1200). For HTML docs the restore lands at 419px instead of 1200px after an in-place switch because `HtmlPreviewIframe` briefly starts at its default height and the existing restore logic clears its pending flag before the iframe reports its final height. The scroll handler still remembers via `contentWrapperRef` (the required scroll host); this is a pre-existing restore race outside the candidate's change and not part of the contract's acceptance criteria.\n\n## Verdict\nPASS — the goal is achieved on the real product (full-height HTML frame + scrolling page with likes/comments below at natural height in workspace and personal modes; panels, resize, rich-text and other surfaces intact) and the contract criteria hold.\n Landed as ee468e4b5e025ca02e645dd99d72db3cb1e4af9b.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "65c1411ae59cd17709e3bfdf8f6ed7eea940a09d18bc6e6f8f0633d41d27db68",
+      "currentAttempt": 1
     },
     {
       "id": "F-026",
       "title": "Agent ↔ Docs page association: auto-associate agent-created Docs pages and associateDocument tool",
       "description": "A Docs HTML page created in a conversation has no agent_documents binding, so the conversation's Documents tab stays empty (decision 020, design .loop/design/docs-html-artifacts.md F-026).",
       "passes": false,
-      "state": "open",
+      "state": "blocked",
       "evidence": null,
       "contract": ".loop/contracts/F-026.json",
       "branch": "feature/F-026-a1",
@@ -1508,7 +1545,9 @@
         "stampedAt": "2026-12-28T08:17:34.050Z",
         "topicId": "tpc_Tm8yZckv1IAE",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "blockedReason": "Scrapped 2026-12-28 by owner: the sidebar Works tab already shows HTML documents, so the agent↔Docs binding (auto-associate + associateDocument tool) is not needed; decision 020 superseded.",
+      "blockedAt": "2026-12-28T08:25:26.965Z"
     },
     {
       "id": "F-027",
