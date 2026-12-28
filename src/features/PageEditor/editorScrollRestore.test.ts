@@ -59,6 +59,50 @@ describe('editorScrollRestore', () => {
     expect(shrunk.rememberScrollTop).toBeNull();
   });
 
+  it('does not adopt a scroll-anchor jump when the measured frame grows the content', () => {
+    const pending = createDocumentScrollState('doc-tall', 1200);
+    const clamped = applyPendingScrollRestore(pending, 519);
+
+    expect(clamped.scrollTop).toBe(519);
+    expect(clamped.state.appliedMaxScrollTop).toBe(519);
+
+    // The iframe measures 3178px: browser scroll anchoring moves the viewport
+    // by the growth (519 → 3217), which happens to be the new bottom. This is
+    // layout noise, not the reader scrolling.
+    const anchorJump = reduceEditorScrollEvent(clamped.state, {
+      isUserInteracting: true,
+      maxScrollTop: 3217,
+      scrollTop: 3217,
+      type: 'scroll',
+    });
+
+    expect(anchorJump.state.pending).toEqual({ documentId: 'doc-tall', target: 1200 });
+    expect(anchorJump.state.lastScrollTop).toBe(1200);
+    expect(anchorJump.rememberScrollTop).toBeNull();
+    expect(anchorJump.scheduleRestore).toBe(true);
+
+    // Once the frame has measured, the pending restore reaches the remembered
+    // offset and clears itself.
+    const restored = applyPendingScrollRestore(anchorJump.state, 3217);
+
+    expect(restored.scrollTop).toBe(1200);
+    expect(restored.settledScrollTop).toBe(1200);
+    expect(restored.state.pending).toBeNull();
+    expect(restored.state.lastScrollTop).toBe(1200);
+
+    // A move that does not match the growth shift is still the reader.
+    const userScroll = reduceEditorScrollEvent(clamped.state, {
+      isUserInteracting: false,
+      maxScrollTop: 3217,
+      scrollTop: 700,
+      type: 'scroll',
+    });
+
+    expect(userScroll.state.pending).toBeNull();
+    expect(userScroll.state.lastScrollTop).toBe(700);
+    expect(userScroll.rememberScrollTop).toBe(700);
+  });
+
   it('adopts a scroll to the top while pending (wheel over the sandboxed frame chains to the host)', () => {
     const pending = createDocumentScrollState('doc-delayed', 1200);
     const clamped = applyPendingScrollRestore(pending, 1035);
@@ -186,7 +230,7 @@ describe('editorScrollRestore', () => {
     expect(applyPendingScrollRestore(state, 0)).toEqual({
       scrollTop: null,
       settledScrollTop: null,
-      state: { ...state, appliedScrollTop: null },
+      state: { ...state, appliedMaxScrollTop: 0, appliedScrollTop: null },
     });
 
     // Pending never blocks later user scrolling: the first real gesture
@@ -208,6 +252,7 @@ describe('editorScrollRestore', () => {
     const fresh = createDocumentScrollState('doc-fresh', 0);
 
     expect(fresh).toEqual({
+      appliedMaxScrollTop: null,
       appliedScrollTop: null,
       documentId: 'doc-fresh',
       fromUserGesture: false,

@@ -64,6 +64,7 @@ const getMaxScrollTop = (node: HTMLElement) => Math.max(node.scrollHeight - node
 
 // Never mutated in place: every scroll event/restore replaces the ref's state.
 const INITIAL_EDITOR_SCROLL_STATE: EditorScrollState = {
+  appliedMaxScrollTop: null,
   appliedScrollTop: null,
   documentId: undefined,
   fromUserGesture: false,
@@ -88,6 +89,9 @@ const styles = StyleSheet.create({
     display: 'flex',
     flex: 1,
     minHeight: 0,
+    // A pending restore decides where to land once the frame measures; keep
+    // the browser from anchoring the viewport to the shifted bottom meanwhile.
+    overflowAnchor: 'none',
     overflowY: 'auto',
     position: 'relative',
   },

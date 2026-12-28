@@ -25,6 +25,13 @@ export interface PendingScrollRestore {
 
 export interface EditorScrollState {
   /**
+   * Height at which the pending restore last applied its clamped offset. While
+   * content grows, the browser can scroll-anchor the viewport along with the
+   * growth (e.g. a measured iframe pushing likes/comments down). Comparing the
+   * event's `maxScrollTop` with this tells that jump apart from a reader scroll.
+   */
+  appliedMaxScrollTop: number | null;
+  /**
    * Last offset the pending restore asked the scroll host to take. A late
    * scroll event for that programmatic move can arrive after the content has
    * grown; remembering the applied offset tells it apart from the reader
@@ -94,6 +101,7 @@ export const createDocumentScrollState = (
   const lastScrollTop = Math.max(rememberedScrollTop, 0);
 
   return {
+    appliedMaxScrollTop: null,
     appliedScrollTop: null,
     documentId,
     fromUserGesture: false,
@@ -136,11 +144,12 @@ export const applyPendingScrollRestore = (
     return {
       scrollTop: null,
       settledScrollTop: null,
-      state: { ...state, appliedScrollTop: null, pending: null },
+      state: { ...state, appliedMaxScrollTop: null, appliedScrollTop: null, pending: null },
     };
   }
 
-  const plan = planPendingScrollRestore(pending, maxScrollTop);
+  const max = Math.max(maxScrollTop, 0);
+  const plan = planPendingScrollRestore(pending, max);
 
   if (plan.reached) {
     return {
@@ -148,6 +157,7 @@ export const applyPendingScrollRestore = (
       settledScrollTop: pending.target,
       state: {
         ...state,
+        appliedMaxScrollTop: null,
         appliedScrollTop: null,
         lastScrollTop: pending.target,
         pending: null,
@@ -158,10 +168,11 @@ export const applyPendingScrollRestore = (
   return {
     scrollTop: plan.scrollTop > 0 ? plan.scrollTop : null,
     settledScrollTop: null,
-    state:
-      plan.scrollTop > 0
-        ? { ...state, appliedScrollTop: plan.scrollTop }
-        : { ...state, appliedScrollTop: null },
+    state: {
+      ...state,
+      appliedMaxScrollTop: max,
+      appliedScrollTop: plan.scrollTop > 0 ? plan.scrollTop : null,
+    },
   };
 };
 
@@ -172,6 +183,7 @@ const adoptScrollTop = (state: EditorScrollState, scrollTop: number): EditorScro
   scheduleRestore: false,
   state: {
     ...state,
+    appliedMaxScrollTop: null,
     appliedScrollTop: null,
     fromUserGesture: false,
     lastScrollTop: scrollTop,
@@ -250,18 +262,28 @@ export const reduceEditorScrollEvent = (
 
   if (pending && pending.documentId === state.documentId) {
     const clamped = Math.min(pending.target, maxScrollTop);
-    const appliedScrollTop = state.appliedScrollTop;
+    const appliedOffset = state.appliedScrollTop ?? 0;
+    const appliedMaxScrollTop = state.appliedMaxScrollTop;
+    // Scroll anchoring moves the viewport by the same amount the content grew.
+    // On a tall HTML page that lands on the new bottom right after the frame
+    // reports its height; no reader gesture caused it.
+    const anchoredWithGrowth =
+      appliedMaxScrollTop !== null &&
+      maxScrollTop > appliedMaxScrollTop &&
+      sameOffset(scrollTop, appliedOffset + (maxScrollTop - appliedMaxScrollTop));
     const isLayoutNoise =
       // a late scroll event for the offset the restore itself applied
-      (appliedScrollTop !== null && sameOffset(scrollTop, appliedScrollTop)) ||
+      (state.appliedScrollTop !== null && sameOffset(scrollTop, state.appliedScrollTop)) ||
       // the offset the restore aims for at the current height (the clamped
       // bottom while the content is short)
       sameOffset(scrollTop, clamped) ||
-      // the browser clamping down to a shrinking maxScrollTop
+      // the browser clamping down to a shrinking maxScrollTop, or anchoring to
+      // the bottom of content that just grew (e.g. the measured HTML frame)
+      anchoredWithGrowth ||
       (sameOffset(scrollTop, maxScrollTop) &&
-        (appliedScrollTop === null || scrollTop <= appliedScrollTop + 1)) ||
+        (state.appliedScrollTop === null || scrollTop <= appliedOffset + 1)) ||
       // still at the top before anything was applied: reset/empty content
-      (scrollTop <= 0 && (appliedScrollTop === null || appliedScrollTop <= 0));
+      (scrollTop <= 0 && (state.appliedScrollTop === null || state.appliedScrollTop <= 0));
 
     if (isLayoutNoise) {
       return { rememberScrollTop: null, scheduleRestore: true, state };
