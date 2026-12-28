@@ -265,6 +265,7 @@ const DocumentBody = memo(() => {
       ) : renderMode.mode === 'html' ? (
         <HtmlDocumentFrame
           content={documentMeta?.content ?? ''}
+          documentId={documentId}
           title={documentMeta?.title ?? undefined}
         />
       ) : renderMode.mode === 'highlight' && documentId ? (

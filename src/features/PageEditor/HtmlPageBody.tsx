@@ -45,7 +45,11 @@ const HtmlPageBody = () => {
 
   return (
     <div {...stylex.props(styles.frame)}>
-      <HtmlDocumentFrame content={data.content ?? ''} title={data.title ?? undefined} />
+      <HtmlDocumentFrame
+        content={data.content ?? ''}
+        documentId={documentId}
+        title={data.title ?? undefined}
+      />
     </div>
   );
 };

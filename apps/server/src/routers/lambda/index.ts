@@ -70,6 +70,7 @@ import { deviceRouter } from './device';
 import { deviceMetricRouter } from './deviceMetric';
 import { documentRouter } from './document';
 import { documentCommentRouter } from './documentComment';
+import { documentKvRouter } from './documentKv';
 import { documentLikeRouter } from './documentLike';
 import { environmentRouter } from './environment';
 import { expertiseRouter } from './expertise';
@@ -192,6 +193,7 @@ export const lambdaRouter = router({
   deviceMetric: deviceMetricRouter,
   document: documentRouter,
   documentComment: documentCommentRouter,
+  documentKv: documentKvRouter,
   documentLike: documentLikeRouter,
   exporter: exporterRouter,
   file: fileRouter,

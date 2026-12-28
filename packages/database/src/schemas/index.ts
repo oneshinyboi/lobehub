@@ -32,6 +32,7 @@ export * from './device';
 export * from './deviceExecGrant';
 export * from './documentComment';
 export * from './documentHistory';
+export * from './documentKv';
 export * from './documentLike';
 export * from './documentShare';
 export * from './emoji';

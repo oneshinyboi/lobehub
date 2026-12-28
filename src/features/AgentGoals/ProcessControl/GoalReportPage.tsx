@@ -81,7 +81,7 @@ const GoalReportPage = memo<{ documentId: string }>(({ documentId }) => {
   return (
     <>
       <div className={styles.card}>
-        <HtmlDocumentFrame content={page.content} title={title} />
+        <HtmlDocumentFrame content={page.content} documentId={documentId} title={title} />
         <div
           aria-label={t('goalProcess.result.report.expand')}
           className={styles.hit}

@@ -1,7 +1,10 @@
 import { HtmlPreviewIframe } from '@lobehub/ui';
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { documentKvService } from '@/services/documentKv';
+
+import { createDocumentKvMessageHandler, injectDocumentKvBridge } from './documentKvBridge';
 import { nextWidenBaseline } from './widenRemount';
 
 const styles = stylex.create({
@@ -11,6 +14,7 @@ const styles = stylex.create({
 
 interface HtmlDocumentFrameProps {
   content: string;
+  documentId?: string;
   title?: string;
 }
 
@@ -20,10 +24,19 @@ interface HtmlDocumentFrameProps {
  * to its own height inside the surrounding scroll container. Its auto-height
  * cannot shrink, so the frame is remounted when the container widens (e.g. a
  * page opened from the narrow chat portal).
+ *
+ * With a `documentId` the frame gets a `window.storage` bridge backed by the
+ * document's per-page KV store; without one nothing is injected or handled.
  */
-const HtmlDocumentFrame = ({ content, title }: HtmlDocumentFrameProps) => {
+const HtmlDocumentFrame = ({ content, documentId, title }: HtmlDocumentFrameProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [frameKey, setFrameKey] = useState(0);
+
+  const previewContent = useMemo(
+    () => injectDocumentKvBridge(content, documentId),
+    [content, documentId],
+  );
 
   useEffect(() => {
     const node = containerRef.current;
@@ -47,13 +60,30 @@ const HtmlDocumentFrame = ({ content, title }: HtmlDocumentFrameProps) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!documentId) return;
+
+    const handler = createDocumentKvMessageHandler({
+      client: documentKvService,
+      documentId,
+      getFrameWindow: () => iframeRef.current?.contentWindow ?? null,
+    });
+    const onMessage = (event: MessageEvent) => {
+      void handler(event);
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [documentId]);
+
   return (
     <div {...stylex.props(styles.container)} ref={containerRef}>
       <HtmlPreviewIframe
         className={stylex.props(styles.frame).className}
-        content={content}
+        content={previewContent}
         defaultHeight={480}
         key={frameKey}
+        ref={iframeRef}
         title={title || undefined}
       />
     </div>

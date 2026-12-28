@@ -214,6 +214,11 @@ export const WORKSPACE_SCOPED_SOURCES: WorkspaceScopedSource[] = [
     uses: ['wsProcedure'],
   },
   {
+    file: 'apps/server/src/routers/lambda/documentKv.ts',
+    routerPath: 'documentKv',
+    uses: ['wsCompatProcedure'],
+  },
+  {
     file: 'apps/server/src/routers/lambda/documentLike.ts',
     routerPath: 'documentLike',
     uses: ['wsProcedure'],

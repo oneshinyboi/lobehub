@@ -2454,6 +2454,23 @@ table document_histories {
   }
 }
 
+table document_kv {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  document_id varchar(255) [not null]
+  scope text [not null]
+  user_id text [not null, default: '']
+  key text [not null]
+  value text [not null]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  updated_at "timestamp with time zone" [not null, default: `now()`]
+
+  indexes {
+    (document_id, scope, user_id, key) [name: 'document_kv_document_id_scope_user_id_key_unique', unique]
+    document_id [name: 'document_kv_document_id_idx']
+    (user_id, scope) [name: 'document_kv_user_id_scope_idx']
+  }
+}
+
 table document_likes {
   id uuid [pk, not null, default: `gen_random_uuid()`]
   document_id text [not null]
@@ -5052,6 +5069,45 @@ table signal_decisions {
     (user_id, scope_key, created_at) [name: 'signal_decisions_user_scope_created_at_idx']
     (agent_id, created_at) [name: 'signal_decisions_agent_created_at_idx']
     topic_id [name: 'signal_decisions_topic_id_idx']
+  }
+}
+
+table skill_sync_credentials {
+  id text [pk, not null]
+  user_id text [not null]
+  workspace_id text
+  label text [not null]
+  token_hash varchar(64) [not null, unique]
+  last_used_at "timestamp with time zone"
+  revoked_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  updated_at "timestamp with time zone" [not null, default: `now()`]
+
+  indexes {
+    user_id [name: 'skill_sync_credentials_user_id_idx']
+    workspace_id [name: 'skill_sync_credentials_workspace_id_idx']
+  }
+}
+
+table skill_sync_deliveries {
+  id text [pk, not null]
+  credential_id text [not null]
+  user_id text [not null]
+  workspace_id text
+  repo text [not null]
+  ref text [not null]
+  commit text [not null]
+  skill_id text
+  status text [not null]
+  error text
+  created_at "timestamp with time zone" [not null, default: `now()`]
+
+  indexes {
+    (repo, ref, commit, skill_id) [name: 'skill_sync_deliveries_repo_ref_commit_skill_id_unique', unique]
+    credential_id [name: 'skill_sync_deliveries_credential_id_idx']
+    user_id [name: 'skill_sync_deliveries_user_id_idx']
+    workspace_id [name: 'skill_sync_deliveries_workspace_id_idx']
+    skill_id [name: 'skill_sync_deliveries_skill_id_idx']
   }
 }
 

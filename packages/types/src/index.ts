@@ -48,6 +48,7 @@ export * from './deviceMetric';
 export * from './discover';
 export * from './document';
 export * from './documentComment';
+export * from './documentKv';
 export * from './documentLike';
 export * from './emoji';
 export * from './entityId';
