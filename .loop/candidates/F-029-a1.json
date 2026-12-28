@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "feature": "F-029",
+  "attempt": 1,
+  "attemptId": "F-029-a1",
+  "base": "1b248c7f5dd01d9d8187f8acd516387b7acc0d38",
+  "head": "66bd95a24f822f455d6e4fc3af1c3fe0952f2f31",
+  "branch": "feature/F-029-a1",
+  "contractHash": "5ecca747194b48787c0a58715b44ac5df786a425aec5367c5b695ee9276cce78",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/server/src/services/agentDocuments/contentFormat.ts",
+    "apps/server/src/services/agentDocuments/htmlDocumentSnapshot.test.ts",
+    "apps/server/src/services/agentDocuments/index.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/agentDocuments/contentFormat.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/server/src/services/agentDocuments/htmlDocumentSnapshot.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/server/src/services/agentDocuments/index.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-28T22:11:44.687Z"
+}

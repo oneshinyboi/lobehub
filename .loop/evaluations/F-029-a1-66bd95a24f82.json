@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-029",
+  "attempt": 1,
+  "attemptId": "F-029-a1",
+  "round": 1,
+  "sha": "66bd95a24f822f455d6e4fc3af1c3fe0952f2f31",
+  "base": "1b248c7f5dd01d9d8187f8acd516387b7acc0d38",
+  "contractHash": "5ecca747194b48787c0a58715b44ac5df786a425aec5367c5b695ee9276cce78",
+  "changedFiles": "M\tapps/server/src/services/agentDocuments/contentFormat.ts\nA\tapps/server/src/services/agentDocuments/htmlDocumentSnapshot.test.ts\nM\tapps/server/src/services/agentDocuments/index.ts",
+  "createdAt": "2026-12-28T22:18:13.248Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/F-029.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-029.json --maxWorkers=4 apps/server/src/services/agentDocuments/htmlDocumentSnapshot.test.ts apps/server/src/services/agentDocuments/index.test.ts apps/server/src/services/agentDocuments/index.emptyParseShell.test.ts apps/server/src/services/agentDocuments/index.projection.test.ts apps/server/src/services/agentDocuments/headlessEditor.test.ts apps/server/src/services/agentDocuments/modifyNodes.regression.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-029.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-029.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" apps/server/src/services/agentDocuments/htmlDocumentSnapshot.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-029 - 'agentDocuments/' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-029-a1-66bd95a24f82.log"
+}

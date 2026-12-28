@@ -1788,8 +1788,8 @@
       "id": "F-029",
       "title": "Docs HTML page: reading it through agent documents must not empty the page",
       "description": "Bug found in the cayze workspace on fork.6: an agent-documents readDocument call on a custom/html page binding wiped the page to empty (decision 022, design .loop/design/docs-html-artifacts.md F-029).",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-029.json",
       "branch": "feature/F-029-a1",
@@ -1797,7 +1797,44 @@
         "stampedAt": "2026-12-28T22:02:59.710Z",
         "topicId": "tpc_Tm8yZckv1IAE",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-029-a1",
+          "number": 1,
+          "base": "1b248c7f5dd01d9d8187f8acd516387b7acc0d38",
+          "branch": "feature/F-029-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-029-a1",
+          "contractHash": "5ecca747194b48787c0a58715b44ac5df786a425aec5367c5b695ee9276cce78",
+          "state": "landed",
+          "createdAt": "2026-12-28T22:03:58.376Z",
+          "implementTaskId": "task_6JCG3CHgjGte",
+          "implementTaskIdentifier": "T-124",
+          "head": "66bd95a24f822f455d6e4fc3af1c3fe0952f2f31",
+          "candidate": ".loop/candidates/F-029-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_pBG5yOPABpnL",
+              "taskIdentifier": "T-125",
+              "sha": "66bd95a24f822f455d6e4fc3af1c3fe0952f2f31",
+              "at": "2026-12-28T22:11:47.486Z"
+            }
+          ],
+          "evaluatorTaskId": "task_pBG5yOPABpnL",
+          "evaluatorTaskIdentifier": "T-125",
+          "verificationRound": 1,
+          "mergeSha": "66bd95a24f822f455d6e4fc3af1c3fe0952f2f31",
+          "receipt": ".loop/evaluations/F-029-a1-66bd95a24f82.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-029 a1: PASS at 66bd95a24f822f455d6e4fc3af1c3fe0952f2f31. Reading a Docs HTML page through agent documents returns its HTML and leaves the page row untouched; Markdown snapshot repair still persists; page read/edit APIs still work.\n\n# F-029 evaluation — 66bd95a24f822f455d6e4fc3af1c3fe0952f2f31\n\nResult: PASS. Goal achieved and contract invariants hold.\n\n## Real-product checks\n\nEnvironment: Next dev server started from the candidate attempt worktree at 66bd95a\n(`/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-029-a1`), port 26660, local\nPostgres 5433 and Redis 6380, seeded user `user_agent_testing_001` with\n`X-API-Key: sk-lh-agenttesting0001`, real headless editor (no mocking).\nSeeded four documents + `agent_documents` bindings for agent `agt_B7RtFFqm2dPh`:\n\n1. **Docs HTML page, editorData NULL** (`custom/html`, `<!DOCTYPE html>…Sentinel-HTML-7f3a9c>`,\n   counts 154/5, updated_at 2026-12-28T12:00:00Z). Called the real\n   `agentDocument.readDocument` procedure (the endpoint backing the agent\n   documents tool read → `AgentDocumentsService.getDocumentSnapshotById` →\n   `attachLiteXML`) with `format: xml`.\n   - HTTP 200; `content` equals the stored HTML byte-for-byte; **no `litexml` key**;\n     `editorData: null`.\n   - After the read the `documents` row is unchanged: same md5 (63387536…), length 169,\n     `totalCharCount` 154, `totalLineCount` 5, `editorData` NULL, `updated_at` still\n     2026-12-28T12:00:00Z. No write.\n   - Exercised the actual `AgentDocumentsExecutionRuntime.readDocument`\n     (`packages/builtin-tool-agent-documents`) against the live server:\n     `format: xml` and `markdown` both return the HTML (success true), `both`\n     returns `{markdown: HTML, xml: \"\"}`. The agent sees the page HTML.\n2. **Docs HTML page with empty-root editorData** (`{root:{children:[],type:'root'}}`):\n   HTTP 200, `content` = stored HTML, no `litexml`; row (content md5, editorData JSON,\n   counts, updated_at) unchanged. No write.\n3. **Non-Markdown empty-recovery guard**: `custom/document` whose stored content is HTML\n   (`<div class=\"opaque\">Sentinel-GUARD-5c7e</div>`, editorData NULL) read via\n   `agentDocument.readDocument`: HTTP 200, `content` = stored HTML, no `litexml`; row\n   unchanged (editorData still NULL, counts/updated_at unchanged). Nothing persisted.\n4. **Markdown repair preserved**: `custom/document` Markdown doc\n   (`# F029 Eval Notes … Sentinel-MD-9931`, editorData NULL) read via\n   `agentDocument.readDocument format: xml`: HTTP 200, returns `litexml` containing the\n   heading/paragraph with node ids and `content`; row afterwards has editorData populated\n   (real Lexical state), `totalCharCount` 72, `totalLineCount` 4, `updated_at` advanced to\n   the read time. The conditional snapshot update ran as before.\n5. **Page read/edit surfaces**: `document.getDocumentById` returned the `custom/html`\n   page with content intact and editorData null after the agent reads (this is the data\n   `HtmlPageBody` renders). Edited the page through `document.updateDocument`: HTTP 200,\n   row content became the new HTML (180 chars, counts 180/5, editorData still NULL,\n   updated_at 22:16:53Z). A subsequent agent read returned the edited HTML with no\n   `litexml` and left the row untouched; `document.getDocumentById` still returns the\n   edited HTML.\n\n## Contract / code-scope checks\n\n- Diff vs base `1b248c7f5dd` touches only\n  `apps/server/src/services/agentDocuments/{contentFormat.ts,index.ts,htmlDocumentSnapshot.test.ts}`\n  (3 files, +190/-6). No existing test modified/deleted/skipped, no new dependency.\n- `attachLiteXML`: raw text and `custom/html` return the doc unchanged (before any editor\n  round-trip); empty-parse-shell branch unchanged; `collapsesContent` guard returns the\n  doc unchanged before the conditional update; Markdown repair path (conditional\n  `updateEditorSnapshotIfUnchanged` + retry) is unchanged.\n- `projectDocumentContent` uses the same `collapsesContent` predicate as before.\n- New test uses the real headless editor (no `@lobehub/editor/headless` mock) and covers\n  HTML null / HTML empty-root / non-Markdown recovery / Markdown positive control.\n- `writeEdge`: no bypass observed; no disabled auth or skipped test.\n\n## Limitations\n\n- The browser Docs UI itself was not opened; page render/edit was exercised through the\n  document read/update APIs and the stored row. The fix changes only the server-side\n  agent-documents read path, so this covers the page's data contract.\n- Acceptance command tests and lint/type gates are left to `agent-loop verdict`.\n Landed as 66bd95a24f822f455d6e4fc3af1c3fe0952f2f31.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "5ecca747194b48787c0a58715b44ac5df786a425aec5367c5b695ee9276cce78",
+      "currentAttempt": 1
     }
   ]
 }
