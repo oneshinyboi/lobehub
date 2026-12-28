@@ -108,3 +108,10 @@ comments) and the existing Works tab listing keep working.
 - `.loop/decisions/019-docs-html-kv-storage.md`
 - `.loop/decisions/020-agent-docs-page-association.md` (superseded — not to implement)
 - `.loop/design/docs-html-artifacts.md`
+
+## Follow-up (after the epic)
+
+- `.loop/decisions/021-html-page-scroll-restore.md` — F-028: a Docs HTML page's
+  remembered scroll offset restores short after an in-place document switch
+  (found by the F-025 evaluator; not part of F-025's contract). Small
+  `src/features/PageEditor` bug fix; every epic invariant above still applies.

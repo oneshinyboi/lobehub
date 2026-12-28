@@ -1600,6 +1600,21 @@
       ],
       "contractHash": "5032fde4cb4d41d7facf0fd22d06fd68f3643f0e13a3e933d881fccc074c7602",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-028",
+      "title": "Docs HTML page: restore the remembered scroll offset after an in-place switch",
+      "description": "Follow-up from F-025 evaluation: switching documents in place to an HTML page restores its remembered scroll offset short (~419px instead of 1200px) because the iframe starts at defaultHeight=480 while the restore runs (decision 021, design .loop/design/docs-html-artifacts.md F-028).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-028.json",
+      "branch": "feature/F-028-a1",
+      "origin": {
+        "stampedAt": "2026-12-28T17:47:36.376Z",
+        "topicId": "tpc_Tm8yZckv1IAE",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

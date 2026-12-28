@@ -151,6 +151,19 @@ Decision 019 is the spec. Code map:
   `selfhosted/__tests__/crossWorkspaceMatrix.test.ts` run to prove the fixture
   update.
 
+## Follow-up F-028 — HTML page scroll restore after an in-place switch
+
+Follow-up bug found during F-025 evaluation: switching documents in place to an
+HTML page restores its remembered scroll offset short (~419px instead of
+1200px) because the iframe starts at `defaultHeight={480}` while the restore
+runs, the pending flag gets cleared by the clamped scroll event, and the
+`ResizeObserver` on `editorContentRef` can watch the stale DOM node after a
+rich-text ↔ HTML branch switch. Fix design in
+`.loop/decisions/021-html-page-scroll-restore.md` (gesture-based pending
+restore + observer re-armed on the live content node). Paths:
+`src/features/PageEditor` and optionally
+`src/components/HtmlPreview/HtmlDocumentFrame.tsx` (readiness signal only).
+
 ## Order and base hygiene
 
 F-025 → F-027, one feature in flight (F-026 is scrapped/blocked). The plan (spec, decisions, design,
