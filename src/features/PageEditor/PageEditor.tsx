@@ -73,6 +73,12 @@ const shouldRestoreEditorScroll = ({
 
 const styles = StyleSheet.create({
   artifactContent: {
+    // The row (contentWrapper) is the scroll host. Stretching this column to the
+    // row's viewport height would make its `overflow: hidden` frame wrapper
+    // shrink to fit and clip the auto-height HTML frame, leaving the scroll host
+    // nothing to scroll. Keeping the column at its content height lets the frame
+    // grow to its full measured height and the likes + comments follow below it.
+    alignSelf: 'flex-start',
     minWidth: 0,
     paddingBlock: 24,
     paddingInline: 24,
