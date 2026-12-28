@@ -104,6 +104,14 @@ Errors reject with an `Error` carrying `code` (also in the message): one of
 `quota_exceeded`, `too_large`, `forbidden`, or `error` for anything else.
 Non-string values are rejected before sending.
 
+### Agent guidance
+
+The page contract reaches the model through the artifacts skill
+(`packages/builtin-skills/src/artifacts/content.ts` — §4 Docs HTML Pages plus the manifest
+description), the inline-visuals prompt, the activator system role, the `lobehub` skill's
+`references/doc.ts` and the `lh doc --file-type` help text. Change these together with the
+API, limits or lifecycle.
+
 ### Bridge — postMessage between the frame and `HtmlDocumentFrame`
 
 - `HtmlDocumentFrame` gains a `documentId?: string` prop; all three render sites

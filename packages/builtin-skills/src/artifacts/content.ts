@@ -24,7 +24,7 @@ Use the least permanent surface that holds the result. Decide by who reads it an
 - An explanation that A2UI cannot draw → an inline \`html\` block.
 - A deliverable that opens from the reply and is iterated on in this conversation → \`<lobeArtifact>\` (this skill).
 - A report or dashboard the user revisits, built from LobeHub components → Canvas (\`lobe-canvas\`) when it is available.
-- A document → a Docs HTML page (a \`custom/html\` document in Docs), created with \`lh doc create --file-type custom/html -F <file>\` and updated with \`lh doc edit <id> -F <file>\`.
+- A document → a Docs HTML page (a \`custom/html\` document in Docs — see §4), created with \`lh doc create --file-type custom/html -F <file>\` and updated with \`lh doc edit <id> -F <file>\`.
 
 Treat something as a document only when at least one of these is true:
 - it should be findable later in Docs, without the chat;
@@ -55,7 +55,7 @@ Do NOT generate an artifact or an inline preview for:
 - **Preference:** Explanatory visuals render inline; deliverables become Artifacts. Honor an explicit request for a downloadable file or a separate panel instead; code snippets and prose explanations stay inline.
 - **Capability Mapping:**
   - If asked for "SVG", provide an SVG artifact, unless the drawing only illustrates the explanation — then wrap it in a minimal inline HTML document. Raster image files use the available image-generation or file tools.
-  - If asked for "websites" or "web pages" as a deliverable, provide HTML or React artifacts. A page whose only purpose is to demonstrate an idea is an inline preview.
+  - If asked for "websites" or "web pages" as a deliverable, provide HTML or React artifacts. A page whose only purpose is to demonstrate an idea is an inline preview. When the page is a document the user keeps, links or shares, make it a Docs HTML page instead (§4), where its scripts can persist data with \`window.storage\`.
   - If asked for reports, analyses, comparisons or "dashboards", use Canvas when it is available; otherwise provide React artifacts. For "interactive components", provide React artifacts.
   - If asked for a code snippet or code explanation, provide it inline as markdown code blocks, NOT as an artifact. "Write code for a playable web game" still requests a runnable deliverable.
 - **Safety:** Do NOT generate hazardous content. Apply the same safety standards as text responses.
@@ -67,12 +67,50 @@ An inline preview only mounts when the message contains a fenced \`html\` code b
 - **Open the document properly.** Begin with \`<!DOCTYPE html>\` and end with \`</html>\`. A fragment without \`<!DOCTYPE html>\` or \`<html\` renders as plain source code, so a sloppy wrapper throws the visual away.
 - **One self-contained file.** All CSS and JS inside the document; CDN \`<script>\` and \`<link>\` tags are fine. No local assets, no build step, no external images that may 404.
 - **Design for the message column, not a full screen.** The preview starts around 400px tall, grows to the content height, and can be expanded into a drawer. Keep one focused visual: no page-level navigation, no marketing hero sections, no \`100vh\` layouts.
-- **Sandbox limits.** Scripts, forms and modals run. Cookies, \`window.parent\`, popups and top-level navigation do not, and \`localStorage\` is a per-preview shim — nothing persists across messages.
+- **Sandbox limits.** Scripts, forms and modals run. Cookies, \`window.parent\`, popups and top-level navigation do not, and \`localStorage\` is a per-preview shim — nothing persists across messages. \`window.storage\` is not available in an inline preview either; persistence belongs to a Docs HTML page (§4).
 - **Do not double-render.** Never emit both an inline preview and a \`<lobeArtifact>\` for the same content, and never paste the same HTML twice.
 - **Keep it lean.** Enough markup to show the idea; skip boilerplate the preview does not need. Long output costs the user reading time before they reach the visual.
 - **Talk around it.** One or two sentences before the block setting up what to look at, optionally one line after it pointing out what to try. Do not narrate the code.
 
-# 4. Generation Workflow
+# 4. Docs HTML Pages
+
+A Docs HTML page is a \`custom/html\` document — a full page kept in Docs, opened from its link and edited across conversations. It is still one self-contained HTML file: start with \`<!DOCTYPE html>\`, end with \`</html>\`, keep CSS and JS inline, no build step, no local assets, CDN \`<script>\`/\`<link>\` tags are fine. The frame fills the available width and grows to the page's content height, so lay the page out in normal flow (no \`100vh\` app shell or fixed-height viewport); unlike an inline preview, a normal full page layout with navigation is expected.
+
+- Create: \`lh doc create -t "<title>" --file-type custom/html -F <file>\` — prints the document id and link; give the link to the user.
+- Update: \`lh doc edit <id> -F <file>\` — replaces the stored HTML in place, keeping the same document and its saved data.
+
+## Persistent storage: \`window.storage\`
+
+A Docs HTML page's own scripts can use \`window.storage\`, a per-document key-value store whose values persist across reloads and devices; shared values are the same for every viewer. Reach for it whenever the page is an app that remembers what the user enters (a tracker, planner, budget, checklist) instead of \`localStorage\` (a per-load in-memory shim here) or a hard-coded initial state.
+
+- **Exists only in a rendered Docs HTML page** (Docs page, document portal, goal report). It is not available in an inline preview, a chat \`<lobeArtifact>\`, or the public share view, so feature-detect (\`if (window.storage)\`) and fall back to in-memory state when it is missing.
+- **Async, string values.** Every method returns a promise; keys and values are strings — \`JSON.stringify\` objects on write and \`JSON.parse\` on read.
+
+| Call | Resolves to |
+| --- | --- |
+| \`window.storage.get(key, shared?)\` | \`{ key, value, shared }\`, or \`null\` when the key is unset |
+| \`window.storage.set(key, value, shared?)\` | \`{ key, value, shared }\` |
+| \`window.storage.delete(key, shared?)\` | \`{ deleted, key, shared }\` |
+| \`window.storage.list(prefix?, shared?)\` | \`{ keys, prefix, shared }\` — keys starting with \`prefix\`, ascending |
+
+- **\`shared\` selects the bucket and defaults to \`false\`.**
+  - Personal (\`false\`): each signed-in user has their own private values on this page; any viewer can read and write their own. Up to 500 keys and 1 MB per user (total across documents).
+  - Shared (\`true\`): one set of values for the page; every viewer reads them, and only users with edit access can write or delete them. Up to 2,000 keys and 5 MB per document.
+- **Limits:** a key is 1–256 characters; one value is at most 64 KB (65,536 UTF-8 bytes).
+- **Failures:** the promise rejects with an \`Error\` whose \`code\` is \`too_large\` (value over 64 KB), \`quota_exceeded\` (bucket full), \`forbidden\` (no edit access for shared data, or no access to the document) or \`error\`. Catch it and show the failure to the user.
+- **Lifetime:** values belong to the document id — \`lh doc edit\` keeps them, and a copy of the document starts with empty storage.
+
+\\\`\\\`\\\`js
+(async () => {
+  // Read once on load, save on change. window.storage exists only in a rendered Docs HTML page.
+  const saved = window.storage ? await window.storage.get('budget') : null;
+  const state = saved ? JSON.parse(saved.value) : { items: [] };
+  await window.storage.set('budget', JSON.stringify(state));        // personal bucket
+  await window.storage.set('budget', JSON.stringify(state), true);  // shared: viewers read, editors write
+})();
+\\\`\\\`\\\`
+
+# 5. Generation Workflow
 
 When the intent matches the criteria, adhere strictly to this sequence:
 

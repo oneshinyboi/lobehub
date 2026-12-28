@@ -246,7 +246,7 @@ export function registerDocCommand(program: Command) {
     .option('--parent <id>', 'Parent document or folder ID')
     .option('--slug <slug>', 'Custom slug')
     .option('--kb <id>', 'Knowledge base ID to associate with')
-    .option('--file-type <type>', 'File type (e.g. custom/document, custom/folder)')
+    .option('--file-type <type>', 'File type (e.g. custom/document, custom/html, custom/folder)')
     .action(
       async (options: {
         body?: string;
