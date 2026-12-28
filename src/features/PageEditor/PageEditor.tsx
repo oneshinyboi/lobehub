@@ -89,9 +89,6 @@ const styles = StyleSheet.create({
     display: 'flex',
     flex: 1,
     minHeight: 0,
-    // A pending restore decides where to land once the frame measures; keep
-    // the browser from anchoring the viewport to the shifted bottom meanwhile.
-    overflowAnchor: 'none',
     overflowY: 'auto',
     position: 'relative',
   },
@@ -180,6 +177,22 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
   const editorPaneRef = useRef<HTMLDivElement>(null);
   const contentWrapperRef = useRef<HTMLDivElement>(null);
   const editorContentRef = useRef<HTMLDivElement>(null);
+  // Scroll anchoring stays enabled normally (panel/resize widen-remounts rely
+  // on it to recover the reader's offset); only while a restore is pending do
+  // we disable it so measured-frame growth cannot jump the viewport to the new
+  // bottom before the restore aims at the remembered offset.
+  const setEditorScrollState = useCallback((state: EditorScrollState) => {
+    editorScrollStateRef.current = state;
+
+    const node = contentWrapperRef.current;
+    if (!node) return;
+
+    if (state.pending) {
+      node.style.setProperty('overflow-anchor', 'none');
+    } else {
+      node.style.removeProperty('overflow-anchor');
+    }
+  }, []);
   // In a workspace, DocumentCommentsProvider keys its subtree by documentId,
   // so an in-place switch remounts the scroll host and the pane as well as the
   // content node. Track every live DOM node through a callback ref + state so
@@ -192,10 +205,14 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
     editorPaneRef.current = node;
     setEditorPaneNode(node);
   }, []);
-  const handleContentWrapperRef = useCallback((node: HTMLDivElement | null) => {
-    contentWrapperRef.current = node;
-    setContentWrapperNode(node);
-  }, []);
+  const handleContentWrapperRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      contentWrapperRef.current = node;
+      setContentWrapperNode(node);
+      setEditorScrollState(editorScrollStateRef.current);
+    },
+    [setEditorScrollState],
+  );
   const handleEditorContentRef = useCallback((node: HTMLDivElement | null) => {
     editorContentRef.current = node;
     setEditorContentNode(node);
@@ -231,7 +248,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
 
     if (state.pending) {
       const restored = applyPendingScrollRestore(state, maxScrollTop);
-      editorScrollStateRef.current = restored.state;
+      setEditorScrollState(restored.state);
 
       if (restored.settledScrollTop !== null) {
         rememberEditorScrollTop(restored.state.documentId, restored.settledScrollTop);
@@ -252,7 +269,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
     if (targetScrollTop <= 0 || node.scrollTop === targetScrollTop) return;
 
     applyProgrammaticScroll(node, targetScrollTop);
-  }, [applyProgrammaticScroll]);
+  }, [applyProgrammaticScroll, setEditorScrollState]);
 
   const scheduleRestoreEditorScrollPosition = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -279,7 +296,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
         type: 'scroll',
       });
 
-      editorScrollStateRef.current = transition.state;
+      setEditorScrollState(transition.state);
 
       if (transition.rememberScrollTop !== null) {
         rememberEditorScrollTop(transition.state.documentId, transition.rememberScrollTop);
@@ -287,7 +304,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
 
       if (transition.scheduleRestore) scheduleRestoreEditorScrollPosition();
     },
-    [isUserInteractingWithEditor, scheduleRestoreEditorScrollPosition],
+    [isUserInteractingWithEditor, scheduleRestoreEditorScrollPosition, setEditorScrollState],
   );
 
   const handleUserScrollGesture = useCallback(() => {
@@ -300,7 +317,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
       type: 'gesture',
     });
 
-    editorScrollStateRef.current = transition.state;
+    setEditorScrollState(transition.state);
     if (transition.rememberScrollTop !== null) {
       rememberEditorScrollTop(transition.state.documentId, transition.rememberScrollTop);
     }
@@ -310,7 +327,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
       window.cancelAnimationFrame(restoreScrollFrameRef.current);
       restoreScrollFrameRef.current = undefined;
     }
-  }, []);
+  }, [setEditorScrollState]);
 
   // A real scroll gesture cancels a pending restore; the pointer-inside and
   // activeElement heuristic must not. Listen on the live scroll host itself
@@ -350,7 +367,8 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
     if (editorScrollStateRef.current.documentId === documentId) return;
 
     const rememberedScrollTop = recallEditorScrollTop(documentId);
-    editorScrollStateRef.current = createDocumentScrollState(documentId, rememberedScrollTop);
+    const nextState = createDocumentScrollState(documentId, rememberedScrollTop);
+    setEditorScrollState(nextState);
 
     const node = contentWrapperRef.current;
     if (!node) return;
@@ -368,7 +386,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
     }
 
     if (editorScrollStateRef.current.pending) scheduleRestoreEditorScrollPosition();
-  }, [documentId, scheduleRestoreEditorScrollPosition]);
+  }, [documentId, scheduleRestoreEditorScrollPosition, setEditorScrollState]);
 
   // Document content arrives asynchronously (SWR), and an HTML frame reports
   // its measured height only after the first frames; the pane itself doesn't
