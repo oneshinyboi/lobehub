@@ -1,0 +1,10 @@
+# codebase-memory-mcp index ignores (gitignore syntax) for this repo.
+# Generated localization dictionaries — translation data, not code.
+/locales/
+
+# Website prose and release notes.
+/docs/
+/changelog/
+
+# Loop bookkeeping: candidate/evaluation JSON and historical specs.
+/.loop/
