@@ -28,6 +28,13 @@ import { GUTTER_COLUMN_ATTRIBUTE } from './DocumentComments/Gutter/useGutterLayo
 import DocumentLikes from './DocumentLikes';
 import EditorCanvas from './EditorCanvas';
 import { recallEditorScrollTop, rememberEditorScrollTop } from './editorScrollMemory';
+import type { EditorScrollState } from './editorScrollRestore';
+import {
+  applyPendingScrollRestore,
+  createDocumentScrollState,
+  isScrollGestureKey,
+  reduceEditorScrollEvent,
+} from './editorScrollRestore';
 import Header from './Header';
 import HtmlPageBody, { useIsHtmlPage } from './HtmlPageBody';
 import LockedAlert from './LockedAlert';
@@ -55,21 +62,13 @@ type PageEditorHeader = ReactNode | null;
 
 const getMaxScrollTop = (node: HTMLElement) => Math.max(node.scrollHeight - node.clientHeight, 0);
 
-const shouldRestoreEditorScroll = ({
-  isUserInteractingWithEditor,
-  maxScrollTop,
-  nextScrollTop,
-  previousScrollTop,
-}: {
-  isUserInteractingWithEditor: boolean;
-  maxScrollTop: number;
-  nextScrollTop: number;
-  previousScrollTop: number;
-}) =>
-  previousScrollTop > 0 &&
-  nextScrollTop === 0 &&
-  maxScrollTop >= previousScrollTop &&
-  !isUserInteractingWithEditor;
+// Never mutated in place: every scroll event/restore replaces the ref's state.
+const INITIAL_EDITOR_SCROLL_STATE: EditorScrollState = {
+  appliedScrollTop: null,
+  documentId: undefined,
+  lastScrollTop: 0,
+  pending: null,
+};
 
 const styles = StyleSheet.create({
   artifactContent: {
@@ -168,15 +167,22 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
   const restoreScrollFrameRef = useRef<number | undefined>(undefined);
   const isRestoringScrollRef = useRef(false);
   const isPointerInsideEditorPaneRef = useRef(false);
-  const lastEditorScrollTopRef = useRef(0);
-  // Set while a freshly switched-in document is still loading its content and
-  // has a remembered offset to return to. Cleared once we land there or the
-  // user scrolls on their own.
-  const pendingDocumentRestoreRef = useRef(false);
-  const activeDocumentIdRef = useRef<string | undefined>(undefined);
+  // Explicit pending restore: { documentId, target }. A clamped programmatic
+  // scroll never clears it and never overwrites the remembered offset; only
+  // reaching the target, a document change, or a real scroll gesture resolves
+  // it (see editorScrollRestore.ts).
+  const editorScrollStateRef = useRef<EditorScrollState>(INITIAL_EDITOR_SCROLL_STATE);
   const editorPaneRef = useRef<HTMLDivElement>(null);
   const contentWrapperRef = useRef<HTMLDivElement>(null);
   const editorContentRef = useRef<HTMLDivElement>(null);
+  // The rich-text and HTML branches render different content nodes. Track the
+  // live node so the ResizeObserver re-arms across branch and document swaps
+  // instead of watching a detached node.
+  const [editorContentNode, setEditorContentNode] = useState<HTMLDivElement | null>(null);
+  const handleEditorContentRef = useCallback((node: HTMLDivElement | null) => {
+    editorContentRef.current = node;
+    setEditorContentNode(node);
+  }, []);
 
   const isUserInteractingWithEditor = useCallback(() => {
     if (isPointerInsideEditorPaneRef.current) return true;
@@ -185,28 +191,51 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
     return !!activeElement && !!editorPaneRef.current?.contains(activeElement);
   }, []);
 
-  const restoreEditorScrollPosition = useCallback(() => {
-    const node = contentWrapperRef.current;
-    if (!node || typeof window === 'undefined') return;
-
-    const maxScrollTop = getMaxScrollTop(node);
-    const targetScrollTop = Math.min(lastEditorScrollTopRef.current, maxScrollTop);
-
-    if (targetScrollTop <= 0 || node.scrollTop === targetScrollTop) return;
-
-    // The remembered offset is only reachable once the document's content has
-    // grown tall enough; keep waiting for the next layout change otherwise.
-    if (targetScrollTop === lastEditorScrollTopRef.current) {
-      pendingDocumentRestoreRef.current = false;
-    }
-
+  const applyProgrammaticScroll = useCallback((node: HTMLDivElement, scrollTop: number) => {
     isRestoringScrollRef.current = true;
-    node.scrollTop = targetScrollTop;
+    node.scrollTop = scrollTop;
+
+    if (typeof window === 'undefined') {
+      isRestoringScrollRef.current = false;
+      return;
+    }
 
     window.requestAnimationFrame(() => {
       isRestoringScrollRef.current = false;
     });
   }, []);
+
+  const restoreEditorScrollPosition = useCallback(() => {
+    const node = contentWrapperRef.current;
+    if (!node || typeof window === 'undefined') return;
+
+    const maxScrollTop = getMaxScrollTop(node);
+    const state = editorScrollStateRef.current;
+
+    if (state.pending) {
+      const restored = applyPendingScrollRestore(state, maxScrollTop);
+      editorScrollStateRef.current = restored.state;
+
+      if (restored.settledScrollTop !== null) {
+        rememberEditorScrollTop(restored.state.documentId, restored.settledScrollTop);
+      }
+
+      const targetScrollTop = restored.scrollTop;
+      if (targetScrollTop === null || targetScrollTop <= 0 || node.scrollTop === targetScrollTop) {
+        return;
+      }
+
+      applyProgrammaticScroll(node, targetScrollTop);
+      return;
+    }
+
+    // No pending restore: hold the settled offset across layout changes while
+    // the content still allows it (rich-text restore behaviour).
+    const targetScrollTop = Math.min(state.lastScrollTop, maxScrollTop);
+    if (targetScrollTop <= 0 || node.scrollTop === targetScrollTop) return;
+
+    applyProgrammaticScroll(node, targetScrollTop);
+  }, [applyProgrammaticScroll]);
 
   const scheduleRestoreEditorScrollPosition = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -226,37 +255,73 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
       if (isRestoringScrollRef.current) return;
 
       const node = event.currentTarget;
-      const nextScrollTop = node.scrollTop;
-      const previousScrollTop = lastEditorScrollTopRef.current;
+      const transition = reduceEditorScrollEvent(editorScrollStateRef.current, {
+        isUserInteracting: isUserInteractingWithEditor(),
+        maxScrollTop: getMaxScrollTop(node),
+        scrollTop: node.scrollTop,
+        type: 'scroll',
+      });
 
-      // While a switched-in document is still loading, the browser clamps the
-      // offset as content streams in. Those events are layout noise, not the
-      // user scrolling — keep aiming for the remembered offset.
-      if (pendingDocumentRestoreRef.current) {
-        if (nextScrollTop < previousScrollTop && !isUserInteractingWithEditor()) {
-          scheduleRestoreEditorScrollPosition();
-          return;
-        }
-        pendingDocumentRestoreRef.current = false;
+      editorScrollStateRef.current = transition.state;
+
+      if (transition.rememberScrollTop !== null) {
+        rememberEditorScrollTop(transition.state.documentId, transition.rememberScrollTop);
       }
 
-      if (
-        shouldRestoreEditorScroll({
-          isUserInteractingWithEditor: isUserInteractingWithEditor(),
-          maxScrollTop: getMaxScrollTop(node),
-          nextScrollTop,
-          previousScrollTop,
-        })
-      ) {
-        scheduleRestoreEditorScrollPosition();
-        return;
-      }
-
-      lastEditorScrollTopRef.current = nextScrollTop;
-      rememberEditorScrollTop(activeDocumentIdRef.current, nextScrollTop);
+      if (transition.scheduleRestore) scheduleRestoreEditorScrollPosition();
     },
     [isUserInteractingWithEditor, scheduleRestoreEditorScrollPosition],
   );
+
+  const handleUserScrollGesture = useCallback(() => {
+    const state = editorScrollStateRef.current;
+    if (!state.pending) return;
+
+    const node = contentWrapperRef.current;
+    const transition = reduceEditorScrollEvent(state, {
+      scrollTop: node?.scrollTop ?? state.lastScrollTop,
+      type: 'gesture',
+    });
+
+    editorScrollStateRef.current = transition.state;
+    if (transition.rememberScrollTop !== null) {
+      rememberEditorScrollTop(transition.state.documentId, transition.rememberScrollTop);
+    }
+
+    // The reader's own scrolling wins over a restore that was still queued.
+    if (restoreScrollFrameRef.current && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(restoreScrollFrameRef.current);
+      restoreScrollFrameRef.current = undefined;
+    }
+  }, []);
+
+  // A real scroll gesture cancels a pending restore; the pointer-inside and
+  // activeElement heuristic must not. Listen on the scroll host itself.
+  useEffect(() => {
+    const node = contentWrapperRef.current;
+    if (!node) return;
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      handleUserScrollGesture();
+    };
+    const onTouch = () => handleUserScrollGesture();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isScrollGestureKey(event.key)) handleUserScrollGesture();
+    };
+
+    node.addEventListener('wheel', onWheel, { passive: true });
+    node.addEventListener('touchstart', onTouch, { passive: true });
+    node.addEventListener('touchmove', onTouch, { passive: true });
+    node.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      node.removeEventListener('wheel', onWheel);
+      node.removeEventListener('touchstart', onTouch);
+      node.removeEventListener('touchmove', onTouch);
+      node.removeEventListener('keydown', onKeyDown);
+    };
+  }, [handleUserScrollGesture]);
 
   // Every document keeps its own scroll offset. Switching documents in place
   // (ResourceManager renders PageEditor without a key) must not carry the
@@ -264,13 +329,10 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
   // top, a revisited one returns to where the reader left off once its
   // content has loaded.
   useLayoutEffect(() => {
-    if (activeDocumentIdRef.current === documentId) return;
-
-    activeDocumentIdRef.current = documentId;
+    if (editorScrollStateRef.current.documentId === documentId) return;
 
     const rememberedScrollTop = recallEditorScrollTop(documentId);
-    lastEditorScrollTopRef.current = rememberedScrollTop;
-    pendingDocumentRestoreRef.current = rememberedScrollTop > 0;
+    editorScrollStateRef.current = createDocumentScrollState(documentId, rememberedScrollTop);
 
     const node = contentWrapperRef.current;
     if (!node) return;
@@ -287,25 +349,27 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
       }
     }
 
-    if (pendingDocumentRestoreRef.current) scheduleRestoreEditorScrollPosition();
+    if (editorScrollStateRef.current.pending) scheduleRestoreEditorScrollPosition();
   }, [documentId, scheduleRestoreEditorScrollPosition]);
 
-  // Document content arrives asynchronously (SWR); the pane itself doesn't
-  // resize when the content grows, so watch the content box to know when the
-  // remembered offset becomes reachable.
+  // Document content arrives asynchronously (SWR), and an HTML frame reports
+  // its measured height only after the first frames; the pane itself doesn't
+  // resize when the content grows, so watch the live content box to know when
+  // the remembered offset becomes reachable. `editorContentNode` changes when
+  // the rich-text ↔ HTML branch switch swaps the DOM node.
   useEffect(() => {
-    const node = editorContentRef.current;
+    const node = editorContentNode;
     if (!node || typeof ResizeObserver === 'undefined') return;
 
     const observer = new ResizeObserver(() => {
-      if (pendingDocumentRestoreRef.current) scheduleRestoreEditorScrollPosition();
+      if (editorScrollStateRef.current.pending) scheduleRestoreEditorScrollPosition();
     });
     observer.observe(node);
 
     return () => {
       observer.disconnect();
     };
-  }, [scheduleRestoreEditorScrollPosition]);
+  }, [editorContentNode, scheduleRestoreEditorScrollPosition]);
 
   const notifyEditorLayoutChange = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -397,7 +461,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
           // An artifact is a finished, self-styled page: it gets the pane's full
           // width instead of the reading column, and no editable title above it
           // (the header carries the title; the HTML has its own heading).
-          <Flexbox flex={1} gap={24} ref={editorContentRef} style={styles.artifactContent}>
+          <Flexbox flex={1} gap={24} ref={handleEditorContentRef} style={styles.artifactContent}>
             <HtmlPageBody />
             <WideScreenContainer>
               {documentId && <DocumentLikes documentId={documentId} key={documentId} />}
@@ -412,7 +476,7 @@ const PageEditorCanvas = memo<PageEditorCanvasProps>((props) => {
           >
             <Flexbox
               flex={1}
-              ref={editorContentRef}
+              ref={handleEditorContentRef}
               style={mobile ? styles.editorContentMobile : styles.editorContent}
               {...{ [GUTTER_COLUMN_ATTRIBUTE]: true }}
             >
