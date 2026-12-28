@@ -115,3 +115,30 @@ comments) and the existing Works tab listing keep working.
   remembered scroll offset restores short after an in-place document switch
   (found by the F-025 evaluator; not part of F-025's contract). Small
   `src/features/PageEditor` bug fix; every epic invariant above still applies.
+- `.loop/decisions/022-agent-read-never-rewrites-docs-html.md` — F-029: reading
+  a Docs HTML page through the agent documents tool (`lobe-agent-documents`
+  `readDocument` → `getDocumentSnapshotById` / `getDocumentSnapshotByFilename`)
+  must not empty the page. An agent document binding can point at a
+  `custom/html` document, whose `editorData` is null by design; `attachLiteXML`
+  treated the HTML body as stale Markdown, parsed it to an empty snapshot and
+  persisted that "repair" onto the shared `documents` row (observed in the cayze
+  workspace on 2026-12-28). The read must return the page's HTML untouched, and
+  a Markdown-derived snapshot that collapses non-empty content to empty must
+  never be persisted.
+
+### F-029
+
+After this ships, an agent reading a Docs HTML page through its agent documents
+sees the page's HTML and the page keeps its content, while Markdown documents
+keep their existing snapshot repair and the page still renders and edits as
+before.
+
+- The system shall return a `custom/html` document unchanged from the agent
+  document snapshot read (stored HTML content, no LiteXML, no `editorData`
+  rewrite) whenever the agent-documents tool reads that binding.
+- If a Markdown-derived recovery snapshot would be empty while the stored
+  content is non-empty, then the system shall keep the stored content and
+  persist nothing.
+- While the document is Markdown, the system shall still repair missing/stale
+  editorData from Markdown, persist it through the conditional update and return
+  LiteXML.

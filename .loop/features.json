@@ -1783,6 +1783,21 @@
       ],
       "contractHash": "4f253b97346cde264d814944d9a8f9f295f57bdf627ec6e43e03a1093b05c544",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-029",
+      "title": "Docs HTML page: reading it through agent documents must not empty the page",
+      "description": "Bug found in the cayze workspace on fork.6: an agent-documents readDocument call on a custom/html page binding wiped the page to empty (decision 022, design .loop/design/docs-html-artifacts.md F-029).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-029.json",
+      "branch": "feature/F-029-a1",
+      "origin": {
+        "stampedAt": "2026-12-28T22:02:59.710Z",
+        "topicId": "tpc_Tm8yZckv1IAE",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

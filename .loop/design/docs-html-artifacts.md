@@ -164,6 +164,22 @@ restore + observer re-armed on the live content node). Paths:
 `src/features/PageEditor` and optionally
 `src/components/HtmlPreview/HtmlDocumentFrame.tsx` (readiness signal only).
 
+## Follow-up F-029 — reading an HTML page through agent documents must not empty it
+
+Follow-up bug found on fork.6 in the cayze workspace: a Docs HTML page bound as
+an agent document (`agent_documents.document_id`) was wiped to empty by
+`lobe-agent-documents.readDocument` → `AgentDocumentsService.getDocumentSnapshotById`
+→ `attachLiteXML`. HTML docs store their body in `documents.content` with no
+editorData; `attachLiteXML` parsed the HTML as Markdown, got an empty snapshot
+(`recoveredFromMarkdown: true`) and persisted it via `updateEditorSnapshotIfUnchanged`
+over the shared `documents` row. Fix design in
+`.loop/decisions/022-agent-read-never-rewrites-docs-html.md`: return
+`custom/html` documents unchanged from `attachLiteXML` (like `text/plain`
+raw text), and never persist or expose a Markdown recovery whose content is
+empty when the stored content is non-empty (the guard `projectDocumentContent`
+already has). Paths: `apps/server/src/services/agentDocuments` (new test
+`htmlDocumentSnapshot.test.ts` uses the real headless editor).
+
 ## Order and base hygiene
 
 F-025 → F-027, one feature in flight (F-026 is scrapped/blocked). The plan (spec, decisions, design,
