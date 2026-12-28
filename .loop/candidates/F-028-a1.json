@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "feature": "F-028",
+  "attempt": 1,
+  "attemptId": "F-028-a1",
+  "base": "76a31c035685e0b64a820bfc755efe5dc2d707b7",
+  "head": "a37f472681caaab25ec50cecf74d71b05e64a45d",
+  "branch": "feature/F-028-a1",
+  "contractHash": "4f253b97346cde264d814944d9a8f9f295f57bdf627ec6e43e03a1093b05c544",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/PageEditor/PageEditor.tsx",
+    "src/features/PageEditor/editorScrollRestore.test.ts",
+    "src/features/PageEditor/editorScrollRestore.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "src/features/PageEditor/PageEditor.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/PageEditor/editorScrollRestore.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/PageEditor/editorScrollRestore.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-28T19:31:37.722Z"
+}

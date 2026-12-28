@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-028",
+  "attempt": 1,
+  "attemptId": "F-028-a1",
+  "round": 1,
+  "sha": "e47ac3689d19d079814f3f3de2be7ad39bd561ae",
+  "base": "76a31c035685e0b64a820bfc755efe5dc2d707b7",
+  "contractHash": "4f253b97346cde264d814944d9a8f9f295f57bdf627ec6e43e03a1093b05c544",
+  "changedFiles": "M\tsrc/features/PageEditor/PageEditor.tsx\nA\tsrc/features/PageEditor/editorScrollRestore.test.ts\nA\tsrc/features/PageEditor/editorScrollRestore.ts",
+  "createdAt": "2026-12-28T18:35:14.172Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/F-028.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-028.json --maxWorkers=4 src/features/PageEditor/editorScrollRestore.test.ts src/features/PageEditor/PageEditor.test.tsx src/features/PageEditor/editorScrollMemory.test.ts src/features/PageEditor/DocumentComments/index.test.ts src/components/HtmlPreview/widenRemount.test.ts src/components/HtmlPreview/documentKvBridge.test.ts && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-028.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-028.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/PageEditor/editorScrollRestore.test.ts src/features/PageEditor/PageEditor.test.tsx src/features/PageEditor/editorScrollMemory.test.ts src/features/PageEditor/DocumentComments/index.test.ts src/components/HtmlPreview/widenRemount.test.ts src/components/HtmlPreview/documentKvBridge.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-028 - 'PageEditor|editorScroll|HtmlDocumentFrame' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-028-a1-e47ac3689d19.log"
+}
