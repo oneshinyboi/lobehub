@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "feature": "F-038",
+  "attempt": 1,
+  "attemptId": "F-038-a1",
+  "base": "1bd2928e8d5bbc38d71aa3f420d3369329b1a260",
+  "head": "0197c464f8eeddc24795d2d1ad989834f8154797",
+  "branch": "feature/F-038-a1",
+  "contractHash": "de96e90b5139d3ad7c5218156270dc2fcb983f79bf2bead738a716088aad1110",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop/scripts/__tests__/desktopPerf.test.mjs",
+    "apps/desktop/scripts/perf/README.md",
+    "apps/desktop/scripts/perf/budget.json",
+    "apps/desktop/scripts/perf/desktopPerf.mjs"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop/scripts/__tests__/desktopPerf.test.mjs"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop/scripts/perf/README.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop/scripts/perf/budget.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop/scripts/perf/desktopPerf.mjs"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-29T12:33:45.989Z"
+}

@@ -2001,8 +2001,8 @@
       "id": "F-038",
       "title": "Desktop performance harness: scripted scenarios, metrics table, baseline and budget",
       "description": "A repeatable CDP-driven harness for the real desktop app. Scenarios: idle-quiet, idle with a run active, hidden/minimized, scroll, topic switch, streaming, in-app browser active/parked. Per scenario it measures renderer TaskDuration/s, LayoutCount/s, RecalcStyleCount/s, longest task, p95 frame gap (CDP Performance.getMetrics + rAF/LoAF), GPU-process % and main-process % (app.getAppMetrics via the existing getSharedAppMetrics plumbing, or /proc), prints one table against a committed baseline + budget file, and has a --check mode that exits non-zero when a scenario is over budget. Unit tests for the metric aggregation/report; the live run prints the table. Every remaining feature quotes the harness before/after as its evidence instead of prose.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-038.json",
       "branch": "feature/F-038-a1",
@@ -2010,7 +2010,44 @@
         "stampedAt": "2026-12-29T11:10:14.708Z",
         "topicId": "tpc_bWQaVbsloqnM",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-038-a1",
+          "number": 1,
+          "base": "1bd2928e8d5bbc38d71aa3f420d3369329b1a260",
+          "branch": "feature/F-038-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-038-a1",
+          "contractHash": "de96e90b5139d3ad7c5218156270dc2fcb983f79bf2bead738a716088aad1110",
+          "state": "landed",
+          "createdAt": "2026-12-29T11:32:26.134Z",
+          "implementTaskId": "task_tKW5RxgHl7TQ",
+          "implementTaskIdentifier": "T-128",
+          "head": "0197c464f8eeddc24795d2d1ad989834f8154797",
+          "candidate": ".loop/candidates/F-038-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_0m4QP2BWo4xN",
+              "taskIdentifier": "T-129",
+              "sha": "0197c464f8eeddc24795d2d1ad989834f8154797",
+              "at": "2026-12-29T12:33:48.785Z"
+            }
+          ],
+          "evaluatorTaskId": "task_0m4QP2BWo4xN",
+          "evaluatorTaskIdentifier": "T-129",
+          "verificationRound": 1,
+          "mergeSha": "0197c464f8eeddc24795d2d1ad989834f8154797",
+          "receipt": ".loop/evaluations/F-038-a1-0197c464f8ee.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-038 a1: PASS at 0197c464f8eeddc24795d2d1ad989834f8154797. Pass: desktopPerf runs idle/scroll against the live Electron 44 app, prints numeric CPU/layout/frame-gap table, fails --check on over-budget metrics, refuses a hidden non-painting window, and ships complete README/budget within 1.25-2x.\n\n# F-038 evaluation notes — candidate 0197c464f8eeddc24795d2d1ad989834f8154797\n\nExercised from detached worktree `/tmp/F-038-eval-0197c464` against the running installed desktop app on CDP port 9333:\nLobeHub/2.3.11-fork.8, Electron/44.5.1, Chrome/152.0.7977.130, conversation open, window visible and focused.\nDiff scope vs base: only `apps/desktop/scripts/perf/{README.md,budget.json,desktopPerf.mjs}` and\n`apps/desktop/scripts/__tests__/desktopPerf.test.mjs` were added.\n\n## Manual check 1 — table with idle + scroll\n\nCommand: `node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --scenario all --seconds 5` → exit 0.\n\nObserved table:\n```\nscenario  task ms/s  layouts/s  recalcs/s  longest task ms  p95 frame gap ms  renderer CPU %  GPU CPU %  main CPU %\nidle           12.7          0          0                0               5.6               2        0.6         0.8\nscroll        181.9        5.8       13.4                0              11.1            28.4          8         1.2\n```\n\nEvery cell is numeric (CPU% numeric on Electron 44). Scroll has higher task ms/s (181.9 vs 12.7),\nhigher recalcs/s (13.4 vs 0) and higher p95 frame gap (11.1 vs 5.6), so wheel input reached the conversation.\n\n## Manual check 2 — budget pass and over-budget fail\n\nDefault `node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --check` → exit 0, printed the table\n(idle task 12.8, p95 5.6; scroll task 209.2, recalcs 11.8, p95 11.2) followed by `PASS idle` and `PASS scroll`.\n\nCopied `budget.json` to `/tmp/F-038-budget-over.json`, set `idle.p95FrameGapMs` to `0.001`, ran\n`node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --check --budget /tmp/F-038-budget-over.json` → exit 1:\n```\nFAIL idle\n  idle p95FrameGapMs: measured 5.6 > threshold 0.001\nPASS scroll\n```\nIt names the scenario, metric, measured value and threshold as required.\n\n## Manual check 3 — non-painting window refused\n\nMoved the LobeHub window (`workspace_id` 6 / workspace index 3, inactive) while the active workspace remained\nindex 2 (workspace_id 5), waited 2 s after the switch, confirmed the window was hidden/unfocused, then ran\n`node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --scenario idle --seconds 2` → exit 1.\nStderr only (no metric table):\n`ERROR: The desktop window is not painting, so the measurement was refused. Bring the LobeHub Desktop window to the front and keep it visible and focused, then rerun.`\nWindow restored and focused afterwards.\n\nObservation: launching the command immediately (~<300 ms) after the workspace move, during the compositor\ntransition, once saw >=2 transition rAF frames in the 300 ms preflight and then emitted a table with p95 988.7 ms,\nexit 0. Once the window was actually settled hidden, it refused correctly. This is consistent with the contract's\n300 ms / 2-frame preflight definition; the check's precondition (window not painting) holds after the switch settles.\n\n## Manual check 4 — README and budgets\n\nRead `apps/desktop/scripts/perf/README.md` and `budget.json`.\n- README documents packaged/dev launch with `--remote-debugging-port`, all commands/options, both scenarios,\n  metric definitions, measured base-commit table (2026-12-29, 2.3.11-fork.8, base commit 1bd2928e…), rationale,\n  visibility preflight, budget failure format and tests.\n- `budget.json` has `idle` and `scroll`, each covering all five budgeted metrics: taskMsPerSec, layoutsPerSec,\n  recalcsPerSec, longestTaskMs, p95FrameGapMs.\n- Ratios against measured check-1 base: idle task 24/12.7 = 1.89×; idle p95 10/5.6 = 1.79×;\n  scroll task 280/181.9 = 1.54×; scroll layouts 10/5.8 = 1.72×; scroll recalcs 26/13.4 = 1.94×;\n  scroll p95 18/11.1 = 1.62×; scroll longestTask 75 vs repeat 52.2 ms = 1.44× (measured base run 0, README repeats 51–57 ms).\n  Zero-cost baselines use small absolute floors (idle layouts 5 <= 30, idle task 24 <= 100; idle longest 60 just above\n  the 50 ms LoAF threshold), as the contract specifies. Doubling the non-zero measured base exceeds the committed budgets.\n Landed as 0197c464f8eeddc24795d2d1ad989834f8154797.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "de96e90b5139d3ad7c5218156270dc2fcb983f79bf2bead738a716088aad1110",
+      "currentAttempt": 1
     }
   ]
 }
