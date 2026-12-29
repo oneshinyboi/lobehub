@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "feature": "F-031",
+  "attempt": 1,
+  "attemptId": "F-031-a1",
+  "base": "805eeca36f00b4c1991dc337295ac6952ec83e5b",
+  "head": "7d084949a8e7c681467d56506e7da1f017653627",
+  "branch": "feature/F-031-a1",
+  "contractHash": "397e56bfdc7b14ae65617ee4beaacf0b85041601388f1438e0a912a646fa9be6",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+    "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+    "apps/desktop/src/main/controllers/__tests__/BrowserControlCtr.test.ts",
+    "apps/desktop/src/main/controllers/__tests__/BrowserSidebarCtr.test.ts",
+    "apps/desktop/src/main/core/browser/Browser.ts",
+    "apps/desktop/src/main/core/browser/__tests__/Browser.test.ts",
+    "src/utils/client/pageVisibility.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop/src/main/controllers/BrowserControlCtr.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop/src/main/controllers/__tests__/BrowserControlCtr.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop/src/main/controllers/__tests__/BrowserSidebarCtr.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop/src/main/core/browser/Browser.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop/src/main/core/browser/__tests__/Browser.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/utils/client/pageVisibility.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-29T21:12:05.471Z"
+}
