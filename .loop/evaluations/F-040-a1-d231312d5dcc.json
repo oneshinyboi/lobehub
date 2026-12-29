@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-040",
+  "attempt": 1,
+  "attemptId": "F-040-a1",
+  "round": 1,
+  "sha": "d231312d5dcc8b16f8d333ec7604bb5f2351bc4e",
+  "base": "8e1b28865ae2f6355e29b79a49d4487da24a428d",
+  "contractHash": "66b74fdff0a8ce64d6aa0b142063de068303dac860b7633c983830aa5d8f8aab",
+  "changedFiles": "M\tapps/desktop/scripts/__tests__/desktopPerf.test.mjs\nM\tapps/desktop/scripts/perf/README.md\nM\tapps/desktop/scripts/perf/budget.json\nM\tapps/desktop/scripts/perf/desktopPerf.mjs",
+  "createdAt": "2026-12-29T21:01:36.326Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/F-040.json; (cd apps/desktop && bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-040.json scripts/__tests__/desktopPerf.test.mjs) && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-040.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-040.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" scripts/__tests__/desktopPerf.test.mjs",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-040 - 'apps/desktop/scripts/(perf/|__tests__/desktopPerf)' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-040-a1-d231312d5dcc.log"
+}
