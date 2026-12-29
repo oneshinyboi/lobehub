@@ -148,7 +148,34 @@ export const virtuaListSlice: StateCreator<State & VirtuaListAction, [], [], Vir
   },
 
   setScrollState: (state) => {
-    set(state);
+    const current = get();
+    const next: typeof state = {};
+
+    // Scroll handlers report these on every scroll event. Publish only the
+    // fields that actually changed so an equal report wakes no subscriber (and
+    // schedules no render).
+    if (state.atBottom !== undefined && state.atBottom !== current.atBottom) {
+      next.atBottom = state.atBottom;
+    }
+    if (
+      state.autoScrollDetached !== undefined &&
+      state.autoScrollDetached !== current.autoScrollDetached
+    ) {
+      next.autoScrollDetached = state.autoScrollDetached;
+    }
+    if (state.isScrolling !== undefined && state.isScrolling !== current.isScrolling) {
+      next.isScrolling = state.isScrolling;
+    }
+
+    if (
+      next.atBottom === undefined &&
+      next.autoScrollDetached === undefined &&
+      next.isScrolling === undefined
+    ) {
+      return;
+    }
+
+    set(next);
   },
 
   upsertVisibleItem: (index, metrics) => {

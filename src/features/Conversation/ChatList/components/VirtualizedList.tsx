@@ -9,7 +9,7 @@ import type {
   TouchEvent,
   WheelEvent,
 } from 'react';
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { VListHandle } from 'virtua';
 import { VList } from 'virtua';
 import { useShallow } from 'zustand/react/shallow';
@@ -39,6 +39,13 @@ import { useSelectionMessageIds } from '../hooks/useSelectionMessageIds';
 import { type InitialScrollPosition, useTopicScrollPersist } from '../hooks/useTopicScrollPersist';
 import { resolveAutoScrollDetached } from '../utils/autoScrollFollow';
 import type { ResolvedMessageDeepLink } from '../utils/messageDeepLink';
+import {
+  type KeepWindow,
+  keepWindowMaxRows,
+  nextKeepWindow,
+  resolveKeepWindow,
+  type ScrollDirection,
+} from '../utils/virtualListKeepWindow';
 import AutoScroll from './AutoScroll';
 import { AT_BOTTOM_THRESHOLD } from './AutoScroll/const';
 import { useAutoScrollEnabled } from './AutoScroll/useAutoScrollEnabled';
@@ -107,6 +114,18 @@ const VirtualizedList = memo<VirtualizedListProps>(
     // offset upward — so detaching auto-scroll only trusts actual scroll input.
     const lastActiveScrollInputAtRef = useRef(0);
     const lastScrollOffsetRef = useRef<number | null>(null);
+    const keepWindowDataSourceRef = useRef(dataSource);
+    keepWindowDataSourceRef.current = dataSource;
+    const totalRowsRef = useRef(0);
+    // Rows kept mounted after virtua's own render range moves past them. Virtua
+    // buffers only on the side the scroll heads toward, so a direction reversal
+    // otherwise unmounts and remounts the same heavy rows (and re-runs style
+    // recalc for the whole list). Keyed by the first row id: appending rows
+    // leaves indices intact, prepending a history page shifts them.
+    const [keepWindow, setKeepWindow] = useState<{
+      firstRowId: string | undefined;
+      window: KeepWindow;
+    } | null>(null);
 
     // Per-topic scroll restoration. Provider does not remount on topic switch,
     // so we key the scroll snapshot by the message-map key derived from
@@ -194,12 +213,16 @@ const VirtualizedList = memo<VirtualizedListProps>(
     // them would hold the flag and throttle following to one jump per
     // scroll-end debounce, leaving the newest lines below the fold.
     const markUserScrolling = useCallback(() => {
-      setScrollState({ isScrolling: true });
+      // Every wheel/pointer move and every scroll event inside the intent
+      // window reports scrolling; only the first transition needs a write.
+      if (!storeApi.getState().isScrolling) {
+        setScrollState({ isScrolling: true });
+      }
       if (scrollEndTimerRef.current) clearTimeout(scrollEndTimerRef.current);
       scrollEndTimerRef.current = setTimeout(() => {
         setScrollState({ isScrolling: false });
       }, 150);
-    }, [setScrollState]);
+    }, [setScrollState, storeApi]);
 
     const markActiveScrollInput = useCallback(() => {
       const now = Date.now();
@@ -267,8 +290,49 @@ const VirtualizedList = memo<VirtualizedListProps>(
       return ref.scrollSize - ref.scrollOffset - ref.viewportSize;
     }, []);
 
+    // Keep the rows around the viewport mounted while the list moves. Runs in
+    // the scroll handler before virtua re-renders with its new range, so the
+    // rows its direction switch drops stay mounted instead of unmounting and
+    // remounting on the next direction reversal.
+    const updateKeepWindow = useCallback(() => {
+      const ref = virtuaRef.current;
+      if (!ref) return;
+      const { viewportSize } = ref;
+      const totalRows = totalRowsRef.current;
+      if (!(viewportSize > 0) || totalRows <= 0) return;
+
+      const offset = ref.scrollOffset;
+      const previousOffset = lastScrollOffsetRef.current;
+      if (previousOffset !== null && previousOffset === offset) return;
+      const direction: ScrollDirection =
+        previousOffset === null
+          ? offset > 0
+            ? 'down'
+            : 'none'
+          : offset < previousOffset
+            ? 'up'
+            : 'down';
+      const desired = resolveKeepWindow((candidate) => ref.findItemIndex(candidate), {
+        bufferSize: typeof window !== 'undefined' ? window.innerHeight : 0,
+        direction,
+        scrollOffset: offset,
+        totalRows,
+        viewportSize,
+      });
+      const maxRows = keepWindowMaxRows(desired);
+      const firstRowId = keepWindowDataSourceRef.current[0];
+
+      setKeepWindow((previous) => {
+        const current = previous && previous.firstRowId === firstRowId ? previous.window : null;
+        const next = nextKeepWindow(current, desired, maxRows);
+        if (current && next === current) return previous;
+        return { firstRowId, window: next };
+      });
+    }, []);
+
     // Handle scroll events
     const handleScroll = useCallback(() => {
+      updateKeepWindow();
       const refForActive = virtuaRef.current;
       const activeFromFindRaw =
         refForActive && typeof refForActive.findItemIndex === 'function'
@@ -329,6 +393,7 @@ const VirtualizedList = memo<VirtualizedListProps>(
       setActiveIndex,
       setScrollState,
       storeApi,
+      updateKeepWindow,
     ]);
 
     // Sending a message is an explicit request to follow the new reply, so it
@@ -490,17 +555,31 @@ const VirtualizedList = memo<VirtualizedListProps>(
       prevFirstMessageIdRef.current = firstMessageId;
     });
 
+    totalRowsRef.current = dataWithSlots.length;
+
+    // Row indices for the pre-emptive keep window, in virtua's own row space
+    // (the leading slot row is row 0). Stale once the first row id changes —
+    // that is a prepend or a topic switch, which shifts every index.
+    const keepWindowIndices = useMemo(() => {
+      if (!keepWindow || keepWindow.firstRowId !== dataSource[0]) return [];
+      const maxRow = dataWithSlots.length - 1;
+      const start = Math.max(LEADING_ROWS, Math.min(keepWindow.window.start, maxRow));
+      const end = Math.min(keepWindow.window.end, maxRow);
+      if (start > end) return [];
+
+      return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+    }, [dataSource, dataWithSlots.length, keepWindow]);
+
     // The leading row is pinned: it is zero-height while idle, and virtua
     // excludes a zero-height row at the top from its render range, so it
     // would never mount to show the skeleton it hosts.
-    const keepMountedIndicesWithSlots = useMemo(
-      () => [
-        0,
-        ...keepMountedIndices.map((index) => index + LEADING_ROWS),
-        ...(isForward ? [dataWithSlots.length - 1] : []),
-      ],
-      [dataWithSlots.length, isForward, keepMountedIndices],
-    );
+    const keepMountedIndicesWithSlots = useMemo(() => {
+      const mounted = new Set<number>([0, ...keepWindowIndices]);
+      for (const index of keepMountedIndices) mounted.add(index + LEADING_ROWS);
+      if (isForward && dataWithSlots.length > 0) mounted.add(dataWithSlots.length - 1);
+
+      return [...mounted].sort((a, b) => a - b);
+    }, [dataWithSlots.length, isForward, keepMountedIndices, keepWindowIndices]);
 
     // Mirror the latest data length into a ref so the scroll-methods registered
     // once on mount can read the current total count (including spacer/footer,
