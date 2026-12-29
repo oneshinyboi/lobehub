@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "feature": "F-033",
+  "attempt": 1,
+  "attemptId": "F-033-a1",
+  "base": "2e9bd7af4dae778b4a7a8748e761389789cf4a46",
+  "head": "02457389465b4a9ab89fb52412bdf1a1f41c416a",
+  "branch": "feature/F-033-a1",
+  "contractHash": "3b6e61ed2717cb3505b1968c49ab23a9f86083b997088b772af93ee01640fd23",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/Conversation/ChatList/components/VirtualizedList.tsx",
+    "src/features/Conversation/ChatList/utils/virtualListKeepWindow.test.ts",
+    "src/features/Conversation/ChatList/utils/virtualListKeepWindow.ts",
+    "src/features/Conversation/store/slices/virtuaList/action.ts",
+    "src/features/Conversation/store/slices/virtuaList/scrollState.test.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/components/VirtualizedList.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/utils/virtualListKeepWindow.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/utils/virtualListKeepWindow.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/store/slices/virtuaList/action.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/store/slices/virtuaList/scrollState.test.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-29T15:24:47.684Z"
+}

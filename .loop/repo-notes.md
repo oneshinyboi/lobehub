@@ -27,6 +27,43 @@ Durable knowledge for every implementer session. Keep it short.
 - The pre-commit hook (`.githooks/pre-commit`) no longer type-checks on `main`, because this `main` is the development branch. **Never use `HUSKY=0` to commit.** lint-staged and the size gate still run, and they work.
 - Committing to `main` moves the base of any in-flight feature. Do not commit while a feature is between dispatch and land.
 
+## Running the desktop app in a task: process safety (incident 2026-12-29, F-033 eval)
+
+- The desktop app is also the **device gateway**: the user's running LobeHub instance is what connects
+  an agent to this machine. Never signal, close or kill it. No `pkill` / `killall` / `kill -<pgid>` /
+  `kill 0`, and no pattern kill (`pkill -f lobehub`, `pkill -f electron`, `pkill -f LobeHub`): the
+  pattern also matches the tool shell that runs the command (`sh -c '... pkill -f lobehub ...'`), so
+  the shell kills its own session, the device goes offline and the user has to restart LobeHub by hand
+  (this blocked the F-033 evaluator twice).
+- Launch a test copy **detached in its own session** and record its PID:
+  `setsid nohup <app-binary> <args> >/tmp/app.log 2>&1 < /dev/null & echo "app=$!"`.
+  Use a copy of the installed app (that owns `resources/core.asar`) with an isolated
+  `--user-data-dir=/tmp/<profile>` and its own `--remote-debugging-port` — never the user's port
+  (9333).
+- Stop only the PID you started: `kill <pid>` (then `kill -9 <pid>` if needed), or quit it through CDP
+  (`Browser.close` on its browser WebSocket). Never kill a process group, never kill by name.
+- After stopping, verify with `ps -p <pid>` and confirm the shell and the device still respond
+  (`echo ok`); the user's app must be untouched.
+- Same rule for any other long-running process started in a tool shell (dev server, watcher, app copy).
+- Planner: every feature contract whose manual checks launch the app must carry this rule in its
+  `acceptance.manual` (evaluators read the contract manual checks, not repo-notes).
+
+## Disk: clean landed worktrees as you go (2026-12-29)
+
+- `/home` is btrfs, 930G, and was at **97 % metadata** (~16.5G of 17G metadata chunks, device fully
+  allocated) with 97G "free" data — new files failed with `ENOSPC` even though `df` showed space.
+  The cause is millions of files in per-attempt `node_modules` copies under `.loop/worktrees/`.
+- Routine after every land: remove the landed attempt's worktree
+  (`git worktree remove --force .loop/worktrees/F-0XX-aN`), prune stale verify worktrees
+  (`git worktree prune`; `verify-*` older than the current verdict), and remove the landed
+  `feature/F-0XX-aN` branch if no longer needed. Do it in the background when removing several
+  (each `node_modules` tree takes ~30–60 s) and check
+  `btrfs filesystem usage /home | grep Metadata` stays below ~90 %.
+- Never remove the worktree of the feature currently in flight, the running evaluator's `verify-*`
+  or `.lobe-eval` dirs, or the main checkout.
+- `~/.lobe-eval/` and `/tmp/F-*` hold evaluator app copies — stale ones are safe to delete once the
+  feature has landed.
+
 ## Acceptance commands: what works in the verifier's worktree
 
 `loop verdict` re-runs every acceptance command in a **fresh detached worktree with no `node_modules`** and no `init.sh`. Check every command against that before dispatch.

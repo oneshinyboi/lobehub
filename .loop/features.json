@@ -1922,8 +1922,8 @@
       "id": "F-033",
       "title": "Conversation scroll: cut the React work and style recalc per scroll",
       "description": "Tracing a wheel scroll over an open conversation showed the renderer main thread ~60% busy: 1.2 s of JS in 3.5 s (React work loop, message row renders up to 73 ms, 40 rows re-rendered as they enter the virtual list), UpdateLayoutTree/recalcStyle 771 ms, p95 frame gap 47 ms, max task 218 ms. Reduce the per-scroll cost: avoid re-rendering existing rows on scroll-driven state, cache row renders, cut the style recalc. Verify with the render-budget E2E and a CDP trace.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-033.json",
       "branch": "feature/F-033-a1",
@@ -1931,7 +1931,44 @@
         "stampedAt": "2026-12-29T10:42:57.377Z",
         "topicId": "tpc_bWQaVbsloqnM",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-033-a1",
+          "number": 1,
+          "base": "2e9bd7af4dae778b4a7a8748e761389789cf4a46",
+          "branch": "feature/F-033-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-033-a1",
+          "contractHash": "3b6e61ed2717cb3505b1968c49ab23a9f86083b997088b772af93ee01640fd23",
+          "state": "landed",
+          "createdAt": "2026-12-29T14:11:44.585Z",
+          "implementTaskId": "task_GgpwtCUl6epH",
+          "implementTaskIdentifier": "T-132",
+          "head": "02457389465b4a9ab89fb52412bdf1a1f41c416a",
+          "candidate": ".loop/candidates/F-033-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_JbVBz2cLKWxJ",
+              "taskIdentifier": "T-133",
+              "sha": "02457389465b4a9ab89fb52412bdf1a1f41c416a",
+              "at": "2026-12-29T15:24:50.412Z"
+            }
+          ],
+          "evaluatorTaskId": "task_JbVBz2cLKWxJ",
+          "evaluatorTaskIdentifier": "T-133",
+          "verificationRound": 1,
+          "mergeSha": "02457389465b4a9ab89fb52412bdf1a1f41c416a",
+          "receipt": ".loop/evaluations/F-033-a1-02457389465b.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-033 a1: PASS at 02457389465b4a9ab89fb52412bdf1a1f41c416a. F-033 PASS: scroll 213.1->55.4 ms/s median (-74%), UpdateLayoutTree 367.6->8.1 ms (-97.8%), forced style/layout 274.6->5.2 ms (-98.1%), p95 11.2->11.0 ms; scroll/back-to-bottom/topic-restore behave; only allowed paths changed\n\nF-033 evaluation notes (evaluator round 1; candidate 02457389465b4a9ab89fb52412bdf1a1f41c416a; base 2e9bd7af4dae778b4a7a8748e761389789cf4a46)\n\nPRODUCT CHECKS (real desktop app, per contract setup)\nSetup: candidate renderer built from the candidate SHA in a fresh detached worktree, only dist/renderer swapped into a copy of the installed 2.3.11-fork.8 core.asar. Base = untouched installed 2.3.11-fork.8 copy. Both launched with isolated copies of the same profile snapshot (Loop Planner topic tpc_bWQaVbsloqnM), CDP on free ports, window 2542x1382 visible+focused, no agent run active, scrolled to bottom. Verified main chunks: base main-CjulY50F.js, candidate main-CEBYRXmg.js (built from 0245738).\n\n1) desktopPerf.mjs --scenario scroll --seconds 5, 3x each; --scenario idle --seconds 3, once each:\n- base task ms/s: 233.7 / 213.1 / 209.3 -> median 213.1; p95 frame gap 11.2 / 11.2 / 11.2 ms; layouts/s 7.2 / 6.4 / 6.2; recalcs/s 15.2 / 13.8 / 14.0; renderer CPU 36.6 / 32.6 / 32.2 %\n- cand task ms/s: 91.7 / 52.0 / 55.4 -> median 55.4; p95 frame gap 11.1 / 11.0 / 11.0 ms; layouts/s 1.8 / 0.4 / 0.4; recalcs/s 9.4 / 8.6 / 8.2; renderer CPU 18.6 / 8.8 / 9.0 %\n- median task ms/s reduction 74.0 % (contract requires >=30 %); p95 not worse (11.0 vs 11.2 ms); scroll stimulus moved the list on every run on both apps (scrollTop 9711 -> 8211, sh 10907, ch 1196).\n- idle: candidate 14.5 ms/s (measured 6 s after the last scroll); base idle sample 51.3 ms/s was taken only 1.5 s after a scroll reset and is not a clean comparison (idle is not in the contract fail conditions).\n\n2) 4 s CDP trace (Tracing.start categories devtools.timeline,blink; 10 wheel events/s at viewport centre, +-150 px, direction reversing every second):\n- base: UpdateLayoutTree 45 events / 367.6 ms total; 21 events with elementCount > 2000 (359.4 ms, counts 3658-4473); Blink.ForcedStyleAndLayout.UpdateTime 1704 events / 274.6 ms; Layout 36 / 12.0 ms; FunctionCall 564 / 397.3 ms.\n- cand: UpdateLayoutTree 20 events / 8.1 ms total; 0 events > 2000 (max 1546); Blink.ForcedStyleAndLayout.UpdateTime 1618 events / 5.2 ms; Layout 2 / 0.2 ms; FunctionCall 426 / 56.9 ms.\n- reductions: UpdateLayoutTree -97.8 % (requires >=40 %), forced style/layout -98.1 % (requires >=50 %); no ~10 ms recalc of ~4000 elements per scroll step remains.\n\n3) Candidate behaviour (real wheel and mouse events via CDP on the candidate window):\n- scroll up 10-12 wheel steps and back down: scrollTop 9711 -> 6181 -> 9780; rows keep rendering, no blank/missing rows; scroll up 40 steps loads earlier history normally (sh 13429).\n- BackBottom button (lucide arrow-down, \"Jump to latest\"): hidden at bottom (opacity 0, pointer-events none), visible away from bottom (opacity 1, pointer-events all); clicking it returns to the bottom (scrollTop 12233 = 13429 - 1196) and hides the button.\n- topic switch restore: scroll to 9233, switch to tpc_Tm8yZckv1IAE, switch back -> scrollTop restored to 9233 exactly; other topic loads normally.\n- store guard: setScrollState no-op/partial-update behaviour is covered by the new unit test scrollState.test.ts (rerun by the verdict acceptance); the conversation store is not on window.__LOBE_STORES, so no page-console check.\n- streaming auto-scroll: NOT exercised live (no agent run active in the topic; sending a real message would start an agent run). The auto-scroll/detach logic is untouched by the diff and the existing ChatList test files (unmodified) cover it; they are rerun by the verdict acceptance.\n\n4) Diff/acceptance:\n- changed paths (all allowed): src/features/Conversation/ChatList/components/VirtualizedList.tsx (M), ChatList/utils/virtualListKeepWindow.ts (A), ChatList/utils/virtualListKeepWindow.test.ts (A), src/features/Conversation/store/slices/virtuaList/action.ts (M), store/slices/virtuaList/scrollState.test.ts (A). No existing test modified, skipped or removed; no files outside allowed paths; no config/dependency/.loop changes.\n- build note: the local dependency tree lacks @vanilla-extract (only used by apps/desktop/src/overlay/*.css.ts for the overlay window), so a minimal build-time stub was used to produce the renderer; the main chat window's CSS/bundle is unaffected. The candidate main chunk is main-CEBYRXmg.js.\n\nLIMITATIONS: streaming auto-scroll not exercised live (see above); base idle not measured cleanly after a quiet period (candidate idle 14.5 ms/s is clean).\n Landed as 02457389465b4a9ab89fb52412bdf1a1f41c416a.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "3b6e61ed2717cb3505b1968c49ab23a9f86083b997088b772af93ee01640fd23",
+      "currentAttempt": 1
     },
     {
       "id": "F-034",
