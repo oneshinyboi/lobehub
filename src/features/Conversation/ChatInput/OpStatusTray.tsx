@@ -17,6 +17,7 @@ import { calculateOperationUsageMetrics } from '@/utils/operationUsageMetrics';
 
 import { contextSelectors, dataSelectors, useConversationStore } from '../store';
 import { type ActivityKey, resolveOperationActivity } from '../utils/operationActivity';
+import ActivityGlyph from './OpStatusTray/ActivityGlyph';
 import AnimatedCount from './OpStatusTray/AnimatedCount';
 import { parseStatusPhrases, pickRotatingStatusPhrase } from './OpStatusTray/logic';
 import { isOpStatusRuntimeOperation } from './OpStatusTray/visibility';
@@ -25,22 +26,12 @@ import { isOpStatusRuntimeOperation } from './OpStatusTray/visibility';
 // stare back with the same line the whole time.
 const STATUS_PHRASE_ROTATION_MS = 4000;
 
-const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)';
 const NARROW = '@container (max-width: 360px)';
 const NARROWER = '@container (max-width: 260px)';
 
 const phraseEnter = stylex.keyframes({
   from: { transform: 'translateY(3px)', opacity: 0 },
   to: { transform: 'translateY(0)', opacity: 1 },
-});
-
-const glyphSpin = stylex.keyframes({
-  to: { transform: 'rotate(360deg)' },
-});
-
-const glyphCore = stylex.keyframes({
-  '0%, 100%': { transform: 'scale(0.86)', opacity: 0.9 },
-  '50%': { transform: 'scale(1)', opacity: 1 },
 });
 
 const styles = stylex.create({
@@ -129,43 +120,7 @@ const styles = stylex.create({
     color: cssVar.colorTextTertiary,
     display: { default: null, [NARROWER]: 'none' },
   },
-  activityGlyph: {
-    overflow: 'visible',
-    flex: 'none',
-    width: '16px',
-    height: '16px',
-    color: cssVar.colorPrimary,
-  },
-  glyphCore: {
-    transformOrigin: 'center',
-    transformBox: 'fill-box',
-    fill: cssVar.colorPrimary,
-    animationName: { default: glyphCore, [REDUCED_MOTION]: 'none' },
-    animationDuration: { default: '1.5s', [REDUCED_MOTION]: '0s' },
-    animationTimingFunction: { default: 'ease-in-out', [REDUCED_MOTION]: 'ease' },
-    animationIterationCount: { default: 'infinite', [REDUCED_MOTION]: 1 },
-  },
-  glyphOrbit: {
-    transformOrigin: 'center',
-    transformBox: 'fill-box',
-    fill: 'none',
-    stroke: `color-mix(in srgb, ${cssVar.colorPrimary} 76%, transparent)`,
-    strokeDasharray: '9 18',
-    strokeLinecap: 'round',
-    strokeWidth: 1.5,
-    animationName: { default: glyphSpin, [REDUCED_MOTION]: 'none' },
-    animationDuration: { default: '2s', [REDUCED_MOTION]: '0s' },
-    animationTimingFunction: { default: 'linear', [REDUCED_MOTION]: 'ease' },
-    animationIterationCount: { default: 'infinite', [REDUCED_MOTION]: 1 },
-  },
 });
-
-const ActivityGlyph = () => (
-  <svg aria-hidden {...stylex.props(styles.activityGlyph)} viewBox="0 0 16 16">
-    <circle {...stylex.props(styles.glyphOrbit)} cx="8" cy="8" r="6.1" />
-    <circle {...stylex.props(styles.glyphCore)} cx="8" cy="8" r="2.7" />
-  </svg>
-);
 
 const formatTokens = (n: number) => {
   if (n < 1000) return String(n);
