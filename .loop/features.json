@@ -1840,8 +1840,8 @@
       "id": "F-030",
       "title": "Spinner icons: composited CSS rotation instead of SVG SMIL",
       "description": "RingLoadingIcon, StopLoadingIcon and TopicStatusIcon rotate an arc with SVG SMIL animateTransform repeatCount=indefinite, which cannot be composited: it forces style recalc, layout, paint and layerize every frame on the renderer main thread (measured 36% of a core and 180 layouts/s with one topic running; decision 025). Replace SMIL with a CSS transform rotation on an HTML-level element (the svg root) so Chromium composites it. RingLoadingIcon and the TopicStatusIcon running glyph are rotationally symmetric apart from the arc; StopLoadingIcon's centre square must stay upright. See .loop/decisions/025-smil-spinners.md.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-030.json",
       "branch": "feature/F-030-a1",
@@ -1849,7 +1849,44 @@
         "stampedAt": "2026-12-29T10:42:50.478Z",
         "topicId": "tpc_bWQaVbsloqnM",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-030-a1",
+          "number": 1,
+          "base": "507646a828c2d6aed6fdc674e5453481897b76ec",
+          "branch": "feature/F-030-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-030-a1",
+          "contractHash": "be610d6bf050573106687a14955fcd39d05e5549ba8c2bbc3285845aca03c608",
+          "state": "landed",
+          "createdAt": "2026-12-29T10:44:25.537Z",
+          "implementTaskId": "task_KuK6chw2WLCo",
+          "implementTaskIdentifier": "T-126",
+          "head": "fd73bbf6319640a332495f7cf3fda26235c17822",
+          "candidate": ".loop/candidates/F-030-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_GrCkXO39uJdg",
+              "taskIdentifier": "T-127",
+              "sha": "fd73bbf6319640a332495f7cf3fda26235c17822",
+              "at": "2026-12-29T10:53:55.642Z"
+            }
+          ],
+          "evaluatorTaskId": "task_GrCkXO39uJdg",
+          "evaluatorTaskIdentifier": "T-127",
+          "verificationRound": 1,
+          "mergeSha": "fd73bbf6319640a332495f7cf3fda26235c17822",
+          "receipt": ".loop/evaluations/F-030-a1-fd73bbf63196.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-030 a1: PASS at fd73bbf6319640a332495f7cf3fda26235c17822. Spinners now use composited CSS rotation on the svg root (StopLoading square static), no SMIL; verified identical 14px look/1s clockwise rotation, light/dark colours, reduced-motion static, and renderer TaskDuration 0.003s/LayoutCount 0 per 3s vs base 1.071s/543.\n\n# F-030 manual/product verification notes (evaluator)\n\nCandidate: fd73bbf6319640a332495f7cf3fda26235c17822\nBase: 507646a828c2d6aed6fdc674e5453481897b76ec\n\n## Harness\n- Built the candidate's **production** desktop renderer from the candidate SHA with the repo's\n  `apps/desktop/vite.renderer.config.ts` (Vite 8.4.0, StyleX plugin) and replaced only\n  `dist/renderer` inside a copy of the installed app's `core.asar`. Candidate touches renderer\n  components only, so the installed Electron 44.5.1 / Chrome 152 shell + core main/preload are\n  the real desktop app shell.\n- Launched the product copy with an isolated copy of the signed-in profile\n  (`--user-data-dir`, `LOBE_IPC_ID`), gateway disabled in that copy, CDP on 9345.\n- The user's running app (CDP 9333, builtin 2.3.11-fork.8) was used for the base A/B and\n  restored afterwards (light theme, original topic URL, running-topic pin cleared, focused).\n- Topic \"running\" state for the sidebar spinner was produced through the app's own\n  `chat.internal_pinTopicStatus` store action (same in-memory state a live run creates; the real\n  server DB was untouched). The real currently-running task T-127 (Loop Evaluator) supplied the\n  running glyph (`TopicStatusIcon`) and the Stop task button (`StopLoadingIcon`).\n- `@vanilla-extract` is not installed in this offline checkout, so a no-op stub was added for\n  the three unused overlay `*.css.ts` files; the main desktop renderer entry does not import them.\n  Not part of the candidate.\n\n## Check 1 — look / rotation / square upright (light + dark)\nSidebar `RingLoadingIcon` (planner topic page, 14 px):\n- base: `<svg class=\"anticon\" height=\"14\" width=\"14\" viewBox=\"0 0 1024 1024\">` circle r=400,\n  stroke-width 128, path `M912 512C912 290.92 733.08 112 512 112`, plus\n  `<animateTransform dur=1s from=\"0 512 512\" to=\"360 512 512\" repeatCount=indefinite>`.\n- candidate: identical svg root/geometry/colours/14×14; spin class on the `<svg>` root (not a\n  path/g); no SMIL. Computed animation: `lh1wc8ddo-B`, `1s`, `linear`, `infinite`,\n  transform-origin `7px 7px`; computed colour `rgb(254, 180, 0)` light (`--lobe-color-warning`\n  `#feb400`), dark `--lobe-color-warning #ffbe45`; ring stroke color-mix 45% matches base.\n- Rotation sampled over 1 s (focused window): 8.1°→54.6°→102.6°→144.6°→…→-29.4° / another\n  run -144°→-96°→-54°→-6°→36°→84°→126°→174°: continuous clockwise, 360°/s nominal. Base\n  rotation is also clockwise 0→360° / 1 s.\n- Sidebar light-theme base-vs-candidate pixel crop (144×144 from 14 px icon) visually identical\n  apart from rotation phase: same ring/arc/stroke weights.\n\n`TopicStatusIcon` running glyph (task detail T-127, 14×14, viewBox 0 0 16 16):\n- base: same circle/path/centre dot with `<animateTransform>` on the path; SMIL present.\n- candidate: identical circle/path/dot geometry + colours (path stroke\n  `rgb(254, 180, 0)` light / `rgb(255, 190, 69)` dark; ring color-mix 35%), spin class on the\n  `<svg>` root, no SMIL; animation `lh1wc8ddo-B` 1s linear infinite, origin `7px 7px`.\n- Base vs candidate screenshots frozen at the same 90° phase: mean abs pixel diff 0.041/255,\n  max 59 (only antialias edge pixels); visually identical.\n\n`StopLoadingIcon` (Stop task button on T-127, 14×14):\n- base: one `<svg width=14 height=14 viewBox=\"0 0 1024 1024\">` with circle r=426\n  (`--lobe-color-border`, stroke 72), centre rect 252×252 at 386,386, path arc stroke 73, SMIL\n  on the path.\n- candidate: outer `<span class=\"anticon\">` 14×14; static inner `<svg>` contains only the\n  centre `<rect>` (`animation: none`, `transform: none`, no spin class); rotating inner `<svg>`\n  contains only the circle + arc, spin class on that `<svg>` root, `1s linear infinite`,\n  `lh1wc8ddo-B`. Computed colours match base exactly in light and dark\n  (rect/arc `rgb(31,31,35)`, ring `rgb(223,220,223)` light / `rgb(47,47,50)` dark).\n- Frozen at 90° vs base at 90°: mean abs pixel diff 0.077/255, max 49; the centre square is\n  upright and identical in both (visual comparison attached as /tmp/compare-stop.png).\n- The static square's computed transform is `none` at all samples; only the ring+arc svg\n  transforms. No SMIL anywhere in the candidate renderer (base had 2 in this page).\n\n## Check 2 — main-thread cost (Performance.getMetrics, 3 s windows)\nBase app (builtin fork.8, same seeded running topic, sidebar):\n- TaskDuration 1.071 s / 3 s, LayoutCount 543 / 3 s, RecalcStyleCount 543 / 3 s (matches the\n  contract's ~1.1 s / ~540 baseline).\nCandidate production renderer (same machine, same 14 px sidebar spinner):\n- focused, run 1: TaskDuration 0.003 s, LayoutCount 0, RecalcStyleCount 3, LayoutDuration 0\n- focused, run 2: TaskDuration 0.003 s, LayoutCount 0, RecalcStyleCount 3\n- after navigation/seed: TaskDuration 0.015 s, LayoutCount 0, RecalcStyleCount 3\nAll far below the contract thresholds (TaskDuration <= ~0.2 s, LayoutCount < 250) and no\nper-frame layout.\n\n## Check 3 — prefers-reduced-motion (CDP Emulation.setEmulatedMedia, same session)\n- Sidebar RingLoadingIcon: reduce -> animationName `none`, duration `0s`, iteration `1`,\n  transform `none`, `getAnimations().length = 0` at both samples; reset -> back to\n  `lh1wc8ddo-B`, `1s`, linear, infinite.\n- Task page StopLoading spin svg + TopicStatusIcon running svg: reduce -> both animationName\n  `none`, duration `0s`, iteration `1`, transform `none`, no animations; static square also\n  none; reset -> both back to 1s linear infinite.\n\n## Notes\n- No candidate file outside the three spinner components, `src/components/spinnerSpin.ts` and\n  the three new test files changed; no SMIL remains in `src/` except a comment.\n- Acceptance commands were not re-run manually; `agent-loop verdict` reruns them at this SHA.\n Landed as fd73bbf6319640a332495f7cf3fda26235c17822.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "be610d6bf050573106687a14955fcd39d05e5549ba8c2bbc3285845aca03c608",
+      "currentAttempt": 1
     },
     {
       "id": "F-031",
@@ -1916,7 +1953,7 @@
       "title": "Main process: load controllers and services lazily",
       "description": "apps/desktop/src/main/core/App.ts eagerly imports every controller and service with import.meta.glob(..., { eager: true }) (60 controllers, 30+ services, database, agent runtimes) at boot, so the main process holds ~300-400 MB and pays boot CPU for code most sessions never touch. Load heavy controllers/services on first use or per IPC call, keeping the same IPC registration and behaviour.",
       "passes": false,
-      "state": "open",
+      "state": "blocked",
       "evidence": null,
       "contract": ".loop/contracts/F-035.json",
       "branch": "feature/F-035-a1",
@@ -1924,14 +1961,16 @@
         "stampedAt": "2026-12-29T10:43:03.853Z",
         "topicId": "tpc_bWQaVbsloqnM",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "blockedReason": "No ongoing CPU: eager import and construction are one-time; main-process V8 profile 98.6% idle and no constructor starts a timer/listener; persistent timers belong to features and run regardless. Boot-time/memory only - parked unless boot time becomes a goal.",
+      "blockedAt": "2026-12-29T10:54:05.508Z"
     },
     {
       "id": "F-036",
       "title": "GeneratingBorder: composited sweep instead of per-frame conic repaint",
       "description": "The generating border animates a registered CSS custom property --lobe-generating-border-angle inside a conic-gradient with a mask (src/components/GeneratingBorder/index.tsx). Custom-property animation repaints the whole surface every frame on the main thread. Rebuild the sweep so it composites (e.g. rotate an oversized conic-gradient layer with transform) while keeping the same look and timing (1.8s linear, prefers-reduced-motion aware).",
       "passes": false,
-      "state": "open",
+      "state": "blocked",
       "evidence": null,
       "contract": ".loop/contracts/F-036.json",
       "branch": "feature/F-036-a1",
@@ -1939,7 +1978,9 @@
         "stampedAt": "2026-12-29T10:43:04.118Z",
         "topicId": "tpc_bWQaVbsloqnM",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "blockedReason": "Fails the goal gate: the GeneratingBorder sweep only runs while a modal opened on demand is in its generating state - not repeated/ongoing/consistent CPU. Parked unless a recurring cost is measured.",
+      "blockedAt": "2026-12-29T11:00:54.205Z"
     },
     {
       "id": "F-037",
@@ -1952,6 +1993,21 @@
       "branch": "feature/F-037-a1",
       "origin": {
         "stampedAt": "2026-12-29T10:43:04.384Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-038",
+      "title": "Desktop performance harness: scripted scenarios, metrics table, baseline and budget",
+      "description": "A repeatable CDP-driven harness for the real desktop app. Scenarios: idle-quiet, idle with a run active, hidden/minimized, scroll, topic switch, streaming, in-app browser active/parked. Per scenario it measures renderer TaskDuration/s, LayoutCount/s, RecalcStyleCount/s, longest task, p95 frame gap (CDP Performance.getMetrics + rAF/LoAF), GPU-process % and main-process % (app.getAppMetrics via the existing getSharedAppMetrics plumbing, or /proc), prints one table against a committed baseline + budget file, and has a --check mode that exits non-zero when a scenario is over budget. Unit tests for the metric aggregation/report; the live run prints the table. Every remaining feature quotes the harness before/after as its evidence instead of prose.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-038.json",
+      "branch": "feature/F-038-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T11:10:14.708Z",
         "topicId": "tpc_bWQaVbsloqnM",
         "agentId": "agt_K53pT283AoL6"
       }

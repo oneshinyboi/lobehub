@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "feature": "F-030",
+  "attempt": 1,
+  "attemptId": "F-030-a1",
+  "base": "507646a828c2d6aed6fdc674e5453481897b76ec",
+  "head": "fd73bbf6319640a332495f7cf3fda26235c17822",
+  "branch": "feature/F-030-a1",
+  "contractHash": "be610d6bf050573106687a14955fcd39d05e5549ba8c2bbc3285845aca03c608",
+  "tree": "clean",
+  "changedFiles": [
+    "src/components/RingLoading.test.tsx",
+    "src/components/RingLoading.tsx",
+    "src/components/StopLoading.test.tsx",
+    "src/components/StopLoading.tsx",
+    "src/components/spinnerSpin.ts",
+    "src/features/AgentTasks/AgentTaskDetail/TopicStatusIcon.test.tsx",
+    "src/features/AgentTasks/AgentTaskDetail/TopicStatusIcon.tsx"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "src/components/RingLoading.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/components/RingLoading.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/components/StopLoading.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/components/StopLoading.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/components/spinnerSpin.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/AgentTasks/AgentTaskDetail/TopicStatusIcon.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentTasks/AgentTaskDetail/TopicStatusIcon.tsx"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-29T10:53:52.389Z"
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-030",
+  "attempt": 1,
+  "attemptId": "F-030-a1",
+  "round": 1,
+  "sha": "fd73bbf6319640a332495f7cf3fda26235c17822",
+  "base": "507646a828c2d6aed6fdc674e5453481897b76ec",
+  "contractHash": "be610d6bf050573106687a14955fcd39d05e5549ba8c2bbc3285845aca03c608",
+  "changedFiles": "A\tsrc/components/RingLoading.test.tsx\nM\tsrc/components/RingLoading.tsx\nA\tsrc/components/StopLoading.test.tsx\nM\tsrc/components/StopLoading.tsx\nA\tsrc/components/spinnerSpin.ts\nA\tsrc/features/AgentTasks/AgentTaskDetail/TopicStatusIcon.test.tsx\nM\tsrc/features/AgentTasks/AgentTaskDetail/TopicStatusIcon.tsx",
+  "createdAt": "2026-12-29T11:26:34.991Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/F-030.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-030.json --maxWorkers=4 src/components/RingLoading.test.tsx src/components/StopLoading.test.tsx src/features/AgentTasks/AgentTaskDetail/TopicStatusIcon.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-030.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-030.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/components/RingLoading.test.tsx src/components/StopLoading.test.tsx src/features/AgentTasks/AgentTaskDetail/TopicStatusIcon.test.tsx",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-030 - 'src/(components/(RingLoading|StopLoading|spinnerSpin)|features/AgentTasks/AgentTaskDetail/TopicStatusIcon|styles/)' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-030-a1-fd73bbf63196.log"
+}
