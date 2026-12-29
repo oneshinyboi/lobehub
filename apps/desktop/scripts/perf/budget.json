@@ -1,4 +1,18 @@
 {
+  "click": {
+    "taskMsPerSec": 400,
+    "layoutsPerSec": 80,
+    "recalcsPerSec": 150,
+    "longestTaskMs": 150,
+    "p95FrameGapMs": 50
+  },
+  "hidden": {
+    "taskMsPerSec": 24,
+    "layoutsPerSec": 5,
+    "recalcsPerSec": 5,
+    "longestTaskMs": null,
+    "p95FrameGapMs": null
+  },
   "idle": {
     "taskMsPerSec": 24,
     "layoutsPerSec": 5,
@@ -12,5 +26,19 @@
     "recalcsPerSec": 26,
     "longestTaskMs": 75,
     "p95FrameGapMs": 18
+  },
+  "streaming": {
+    "taskMsPerSec": 400,
+    "layoutsPerSec": 60,
+    "recalcsPerSec": 120,
+    "longestTaskMs": 150,
+    "p95FrameGapMs": 50
+  },
+  "working": {
+    "taskMsPerSec": 300,
+    "layoutsPerSec": 40,
+    "recalcsPerSec": 360,
+    "longestTaskMs": 150,
+    "p95FrameGapMs": 40
   }
 }

@@ -4,17 +4,15 @@
  *
  * Usage:
  *   node apps/desktop/scripts/perf/desktopPerf.mjs [--port N] [--target SUBSTR]
- *     [--scenario idle|scroll|all] [--seconds N] [--check] [--budget FILE]
+ *     [--scenario idle|scroll|streaming|click|working|hidden|all] [--seconds N]
+ *     [--check] [--budget FILE]
  *
  * The harness attaches to the already-running Electron app over its remote
- * debugging port (`http://127.0.0.1:<port>/json`). It measures the renderer main
- * thread from `Performance.getMetrics`, long tasks from a `long-animation-frame`
- * PerformanceObserver, frame gaps from `requestAnimationFrame` timestamps, and
- * per-process CPU from `SystemInfo.getProcessInfo` on the browser socket.
- *
- * Everything up to the live CDP client is a pure function so the aggregation,
- * percentile, budget-check and table code can be imported and unit-tested
- * without a running app. Importing this module opens no socket.
+ * debugging port. It measures renderer main-thread metrics from
+ * `Performance.getMetrics`, long tasks from a long-animation-frame observer,
+ * frame gaps from a separate rAF sampling pass, and process CPU from
+ * `SystemInfo.getProcessInfo`. Pure functions are exported for unit tests;
+ * importing this module opens no socket.
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -33,7 +31,8 @@ export const BUDGET_METRICS = [
   'longestTaskMs',
   'p95FrameGapMs',
 ];
-export const SCENARIOS = ['idle', 'scroll'];
+export const INTERACTIVE_SCENARIOS = ['idle', 'scroll', 'streaming', 'click', 'working'];
+export const SCENARIOS = [...INTERACTIVE_SCENARIOS, 'hidden'];
 
 const DEFAULT_PORT = 9222;
 const DEFAULT_SECONDS = 5;
@@ -42,10 +41,16 @@ const TARGET_URL_PREFIX = 'app://renderer';
 
 const PREFLIGHT_DURATION_MS = 300;
 const PREFLIGHT_MIN_FRAMES = 2;
+const FRAME_SAMPLE_MAX_SECONDS = 2;
 
 const SCROLL_INTERVAL_MS = 100;
 const SCROLL_DIRECTION_PERIOD_MS = 1000;
 const SCROLL_DELTA_Y = 150;
+
+const STREAM_INTERVAL_MS = 40; // 25 chunks per second
+const CLICK_ACTION_PAUSE_MS = 140;
+const CLICK_STEP_GAP_MS = 60;
+const STATUS_TRAY_TIMEOUT_MS = 5000;
 
 const HTTP_TIMEOUT_MS = 5000;
 const CDP_CALL_TIMEOUT_MS = 15_000;
@@ -53,13 +58,18 @@ const CDP_CONNECT_TIMEOUT_MS = 5000;
 
 const PROBE_KEY = '__lobeDesktopPerfProbe__';
 const COLLECTOR_KEY = '__lobeDesktopPerfCollector__';
+const LOAF_KEY = '__lobeDesktopPerfLoaf__';
+const STREAM_KEY = '__lobeDesktopPerfStreaming__';
+const CLICK_HELPER_KEY = '__lobeDesktopPerfClick__';
+const WORKING_KEY = '__lobeDesktopPerfWorking__';
 
 const USAGE = `Usage: node apps/desktop/scripts/perf/desktopPerf.mjs [options]
 
 Options:
   --port N          remote debugging port (default: $LOBE_PERF_PORT, then ${DEFAULT_PORT})
   --target SUBSTR   attach to the page target whose URL or title contains SUBSTR
-  --scenario NAME   idle | scroll | all (default: ${DEFAULT_SCENARIO})
+  --scenario NAME   ${INTERACTIVE_SCENARIOS.join(' | ')} | hidden | all
+                    (comma-separated lists allowed; "all" = every interactive scenario)
   --seconds N       measurement window per scenario in seconds (default: ${DEFAULT_SECONDS})
   --check           compare every measured scenario with the budget file
   --budget FILE     budget file for --check (default: scripts/perf/budget.json)
@@ -209,12 +219,42 @@ export const aggregateScenario = ({
     taskMsPerSec: mainThread.taskMsPerSec,
     layoutsPerSec: mainThread.layoutsPerSec,
     recalcsPerSec: mainThread.recalcsPerSec,
-    longestTaskMs: longestTaskMs(loafDurations),
-    p95FrameGapMs: p95FrameGapMs(frameTimestamps),
+    // null means "not sampled" (e.g. the hidden scenario runs no page probe),
+    // while [] means "sampled with no entries" and stays numeric.
+    longestTaskMs: loafDurations === null ? NA : longestTaskMs(loafDurations),
+    p95FrameGapMs: frameTimestamps === null ? NA : p95FrameGapMs(frameTimestamps),
     rendererCpuPct: cpu.rendererCpuPct,
     gpuCpuPct: cpu.gpuCpuPct,
     mainCpuPct: cpu.mainCpuPct,
   };
+};
+
+/**
+ * Probe-aware aggregation: `clean` snapshots come from the metric window with
+ * no rAF collector installed, so task/layout/recalc deltas exclude the probe's
+ * per-frame cost. `frames.timestamps` comes from a separate rAF-only pass (or
+ * null when unsampled, e.g. hidden); metrics recorded by that pass are ignored.
+ * `clean.loafDurations` is null when no long-animation-frame observer ran.
+ */
+export const aggregateProbeAwareScenario = ({ scenario, clean, frames = null }) => {
+  const {
+    elapsedSeconds,
+    metricsBefore = [],
+    metricsAfter = [],
+    loafDurations = null,
+    processInfoBefore = null,
+    processInfoAfter = null,
+  } = clean ?? {};
+  return aggregateScenario({
+    scenario,
+    elapsedSeconds,
+    metricsBefore,
+    metricsAfter,
+    loafDurations,
+    frameTimestamps: frames ? frames.timestamps : null,
+    processInfoBefore,
+    processInfoAfter,
+  });
 };
 
 const normalizeResults = (results) => {
@@ -239,6 +279,9 @@ export const checkBudget = (results, budget) => {
     }
     for (const metric of BUDGET_METRICS) {
       const threshold = limits[metric];
+      // `null` means "not budgeted" for this scenario: skip it entirely, even
+      // when the measurement is n/a (e.g. hidden frame gap).
+      if (threshold === null) continue;
       if (typeof threshold !== 'number' || !Number.isFinite(threshold)) {
         missing.push({ scenario, metric, reason: 'missing threshold' });
         continue;
@@ -260,8 +303,7 @@ export const checkBudget = (results, budget) => {
   };
 };
 
-const formatThreshold = (value) =>
-  typeof value === 'number' && Number.isFinite(value) ? String(value) : String(value);
+const formatThreshold = (value) => String(value);
 
 export const formatBudgetReport = (verdict) => {
   const lines = [];
@@ -322,13 +364,36 @@ const parsePort = (raw, label) => {
   return value;
 };
 
-export const scenariosForOption = (scenario) => (scenario === 'all' ? [...SCENARIOS] : [scenario]);
+export const scenariosForOption = (scenario) => {
+  const tokens = String(scenario ?? '')
+    .split(',')
+    .map((token) => token.trim())
+    .filter(Boolean);
+  if (tokens.length === 0) throw new CliUsageError('--scenario must not be empty');
+  const selected = [];
+  const add = (name) => {
+    if (!selected.includes(name)) selected.push(name);
+  };
+  for (const token of tokens) {
+    if (token === 'all') {
+      for (const name of INTERACTIVE_SCENARIOS) add(name);
+    } else if (SCENARIOS.includes(token)) {
+      add(token);
+    } else {
+      throw new CliUsageError(
+        `--scenario must be ${INTERACTIVE_SCENARIOS.join(', ')}, hidden or all (got "${token}")`,
+      );
+    }
+  }
+  return selected;
+};
 
 export const parseArgs = (argv = [], env = {}) => {
   const args = [...argv];
   let portFromArgs;
   let target;
   let scenario = DEFAULT_SCENARIO;
+  let scenarios = scenariosForOption(DEFAULT_SCENARIO);
   let seconds = DEFAULT_SECONDS;
   let check = false;
   let budget;
@@ -365,10 +430,8 @@ export const parseArgs = (argv = [], env = {}) => {
       case '--scenario': {
         const { consumed, value } = readValue(index, '--scenario');
         index += consumed;
-        if (!['all', 'idle', 'scroll'].includes(value)) {
-          throw new CliUsageError(`--scenario must be idle, scroll or all (got "${value}")`);
-        }
         scenario = value;
+        scenarios = scenariosForOption(value);
         break;
       }
       case '--seconds': {
@@ -417,7 +480,7 @@ export const parseArgs = (argv = [], env = {}) => {
     port,
     target,
     scenario,
-    scenarios: scenariosForOption(scenario),
+    scenarios,
     seconds,
     check,
     budget: budget ?? DEFAULT_BUDGET_PATH,
@@ -650,80 +713,84 @@ const readProcessInfo = async (browser) => {
   }
 };
 
-const installProbeExpression = `(() => {
-  const key = ${JSON.stringify(PROBE_KEY)};
-  const previous = globalThis[key];
-  if (previous && typeof previous.stop === 'function') {
-    try { previous.stop(); } catch {}
-  }
-  const state = { active: true, count: 0, handle: 0 };
-  const tick = () => {
-    if (!state.active) return;
-    state.count += 1;
-    state.handle = requestAnimationFrame(tick);
-  };
-  state.handle = requestAnimationFrame(tick);
+const installProbeExpression = `(() => { const key = ${JSON.stringify(PROBE_KEY)}, prev = globalThis[key]; if (prev && typeof prev.stop === 'function') { try { prev.stop(); } catch {} } const state = { active: true, count: 0, handle: 0 }; const tick = () => { if (!state.active) return; state.count += 1; state.handle = requestAnimationFrame(tick); }; state.handle = requestAnimationFrame(tick); globalThis[key] = { stop: () => { state.active = false; cancelAnimationFrame(state.handle); return state.count; } }; return true; })()`;
+const stopProbeExpression = `(() => { const key = ${JSON.stringify(PROBE_KEY)}, probe = globalThis[key]; if (!probe) return 0; delete globalThis[key]; try { return probe.stop(); } catch { return 0; } })()`;
+
+// Frame timestamps come from a separate rAF-only pass; this loop is never
+// installed during the clean metric window (see measureCleanWindow).
+const installFrameCollectorExpression = `(() => { const key = ${JSON.stringify(COLLECTOR_KEY)}, prev = globalThis[key]; if (prev && typeof prev.stop === 'function') { try { prev.stop(); } catch {} } const state = { active: true, frameTimes: [], rafHandle: 0 }; const tick = (timestamp) => { if (!state.active) return; state.frameTimes.push(timestamp); state.rafHandle = requestAnimationFrame(tick); }; state.rafHandle = requestAnimationFrame(tick); globalThis[key] = { stop: () => { if (state.active) { state.active = false; cancelAnimationFrame(state.rafHandle); } return state.frameTimes.slice(); } }; return true; })()`;
+const stopFrameCollectorExpression = `(() => { const key = ${JSON.stringify(COLLECTOR_KEY)}, collector = globalThis[key]; if (!collector) return []; delete globalThis[key]; try { return collector.stop(); } catch { return []; } })()`;
+
+// The long-animation-frame observer stays in the clean window: it has no
+// per-frame callback, only entries for tasks >= 50 ms.
+const installLoafObserverExpression = `(() => { const key = ${JSON.stringify(LOAF_KEY)}, prev = globalThis[key]; if (prev && typeof prev.stop === 'function') { try { prev.stop(); } catch {} } const state = { active: true, loafDurations: [], observer: null }; try { if (typeof PerformanceObserver === 'function') { const observer = new PerformanceObserver((list) => { for (const entry of list.getEntries()) state.loafDurations.push(entry.duration); }); observer.observe({ type: 'long-animation-frame', buffered: false }); state.observer = observer; } } catch {} globalThis[key] = { stop: () => { if (state.active) { state.active = false; if (state.observer) { try { state.observer.disconnect(); } catch {} } } return state.loafDurations.slice(); } }; return true; })()`;
+const stopLoafObserverExpression = `(() => { const key = ${JSON.stringify(LOAF_KEY)}, observer = globalThis[key]; if (!observer) return []; delete globalThis[key]; try { return observer.stop(); } catch { return []; } })()`;
+
+const installStreamingExpression = `(() => {
+  const key = ${JSON.stringify(STREAM_KEY)}, prev = globalThis[key];
+  if (prev && typeof prev.stop === 'function') { try { prev.stop(); } catch {} }
+  const stores = globalThis.__LOBE_STORES, store = stores && typeof stores.chat === 'function' ? stores.chat() : null;
+  if (!store) throw new Error('window.__LOBE_STORES.chat() is unavailable (start the app with remote debugging enabled)');
+  const context = store.internal_getConversationContext();
+  if (!context || !context.agentId) throw new Error('no open conversation to stream into');
+  const messageId = 'perf-stream-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), dispatchContext = { conversationContext: context };
+  const state = { active: true, chunks: 0, content: '', timer: 0 };
+  const remove = () => { try { store.internal_dispatchMessage({ id: messageId, type: 'deleteMessage' }, dispatchContext); } catch {} };
+  globalThis[key] = { stop: () => { if (state.active) { state.active = false; clearTimeout(state.timer); } remove(); return { chars: state.content.length, chunks: state.chunks, messageId }; } };
+  store.internal_dispatchMessage({ id: messageId, type: 'createMessage', value: { agentId: context.agentId, content: '', groupId: context.groupId ?? undefined, role: 'assistant', threadId: context.threadId ?? undefined, topicId: context.topicId ?? undefined } }, dispatchContext, { creationOrigin: 'client' });
+  const tick = () => { if (!state.active) return; state.chunks += 1; state.content += '**Chunk ' + state.chunks + '** lorem ipsum dolor sit amet.\\n\\n'; store.internal_dispatchMessage({ id: messageId, type: 'updateMessage', value: { content: state.content } }, dispatchContext); state.timer = setTimeout(tick, ${STREAM_INTERVAL_MS}); };
+  tick();
+  return { agentId: context.agentId, messageId, topicId: context.topicId ?? null };
+})()`;
+const stopStreamingExpression = `(() => { const key = ${JSON.stringify(STREAM_KEY)}, controller = globalThis[key]; if (!controller) return null; delete globalThis[key]; try { return controller.stop(); } catch { return null; } })()`;
+
+const startWorkingOperationExpression = (operationId) => `(() => {
+  const stores = globalThis.__LOBE_STORES, store = stores && typeof stores.chat === 'function' ? stores.chat() : null;
+  if (!store) throw new Error('window.__LOBE_STORES.chat() is unavailable (start the app with remote debugging enabled)');
+  const agentId = store.activeAgentId, topicId = store.activeTopicId;
+  if (!agentId) throw new Error('no open conversation to seed a working operation in');
+  const operationId = ${JSON.stringify(operationId)};
+  store.startOperation({ context: { agentId, topicId }, metadata: { startTime: Date.now(), turnStartTime: Date.now() }, operationId, type: 'execAgentRuntime' });
+  globalThis[${JSON.stringify(WORKING_KEY)}] = operationId;
+  return { agentId, operationId, topicId };
+})()`;
+const completeWorkingOperationExpression = (operationId) => `(() => {
+  const key = ${JSON.stringify(WORKING_KEY)}, stores = globalThis.__LOBE_STORES, store = stores && typeof stores.chat === 'function' ? stores.chat() : null;
+  const id = globalThis[key] || ${JSON.stringify(operationId)};
+  delete globalThis[key];
+  if (!store || !store.operations || !store.operations[id]) return false;
+  if (store.operations[id].status === 'running') { store.completeOperation(id); return true; }
+  return false;
+})()`;
+
+const installClickHelperExpression = `(() => {
+  const key = ${JSON.stringify(CLICK_HELPER_KEY)};
+  const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width >= 4 && r.height >= 4 && s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0; };
+  const center = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; };
+  const inView = (el) => { if (!visible(el)) return false; const p = center(el); return p.x >= 2 && p.y >= 2 && p.x <= window.innerWidth - 2 && p.y <= window.innerHeight - 2; };
+  const clickable = (el) => { if (!el || el.disabled || !inView(el)) return false; const p = center(el), hit = document.elementFromPoint(p.x, p.y); return !!hit && (el === hit || el.contains(hit) || hit.contains(el)); };
+  const ports = '[data-assitant-action-bar-portal], [data-assistant-group-action-bar-portal], [data-user-action-bar-portal]';
   globalThis[key] = {
-    stop: () => {
-      state.active = false;
-      cancelAnimationFrame(state.handle);
-      return state.count;
+    messageRow() {
+      const rows = Array.from(document.querySelectorAll('[data-message-id]')).filter((row) => { const r = row.getBoundingClientRect(); return visible(row) && row.querySelector(ports) && Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0) >= 24 && r.width >= 80; }).sort((a, b) => { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return Math.abs((ra.top + ra.bottom) / 2 - window.innerHeight / 2) - Math.abs((rb.top + rb.bottom) / 2 - window.innerHeight / 2); });
+      for (const row of rows) { const r = row.getBoundingClientRect(), top = Math.max(r.top, 8), bottom = Math.min(r.bottom, window.innerHeight - 8), x = Math.min(window.innerWidth - 8, Math.max(8, r.left + Math.min(r.width / 2, 240))); for (const t of [0.5, 0.25, 0.75, 0.1, 0.9]) { const y = top + (bottom - top) * t, hit = document.elementFromPoint(x, y); if (hit && (row === hit || row.contains(hit))) return { x: Math.round(x), y: Math.round(y) }; } }
+      return null;
     },
+    messageActionMenu() { const host = document.querySelector('[data-singleton-message-action-bar-host]'); if (!host || host.style.display === 'none') return null; const button = Array.from(host.querySelectorAll('button[aria-haspopup="menu"]')).find(clickable); return button ? { ...center(button), expanded: button.getAttribute('aria-expanded') === 'true' } : null; },
+    accordionToggle() { let buttons = Array.from(document.querySelectorAll('[data-message-id] button.lobe-accordion__trigger[aria-expanded]')).filter(clickable); if (buttons.length === 0) buttons = Array.from(document.querySelectorAll('[data-message-id] button[aria-expanded]')).filter(clickable); return buttons[0] ? { ...center(buttons[0]), expanded: buttons[0].getAttribute('aria-expanded') === 'true' } : null; },
+    sidebarTab(key) { const tabs = Array.from(document.querySelectorAll('button[data-tab-key]')).filter(clickable); if (key !== undefined) { const match = tabs.find((b) => b.dataset.tabKey === key); return match ? { ...center(match), key: match.dataset.tabKey } : null; } if (tabs.length < 2) return null; const active = tabs.find((b) => b.getAttribute('aria-pressed') === 'true'), other = tabs.find((b) => b.getAttribute('aria-pressed') !== 'true'); return active && other ? { active: { ...center(active), key: active.dataset.tabKey }, other: { ...center(other), key: other.dataset.tabKey } } : null; },
+    openMenu() { return Array.from(document.querySelectorAll('[role="menu"]')).some(visible); },
   };
   return true;
 })()`;
+const removeClickHelperExpression = `(() => { const key = ${JSON.stringify(CLICK_HELPER_KEY)}, had = !!globalThis[key]; delete globalThis[key]; return had; })()`;
 
-const stopProbeExpression = `(() => {
-  const key = ${JSON.stringify(PROBE_KEY)};
-  const probe = globalThis[key];
-  if (!probe) return 0;
-  delete globalThis[key];
-  try { return probe.stop(); } catch { return 0; }
-})()`;
-
-const installCollectorExpression = `(() => {
-  const key = ${JSON.stringify(COLLECTOR_KEY)};
-  const previous = globalThis[key];
-  if (previous && typeof previous.stop === 'function') {
-    try { previous.stop(); } catch {}
-  }
-  const state = { active: true, frameTimes: [], loafDurations: [], observer: null, rafHandle: 0 };
-  const tick = (timestamp) => {
-    if (!state.active) return;
-    state.frameTimes.push(timestamp);
-    state.rafHandle = requestAnimationFrame(tick);
-  };
-  state.rafHandle = requestAnimationFrame(tick);
-  try {
-    if (typeof PerformanceObserver === 'function') {
-      const observer = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) state.loafDurations.push(entry.duration);
-      });
-      observer.observe({ type: 'long-animation-frame', buffered: false });
-      state.observer = observer;
-    }
-  } catch {}
-  globalThis[key] = {
-    stop: () => {
-      if (state.active) {
-        state.active = false;
-        cancelAnimationFrame(state.rafHandle);
-        if (state.observer) {
-          try { state.observer.disconnect(); } catch {}
-        }
-      }
-      return { frameTimes: state.frameTimes.slice(), loafDurations: state.loafDurations.slice() };
-    },
-  };
-  return true;
-})()`;
-
-const stopCollectorExpression = `(() => {
-  const key = ${JSON.stringify(COLLECTOR_KEY)};
-  const collector = globalThis[key];
-  if (!collector) return { frameTimes: [], loafDurations: [] };
-  delete globalThis[key];
-  try { return collector.stop(); } catch { return { frameTimes: [], loafDurations: [] }; }
+const STATUS_TRAY_EXPRESSION = `(() => {
+  const glyph = document.querySelector('svg[viewBox="0 0 16 16"] circle[stroke-dasharray="9 18"]');
+  if (!glyph) return false;
+  const rect = glyph.getBoundingClientRect();
+  const style = getComputedStyle(glyph);
+  return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
 })()`;
 
 const VIEWPORT_CENTER_EXPRESSION = `(() => ({
@@ -782,41 +849,218 @@ const driveScroll = async (page, center, seconds) => {
   }
 };
 
-const measureScenario = async ({ browser, page, scenario, seconds }) => {
-  const center = scenario === 'scroll' ? await readViewportCenter(page) : null;
-  await evaluatePage(page, installCollectorExpression);
+const MOUSE_PRESSED = { button: 'left', buttons: 1, clickCount: 1, type: 'mousePressed' };
+const MOUSE_RELEASED = { button: 'left', buttons: 0, clickCount: 1, type: 'mouseReleased' };
+const ESCAPE_KEY = {
+  code: 'Escape',
+  key: 'Escape',
+  nativeVirtualKeyCode: 27,
+  windowsVirtualKeyCode: 27,
+};
+
+const mouseEvent = (page, params) => page.send('Input.dispatchMouseEvent', params);
+const mouseMove = (page, point) =>
+  mouseEvent(page, { button: 'none', buttons: 0, type: 'mouseMoved', ...point });
+const clickAt = async (page, point) => {
+  await mouseMove(page, point);
+  await mouseEvent(page, { ...MOUSE_PRESSED, ...point });
+  await mouseEvent(page, { ...MOUSE_RELEASED, ...point });
+};
+const pressEscape = async (page) => {
+  for (const type of ['keyDown', 'keyUp'])
+    await page.send('Input.dispatchKeyEvent', { ...ESCAPE_KEY, type });
+};
+const quiet = async (fn) => {
+  try {
+    await fn();
+  } catch {
+    // cleanup failures must not mask the measurement result
+  }
+};
+const callClickHelper = (page, method, ...args) =>
+  evaluatePage(
+    page,
+    `(() => { const h = globalThis[${JSON.stringify(CLICK_HELPER_KEY)}]; return h ? h.${method}(${args.map((arg) => JSON.stringify(arg)).join(', ')}) : null; })()`,
+  );
+
+const clickMessageAction = async (page) => {
+  const row = await callClickHelper(page, 'messageRow');
+  if (!row) return;
+  await mouseMove(page, row);
+  await sleep(120);
+  const trigger = await callClickHelper(page, 'messageActionMenu');
+  if (!trigger) return;
+  await clickAt(page, trigger);
+  await sleep(CLICK_ACTION_PAUSE_MS);
+  if (trigger.expanded) return;
+  await clickAt(page, (await callClickHelper(page, 'messageActionMenu')) ?? trigger);
+  await sleep(CLICK_ACTION_PAUSE_MS);
+  if (await callClickHelper(page, 'openMenu')) {
+    await pressEscape(page);
+    await sleep(CLICK_STEP_GAP_MS);
+  }
+};
+
+const clickAccordionToggle = async (page) => {
+  const trigger = await callClickHelper(page, 'accordionToggle');
+  if (!trigger) return;
+  await clickAt(page, trigger);
+  await sleep(CLICK_ACTION_PAUSE_MS);
+  await clickAt(page, trigger);
+  await sleep(CLICK_ACTION_PAUSE_MS);
+};
+
+const clickSidebarTab = async (page) => {
+  const tabs = await callClickHelper(page, 'sidebarTab');
+  if (!tabs) return;
+  await clickAt(page, tabs.other);
+  await sleep(CLICK_ACTION_PAUSE_MS);
+  await clickAt(page, (await callClickHelper(page, 'sidebarTab', tabs.active.key)) ?? tabs.active);
+  await sleep(CLICK_ACTION_PAUSE_MS);
+};
+
+const driveClicks = async (page, durationMs) => {
+  const steps = [clickMessageAction, clickAccordionToggle, clickSidebarTab];
+  const deadline = performance.now() + durationMs;
+  try {
+    await evaluatePage(page, installClickHelperExpression);
+    for (let index = 0; performance.now() < deadline; index += 1) {
+      await steps[index % steps.length](page);
+      const remaining = deadline - performance.now();
+      if (remaining > 0) await sleep(Math.min(CLICK_STEP_GAP_MS, remaining));
+    }
+  } finally {
+    await quiet(async () => {
+      await mouseMove(page, { x: 2, y: 2 });
+      await sleep(80);
+      if (await callClickHelper(page, 'openMenu')) await pressEscape(page);
+    });
+    await quiet(() => evaluatePage(page, removeClickHelperExpression));
+  }
+};
+
+const waitForStatusTray = async (page) => {
+  const deadline = performance.now() + STATUS_TRAY_TIMEOUT_MS;
+  while (performance.now() < deadline) {
+    if (await evaluatePage(page, STATUS_TRAY_EXPRESSION)) return;
+    await sleep(50);
+  }
+  throw new Error('status tray did not appear after seeding a running operation');
+};
+
+const runPhase = async (durationMs, drive) => {
+  const startedAt = performance.now();
+  await drive(durationMs);
+  const remaining = durationMs - (performance.now() - startedAt);
+  if (remaining > 0) await sleep(remaining);
+  return startedAt;
+};
+
+// Frame gaps come from a separate rAF-only sampling pass whose metrics are
+// discarded; the clean metric window never has the rAF collector installed.
+const sampleFrameTimestamps = async (page, durationMs, drive) => {
+  await evaluatePage(page, installFrameCollectorExpression);
+  try {
+    await runPhase(durationMs, drive);
+    const timestamps = await evaluatePage(page, stopFrameCollectorExpression);
+    return Array.isArray(timestamps) ? timestamps : [];
+  } catch (error) {
+    await quiet(() => evaluatePage(page, stopFrameCollectorExpression));
+    throw error;
+  }
+};
+
+const measureCleanWindow = async ({ browser, page, seconds, drive }) => {
+  await evaluatePage(page, installLoafObserverExpression);
   try {
     const processInfoBefore = await readProcessInfo(browser);
     const metricsBefore = await page.send('Performance.getMetrics');
-    const startedAt = performance.now();
-    const durationMs = seconds * 1000;
-    if (scenario === 'scroll') {
-      await Promise.all([sleep(durationMs), driveScroll(page, center, seconds)]);
-    } else {
-      await sleep(durationMs);
-    }
+    const startedAt = await runPhase(seconds * 1000, drive);
     const endedAt = performance.now();
     const metricsAfter = await page.send('Performance.getMetrics');
     const processInfoAfter = await readProcessInfo(browser);
-    const collected = await evaluatePage(page, stopCollectorExpression);
-    const elapsedSeconds = (endedAt - startedAt) / 1000;
-    return aggregateScenario({
-      scenario,
-      elapsedSeconds,
-      metricsBefore: metricsBefore.metrics,
+    const loafDurations = await evaluatePage(page, stopLoafObserverExpression);
+    const clean = {
+      elapsedSeconds: (endedAt - startedAt) / 1000,
+      loafDurations: Array.isArray(loafDurations) ? loafDurations : [],
       metricsAfter: metricsAfter.metrics,
-      frameTimestamps: collected?.frameTimes ?? [],
-      loafDurations: collected?.loafDurations ?? [],
-      processInfoBefore,
+      metricsBefore: metricsBefore.metrics,
       processInfoAfter,
-    });
+      processInfoBefore,
+    };
+    return clean;
   } catch (error) {
-    try {
-      await evaluatePage(page, stopCollectorExpression);
-    } catch {
-      // ignore cleanup failures
-    }
+    await quiet(() => evaluatePage(page, stopLoafObserverExpression));
     throw error;
+  }
+};
+
+const measureHiddenScenario = async ({ browser, page, seconds }) => {
+  const processInfoBefore = await readProcessInfo(browser);
+  const metricsBefore = await page.send('Performance.getMetrics');
+  const startedAt = await runPhase(seconds * 1000, sleep);
+  const endedAt = performance.now();
+  const metricsAfter = await page.send('Performance.getMetrics');
+  const processInfoAfter = await readProcessInfo(browser);
+  const clean = {
+    elapsedSeconds: (endedAt - startedAt) / 1000,
+    loafDurations: null,
+    metricsAfter: metricsAfter.metrics,
+    metricsBefore: metricsBefore.metrics,
+    processInfoAfter,
+    processInfoBefore,
+  };
+  return aggregateProbeAwareScenario({ scenario: 'hidden', clean, frames: null });
+};
+
+const createScenarioSession = async ({ page, scenario }) => {
+  const idle = { cleanup: async () => {}, drive: (ms) => sleep(ms) };
+  if (scenario === 'streaming') {
+    const stop = () => quiet(() => evaluatePage(page, stopStreamingExpression));
+    try {
+      await evaluatePage(page, installStreamingExpression);
+    } catch (error) {
+      await stop();
+      throw error;
+    }
+    return { ...idle, cleanup: stop };
+  }
+  if (scenario === 'working') {
+    const operationId = `op_perf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const complete = () =>
+      quiet(() => evaluatePage(page, completeWorkingOperationExpression(operationId)));
+    try {
+      await evaluatePage(page, startWorkingOperationExpression(operationId));
+      await waitForStatusTray(page);
+    } catch (error) {
+      await complete();
+      throw error;
+    }
+    return { ...idle, cleanup: complete };
+  }
+  if (scenario === 'click') return { ...idle, drive: (ms) => driveClicks(page, ms) };
+  if (scenario === 'scroll') {
+    const center = await readViewportCenter(page);
+    return { ...idle, drive: (ms) => driveScroll(page, center, ms / 1000) };
+  }
+  return idle;
+};
+
+const measureScenario = async ({ browser, page, scenario, seconds }) => {
+  if (scenario === 'hidden') return measureHiddenScenario({ browser, page, seconds });
+  const session = await createScenarioSession({ page, scenario });
+  try {
+    const drive = (ms) => session.drive(ms);
+    const frameMs = Math.min(FRAME_SAMPLE_MAX_SECONDS, seconds) * 1000;
+    const frameTimestamps = await sampleFrameTimestamps(page, frameMs, drive);
+    const clean = await measureCleanWindow({ browser, page, seconds, drive });
+    return aggregateProbeAwareScenario({
+      scenario,
+      clean,
+      frames: { timestamps: frameTimestamps },
+    });
+  } finally {
+    await session.cleanup();
   }
 };
 
@@ -888,10 +1132,15 @@ const run = async (argv, env) => {
       );
     }
 
-    await ensurePainting(page);
-
     const results = [];
+    let paintingChecked = false;
     for (const scenario of options.scenarios) {
+      // Hidden must run without painting (inactive workspace / hidden window);
+      // every visible scenario keeps the painting preflight.
+      if (scenario !== 'hidden' && !paintingChecked) {
+        await ensurePainting(page);
+        paintingChecked = true;
+      }
       const result = await measureScenario({ browser, page, scenario, seconds: options.seconds });
       results.push(result);
     }

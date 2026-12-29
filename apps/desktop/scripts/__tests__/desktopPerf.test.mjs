@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  aggregateProbeAwareScenario,
   aggregateScenario,
   checkBudget,
   computeCpuMetrics,
@@ -8,10 +9,13 @@ import {
   formatBudgetReport,
   formatTable,
   frameGaps,
+  INTERACTIVE_SCENARIOS,
   longestTaskMs,
   p95FrameGapMs,
   parseArgs,
   percentileNearestRank,
+  SCENARIOS,
+  scenariosForOption,
   selectTarget,
   sumCpuTimeByType,
 } from '../perf/desktopPerf.mjs';
@@ -125,6 +129,71 @@ describe('aggregation', () => {
       taskMsPerSec: 250,
     });
   });
+
+  it('reports n/a for frame metrics when no frame sample or LoAF observer ran', () => {
+    const result = aggregateScenario({
+      elapsedSeconds: 2,
+      frameTimestamps: null,
+      loafDurations: null,
+      metricsAfter: metrics(1, 10, 20),
+      metricsBefore: metrics(0.9, 10, 20),
+      scenario: 'hidden',
+    });
+    expect(result.taskMsPerSec).toBeCloseTo(50, 10);
+    expect(result.longestTaskMs).toBe('n/a');
+    expect(result.p95FrameGapMs).toBe('n/a');
+  });
+});
+
+describe('probe-aware aggregation', () => {
+  it('takes main-thread rates from the clean window and frame gaps from the separate rAF pass', () => {
+    const clean = {
+      elapsedSeconds: 3,
+      loafDurations: [{ duration: 62 }],
+      metricsAfter: metrics(1.3, 103, 68),
+      metricsBefore: metrics(1, 100, 50),
+      processInfoAfter: processInfo(11, 5.5, 10.5),
+      processInfoBefore: processInfo(10, 5, 10),
+    };
+    const frames = {
+      // Metrics recorded while the rAF probe ran are deliberately ignored.
+      metricsAfter: metrics(9, 300, 720),
+      metricsBefore: metrics(0, 0, 0),
+      timestamps: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 190],
+    };
+    const result = aggregateProbeAwareScenario({ clean, frames, scenario: 'working' });
+
+    expect(result.scenario).toBe('working');
+    expect(result.taskMsPerSec).toBeCloseTo(100, 10); // 0.3 s × 1000 / 3 s
+    expect(result.layoutsPerSec).toBeCloseTo(1, 10); // 3 / 3
+    expect(result.recalcsPerSec).toBeCloseTo(6, 10); // 18 / 3 — the app's own, not the probe's ~180/s
+    expect(result.longestTaskMs).toBe(62);
+    expect(result.p95FrameGapMs).toBe(100);
+    expect(result.rendererCpuPct).toBeCloseTo(100 / 3, 10);
+    expect(result.gpuCpuPct).toBeCloseTo(50 / 3, 10);
+    expect(result.mainCpuPct).toBeCloseTo(50 / 3, 10);
+  });
+
+  it('reports n/a frame-dependent metrics for a hidden run with no page probe', () => {
+    const result = aggregateProbeAwareScenario({
+      clean: {
+        elapsedSeconds: 2,
+        loafDurations: null,
+        metricsAfter: metrics(1, 10, 20),
+        metricsBefore: metrics(0.9, 10, 20),
+        processInfoAfter: processInfo(2, 1, 1),
+        processInfoBefore: processInfo(1, 0.5, 0.5),
+      },
+      frames: null,
+      scenario: 'hidden',
+    });
+    expect(result.taskMsPerSec).toBeCloseTo(50, 10);
+    expect(result.layoutsPerSec).toBe(0);
+    expect(result.recalcsPerSec).toBe(0);
+    expect(result.p95FrameGapMs).toBe('n/a');
+    expect(result.longestTaskMs).toBe('n/a');
+    expect(result.rendererCpuPct).toBeCloseTo(50, 10);
+  });
 });
 
 describe('budget check', () => {
@@ -209,6 +278,59 @@ describe('budget check', () => {
       { metric: '*', reason: 'no budget for scenario', scenario: 'scroll' },
     ]);
   });
+
+  it('skips null thresholds, including n/a measurements for unbudgeted metrics', () => {
+    const hiddenResult = {
+      gpuCpuPct: 'n/a',
+      layoutsPerSec: 0.5,
+      longestTaskMs: 'n/a',
+      mainCpuPct: 'n/a',
+      p95FrameGapMs: 'n/a',
+      recalcsPerSec: 0.4,
+      rendererCpuPct: 'n/a',
+      scenario: 'hidden',
+      taskMsPerSec: 1,
+    };
+    const hiddenBudget = {
+      hidden: {
+        layoutsPerSec: 5,
+        longestTaskMs: null,
+        p95FrameGapMs: null,
+        recalcsPerSec: 5,
+        taskMsPerSec: 24,
+      },
+    };
+    const verdict = checkBudget([hiddenResult], hiddenBudget);
+    expect(verdict.pass).toBe(true);
+    expect(verdict.breaches).toEqual([]);
+    expect(verdict.missing).toEqual([]);
+    expect(formatBudgetReport(verdict)).toBe('PASS hidden');
+
+    const looseScroll = {
+      scroll: { ...budget.scroll, p95FrameGapMs: null, recalcsPerSec: null },
+    };
+    const loudResult = { ...results[1], p95FrameGapMs: 'n/a', recalcsPerSec: 9999 };
+    expect(checkBudget([loudResult], looseScroll).pass).toBe(true);
+  });
+
+  it('still fails a non-null budget without a threshold or a numeric measurement', () => {
+    const missingThreshold = checkBudget(results, {
+      idle: budget.idle,
+      scroll: { ...budget.scroll, recalcsPerSec: undefined },
+    });
+    expect(missingThreshold.pass).toBe(false);
+    expect(missingThreshold.missing).toEqual([
+      { metric: 'recalcsPerSec', reason: 'missing threshold', scenario: 'scroll' },
+    ]);
+
+    const missingMeasurement = checkBudget([{ ...results[0], p95FrameGapMs: 'n/a' }], {
+      idle: { ...budget.idle, p95FrameGapMs: 10 },
+    });
+    expect(missingMeasurement.pass).toBe(false);
+    expect(missingMeasurement.missing).toEqual([
+      { metric: 'p95FrameGapMs', reason: 'missing measurement', scenario: 'idle' },
+    ]);
+  });
 });
 
 describe('table formatting', () => {
@@ -281,6 +403,29 @@ describe('table formatting', () => {
     expect(table).toContain('n/a');
     expect(table.split('\n')).toHaveLength(2);
   });
+
+  it('prints n/a for hidden frame-gap and LoAF columns while keeping numeric rates', () => {
+    const table = formatTable([
+      {
+        gpuCpuPct: 0.1,
+        layoutsPerSec: 0,
+        longestTaskMs: 'n/a',
+        mainCpuPct: 0.2,
+        p95FrameGapMs: 'n/a',
+        recalcsPerSec: 0.4,
+        rendererCpuPct: 0.6,
+        scenario: 'hidden',
+        taskMsPerSec: 1.2,
+      },
+    ]);
+    const [header, row] = table.split('\n');
+    expect(header).toContain('longest task ms');
+    expect(header).toContain('p95 frame gap ms');
+    expect(row).toMatch(/^hidden\s+/);
+    expect(row).toContain('1.2');
+    expect(row).toContain('0.4');
+    expect(row.match(/n\/a/g)).toHaveLength(2);
+  });
 });
 
 describe('argument and target handling', () => {
@@ -289,7 +434,7 @@ describe('argument and target handling', () => {
       check: false,
       port: 9222,
       scenario: 'all',
-      scenarios: ['idle', 'scroll'],
+      scenarios: ['idle', 'scroll', 'streaming', 'click', 'working'],
       seconds: 5,
     });
     expect(parseArgs([], { LOBE_PERF_PORT: '9333' })).toMatchObject({ port: 9333 });
@@ -326,6 +471,30 @@ describe('argument and target handling', () => {
     expect(() => parseArgs(['--scenario', 'bogus'], {})).toThrow(/scenario/);
     expect(() => parseArgs(['--unknown'], {})).toThrow(/unknown option/);
     expect(() => parseArgs([], { LOBE_PERF_PORT: 'not-a-port' })).toThrow(/LOBE_PERF_PORT/);
+  });
+
+  it('parses new scenarios, comma-separated lists and keeps hidden out of all', () => {
+    expect(SCENARIOS).toEqual(['idle', 'scroll', 'streaming', 'click', 'working', 'hidden']);
+    expect(INTERACTIVE_SCENARIOS).toEqual(['idle', 'scroll', 'streaming', 'click', 'working']);
+    expect(scenariosForOption('all')).toEqual(INTERACTIVE_SCENARIOS);
+    expect(scenariosForOption('hidden')).toEqual(['hidden']);
+    expect(scenariosForOption('idle,scroll')).toEqual(['idle', 'scroll']);
+    expect(scenariosForOption('idle,idle,hidden')).toEqual(['idle', 'hidden']);
+
+    expect(parseArgs(['--scenario', 'hidden'], {})).toMatchObject({
+      scenario: 'hidden',
+      scenarios: ['hidden'],
+    });
+    expect(parseArgs(['--scenario=streaming,click,working'], {})).toMatchObject({
+      scenarios: ['streaming', 'click', 'working'],
+    });
+    expect(parseArgs(['--scenario', 'all'], {}).scenarios).toEqual(INTERACTIVE_SCENARIOS);
+    expect(parseArgs(['--scenario', 'all,hidden'], {}).scenarios).toEqual([
+      ...INTERACTIVE_SCENARIOS,
+      'hidden',
+    ]);
+    expect(() => scenariosForOption('')).toThrow(/scenario/);
+    expect(() => parseArgs(['--scenario', 'hidden,nope'], {})).toThrow(/scenario/);
   });
 
   it('prefers the app://renderer page target and honours an explicit substring', () => {
