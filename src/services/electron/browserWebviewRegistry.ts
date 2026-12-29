@@ -3,24 +3,47 @@ import { ensureElectronIpc } from '@/utils/electron/ipc';
 const BROWSER_PARTITION = 'persist:lobe-browser-app';
 const HIDDEN_HOST_ID = 'lobe-browser-retained-webviews';
 const PORTAL_ROOT_ID = 'lobe-ui-theme-app';
-export const MAX_RETAINED_BROWSER_WEBVIEWS = 10;
-const RETAINED_IN_USE_GRACE_MS = 60_000;
+export const MAX_RETAINED_BROWSER_WEBVIEWS = 3;
+/** A parked guest untouched for this long is destroyed (at most 60 s). */
+export const PARKED_IDLE_TIMEOUT_MS = 45_000;
+/** A guest a browser-control call touched inside this window is not evicted. */
+const RETAINED_IN_USE_GRACE_MS = PARKED_IDLE_TIMEOUT_MS;
 const BOUNDS_POLL_INTERVAL_MS = 100;
 const RESIZE_BRIDGE_WIDTH = 10;
+/** How long presenting a guest for a capture waits for a compositor frame. */
+const PRESENT_FRAME_TIMEOUT_MS = 50;
 /**
- * Where a guest waits while no pane shows it. It must stay inside the viewport:
- * Chromium stops compositing a guest moved off-screen, so `capturePage` then
- * hangs or rejects with `UnknownVizError` and `requestAnimationFrame` stalls —
- * a background agent could navigate and read such a page but never screenshot
- * it. Opacity 0 plus `pointer-events: none` keeps it invisible and inert.
+ * Where a parked guest waits while no pane shows it and no browser-control call
+ * is using it. It is hidden (`visibility: hidden`) and moved outside the
+ * rendered viewport, so Chromium stops drawing and compositing it and throttles
+ * the off-screen guest, while it never intercepts pointer events. Its layout
+ * box stays 1200x800 so the guest's viewport (and scroll position) survive
+ * parking and a capture only has to bring it back on screen — `capturePage`
+ * needs a composited frame, so a control call presents the guest in
+ * `PRESENTED_STYLE` while it runs and parks it again afterwards. We never
+ * override the `webview` tag's internal `display: flex`.
  */
 const PARKED_STYLE = {
+  height: '800px',
+  left: '-10000px',
+  pointerEvents: 'none',
+  position: 'fixed',
+  top: '-10000px',
+  visibility: 'hidden',
+  width: '1200px',
+} as const;
+/**
+ * Hidden but inside the viewport, so Chromium composites the guest again for
+ * the duration of a browser-control call while it stays invisible and inert.
+ */
+const PRESENTED_STYLE = {
   height: '800px',
   left: '0px',
   opacity: '0',
   pointerEvents: 'none',
   position: 'fixed',
-  top: '0',
+  top: '0px',
+  visibility: 'visible',
   width: '1200px',
 } as const;
 // `lobe-` is the published block prefix from @lobehub/ui v6.2; the `base-`
@@ -33,11 +56,16 @@ interface BrowserWebviewElement extends HTMLElement {
 }
 
 interface RetainedWebview {
+  /** In-flight browser-control calls; the guest must stay alive and presented. */
+  activeControls: number;
   boundsFrame?: number;
   boundsPollTimer?: number;
   host?: HTMLElement;
+  idleTimer?: number;
   interactionBridge?: HTMLDivElement;
   lastBoundsKey?: string;
+  /** Last time a browser-control call touched this guest. */
+  lastControlAt?: number;
   /** Last panel size sent to the main process, so a fixed viewport refits on resize. */
   lastPanelSizeKey?: string;
   lastUsedAt: number;
@@ -46,8 +74,16 @@ interface RetainedWebview {
   restoreInteraction?: () => void;
   sessionId: string;
   syncBounds?: () => void;
+  /** Whether the guest is currently on screen in its pane. */
   visible: boolean;
   webview: BrowserWebviewElement;
+}
+
+/** A host whose idle guest was destroyed; showing it again reopens the page. */
+interface DormantHost {
+  check: () => void;
+  host: HTMLElement;
+  observer?: ResizeObserver;
 }
 
 const getHiddenHost = () => {
@@ -76,13 +112,16 @@ const getHiddenHost = () => {
 };
 
 class BrowserWebviewRegistry {
+  private dormant = new Map<string, DormantHost>();
   private retained = new Map<string, RetainedWebview>();
 
   async attach(sessionId: string, host: HTMLElement): Promise<BrowserWebviewElement> {
+    this.clearDormant(sessionId);
     const webview = await this.ensure(sessionId);
     const retained = this.retained.get(sessionId);
     if (retained) {
       this.stopBoundsSync(retained);
+      this.clearIdleDestruction(retained);
       retained.host = host;
       retained.lastUsedAt = Date.now();
       retained.visible = true;
@@ -99,6 +138,7 @@ class BrowserWebviewRegistry {
       opacity: '1',
       pointerEvents: 'auto',
       position: 'fixed',
+      visibility: 'visible',
       zIndex: '',
     });
     if (retained) this.syncBounds(retained);
@@ -106,10 +146,14 @@ class BrowserWebviewRegistry {
   }
 
   async detach(sessionId: string, host?: HTMLElement): Promise<void> {
+    const dormant = this.dormant.get(sessionId);
+    if (dormant && (!host || dormant.host === host)) this.clearDormant(sessionId);
+
     const retained = this.retained.get(sessionId);
     if (!retained) return;
 
-    const webview = await retained.ready;
+    await retained.ready;
+    if (this.retained.get(sessionId) !== retained) return;
     if (host && retained.host !== host) return;
 
     this.stopBoundsSync(retained);
@@ -117,13 +161,16 @@ class BrowserWebviewRegistry {
     retained.lastUsedAt = Date.now();
     retained.lastBoundsKey = undefined;
     retained.visible = false;
-    Object.assign(webview.style, PARKED_STYLE);
+    // A browser-control call may be presenting the guest right now; release parks it.
+    if (retained.activeControls === 0) this.park(retained);
+    this.scheduleIdleDestruction(retained);
   }
 
   ensure(sessionId: string): Promise<BrowserWebviewElement> {
     const existing = this.retained.get(sessionId);
     if (existing) {
       existing.lastUsedAt = Date.now();
+      if (!existing.visible) this.scheduleIdleDestruction(existing);
       return existing.ready;
     }
 
@@ -155,6 +202,7 @@ class BrowserWebviewRegistry {
     });
 
     const retained: RetainedWebview = {
+      activeControls: 0,
       lastUsedAt: Date.now(),
       ready,
       sessionId,
@@ -164,14 +212,108 @@ class BrowserWebviewRegistry {
     this.retained.set(sessionId, retained);
     getHiddenHost().append(webview);
     Object.assign(webview.style, PARKED_STYLE);
+    this.scheduleIdleDestruction(retained);
+
+    // A pane that stayed mounted behind another sidebar tab keeps its host;
+    // bind the fresh webview to it so showing the pane displays the page again.
+    const dormant = this.dormant.get(sessionId);
+    if (dormant) {
+      this.clearDormant(sessionId);
+      const { host } = dormant;
+      void ready
+        .then(() => {
+          if (this.retained.get(sessionId) !== retained) return;
+          return this.attach(sessionId, host);
+        })
+        .catch(() => {});
+    }
 
     return ready;
   }
 
-  /** Keep a background guest out of LRU eviction while an agent is driving it. */
-  touch(sessionId: string): void {
+  /**
+   * Marks the guest as in use by a browser-control call — keeping it out of
+   * eviction and idle destruction — and, while its pane is parked, exposes it
+   * to the compositor for the duration of the call. Returns a release callback
+   * that parks the guest again (never used for the visible pane).
+   */
+  touch(sessionId: string): (() => void) | undefined {
     const retained = this.retained.get(sessionId);
-    if (retained) retained.lastUsedAt = Date.now();
+    if (!retained) return undefined;
+    // Refresh whether the pane is on screen before deciding to present it.
+    if (retained.host) this.syncBounds(retained);
+    return this.beginUse(retained, true);
+  }
+
+  /**
+   * Presents a parked guest for another renderer browser call (a navigation):
+   * the guest stays recently used and is composed at its fixed layout size for
+   * the duration of the call, without counting as a browser-control touch.
+   */
+  present(sessionId: string): (() => void) | undefined {
+    const retained = this.retained.get(sessionId);
+    if (!retained) return undefined;
+    if (retained.host) this.syncBounds(retained);
+    return this.beginUse(retained, false);
+  }
+
+  /**
+   * Same as `touch`, but waits until the presented guest had a chance to draw a
+   * compositor frame — a screenshot of a guest that was just shown would
+   * otherwise be rejected or empty.
+   */
+  async presentForCapture(sessionId: string): Promise<(() => void) | undefined> {
+    const retained = this.retained.get(sessionId);
+    if (!retained) return undefined;
+    if (retained.host) this.syncBounds(retained);
+    const wasParked = !retained.visible && retained.activeControls === 0;
+    const release = this.beginUse(retained, true);
+    if (wasParked) await this.waitForCompositorFrame();
+    return release;
+  }
+
+  private beginUse(retained: RetainedWebview, control: boolean): () => void {
+    const now = Date.now();
+    retained.activeControls += 1;
+    retained.lastUsedAt = now;
+    if (control) retained.lastControlAt = now;
+    this.clearIdleDestruction(retained);
+    if (!retained.visible) Object.assign(retained.webview.style, PRESENTED_STYLE);
+
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      retained.activeControls -= 1;
+      if (retained.activeControls > 0) return;
+      if (this.retained.get(retained.sessionId) !== retained) return;
+      if (retained.visible) {
+        this.syncBounds(retained);
+      } else {
+        this.park(retained);
+        this.scheduleIdleDestruction(retained);
+      }
+      this.evictColdWebviews(0);
+    };
+  }
+
+  private waitForCompositorFrame(): Promise<void> {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        resolve();
+      };
+      // Bounded so a hidden app window (no animation frames) never hangs a capture.
+      const timer = window.setTimeout(finish, PRESENT_FRAME_TIMEOUT_MS);
+      const raf =
+        typeof window.requestAnimationFrame === 'function'
+          ? window.requestAnimationFrame.bind(window)
+          : (callback: FrameRequestCallback) => window.setTimeout(() => callback(Date.now()), 16);
+      raf(() => raf(finish));
+    });
   }
 
   private async activate(sessionId: string, webview: BrowserWebviewElement): Promise<void> {
@@ -223,8 +365,78 @@ class BrowserWebviewRegistry {
     }
   }
 
+  private park(retained: RetainedWebview): void {
+    Object.assign(retained.webview.style, PARKED_STYLE);
+  }
+
+  private clearIdleDestruction(retained: RetainedWebview): void {
+    if (retained.idleTimer === undefined) return;
+    window.clearTimeout(retained.idleTimer);
+    retained.idleTimer = undefined;
+  }
+
+  private scheduleIdleDestruction(retained: RetainedWebview): void {
+    this.clearIdleDestruction(retained);
+    if (retained.visible || retained.activeControls > 0) return;
+    retained.idleTimer = window.setTimeout(() => {
+      retained.idleTimer = undefined;
+      if (retained.visible || retained.activeControls > 0) return;
+      if (this.retained.get(retained.sessionId) !== retained) return;
+      this.destroyRetained(retained);
+    }, PARKED_IDLE_TIMEOUT_MS);
+  }
+
+  private destroyRetained(retained: RetainedWebview): void {
+    this.clearIdleDestruction(retained);
+    this.stopBoundsSync(retained);
+    const { host, sessionId, webview } = retained;
+    if (this.retained.get(sessionId) === retained) this.retained.delete(sessionId);
+    // Removing the <webview> destroys its guest WebContents; the main process
+    // releases the session page on the guest's `destroyed` event.
+    webview.remove();
+    if (host?.isConnected) this.watchDormantHost(sessionId, host);
+  }
+
+  private clearDormant(sessionId: string): void {
+    const dormant = this.dormant.get(sessionId);
+    if (!dormant) return;
+    dormant.observer?.disconnect();
+    this.dormant.delete(sessionId);
+  }
+
+  /**
+   * A pane that stayed mounted while hidden (e.g. another sidebar tab was
+   * selected) keeps its host element; when the pane is shown again the host
+   * regains a size and the session gets a fresh webview and page.
+   */
+  private watchDormantHost(sessionId: string, host: HTMLElement): void {
+    this.clearDormant(sessionId);
+    const check = () => {
+      const current = this.dormant.get(sessionId);
+      if (!current || current.host !== host) return;
+      if (!host.isConnected || this.retained.has(sessionId)) {
+        this.clearDormant(sessionId);
+        return;
+      }
+      if (!this.isHostOnScreen(host)) return;
+      this.clearDormant(sessionId);
+      void this.attach(sessionId, host).catch((error) => {
+        console.error('[BrowserWebviewRegistry] Failed to reopen browser webview:', error);
+      });
+    };
+    const observer = new ResizeObserver(check);
+    observer.observe(host);
+    this.dormant.set(sessionId, { check, host, observer });
+  }
+
+  private isHostOnScreen(host: HTMLElement): boolean {
+    const bounds = host.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return false;
+    return !this.isClippedByCollapsedAncestor(host);
+  }
+
   private syncBounds(retained: RetainedWebview): void {
-    if (!retained.visible || !retained.host) return;
+    if (!retained.host) return;
     const bounds = retained.host.getBoundingClientRect();
     const clippedByAncestor = this.isClippedByCollapsedAncestor(retained.host);
     const boundsKey = `${clippedByAncestor},${bounds.left},${bounds.top},${bounds.width},${bounds.height}`;
@@ -235,19 +447,28 @@ class BrowserWebviewRegistry {
     // ancestor collapses to zero. Checking the host alone therefore misses the
     // closed state and leaves the guest's last compositor frame on screen.
     if (clippedByAncestor || bounds.width <= 0 || bounds.height <= 0) {
-      Object.assign(retained.webview.style, PARKED_STYLE);
+      const wasVisible = retained.visible;
+      retained.visible = false;
+      // A control call may be presenting the guest right now; keep that box.
+      if (retained.activeControls === 0) this.park(retained);
       if (retained.interactionBridge) {
         retained.interactionBridge.style.pointerEvents = 'none';
         retained.interactionBridge.style.visibility = 'hidden';
       }
+      if (wasVisible || retained.idleTimer === undefined) {
+        this.scheduleIdleDestruction(retained);
+      }
       return;
     }
 
+    retained.visible = true;
+    this.clearIdleDestruction(retained);
     Object.assign(retained.webview.style, {
       height: `${bounds.height}px`,
       left: `${bounds.left}px`,
       opacity: '1',
       top: `${bounds.top}px`,
+      visibility: 'visible',
       width: `${bounds.width}px`,
     });
     this.reportPanelSize(retained, bounds);
@@ -383,19 +604,33 @@ class BrowserWebviewRegistry {
     retained.interactionBridge = bridge;
   }
 
-  private evictColdWebviews(): void {
-    if (this.retained.size < MAX_RETAINED_BROWSER_WEBVIEWS) return;
+  /**
+   * Enforce the cap: a new session evicts the least-recently-used parked guest
+   * right away (no grace blocking it), skipping the visible pane, guests still
+   * in a control call, and — when possible — guests a control call touched
+   * inside the in-use grace window. `reserve` is how many slots the caller is
+   * about to take (1 before creating a webview, 0 when trimming after a call).
+   */
+  private evictColdWebviews(reserve = 1): void {
+    while (this.retained.size + reserve > MAX_RETAINED_BROWSER_WEBVIEWS) {
+      const candidate = this.pickEvictionCandidate();
+      if (!candidate) return;
+      this.destroyRetained(candidate);
+    }
+  }
+
+  private pickEvictionCandidate(): RetainedWebview | undefined {
+    const parked = [...this.retained.values()].filter(
+      (retained) => !retained.visible && retained.activeControls === 0,
+    );
+    if (parked.length === 0) return undefined;
 
     const evictionCutoff = Date.now() - RETAINED_IN_USE_GRACE_MS;
-    const candidate = [...this.retained.entries()]
-      .filter(([, retained]) => !retained.visible && retained.lastUsedAt < evictionCutoff)
-      .sort(([, a], [, b]) => a.lastUsedAt - b.lastUsedAt)[0];
-    if (!candidate) return;
-
-    const [sessionId, retained] = candidate;
-    this.stopBoundsSync(retained);
-    this.retained.delete(sessionId);
-    retained.webview.remove();
+    const cold = parked.filter(
+      (retained) => retained.lastControlAt === undefined || retained.lastControlAt < evictionCutoff,
+    );
+    const pool = cold.length > 0 ? cold : parked;
+    return pool.sort((a, b) => a.lastUsedAt - b.lastUsedAt)[0];
   }
 }
 

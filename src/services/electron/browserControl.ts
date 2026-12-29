@@ -29,48 +29,72 @@ class ElectronBrowserControlService {
   }
 
   click(params: BrowserControlClickParams): Promise<BrowserControlClickResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.click(params);
+    return this.withControl(params.sessionId, () => this.ipc.browserControl.click(params));
   }
 
   fill(params: BrowserControlFillParams): Promise<BrowserControlResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.fill(params);
+    return this.withControl(params.sessionId, () => this.ipc.browserControl.fill(params));
   }
 
   press(params: BrowserControlPressParams): Promise<BrowserControlResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.press(params);
+    return this.withControl(params.sessionId, () => this.ipc.browserControl.press(params));
   }
 
   readPage(params: BrowserControlParams): Promise<BrowserControlReadPageResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.readPage(params);
+    return this.withControl(params.sessionId, () => this.ipc.browserControl.readPage(params));
   }
 
+  /**
+   * A parked guest is out of the compositor: `capturePage` rejects or hangs
+   * until the guest is presented again. The registry exposes it for the whole
+   * capture and parks it again afterwards.
+   */
   screenshot(params: BrowserControlParams): Promise<BrowserControlScreenshotResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.screenshot(params);
+    return this.withPresentationForCapture(params.sessionId, () =>
+      this.ipc.browserControl.screenshot(params),
+    );
   }
 
   scroll(params: BrowserControlScrollParams): Promise<BrowserControlResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.scroll(params);
+    return this.withControl(params.sessionId, () => this.ipc.browserControl.scroll(params));
   }
 
   setViewport(params: BrowserControlSetViewportParams): Promise<BrowserControlSetViewportResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.setViewport(params);
+    return this.withControl(params.sessionId, () => this.ipc.browserControl.setViewport(params));
   }
 
   snapshot(params: BrowserControlParams): Promise<BrowserControlSnapshotResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.snapshot(params);
+    return this.withControl(params.sessionId, () => this.ipc.browserControl.snapshot(params));
   }
 
   waitFor(params: BrowserControlWaitForParams): Promise<BrowserControlResult> {
-    browserWebviewRegistry.touch(params.sessionId);
-    return this.ipc.browserControl.waitFor(params);
+    return this.withControl(params.sessionId, () => this.ipc.browserControl.waitFor(params));
+  }
+
+  /**
+   * Marks the guest as in use for the call (so idle destruction and LRU
+   * eviction skip it) and lets the registry expose a parked guest to the
+   * compositor until the call settles.
+   */
+  private async withControl<T>(sessionId: string, call: () => Promise<T>): Promise<T> {
+    const release = browserWebviewRegistry.touch(sessionId);
+    try {
+      return await call();
+    } finally {
+      release?.();
+    }
+  }
+
+  private async withPresentationForCapture<T>(
+    sessionId: string,
+    call: () => Promise<T>,
+  ): Promise<T> {
+    const release = await browserWebviewRegistry.presentForCapture(sessionId);
+    try {
+      return await call();
+    } finally {
+      release?.();
+    }
   }
 }
 

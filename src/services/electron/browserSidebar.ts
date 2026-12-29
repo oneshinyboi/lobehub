@@ -45,7 +45,14 @@ class ElectronBrowserSidebarService {
 
   async navigate(params: BrowserSidebarNavigateParams): Promise<BrowserSidebarResult> {
     await browserWebviewRegistry.ensure(params.sessionId);
-    return this.ipc.browserSidebar.navigate(params);
+    // Keep the guest presented (and out of idle destruction) while it loads, so
+    // a background page is laid out at the same size as a visible one.
+    const release = browserWebviewRegistry.present(params.sessionId);
+    try {
+      return await this.ipc.browserSidebar.navigate(params);
+    } finally {
+      release?.();
+    }
   }
 
   openExternal(params: BrowserSidebarSessionParams): Promise<BrowserSidebarResult> {

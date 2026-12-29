@@ -93,6 +93,8 @@ export default class BrowserSidebarCtr extends ControllerModule {
   static override readonly groupName = 'browserSidebar';
 
   private partitionConfigured = false;
+  /** Last URL of a destroyed guest, reloaded when the session is reopened. */
+  private lastUrls = new Map<string, string>();
   private pages = new Map<
     string,
     {
@@ -484,6 +486,17 @@ export default class BrowserSidebarCtr extends ControllerModule {
     });
     this.wirePage(params.sessionId, webContents);
     this.updateSnapshot(params.sessionId);
+
+    // The renderer destroyed an idle guest and reopened the session with a
+    // fresh webview: bring the page it was showing back.
+    const lastUrl = this.lastUrls.get(params.sessionId);
+    if (lastUrl) {
+      this.lastUrls.delete(params.sessionId);
+      void webContents.loadURL(lastUrl).catch((error) => {
+        logger.debug(`Failed to restore browser page ${params.sessionId}: ${error.message}`);
+      });
+    }
+
     return { success: true };
   }
 
@@ -609,7 +622,11 @@ export default class BrowserSidebarCtr extends ControllerModule {
     });
     webContents.once('destroyed', () => {
       this.wiredWebContents.delete(webContents.id);
-      if (this.pages.get(sessionId)?.webContentsId === webContents.id) {
+      const page = this.pages.get(sessionId);
+      if (page?.webContentsId === webContents.id) {
+        if (page.url && page.url !== DEFAULT_BROWSER_URL && isSupportedNavigationUrl(page.url)) {
+          this.lastUrls.set(sessionId, page.url);
+        }
         this.pages.delete(sessionId);
         this.updateSnapshot(sessionId);
       }
