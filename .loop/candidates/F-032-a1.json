@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "feature": "F-032",
+  "attempt": 1,
+  "attemptId": "F-032-a1",
+  "base": "b41265e2f8202cc973aaec2dde0f1e6730841b18",
+  "head": "5815f47a2b5cd5d23eb819161213429354d401af",
+  "branch": "feature/F-032-a1",
+  "contractHash": "7d756e70452b2f5e890e09c13dcf190229b89cb12cf501313af7e69200b18a50",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+    "src/services/electron/browserControl.ts",
+    "src/services/electron/browserSidebar.ts",
+    "src/services/electron/browserWebviewRegistry.test.ts",
+    "src/services/electron/browserWebviewRegistry.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/services/electron/browserControl.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/services/electron/browserSidebar.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/services/electron/browserWebviewRegistry.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/services/electron/browserWebviewRegistry.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-29T19:56:32.601Z"
+}

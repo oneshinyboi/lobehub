@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-044",
+  "title": "Interaction cost: cut click, popover and tab-switch work",
+  "goal": "After this ships, ordinary interactions — opening message actions, tool inspectors, menus and popovers, switching working-sidebar tabs or topics, sending from the composer — stay within a small budget over idle on the main thread and keep input response (Event Timing/INP) low, instead of re-rendering lists or recalculating large subtrees per click.",
+  "goalRef": "",
+  "description": "Instrumentation-first: the desktop perf harness has no click/interaction scenario today (idle + scroll only), so interaction cost is unmeasured. F-040 adds a scripted click scenario (message actions, popovers, tab/topic switch, composer send; Event Timing/INP + task/layout/recalc/frame gap). Once it measures a baseline, trace the hot interactions chosen by that baseline and remove repeated work: whole-list or whole-row re-renders on open/close, hover/click state at high ancestors, transitions touching large subtrees, redundant layout reads in handlers. Do not change look or motion. Verify with the F-040 click scenario (A/B), CDP trace, and existing interaction tests.",
+  "base": "b41265e2f8202cc973aaec2dde0f1e6730841b18",
+  "branch": "feature/F-044-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

@@ -1907,8 +1907,8 @@
       "id": "F-032",
       "title": "Parked in-app browser pages stop costing CPU and memory",
       "description": "The in-app browser retains a <webview> per visited browser session after its pane unmounts, parked inside the viewport at opacity 0 (src/services/electron/browserWebviewRegistry.ts) - up to 10 guests live at once (~80 MB each) and they keep compositing and executing while parked (measured 23 guest renderers / 1.87 GB). Make parked pages actually cheap: destroy idle guests, cap and evict correctly, and stop keeping parked webviews inside the viewport compositing when no capture is pending. Keep instant reopen for the active pane and agent screenshots working.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-032.json",
       "branch": "feature/F-032-a1",
@@ -1916,7 +1916,44 @@
         "stampedAt": "2026-12-29T10:42:57.109Z",
         "topicId": "tpc_bWQaVbsloqnM",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-032-a1",
+          "number": 1,
+          "base": "b41265e2f8202cc973aaec2dde0f1e6730841b18",
+          "branch": "feature/F-032-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-032-a1",
+          "contractHash": "7d756e70452b2f5e890e09c13dcf190229b89cb12cf501313af7e69200b18a50",
+          "state": "landed",
+          "createdAt": "2026-12-29T19:37:24.372Z",
+          "implementTaskId": "task_ByanTBOlhHpv",
+          "implementTaskIdentifier": "T-134",
+          "head": "5815f47a2b5cd5d23eb819161213429354d401af",
+          "candidate": ".loop/candidates/F-032-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_fYqYjBjLL7Ab",
+              "taskIdentifier": "T-135",
+              "sha": "5815f47a2b5cd5d23eb819161213429354d401af",
+              "at": "2026-12-29T19:56:35.410Z"
+            }
+          ],
+          "evaluatorTaskId": "task_fYqYjBjLL7Ab",
+          "evaluatorTaskIdentifier": "T-135",
+          "verificationRound": 1,
+          "mergeSha": "5815f47a2b5cd5d23eb819161213429354d401af",
+          "receipt": ".loop/evaluations/F-032-a1-5815f47a2b5c.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-032 a1: PASS at 5815f47a2b5cd5d23eb819161213429354d401af. Parked browser webviews are hidden off-screen out of the compositor, capped at 3 with LRU eviction, idle-destroyed after 45 s, and still capture/control from the background; product checks on the built candidate app all passed.\n\n# F-032 verification notes (evaluator a1)\n\nCandidate: 5815f47a2b5cd5d23eb819161213429354d401af\nBase: b41265e2f8202cc973aaec2dde0f1e6730841b18\nVerdict: PASS\n\n## Harness\n\n- Built the candidate renderer (`bun run build:renderer`) and the candidate desktop main\n  (`vite build --config vite.main.config.ts`) from a detached eval worktree at the candidate\n  SHA. Both were repacked into `dist/renderer` + `dist/main` of a copy of the installed\n  app's `core.asar` (the installed app.asar / shell / Electron 44.5.1 / Chrome 152 untouched).\n- Why main too: the candidate changes `BrowserSidebarCtr.ts` (restore the last URL when an\n  idle-destroyed guest is reopened), which is compiled into `dist/main`; swapping only the\n  renderer (as the contract's setup text says) would have left the old main that cannot\n  restore a destroyed page's URL. This offline checkout lacks some desktop devDependencies\n  that the production main build needs, so the eval-worktree `node_modules` got build-only\n  no-op/working stubs (untracked, outside the candidate commit):\n  `@vanilla-extract/vite-plugin` + `@vanilla-extract/css` (no-op; only overlay *.css.ts),\n  `zod-compiler/vite` (no-op), `@auv-js/cli/binary` + `@auv-js/sdk/node` (throw),\n  `get-port-please` (real net-based free-port lookup), `fetch-socks` (throw),\n  `electron-store` (small JSON file store), `electron-updater` / `electron-sparkle-updater`\n  (no-op, never invoked). None of the files under review are affected by these; the app\n  booted, signed-in profile loaded, browser/webview flow ran normally.\n- App copy: `/home/diamond/.lobe-eval/F-032/app`; profile: isolated selective copy at\n  `/home/diamond/.lobe-eval/F-032/profile` (gatewayEnabled=false, storagePath redirected into\n  the copy, no Singleton/DevToolsActivePort copied, no user profile writes).\n- Launched detached in its own session with `setsid env LOBE_IPC_ID=eval-f032-a1 ...` on CDP\n  port 9349; main PID 3056561; window visible and focused (niri: focused=true). The user's\n  running LobeHub app (PID 2981451) was never signalled or touched.\n- Opened the Loop Planner conversation (`/agent/agt_K53pT283AoL6/tpc_bWQaVbsloqnM`) and a\n  browser page through the app's own `openInBrowserTab('https://example.com')` store action\n  (same path used by external open requests) and later via the working-sidebar \"+\" menu →\n  Tools → Browser. Session id base: `topic:tpc_bWQaVbsloqnM`.\n\n## Check 1 — visible pane, park, idle destruction, reload\n\n- Visible pane: `<webview data-browser-session-id=\"topic:tpc_bWQaVbsloqnM\">` at\n  rect (741,123,516x1250), position fixed, visibility visible, opacity 1, pointer-events auto;\n  CDP target list shows a `webview` target `https://example.com/` titled \"Example Domain\".\n- Switched to another sidebar tab (Skills). Within ~1.5 s the webview moved to\n  rect (-10000,-10000,1200x800), position fixed, left/top -10000px, `visibility: hidden`,\n  `pointer-events: none` — NOT a 1200x800 opacity-0 box inside the viewport. Element still in\n  DOM; its guest renderer (PID 3057928) still alive, as expected inside the idle window.\n- Idle destruction: at t≈44–48 s after the switch (PARKED_IDLE_TIMEOUT_MS = 45 000) the\n  `<webview>` was removed from the DOM (count 0) and the guest renderer process PID 3057928\n  disappeared from `ps` (only the main renderer PID 3056625 remained).\n- Switched back to the Browser tab: a fresh `<webview>` attached at (741,123,516x1250),\n  visible/opacity 1/pointer auto; new guest renderer PID 3060398; CDP target again\n  `https://example.com/` \"Example Domain\" (candidate main restored the last URL). Page loads\n  again and is interactive.\n\n## Check 2 — agent screenshot of a parked (pane-closed) session\n\n- Parked the session again (switch to Skills → styles verified parked, as above).\n- Called the app's renderer browser-control service exactly as the browser tool does:\n  `import('app://renderer/assets/browserControl-CsLiZfce.js').n.screenshot({sessionId:'topic:tpc_bWQaVbsloqnM'})`.\n- Result: `{ success: true, width: 1200, height: 800, dataUrl: 'data:image/jpeg;base64,…' }`,\n  length 79,579 chars, in ~26 ms; no `UnknownVizError`, no `capturePage did not settle`, no\n  timeout. Saved JPEG decoded to 59,667 bytes, 1200x800, viewed: it is the real Example Domain\n  page (white page, heading, multilingual text, \"Learn more\" link).\n- Immediately after the call the webview was parked again: rect (-10000,-10000), left/top\n  -10000px, visibility hidden, pointer-events none, opacity 0 (invisible, inert). A second\n  screenshot call also succeeded and parked again.\n\n## Check 3 — cap, LRU eviction, reopen evicted session\n\n- Opened browser tabs in sequence via the real sidebar \"+\" menu → Browser item (4 extra tabs\n  on top of the base one; sessions `topic:…`, `:tab:LA6dZLaT`, `:tab:rXI4h9LU`,\n  `:tab:WutCBxWF`, `:tab:8uYnvcFg`), navigating each via the address bar with real input\n  (`https://example.com/?tab=1..4`).\n- DOM `<webview>` count and CDP `webview` targets stayed ≤ 3 at every step:\n  - after S1,S2,S3: 3 webviews (2 parked at -10000 hidden + 1 visible), 3 guest targets.\n  - opening S4: LRU parked S1 (`browser:LA6dZLaT`) evicted immediately — its webview removed,\n    its target `?tab=1` gone, guest PID 3062587 gone; retained S2,S3,S4 = 3.\n  - reopened the evicted S1 tab (`browser:LA6dZLaT`): fresh webview created and visible at\n    (741,123,516x1250); its guest loaded `https://example.com/?tab=1` again (candidate main\n    lastUrls restore); S2 (`?tab=2`) was evicted to stay at cap; retained S3,S4,S1 = 3.\n- `ps` renderer count tracked a main renderer plus one renderer per retained guest; never\n  more than 3 guests; evicted/destroyed guests' PIDs disappeared.\n\n## Check 4 — warm reopen instant\n\n- While S1 was parked (not destroyed), tagged its webview node (`__probe=777`) and clicked its\n  sidebar tab; within 0.9 s the same DOM node (`__probe` still 777) was visible at the panel\n  bounds (741,123,516x1250) with target `?tab=1` — no destroy/recreate, instant.\n\n## Check 5 — other browser controls keep working / background agent drive\n\n- Parked session `topic:tpc_bWQaVbsloqnM:tab:WutCBxWF`:\n  - `electronBrowserSidebarService.navigate({url:'https://example.com/?bg=1'})` → success in\n    180 ms; webview stayed parked (hidden, -10000) afterwards; guest URL updated.\n  - `snapshot` → success, `- link \"Learn more\" [ref=e1]`.\n  - `readPage` → success, 917 chars of the page.\n  - `screenshot` → success 1200x800 JPEG (79,579 chars), parked again.\n- Visible pane: `snapshot`/`click` on ref e1 succeeded (833 ms) and navigated the guest to\n  `https://www.iana.org/help/example-domains`; `screenshot` returned 516x1250. Panel bounds\n  and pointer behaviour unchanged.\n\n## Diff / scope (manual check \"read the diff\")\n\n- `git diff --name-status b41265e..5815f47`: 5 files, all allowed:\n  `apps/desktop/src/main/controllers/BrowserSidebarCtr.ts`,\n  `src/services/electron/browserControl.ts`, `src/services/electron/browserSidebar.ts`,\n  `src/services/electron/browserWebviewRegistry.ts`,\n  `src/services/electron/browserWebviewRegistry.test.ts`.\n- Only existing test modified is `browserWebviewRegistry.test.ts` (allowed). Base's 8 tests\n  all still present; 1 is reworked by design (in-viewport parking → hidden out-of-compositor)\n  and 6 added: cap + LRU eviction, never evict visible pane, idle destroy + reopen, in-flight\n  control protection, screenshot present/re-park, hidden-mounted-pane destroy/reopen.\n- `browserControl.test.ts` unchanged; no `.skip`/`.only`; no dependency/config/lockfile\n  change. Tests cover cap/eviction, out-of-compositor parking, idle destruction and\n  expose-for-capture as the contract asks.\n- Acceptance commands: not re-run by this evaluator; `agent-loop verdict` reruns them.\n\n## Notes / minor observations\n\n- `pickEvictionCandidate` prefers untouched parked guests, but when every parked guest was\n  touched by a control call inside the 45 s window it falls back to evicting the LRU parked\n  one to enforce the cap. That is the reasonable trade for the ≤3 cap and did not affect any\n  scenario exercised (an in-flight control call is always protected via activeControls).\n- The contract's manual setup text says to swap only `dist/renderer`; the candidate also\n  changes main-process URL restore, so the evaluator also built/swapped `dist/main`. With a\n  renderer-only swap the \"switch back and the page loads again after idle destroy\" behaviour\n  would not have been present, but that is a contract setup omission, not a candidate defect.\n Landed as 5815f47a2b5cd5d23eb819161213429354d401af.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "7d756e70452b2f5e890e09c13dcf190229b89cb12cf501313af7e69200b18a50",
+      "currentAttempt": 1
     },
     {
       "id": "F-033",
@@ -1964,7 +2001,17 @@
             "kind": "pass",
             "comment": "F-033 a1: PASS at 02457389465b4a9ab89fb52412bdf1a1f41c416a. F-033 PASS: scroll 213.1->55.4 ms/s median (-74%), UpdateLayoutTree 367.6->8.1 ms (-97.8%), forced style/layout 274.6->5.2 ms (-98.1%), p95 11.2->11.0 ms; scroll/back-to-bottom/topic-restore behave; only allowed paths changed\n\nF-033 evaluation notes (evaluator round 1; candidate 02457389465b4a9ab89fb52412bdf1a1f41c416a; base 2e9bd7af4dae778b4a7a8748e761389789cf4a46)\n\nPRODUCT CHECKS (real desktop app, per contract setup)\nSetup: candidate renderer built from the candidate SHA in a fresh detached worktree, only dist/renderer swapped into a copy of the installed 2.3.11-fork.8 core.asar. Base = untouched installed 2.3.11-fork.8 copy. Both launched with isolated copies of the same profile snapshot (Loop Planner topic tpc_bWQaVbsloqnM), CDP on free ports, window 2542x1382 visible+focused, no agent run active, scrolled to bottom. Verified main chunks: base main-CjulY50F.js, candidate main-CEBYRXmg.js (built from 0245738).\n\n1) desktopPerf.mjs --scenario scroll --seconds 5, 3x each; --scenario idle --seconds 3, once each:\n- base task ms/s: 233.7 / 213.1 / 209.3 -> median 213.1; p95 frame gap 11.2 / 11.2 / 11.2 ms; layouts/s 7.2 / 6.4 / 6.2; recalcs/s 15.2 / 13.8 / 14.0; renderer CPU 36.6 / 32.6 / 32.2 %\n- cand task ms/s: 91.7 / 52.0 / 55.4 -> median 55.4; p95 frame gap 11.1 / 11.0 / 11.0 ms; layouts/s 1.8 / 0.4 / 0.4; recalcs/s 9.4 / 8.6 / 8.2; renderer CPU 18.6 / 8.8 / 9.0 %\n- median task ms/s reduction 74.0 % (contract requires >=30 %); p95 not worse (11.0 vs 11.2 ms); scroll stimulus moved the list on every run on both apps (scrollTop 9711 -> 8211, sh 10907, ch 1196).\n- idle: candidate 14.5 ms/s (measured 6 s after the last scroll); base idle sample 51.3 ms/s was taken only 1.5 s after a scroll reset and is not a clean comparison (idle is not in the contract fail conditions).\n\n2) 4 s CDP trace (Tracing.start categories devtools.timeline,blink; 10 wheel events/s at viewport centre, +-150 px, direction reversing every second):\n- base: UpdateLayoutTree 45 events / 367.6 ms total; 21 events with elementCount > 2000 (359.4 ms, counts 3658-4473); Blink.ForcedStyleAndLayout.UpdateTime 1704 events / 274.6 ms; Layout 36 / 12.0 ms; FunctionCall 564 / 397.3 ms.\n- cand: UpdateLayoutTree 20 events / 8.1 ms total; 0 events > 2000 (max 1546); Blink.ForcedStyleAndLayout.UpdateTime 1618 events / 5.2 ms; Layout 2 / 0.2 ms; FunctionCall 426 / 56.9 ms.\n- reductions: UpdateLayoutTree -97.8 % (requires >=40 %), forced style/layout -98.1 % (requires >=50 %); no ~10 ms recalc of ~4000 elements per scroll step remains.\n\n3) Candidate behaviour (real wheel and mouse events via CDP on the candidate window):\n- scroll up 10-12 wheel steps and back down: scrollTop 9711 -> 6181 -> 9780; rows keep rendering, no blank/missing rows; scroll up 40 steps loads earlier history normally (sh 13429).\n- BackBottom button (lucide arrow-down, \"Jump to latest\"): hidden at bottom (opacity 0, pointer-events none), visible away from bottom (opacity 1, pointer-events all); clicking it returns to the bottom (scrollTop 12233 = 13429 - 1196) and hides the button.\n- topic switch restore: scroll to 9233, switch to tpc_Tm8yZckv1IAE, switch back -> scrollTop restored to 9233 exactly; other topic loads normally.\n- store guard: setScrollState no-op/partial-update behaviour is covered by the new unit test scrollState.test.ts (rerun by the verdict acceptance); the conversation store is not on window.__LOBE_STORES, so no page-console check.\n- streaming auto-scroll: NOT exercised live (no agent run active in the topic; sending a real message would start an agent run). The auto-scroll/detach logic is untouched by the diff and the existing ChatList test files (unmodified) cover it; they are rerun by the verdict acceptance.\n\n4) Diff/acceptance:\n- changed paths (all allowed): src/features/Conversation/ChatList/components/VirtualizedList.tsx (M), ChatList/utils/virtualListKeepWindow.ts (A), ChatList/utils/virtualListKeepWindow.test.ts (A), src/features/Conversation/store/slices/virtuaList/action.ts (M), store/slices/virtuaList/scrollState.test.ts (A). No existing test modified, skipped or removed; no files outside allowed paths; no config/dependency/.loop changes.\n- build note: the local dependency tree lacks @vanilla-extract (only used by apps/desktop/src/overlay/*.css.ts for the overlay window), so a minimal build-time stub was used to produce the renderer; the main chat window's CSS/bundle is unaffected. The candidate main chunk is main-CEBYRXmg.js.\n\nLIMITATIONS: streaming auto-scroll not exercised live (see above); base idle not measured cleanly after a quiet period (candidate idle 14.5 ms/s is clean).\n Landed as 02457389465b4a9ab89fb52412bdf1a1f41c416a.",
             "from": 1
-          }
+          },
+          "asks": [
+            {
+              "at": "2026-12-29T19:43:40.895Z",
+              "round": 1,
+              "message": "Conversational question from the planner about F-033 attempt a1 (evaluation round 1).\nAnswer only — do not edit files, commit, run agent-loop submit/verdict, or start any other loop work.\nRead the contract if useful: .loop/contracts/F-033.json.\n\nPost-F-033 follow-up (read-only, no new experiments needed): from your traces and live checks on the candidate, what recurring costs remain during conversation scroll and around it — remaining task ms/s composition, row mount/unmount cost, streaming re-renders, ResizeObserver/layout effects, timers? Anything you would target next to cut CPU/power further? Concise bullets.",
+              "role": "evaluator",
+              "taskId": "task_JbVBz2cLKWxJ",
+              "topicId": "tpc_lQc1xOasPGM7"
+            }
+          ]
         }
       ],
       "contractHash": "3b6e61ed2717cb3505b1968c49ab23a9f86083b997088b772af93ee01640fd23",
@@ -2121,7 +2168,17 @@
             "kind": "pass",
             "comment": "F-037 a1: PASS at 63e6c22581e5e8bd585f64914b4bda1ad13037d1. Replayed candidate (product patch byte-identical to round 1) meets the revised contract: layouts 1.0-2.0/s (<=10), task 97-124 ms/s (<=150), GPU recorded only; glyph composited (svg root 2s spin, HTML core 1.5s pulse, no SVG-child animation), local background-clip shimmer matches base sweep/colours/cadence and stops under reduced motion; diff limited to the 4 allowed files.\n\n# F-037 verification notes — round 2 (replayed candidate under revised contract 66131edd3339)\n\nCandidate: 63e6c22581e5e8bd585f64914b4bda1ad13037d1\nRevised base: 5c1eab186bc9bd9eb7c7f7e6f51799e887a2c9ee (\"chore(loop): revise F-037 thresholds for a presenting 180 Hz window\")\nPrevious candidate (round 1): b6200174b1214dfbf490eb8739d9a7b1d641ca54, base d56f1dc6a33849328a6cdb58875862c6271e8ee2\n\n## What changed since round 1\n- The revised base touches ONLY `.loop/**` (contract, ledger, candidate/evaluation records) — no product source.\n- `git diff d56f1dc..b620017` and `git diff 5c1eab18..63e6c225` are byte-identical (diff of the two patches is empty):\n  4 files — packages/shared-tool-ui/src/styles.ts, src/features/Conversation/ChatInput/OpStatusTray.tsx,\n  new OpStatusTray/ActivityGlyph.tsx and ActivityGlyph.test.tsx. No call site edited; src/styles/loading.ts\n  untouched (still re-exports shared shinyTextStyles).\n- Revised contract expectations (acceptance.manual[0], provides[5]): layouts/s ≤ 10, task ms/s ≤ 150,\n  GPU recorded only (not budgeted); fail if layouts stay ~180 or task stays ~270+. All other manual checks\n  are unchanged from round 1.\n- Because the product patch is byte-identical and the base change is `.loop`-only, the candidate renderer\n  exercised in round 1 (production renderer built from the candidate patch into a copy of the installed\n  app's core.asar, CDP 9345, Loop Planner conversation, operation op_f037_check seeded with the contract's\n  expression, window visible and focused) is the same product code as this SHA.\n\n## Manual/product checks (observations from the real product, unchanged product code)\n1. Perf (desktopPerf --port 9345 --scenario idle --seconds 3, tray visible + glyph and phrase animating):\n   - layouts/s: 1.0–2.0 across runs (contract ≤ 10; base 180.2–180.9)  PASS\n   - task ms/s: 97.0, 101.9, 102.9, 107.1, 108.5, 112.8, 113.0, 115.0, 123.3, 123.7 (contract ≤ 150;\n     base 271–297)  PASS\n   - GPU CPU %: 8.3–11.0 (recorded only; contract states any running animation ≥ ~6 % in a presenting\n     180 Hz window)  PASS (informational)\n   - fail-if (layouts ~180 / task ~270+) not triggered; tray visible and animating confirmed.\n2. Glyph (seeded tray): every <circle> in the tray <svg> has computed animation-name none; rotation is on\n   the <svg> root (2s linear infinite; sampled 33.1°→181.7° in 828 ms ≈ 180°/s), core pulse on an HTML\n   <span> (1.5s ease-in-out; scale 0.860–1.000, opacity 0.900–1.000); geometry/colours match the base\n   (16px box; orbit r 6.1, stroke 1.5, dash 9 18, round; core Ø5.4 = r 2.7; primary rgb(149,243,217),\n   mix 76 %). Phase-matched 3× crops vs base identical.  PASS\n3. Shimmer + reduced motion: no .lobe-text-shiny / mask-clip:text / ::after; local background-clip:text\n   gradient (rest colorTextSecondary rgb(103,101,107), peak colorText rgb(31,31,35), background-size\n   200 %, 1.5s linear infinite). Sampled position 127.7 % → -41.9 % in 1.15 s (= 150 % → -50 % per\n   1.5 s) → band sweeps left→right; phase-matched screenshots vs base at t=0/500/1000 ms show the same\n   band positions (none / left ~40 % / right ~30 %) and same ink luminance (31 vs 102). CDP\n   Emulation.setEmulatedMedia prefers-reduced-motion: reduce → 0 animations, glyph svg/core\n   animation-name none/transform none, label animation-name none, background-image none,\n   -webkit-text-fill-color rgb(103,101,107) (text visible); resetting restores all animations.  PASS\n   Limitation: the shimmer was exercised on the product's own tray status phrase, which uses the same\n   `shinyTextStyles.shinyText` class as the tool/workflow/task loading labels; a live running-tool-row\n   label was not separately exercised (the seeded conversation has no live agent run). The call sites\n   are untouched and receive the same class string.\n4. Scope: only the 4 listed files changed; no call site edited; no existing test modified; the verdict\n   command reran the acceptance commands (ActivityGlyph.test.tsx and the lint/type gate).\n\n## Result\nAll revised contract criteria and the goal (same look/motion; no per-frame page layout; no mask-clip\ntext repaint) hold; thresholds met (layouts ~1–2/s vs ≤10; task ~97–124 ms/s vs ≤150). PASS.\n Landed as 63e6c22581e5e8bd585f64914b4bda1ad13037d1.",
             "from": 2
-          }
+          },
+          "asks": [
+            {
+              "at": "2026-12-29T19:43:50.504Z",
+              "round": 2,
+              "message": "Conversational question from the planner about F-037 attempt a1 (evaluation round 2).\nAnswer only — do not edit files, commit, run agent-loop submit/verdict, or start any other loop work.\nRead the contract if useful: .loop/contracts/F-037.json.\n\nFollow-up (read-only, concise): beyond the tray glyph and shimmer, what recurring working-state costs did you observe or measure — @lobehub/ui Spin network glyph (14 animated elements) used on running tools/tasks, Motion transitions, other CSS animations, timers? After the F-037 fix, what dominates the remaining ~97-124 ms/s in the seeded working state, and what would you target next to reduce it?",
+              "role": "evaluator",
+              "taskId": "task_NTFIESRuPzaC",
+              "topicId": "tpc_mnZhFpaSa1gL"
+            }
+          ]
         }
       ],
       "contractHash": "66131edd33397ced66905bc412db1b25984612791e92cfb282ad25732d8f9fa9",
@@ -2173,11 +2230,111 @@
             "kind": "pass",
             "comment": "F-038 a1: PASS at 0197c464f8eeddc24795d2d1ad989834f8154797. Pass: desktopPerf runs idle/scroll against the live Electron 44 app, prints numeric CPU/layout/frame-gap table, fails --check on over-budget metrics, refuses a hidden non-painting window, and ships complete README/budget within 1.25-2x.\n\n# F-038 evaluation notes — candidate 0197c464f8eeddc24795d2d1ad989834f8154797\n\nExercised from detached worktree `/tmp/F-038-eval-0197c464` against the running installed desktop app on CDP port 9333:\nLobeHub/2.3.11-fork.8, Electron/44.5.1, Chrome/152.0.7977.130, conversation open, window visible and focused.\nDiff scope vs base: only `apps/desktop/scripts/perf/{README.md,budget.json,desktopPerf.mjs}` and\n`apps/desktop/scripts/__tests__/desktopPerf.test.mjs` were added.\n\n## Manual check 1 — table with idle + scroll\n\nCommand: `node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --scenario all --seconds 5` → exit 0.\n\nObserved table:\n```\nscenario  task ms/s  layouts/s  recalcs/s  longest task ms  p95 frame gap ms  renderer CPU %  GPU CPU %  main CPU %\nidle           12.7          0          0                0               5.6               2        0.6         0.8\nscroll        181.9        5.8       13.4                0              11.1            28.4          8         1.2\n```\n\nEvery cell is numeric (CPU% numeric on Electron 44). Scroll has higher task ms/s (181.9 vs 12.7),\nhigher recalcs/s (13.4 vs 0) and higher p95 frame gap (11.1 vs 5.6), so wheel input reached the conversation.\n\n## Manual check 2 — budget pass and over-budget fail\n\nDefault `node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --check` → exit 0, printed the table\n(idle task 12.8, p95 5.6; scroll task 209.2, recalcs 11.8, p95 11.2) followed by `PASS idle` and `PASS scroll`.\n\nCopied `budget.json` to `/tmp/F-038-budget-over.json`, set `idle.p95FrameGapMs` to `0.001`, ran\n`node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --check --budget /tmp/F-038-budget-over.json` → exit 1:\n```\nFAIL idle\n  idle p95FrameGapMs: measured 5.6 > threshold 0.001\nPASS scroll\n```\nIt names the scenario, metric, measured value and threshold as required.\n\n## Manual check 3 — non-painting window refused\n\nMoved the LobeHub window (`workspace_id` 6 / workspace index 3, inactive) while the active workspace remained\nindex 2 (workspace_id 5), waited 2 s after the switch, confirmed the window was hidden/unfocused, then ran\n`node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --scenario idle --seconds 2` → exit 1.\nStderr only (no metric table):\n`ERROR: The desktop window is not painting, so the measurement was refused. Bring the LobeHub Desktop window to the front and keep it visible and focused, then rerun.`\nWindow restored and focused afterwards.\n\nObservation: launching the command immediately (~<300 ms) after the workspace move, during the compositor\ntransition, once saw >=2 transition rAF frames in the 300 ms preflight and then emitted a table with p95 988.7 ms,\nexit 0. Once the window was actually settled hidden, it refused correctly. This is consistent with the contract's\n300 ms / 2-frame preflight definition; the check's precondition (window not painting) holds after the switch settles.\n\n## Manual check 4 — README and budgets\n\nRead `apps/desktop/scripts/perf/README.md` and `budget.json`.\n- README documents packaged/dev launch with `--remote-debugging-port`, all commands/options, both scenarios,\n  metric definitions, measured base-commit table (2026-12-29, 2.3.11-fork.8, base commit 1bd2928e…), rationale,\n  visibility preflight, budget failure format and tests.\n- `budget.json` has `idle` and `scroll`, each covering all five budgeted metrics: taskMsPerSec, layoutsPerSec,\n  recalcsPerSec, longestTaskMs, p95FrameGapMs.\n- Ratios against measured check-1 base: idle task 24/12.7 = 1.89×; idle p95 10/5.6 = 1.79×;\n  scroll task 280/181.9 = 1.54×; scroll layouts 10/5.8 = 1.72×; scroll recalcs 26/13.4 = 1.94×;\n  scroll p95 18/11.1 = 1.62×; scroll longestTask 75 vs repeat 52.2 ms = 1.44× (measured base run 0, README repeats 51–57 ms).\n  Zero-cost baselines use small absolute floors (idle layouts 5 <= 30, idle task 24 <= 100; idle longest 60 just above\n  the 50 ms LoAF threshold), as the contract specifies. Doubling the non-zero measured base exceeds the committed budgets.\n Landed as 0197c464f8eeddc24795d2d1ad989834f8154797.",
             "from": 1
-          }
+          },
+          "asks": [
+            {
+              "at": "2026-12-29T19:43:54.996Z",
+              "round": 1,
+              "message": "Conversational question from the planner about F-038 attempt a1 (evaluation round 1).\nAnswer only — do not edit files, commit, run agent-loop submit/verdict, or start any other loop work.\nRead the contract if useful: .loop/contracts/F-038.json.\n\nFollow-up (read-only, concise): from building/running the desktop perf harness — what did you observe about the app's recurring baseline costs (idle baseline sources, GPU presentation at 180 Hz, timers/polling), and which additional scenarios beyond idle/scroll would be most useful to catch regressions or guide the next features (e.g. streaming, click, hidden, multiple tabs)?",
+              "role": "evaluator",
+              "taskId": "task_0m4QP2BWo4xN",
+              "topicId": "tpc_q50Yfkb1rxfX"
+            }
+          ]
         }
       ],
       "contractHash": "de96e90b5139d3ad7c5218156270dc2fcb983f79bf2bead738a716088aad1110",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-039",
+      "title": "Streaming: cut per-chunk re-render, markdown parse and auto-scroll work",
+      "description": "F-033 evaluator (post-F-033, measured candidate): streaming untouched — each delta re-renders the streaming message (markdown re-parse of the growing content) and AutoScroll.followRowGrowth calls scrollToBottom(false) per growth, which runs a programmatic scroll + full handleScroll (findItemIndex x3, activeIndex, keep window) + layout of the growing row per growth. Gateway transport already coalesces deltas at 300 ms (gatewayEventBuffer); the direct client stream path and the message/markdown render per chunk are unmeasured. Target: rAF-coalesce deltas and the scroll-to-bottom, incremental/throttled markdown, memoize the streaming row so neighbours do not re-render. Verify with a new streaming scenario in the desktop perf harness (desktopPerf) + CDP trace.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-039.json",
+      "branch": "feature/F-039-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T19:45:17.344Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-040",
+      "title": "Perf harness: hidden/background mode, streaming and click scenarios, probe-aware metrics",
+      "description": "F-038 evaluator + F-037 evaluator observations: the harness refuses a hidden window because rAF stops on an inactive workspace (preflight needs >=2 frames) so F-031 cannot be measured with it — add a background mode using plain CDP Performance.getMetrics (no rAF preflight / no frame-gap column, or a separate flag). desktopPerf's own rAF collector + PerformanceObserver adds ~15-25 ms/s and inflates RecalcStyleCount to ~180/s whenever any animation runs (538 recalcs/3 s with collector vs 54 without for a composited-only state) — subtract the probe baseline or don't report RecalcStyleCount from a collected run. Add scenarios: streaming (a real/synthetic incremental stream during the window), click/interaction (scripted message actions/popovers/tab switches, Event Timing/INP), and make the p95 frame-gap budget refresh-rate aware (5.6 ms is normal at 180 Hz, not a regression). Optional: long-idle soak with JS heap/DOM counts, multi-tab. Also add a working scenario: seed a running operation in the page (window.__LOBE_STORES.chat().startOperation({ operationId, type: \"execAgentRuntime\", context: { agentId, topicId }, metadata: { startTime: Date.now(), turnStartTime: Date.now() } }), as evaluators did manually for F-037/F-033) plus optionally mount a running tool row so the @lobehub/ui network Spin glyph is measured, then complete the operation — so working-state measurements are one command, not bespoke scripts.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-040.json",
+      "branch": "feature/F-040-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T19:45:27.857Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-041",
+      "title": "Idle floor: attribute and cut the ~14 ms/s steady idle",
+      "description": "F-033 evaluator: candidate idle is 14.5 ms/s (renderer 2.3 %) unattributed — likely SSE/SWR/presence polling, relative-time / agent-status re-renders and timers (scroll-end debounce, topic-scroll-persist / reading-anchor debounce; OpStatusTray 1 s clock and 4 s phrase rotation only exist while working). F-038 evaluator: idle 12.7-13.6 task ms/s, 0 layouts, 0 recalcs, GPU 0.6-0.8 %, main 0.4-0.8 %, p95 5.6 ms = the 180 Hz frame interval — no evidence of costly periodic JS yet; a 10 s idle trace attribution is needed first. Target: trace 10 s idle, attribute the 14 ms/s, make polling/timers visibility-aware and coalesced, then re-measure with desktopPerf idle and a trace.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-041.json",
+      "branch": "feature/F-041-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T19:45:28.113Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-042",
+      "title": "Working-state residual: network Spin glyph and shimmer repaint",
+      "description": "F-037 evaluator: after F-037 the seeded working state is 97-124 ms/s, dominated by the status-phrase shimmer (background-position + background-clip:text: 92.5 ms/s alone, synthetic 83-105 ms/s, 541 RecalcStyleCount/3 s = real 180/s per-frame style recalc + text paint; band is off-box ~25 % of the 1.5 s). @lobehub/ui Spin variant=network (27 usages; 14 animated HTML elements: 9 opacity nodes, 3 translate particles, core pulse, ring rotate) is not in the seeded tray state (no tool row) so unmeasured — measure with a live tool/task row and replace in the conversation working path with a local look-alike animating fewer layers. Shimmer options: animate only while the band is over the label, quantise the sweep (steps at 30-60 Hz) so most frames do not repaint, shorten the painted element; a compositor-only gradient-over-text is not possible in Chromium without mask-clip repaint, so if ~100 ms/s is accepted, justify it. GPU 8-11 % is a presentation floor at 180 Hz (any animation >= 6-7 %), not an animation cost.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-042.json",
+      "branch": "feature/F-042-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T19:45:28.375Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-043",
+      "title": "Scroll second pass: coalesce handlers, keep-window hysteresis, forced layout",
+      "description": "F-033 evaluator (post-F-033 candidate, 55 ms/s vs 14.5 idle): style/layout is gone (UpdateLayoutTree 8.1 ms/4 s), the rest is JS + frame pacing: per wheel event still 2-3 findItemIndex calls + setActiveIndex (still re-renders active-row subscribers) + keepMounted array rebuilt so VirtualizedList re-renders; keep-window re-centre causes the one 1546-element recalc; forced style/layout count barely moved (1618 vs 1704 events/4 s = ~400/s, cheap each) from virtua per-row measurement and scrollTop/scrollHeight/rect reads; idle floor 14.5 ms/s is now the bigger target (see F-041); p95 11.0 ms vs 5.5 ms frame budget at 180 Hz; GPU 6.8 % during scroll (compositor). Targets: coalesce handleScroll into one rAF with one findItemIndex pass; don't rebuild keepMounted / re-render the list for keep-window state (ref/context consumed only by VList); hysteresis instead of re-centre/reset on firstRowId change (slide window, shift indices on prepends); guard activeIndex same-value; batch virtua measurement / read scrollTop, scrollHeight, clientHeight once per frame; long-conversation history load in chunks keeping anchor.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-043.json",
+      "branch": "feature/F-043-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T19:45:28.636Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-044",
+      "title": "Interaction cost: cut click, popover and tab-switch work",
+      "description": "Instrumentation-first: the desktop perf harness has no click/interaction scenario today (idle + scroll only), so interaction cost is unmeasured. F-040 adds a scripted click scenario (message actions, popovers, tab/topic switch, composer send; Event Timing/INP + task/layout/recalc/frame gap). Once it measures a baseline, trace the hot interactions chosen by that baseline and remove repeated work: whole-list or whole-row re-renders on open/close, hover/click state at high ancestors, transitions touching large subtrees, redundant layout reads in handlers. Do not change look or motion. Verify with the F-040 click scenario (A/B), CDP trace, and existing interaction tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-044.json",
+      "branch": "feature/F-044-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T19:50:18.849Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

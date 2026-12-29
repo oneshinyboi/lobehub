@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-032",
+  "attempt": 1,
+  "attemptId": "F-032-a1",
+  "round": 1,
+  "sha": "5815f47a2b5cd5d23eb819161213429354d401af",
+  "base": "b41265e2f8202cc973aaec2dde0f1e6730841b18",
+  "contractHash": "7d756e70452b2f5e890e09c13dcf190229b89cb12cf501313af7e69200b18a50",
+  "changedFiles": "M\tapps/desktop/src/main/controllers/BrowserSidebarCtr.ts\nM\tsrc/services/electron/browserControl.ts\nM\tsrc/services/electron/browserSidebar.ts\nM\tsrc/services/electron/browserWebviewRegistry.test.ts\nM\tsrc/services/electron/browserWebviewRegistry.ts",
+  "createdAt": "2026-12-29T20:12:21.164Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; BASE=\"$(git merge-base HEAD main)\"; EXTRA=\"$(git diff --name-only --diff-filter=ACMR \"$BASE\" HEAD -- 'src' | grep -E '\\.test\\.tsx?$' | grep -v -E 'browserWebviewRegistry\\.test\\.ts|browserControl\\.test\\.ts' | tr '\\n' ' ' || true)\"; rm -f /tmp/F-032.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-032.json --maxWorkers=4 src/services/electron/browserWebviewRegistry.test.ts src/services/electron/browserControl.test.ts $EXTRA && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-032.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-032.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/services/electron/browserWebviewRegistry.test.ts src/services/electron/browserControl.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-032 - 'src/services/electron/(browserWebviewRegistry|browserControl|browserSidebar)|src/features/Conversation/WorkingSidebar/Browser|apps/desktop/src/main/controllers/(BrowserControlCtr|BrowserSidebarCtr)|packages/electron-client-ipc/src' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-032-a1-5815f47a2b5c.log"
+}
