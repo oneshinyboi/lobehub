@@ -56,6 +56,64 @@ const CAPTURE_MAX_WIDTH = 2000;
 /** Element-chip thumbnails ride inside the context selection — keep them small. */
 const ELEMENT_THUMBNAIL_MAX_WIDTH = 480;
 
+interface BrowserPage {
+  error?: string;
+  faviconUrl?: string;
+  isLoading: boolean;
+  title: string;
+  url: string;
+  webContentsId: number;
+}
+
+/** Active throttle overrides per guest WebContents, so overlapping calls share one. */
+const backgroundThrottleHolds = new WeakMap<WebContents, number>();
+
+const setGuestBackgroundThrottling = (guest: WebContents, allowed: boolean) => {
+  // Minimal WebContents fakes in unit tests omit Electron's methods.
+  if (typeof guest.setBackgroundThrottling !== 'function') return;
+  if (typeof guest.isDestroyed === 'function' && guest.isDestroyed()) return;
+  guest.setBackgroundThrottling(allowed);
+};
+
+/**
+ * Lets one guest WebContents keep running timers and drawing frames while a
+ * browser-control call needs it, even though its window is hidden, minimized or
+ * occluded and Chromium's default would throttle it. Only that webContents is
+ * unthrottled, never the window; overlapping calls are reference-counted and
+ * the returned release puts the default back. Call it in `finally`.
+ */
+const holdGuestBackgroundThrottling = (guest: WebContents): (() => void) => {
+  const holds = backgroundThrottleHolds.get(guest) ?? 0;
+  if (holds === 0) setGuestBackgroundThrottling(guest, false);
+  backgroundThrottleHolds.set(guest, holds + 1);
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const remaining = (backgroundThrottleHolds.get(guest) ?? 1) - 1;
+    if (remaining > 0) {
+      backgroundThrottleHolds.set(guest, remaining);
+      return;
+    }
+    backgroundThrottleHolds.delete(guest);
+    setGuestBackgroundThrottling(guest, true);
+  };
+};
+
+/** Runs `action` with the guest unthrottled, restoring Chromium's default on any exit. */
+export const withGuestBackgroundThrottling = async <T>(
+  guest: WebContents,
+  action: () => T | Promise<T>,
+): Promise<T> => {
+  const release = holdGuestBackgroundThrottling(guest);
+  try {
+    return await action();
+  } finally {
+    release();
+  }
+};
+
 const normalizeBrowserUrl = (value?: string): string => {
   const text = value?.trim();
   if (!text) return DEFAULT_BROWSER_URL;
@@ -95,17 +153,7 @@ export default class BrowserSidebarCtr extends ControllerModule {
   private partitionConfigured = false;
   /** Last URL of a destroyed guest, reloaded when the session is reopened. */
   private lastUrls = new Map<string, string>();
-  private pages = new Map<
-    string,
-    {
-      error?: string;
-      faviconUrl?: string;
-      isLoading: boolean;
-      title: string;
-      url: string;
-      webContentsId: number;
-    }
-  >();
+  private pages = new Map<string, BrowserPage>();
   private overlayLabels: AgentOverlayLabels = DEFAULT_OVERLAY_LABELS;
   private wiredWebContents = new Set<number>();
   /**
@@ -303,6 +351,19 @@ export default class BrowserSidebarCtr extends ControllerModule {
     const webContents = this.getSessionWebContents(params.sessionId);
     if (!page || !webContents) return { error: 'Browser is not ready', success: false };
 
+    // A hidden window throttles its webContents by default; the guest still has
+    // to load and lay out while the agent waits on this navigation.
+    return withGuestBackgroundThrottling(webContents, () =>
+      this.navigatePage(params.sessionId, url, page, webContents),
+    );
+  }
+
+  private async navigatePage(
+    sessionId: string,
+    url: string,
+    page: BrowserPage,
+    webContents: WebContents,
+  ): Promise<BrowserSidebarResult> {
     page.url = url;
     page.error = undefined;
 
@@ -410,7 +471,7 @@ export default class BrowserSidebarCtr extends ControllerModule {
       webContents.removeListener('did-navigate', onNavigate);
     }
 
-    this.updateSnapshot(params.sessionId);
+    this.updateSnapshot(sessionId);
 
     // ERR_ABORTED means another navigation took over (a redirect or a newer
     // load); the page that replaced it is the real outcome. Anything else —
@@ -640,6 +701,8 @@ export default class BrowserSidebarCtr extends ControllerModule {
     const webContents = this.getSessionWebContents(sessionId);
     if (!webContents) return { error: 'Browser is not ready', success: false } as T;
 
-    return action(webContents);
+    // Sidebar-driven page work (capture, pick, history) needs the guest to keep
+    // drawing while it runs, also when its window is hidden or occluded.
+    return withGuestBackgroundThrottling(webContents, () => action(webContents));
   }
 }

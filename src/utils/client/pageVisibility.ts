@@ -6,9 +6,9 @@ export const isPageVisible = (): boolean => {
   return !document.hidden && document.visibilityState !== 'hidden';
 };
 
-// The desktop window runs with backgroundThrottling disabled, so its document stays "visible"
-// while the window is hidden or minimized. The main process reports the real state instead, and a
-// synthetic visibilitychange lets SWR and the hand-written pollers re-check isPageVisible().
+// The main process reports the window's real state (visible = isVisible() && !isMinimized()),
+// also on X11 where a covered window can still count as visible. A synthetic visibilitychange
+// lets SWR and the hand-written pollers re-check isPageVisible().
 export const setDesktopWindowHidden = (hidden: boolean) => {
   if (desktopWindowHidden === hidden) return;
   desktopWindowHidden = hidden;

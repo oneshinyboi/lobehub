@@ -293,8 +293,10 @@ describe('Browser', () => {
       expect(webPreferences).not.toHaveProperty('preload');
     });
 
-    it('should create BrowserWindow on construction', () => {
+    it('should create BrowserWindow with default background throttling', () => {
       expect(MockBrowserWindow).toHaveBeenCalled();
+      const options = MockBrowserWindow.mock.calls[0]?.[0] as BrowserWindowConstructorOptions;
+      expect(options.webPreferences).not.toHaveProperty('backgroundThrottling');
     });
 
     it('tells the renderer to expose stores while remote debugging is on', () => {

@@ -10,12 +10,14 @@ import BrowserSidebarCtr from '../BrowserSidebarCtr';
 interface FakeWebContents extends EventEmitter {
   canGoBack: ReturnType<typeof vi.fn>;
   canGoForward: ReturnType<typeof vi.fn>;
+  capturePage: ReturnType<typeof vi.fn>;
   getTitle: ReturnType<typeof vi.fn>;
   getURL: ReturnType<typeof vi.fn>;
   id: number;
   isDestroyed: ReturnType<typeof vi.fn>;
   isLoading: ReturnType<typeof vi.fn>;
   loadURL: ReturnType<typeof vi.fn>;
+  setBackgroundThrottling: ReturnType<typeof vi.fn>;
   setWindowOpenHandler: ReturnType<typeof vi.fn>;
 }
 
@@ -46,6 +48,11 @@ const createWebContents = (id: number): FakeWebContents => {
   webContents.id = id;
   webContents.canGoBack = vi.fn(() => false);
   webContents.canGoForward = vi.fn(() => false);
+  webContents.capturePage = vi.fn().mockResolvedValue({
+    getSize: () => ({ height: 10, width: 40 }),
+    isEmpty: () => false,
+    toPNG: () => Buffer.from('png'),
+  });
   webContents.getTitle = vi.fn(() => 'Example');
   webContents.getURL = vi.fn(() => url);
   webContents.isDestroyed = vi.fn(() => false);
@@ -53,6 +60,7 @@ const createWebContents = (id: number): FakeWebContents => {
   webContents.loadURL = vi.fn(async (nextUrl: string) => {
     url = nextUrl;
   });
+  webContents.setBackgroundThrottling = vi.fn();
   webContents.setWindowOpenHandler = vi.fn();
   return webContents;
 };
@@ -507,5 +515,47 @@ describe('BrowserSidebarCtr retained webview registration', () => {
     expect(oldGuest.loadURL).not.toHaveBeenCalled();
     expect(newGuest.loadURL).toHaveBeenCalledWith('https://a.example');
     expect(otherGuest.loadURL).toHaveBeenCalledWith('https://b.example');
+  });
+
+  it('unthrottles the guest for the duration of a sidebar page operation', async () => {
+    const guest = createWebContents(7);
+    fromIdMock.mockImplementation((id: number) => (id === 7 ? guest : undefined));
+    await invokeIpc('browserSidebar.registerWebview', {
+      sessionId: 'topic:a',
+      webContentsId: 7,
+    });
+    guest.setBackgroundThrottling.mockClear();
+
+    await invokeIpc('browserSidebar.navigate', {
+      sessionId: 'topic:a',
+      url: 'https://example.com',
+    });
+    expect(guest.setBackgroundThrottling.mock.calls).toEqual([[false], [true]]);
+
+    guest.setBackgroundThrottling.mockClear();
+    await invokeIpc('browserSidebar.captureScreenshot', { sessionId: 'topic:a' });
+    expect(guest.setBackgroundThrottling.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('restores throttling when a sidebar page operation fails', async () => {
+    const guest = createWebContents(7);
+    guest.loadURL = vi.fn(async () => {
+      throw Object.assign(new Error('ERR_CONNECTION_REFUSED (-102)'), { errno: -102 });
+    });
+    fromIdMock.mockImplementation((id: number) => (id === 7 ? guest : undefined));
+    await invokeIpc('browserSidebar.registerWebview', {
+      sessionId: 'topic:a',
+      webContentsId: 7,
+    });
+    guest.setBackgroundThrottling.mockClear();
+
+    await expect(
+      invokeIpc('browserSidebar.navigate', {
+        sessionId: 'topic:a',
+        url: 'https://example.com',
+      }),
+    ).resolves.toMatchObject({ success: false });
+
+    expect(guest.setBackgroundThrottling.mock.calls).toEqual([[false], [true]]);
   });
 });

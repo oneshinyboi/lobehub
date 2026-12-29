@@ -247,7 +247,11 @@ export default class Browser {
           `${SYSTEM_LANGUAGE_ARG_PREFIX}${getSystemLanguage()}`,
           ...getRemoteDebuggingRendererArgs(),
         ],
-        backgroundThrottling: false,
+        // Leave Chromium's default background throttling on: when the window is
+        // hidden, minimized or occluded, timers, rAF and compositing slow down
+        // for the renderer and every webContents in it, browser guest webviews
+        // included. Agent-driven browser calls unthrottle just their guest
+        // webContents for the duration of the call.
         contextIsolation: true,
         preload: path.join(preloadDir, 'index.js'),
         sandbox: false,

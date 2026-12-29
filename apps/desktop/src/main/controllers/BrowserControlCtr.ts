@@ -43,7 +43,7 @@ import type { GuestViewport } from '@/modules/browser/guestViewport';
 import { guestViewports, guestViewportScale } from '@/modules/browser/guestViewport';
 import { createLogger } from '@/utils/logger';
 
-import BrowserSidebarCtr from './BrowserSidebarCtr';
+import BrowserSidebarCtr, { withGuestBackgroundThrottling } from './BrowserSidebarCtr';
 import { ControllerModule, IpcMethod } from './index';
 
 const logger = createLogger('controllers:BrowserControlCtr');
@@ -659,7 +659,10 @@ export default class BrowserControlCtr extends ControllerModule {
     }
 
     try {
-      return await action(guest);
+      // The guest must keep running timers and drawing frames for the whole
+      // call, even when the app window is hidden, minimized or occluded. Only
+      // this guest is unthrottled, and only until the call settles.
+      return await withGuestBackgroundThrottling(guest, () => action(guest));
     } catch (error) {
       logger.error(`Browser control action failed for ${sessionId}:`, error);
       return { error: (error as Error).message, success: false } as T;
