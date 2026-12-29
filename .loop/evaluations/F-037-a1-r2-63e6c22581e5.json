@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-037",
+  "attempt": 1,
+  "attemptId": "F-037-a1",
+  "round": 2,
+  "sha": "63e6c22581e5e8bd585f64914b4bda1ad13037d1",
+  "base": "5c1eab186bc9bd9eb7c7f7e6f51799e887a2c9ee",
+  "contractHash": "66131edd33397ced66905bc412db1b25984612791e92cfb282ad25732d8f9fa9",
+  "changedFiles": "M\tpackages/shared-tool-ui/src/styles.ts\nM\tsrc/features/Conversation/ChatInput/OpStatusTray.tsx\nA\tsrc/features/Conversation/ChatInput/OpStatusTray/ActivityGlyph.test.tsx\nA\tsrc/features/Conversation/ChatInput/OpStatusTray/ActivityGlyph.tsx",
+  "createdAt": "2026-12-29T14:01:38.656Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; rm -f /tmp/F-037.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-037.json --maxWorkers=4 src/features/Conversation/ChatInput/OpStatusTray/ActivityGlyph.test.tsx && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-037.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-037.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Conversation/ChatInput/OpStatusTray/ActivityGlyph.test.tsx",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-037 - 'src/(features/Conversation/ChatInput/OpStatusTray|styles/loading)|packages/shared-tool-ui/src/styles' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-037-a1-r2-63e6c22581e5.log"
+}
