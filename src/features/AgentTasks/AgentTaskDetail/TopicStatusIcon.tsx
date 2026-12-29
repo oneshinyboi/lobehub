@@ -3,7 +3,9 @@ import { CircleAlert, CircleMinus, Stamp } from 'lucide-react';
 import { memo } from 'react';
 
 import { EXECUTION_STATUS_VISUALS, type ExecutionStatusVisual } from '@/components/ExecutionStatus';
+import { spinnerSpinStyles } from '@/components/spinnerSpin';
 import { ICON_SIZE } from '@/const/iconSize';
+import { sx } from '@/styles/sx';
 
 type TopicRunStatus =
   | 'awaiting_acceptance'
@@ -44,7 +46,14 @@ const RunningIcon = memo<{ size: number }>(({ size }) => {
   const mainColor = cssVar.colorWarning;
   const ringColor = `color-mix(in srgb, ${cssVar.colorWarning} 35%, transparent)`;
   return (
-    <svg aria-hidden fill="none" height={size} style={NO_SHRINK} viewBox="0 0 16 16" width={size}>
+    <svg
+      aria-hidden
+      fill="none"
+      height={size}
+      viewBox="0 0 16 16"
+      width={size}
+      {...sx(spinnerSpinStyles.spin, NO_SHRINK)}
+    >
       <circle cx="8" cy="8" r="6.5" stroke={ringColor} strokeWidth="1.5" />
       <path
         d="M14.5 8 A 6.5 6.5 0 0 1 8 14.5"
@@ -52,16 +61,7 @@ const RunningIcon = memo<{ size: number }>(({ size }) => {
         stroke={mainColor}
         strokeLinecap="round"
         strokeWidth="1.5"
-      >
-        <animateTransform
-          attributeName="transform"
-          dur="1s"
-          from="0 8 8"
-          repeatCount="indefinite"
-          to="360 8 8"
-          type="rotate"
-        />
-      </path>
+      />
       <circle cx="8" cy="8" fill={mainColor} r="2.5" stroke={ringColor} strokeWidth="1" />
     </svg>
   );
