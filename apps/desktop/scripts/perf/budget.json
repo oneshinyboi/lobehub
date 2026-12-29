@@ -1,0 +1,16 @@
+{
+  "idle": {
+    "taskMsPerSec": 24,
+    "layoutsPerSec": 5,
+    "recalcsPerSec": 5,
+    "longestTaskMs": 60,
+    "p95FrameGapMs": 10
+  },
+  "scroll": {
+    "taskMsPerSec": 280,
+    "layoutsPerSec": 10,
+    "recalcsPerSec": 26,
+    "longestTaskMs": 75,
+    "p95FrameGapMs": 18
+  }
+}
