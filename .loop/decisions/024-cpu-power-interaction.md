@@ -1,6 +1,6 @@
 # 024 — CPU and power while interacting: fix the renderer's own work; MyGo is a destination, not a patch
 
-Status: proposed
+Status: superseded (2026-12-29) — the traced dominant cost is SVG SMIL spinners, not the ResizeObserver loop; see 025.
 Date: 2026-12-29
 
 ## Context
