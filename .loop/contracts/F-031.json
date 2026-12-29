@@ -2,25 +2,65 @@
   "version": 1,
   "id": "F-031",
   "title": "Desktop window: throttling returns when the window is not being looked at",
-  "goal": "",
-  "goalRef": "",
-  "description": "The main BrowserWindow is created with backgroundThrottling: false (apps/desktop/src/main/core/browser/Browser.ts), which keeps frames drawn and rAF/timers at display rate for the window and every webContents in it even when the app is hidden, minimized or occluded - laptop CPU and battery drain while the app sits in the background. Stop disabling throttling for the whole window; when an agent-driven browser capture needs frames from a hidden window, disable throttling only for that webContents while it is driven/captured (webContents.setBackgroundThrottling). Keep background agent capture and the existing blur-time animation pause working.",
-  "base": "f41ab594990465904d62e729c39de1d3237c6bf9",
+  "goal": "After this ships, when the desktop window is hidden, minimized or not being looked at, its renderer and web contents stop running at display rate — timers and animations are throttled like any background tab — while agent-driven browser capture and control still work from a background window.",
+  "goalRef": ".loop/spec.md",
+  "description": "`apps/desktop/src/main/core/browser/Browser.ts` creates the main `BrowserWindow` with `webPreferences.backgroundThrottling: false`, which disables timer throttling, rAF throttling and occlusion handling for the whole window and every webContents in it — browser guest webviews included — even when the app is hidden, minimized or occluded. Laptop CPU and battery keep draining while the app sits in the background.: the F-040 harness can now measure it with `desktopPerf --scenario hidden` (CDP metrics only, no rAF); on base the hidden window with a working-state animation keeps running at full display rate, and the compositor never idles.\n\nVisibility plumbing that must keep working: main broadcasts `windowVisibilityChanged` (`Browser.ts` `setupVisibilityListener`, visible = `isVisible() && !isMinimized()`), the renderer applies `setDesktopWindowHidden` (`src/utils/client/pageVisibility.ts`) and SWR/pollers read `isPageVisible()`; the preload pauses infinite CSS animations on blur (`apps/desktop/src/preload/backgroundAnimations.ts`).\n\nDirection: remove `backgroundThrottling: false` from the main window so Chromium's default background throttling applies while the window is hidden/minimized/occluded. When an agent-driven browser operation needs frames from a hidden window, disable throttling for just that webContents for the duration of the operation (`webContents.setBackgroundThrottling(false)`, restored to `true` after — reference-counted for overlapping calls, restored in `finally` on error). The capture path is `captureGuest` / `screenshot` in `BrowserControlCtr` (it retries `capturePage` with `CAPTURE_TIMEOUT_MS` and needs a drawing guest); the same applies to browser-control calls on a webview guest (`BrowserSidebarCtr` page webContents) when the window is hidden — F-032 parked guests are off-screen and screenshots of them work by temporarily presenting the guest, so with throttling restored that guest's webContents needs throttling disabled during the operation too.\n\nConstraints: no visual change while visible; `windowVisibilityChanged` / `isPageVisible` behaviour and the blur-time animation pause stay; other windows (e.g. `ScreenCaptureManager`'s) untouched.",
+  "base": "34de5e58dcfa162f7e88530e10e731340ceaf725",
   "branch": "feature/F-031-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop/src/main/core/browser/Browser.ts",
+    "apps/desktop/src/main/core/browser/__tests__",
+    "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+    "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+    "apps/desktop/src/main/controllers/__tests__",
+    "apps/desktop/src/preload/backgroundAnimations.ts",
+    "apps/desktop/src/preload/backgroundAnimations.test.ts",
+    "src/utils/client/pageVisibility.ts"
+  ],
+  "provides": [
+    "The main window is created without `backgroundThrottling: false` — Chromium default throttling applies to the window and its webContents when it is hidden, minimized or occluded; no other window-level switch re-disables it for the main window; `ScreenCaptureManager`'s window is untouched. Covered by a test in `apps/desktop/src/main/core/browser/__tests__/Browser.test.ts` asserting the BrowserWindow options do not disable backgroundThrottling.",
+    "Background browser capture still works: with the app hidden/minimized/on an inactive workspace, `browserControl.screenshot` (and snapshot/readPage/navigate etc.) on a browser session — visible pane or parked guest — returns a non-empty image without `UnknownVizError` / `capturePage did not settle` / timeout, because the target webContents has background throttling disabled only while the operation runs (`webContents.setBackgroundThrottling(false)` before, restored to `true` afterwards — reference-counted for overlapping operations and restored on failure). Covered by a unit test for the throttle toggle in `apps/desktop/src/main/controllers/__tests__/`.",
+    "Hidden-window cost drops: with the window on an inactive workspace / hidden and a working-state animation running (a running operation seeded in the open conversation, tray visible), `node apps/desktop/scripts/perf/desktopPerf.mjs --port <cdp> --scenario hidden --seconds 5` reports `taskMsPerSec` ≤ 20 (visible `--scenario working` on the same state is ~110 ms/s) and `layoutsPerSec`/`recalcsPerSec` near 0; renderer/GPU CPU % near 0–1 %. The same state in a visible window still animates as before (visible `working` numbers unchanged, tray visibly animating).",
+    "Visibility reporting and blur pause keep working: `windowVisibilityChanged` still fires on show/hide/minimize/restore, `setDesktopWindowHidden` / `isPageVisible` behave as before, and the preload blur-time infinite-animation pause still pauses/resumes (`backgroundAnimations.test.ts` passes).",
+    "No visual or behavioural change while the window is visible; no new dependency; all listed existing tests pass plus any added/changed tests."
+  ],
+  "invariants": [
+    "Only files under `apps/desktop/src/main/core/browser/` (Browser.ts and its `__tests__`), `apps/desktop/src/main/controllers/` (BrowserControlCtr.ts, BrowserSidebarCtr.ts and `__tests__`), `apps/desktop/src/preload/backgroundAnimations.ts` (+ test) and `src/utils/client/pageVisibility.ts` change; no other `src/**`, `apps/**`, `packages/**`, config, dependency or lockfile change.",
+    "Chromium's throttling is the mechanism: no JS-side frame limiter, no `setInterval` slowdown hacks, no rAF throttling re-implemented in the renderer.",
+    "Never leave a webContents with background throttling disabled after an operation (success or error); never disable throttling for the whole window again.",
+    "Visible-window behaviour and look are unchanged; visibility broadcasts (`windowVisibilityChanged`), `setDesktopWindowHidden` / `isPageVisible` and the blur-time animation pause keep their current semantics.",
+    "No existing test is deleted, skipped or modified except tests under the allowed `__tests__` paths if an assertion depends on the changed option; the lint gate rewrites nothing and no type error names the changed files (the 6 known MotionProxy baseline errors remain)."
+  ],
   "acceptance": {
-    "commands": [],
-    "manual": []
+    "commands": [
+      "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; BASE=\"$(git merge-base HEAD main)\"; EXTRA=\"$(git diff --name-only --diff-filter=ACMR \"$BASE\" HEAD -- 'apps/desktop/src' | grep -E '\\.test\\.ts$' | sed 's|^apps/desktop/||' | tr '\\n' ' ' || true)\"; rm -f /tmp/F-031.json; (cd apps/desktop && bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-031.json --maxWorkers=4 src/main/core/browser/__tests__/Browser.test.ts src/main/controllers/__tests__/BrowserControlCtr.test.ts src/main/controllers/__tests__/BrowserSidebarCtr.test.ts src/preload/backgroundAnimations.test.ts $EXTRA) && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-031.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-031.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/main/core/browser/__tests__/Browser.test.ts src/main/controllers/__tests__/BrowserControlCtr.test.ts src/main/controllers/__tests__/BrowserSidebarCtr.test.ts src/preload/backgroundAnimations.test.ts",
+      "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-031 - 'apps/desktop/src/(main/(core/browser|controllers)/|preload/backgroundAnimations)|src/utils/client/pageVisibility' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)"
+    ],
+    "manual": [
+      "Process safety when launching or stopping an app copy: the user's running LobeHub app is also the device gateway — never signal, close or kill it, and never use `pkill`, `killall`, `kill -<pgid>`, `kill 0` or any pattern kill (`pkill -f lobehub` / `electron` / `LobeHub`): the pattern also matches the tool shell running the command, so the shell kills its own session and the device goes offline until the user restarts LobeHub by hand. Launch your own copy detached in its own session and record its PID: `setsid nohup <app-binary> <args> >/tmp/app.log 2>&1 < /dev/null & echo \"app=$!\"`, with an isolated `--user-data-dir` and its own `--remote-debugging-port` (never the user's 9333). Stop only that PID (`kill <pid>`, then `kill -9 <pid>` if needed) or quit through CDP `Browser.close`; never kill a process group and never kill by name.",
+      "Setup: build the candidate's production renderer AND main (`bun run build:renderer`, `vite build --config vite.main.config.ts` — this feature changes main) and repack `dist/renderer` + `dist/main` into a copy of the installed app's core.asar; launch detached with an isolated profile copy and its own CDP port, open the Loop Planner conversation, seed a running operation (`const c = window.__LOBE_STORES.chat(); c.startOperation({ operationId: \"op_f031_check\", type: \"execAgentRuntime\", context: { agentId: c.activeAgentId, topicId: c.activeTopicId }, metadata: { startTime: Date.now(), turnStartTime: Date.now() } })`) so the status tray animates. Action: with the window visible and focused run `node apps/desktop/scripts/perf/desktopPerf.mjs --port <cdp> --scenario working --seconds 5`; then move the window to an inactive workspace (or minimize it) so it is not being looked at, confirm rAF stops (`--scenario hidden` runs without the painting preflight), and run `--scenario hidden --seconds 5`. Expect: visible `working` still ~100+ ms/s and the tray animating; hidden `task ms/s` ≤ 20 and layouts/recalcs near 0, renderer and GPU CPU % near 0–1 (was full display rate on base). Bring the window back: the tray animates again. Complete the operation afterwards. Fail if: hidden numbers stay near the visible numbers, or the tray/animation stops working when visible again.",
+      "Setup: same candidate app, a browser session open (`openInBrowserTab` or the sidebar Browser tab) and parked (switch away or close the pane) with the window hidden/on an inactive workspace. Action: call the browser screenshot path for that session the way the browser tool does (`browserControl.screenshot({ sessionId })` from the page, as the F-032 evaluation did) and then snapshot/readPage; inspect whether throttling is restored afterwards (e.g. hidden cost returns to near zero, no per-frame work). Expect: screenshot returns a non-empty image (no `UnknownVizError` / `capturePage did not settle` / timeout), other controls work, and the guest is throttled again when idle. Fail if: capture fails/hangs from the hidden window or throttling stays disabled.",
+      "Setup: same. Action: with the window visible, check the preload blur pause (click another window / blur → infinite CSS animations pause; focus → resume) and the visibility reporting (minimize/hide → `windowVisibilityChanged` visible=false is broadcast and `isPageVisible()` is false; restore → true). Expect: unchanged from base. Fail if any of these breaks.",
+      "Action: run the acceptance commands and read the diff. Expect: the listed tests pass (plus any added ones), the lint/type gate passes, only allowed paths changed, no whole-window throttling override remains. Fail if: another existing test changed, or files outside the allowed paths changed."
+    ]
   },
   "testPolicy": {
     "newTests": "allowed",
     "modifyExisting": "needs_approval",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop/src/main/core/browser/__tests__/Browser.test.ts",
+      "apps/desktop/src/main/controllers/__tests__/BrowserControlCtr.test.ts",
+      "apps/desktop/src/main/controllers/__tests__/BrowserSidebarCtr.test.ts",
+      "apps/desktop/src/preload/backgroundAnimations.test.ts"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "renderer-side pollers / visibility-aware polling (F-041)",
+    "other windows (ScreenCaptureManager overlay, devtools, splash)",
+    "browser-control UX and tool behaviour",
+    "the perf harness (F-040) and other features (F-039, F-042, F-043, F-044)"
+  ]
 }
