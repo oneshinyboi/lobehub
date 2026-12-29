@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-032",
+  "title": "Parked in-app browser pages stop costing CPU and memory",
+  "goal": "",
+  "goalRef": "",
+  "description": "The in-app browser retains a <webview> per visited browser session after its pane unmounts, parked inside the viewport at opacity 0 (src/services/electron/browserWebviewRegistry.ts) - up to 10 guests live at once (~80 MB each) and they keep compositing and executing while parked (measured 23 guest renderers / 1.87 GB). Make parked pages actually cheap: destroy idle guests, cap and evict correctly, and stop keeping parked webviews inside the viewport compositing when no capture is pending. Keep instant reopen for the active pane and agent screenshots working.",
+  "base": "f41ab594990465904d62e729c39de1d3237c6bf9",
+  "branch": "feature/F-032-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

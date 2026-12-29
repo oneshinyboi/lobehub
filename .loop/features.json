@@ -1835,6 +1835,126 @@
       ],
       "contractHash": "5ecca747194b48787c0a58715b44ac5df786a425aec5367c5b695ee9276cce78",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-030",
+      "title": "Spinner icons: composited CSS rotation instead of SVG SMIL",
+      "description": "RingLoadingIcon, StopLoadingIcon and TopicStatusIcon rotate an arc with SVG SMIL animateTransform repeatCount=indefinite, which cannot be composited: it forces style recalc, layout, paint and layerize every frame on the renderer main thread (measured 36% of a core and 180 layouts/s with one topic running; decision 025). Replace SMIL with a CSS transform rotation on an HTML-level element (the svg root) so Chromium composites it. RingLoadingIcon and the TopicStatusIcon running glyph are rotationally symmetric apart from the arc; StopLoadingIcon's centre square must stay upright. See .loop/decisions/025-smil-spinners.md.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-030.json",
+      "branch": "feature/F-030-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T10:42:50.478Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-031",
+      "title": "Desktop window: throttling returns when the window is not being looked at",
+      "description": "The main BrowserWindow is created with backgroundThrottling: false (apps/desktop/src/main/core/browser/Browser.ts), which keeps frames drawn and rAF/timers at display rate for the window and every webContents in it even when the app is hidden, minimized or occluded - laptop CPU and battery drain while the app sits in the background. Stop disabling throttling for the whole window; when an agent-driven browser capture needs frames from a hidden window, disable throttling only for that webContents while it is driven/captured (webContents.setBackgroundThrottling). Keep background agent capture and the existing blur-time animation pause working.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-031.json",
+      "branch": "feature/F-031-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T10:42:56.850Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-032",
+      "title": "Parked in-app browser pages stop costing CPU and memory",
+      "description": "The in-app browser retains a <webview> per visited browser session after its pane unmounts, parked inside the viewport at opacity 0 (src/services/electron/browserWebviewRegistry.ts) - up to 10 guests live at once (~80 MB each) and they keep compositing and executing while parked (measured 23 guest renderers / 1.87 GB). Make parked pages actually cheap: destroy idle guests, cap and evict correctly, and stop keeping parked webviews inside the viewport compositing when no capture is pending. Keep instant reopen for the active pane and agent screenshots working.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-032.json",
+      "branch": "feature/F-032-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T10:42:57.109Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-033",
+      "title": "Conversation scroll: cut the React work and style recalc per scroll",
+      "description": "Tracing a wheel scroll over an open conversation showed the renderer main thread ~60% busy: 1.2 s of JS in 3.5 s (React work loop, message row renders up to 73 ms, 40 rows re-rendered as they enter the virtual list), UpdateLayoutTree/recalcStyle 771 ms, p95 frame gap 47 ms, max task 218 ms. Reduce the per-scroll cost: avoid re-rendering existing rows on scroll-driven state, cache row renders, cut the style recalc. Verify with the render-budget E2E and a CDP trace.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-033.json",
+      "branch": "feature/F-033-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T10:42:57.377Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-034",
+      "title": "Remove the conversation ResizeObserver feedback loop",
+      "description": "The renderer logs 1,200-2,400 ResizeObserver loop completed with undelivered notifications errors per day (bursts to 143/min): observers are dirtying layout in response to their own writes. Instrument (wrap ResizeObserver callbacks / trace) to attribute the loop, then fix it so an idle or streaming conversation stops doing extra layout passes. Measure the drop in LayoutCount/UpdateLayoutTree over CDP.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-034.json",
+      "branch": "feature/F-034-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T10:43:03.590Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-035",
+      "title": "Main process: load controllers and services lazily",
+      "description": "apps/desktop/src/main/core/App.ts eagerly imports every controller and service with import.meta.glob(..., { eager: true }) (60 controllers, 30+ services, database, agent runtimes) at boot, so the main process holds ~300-400 MB and pays boot CPU for code most sessions never touch. Load heavy controllers/services on first use or per IPC call, keeping the same IPC registration and behaviour.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-035.json",
+      "branch": "feature/F-035-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T10:43:03.853Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-036",
+      "title": "GeneratingBorder: composited sweep instead of per-frame conic repaint",
+      "description": "The generating border animates a registered CSS custom property --lobe-generating-border-angle inside a conic-gradient with a mask (src/components/GeneratingBorder/index.tsx). Custom-property animation repaints the whole surface every frame on the main thread. Rebuild the sweep so it composites (e.g. rotate an oversized conic-gradient layer with transform) while keeping the same look and timing (1.8s linear, prefers-reduced-motion aware).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-036.json",
+      "branch": "feature/F-036-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T10:43:04.118Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-037",
+      "title": "Working-indicator animations: no per-frame layout, no wasted frames",
+      "description": "After the SMIL spinners are gone the remaining 'agent working' indicators still force ~60 layouts/s and ~10% GPU while visible: the dot pulses (<i> opacity keyframes), the lobe-text-sweep shimmer on mask-clip: text, the rotating SVG circles and stroke-dashoffset transitions. Make them composite-only (transform/opacity on HTML-level boxes) or draw fewer layers so an idle-but-working app is near 0% CPU/GPU. Verify with CDP metrics as in decision 025.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-037.json",
+      "branch": "feature/F-037-a1",
+      "origin": {
+        "stampedAt": "2026-12-29T10:43:04.384Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

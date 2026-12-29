@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-033",
+  "title": "Conversation scroll: cut the React work and style recalc per scroll",
+  "goal": "",
+  "goalRef": "",
+  "description": "Tracing a wheel scroll over an open conversation showed the renderer main thread ~60% busy: 1.2 s of JS in 3.5 s (React work loop, message row renders up to 73 ms, 40 rows re-rendered as they enter the virtual list), UpdateLayoutTree/recalcStyle 771 ms, p95 frame gap 47 ms, max task 218 ms. Reduce the per-scroll cost: avoid re-rendering existing rows on scroll-driven state, cache row renders, cut the style recalc. Verify with the render-budget E2E and a CDP trace.",
+  "base": "f41ab594990465904d62e729c39de1d3237c6bf9",
+  "branch": "feature/F-033-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

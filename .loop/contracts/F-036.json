@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-036",
+  "title": "GeneratingBorder: composited sweep instead of per-frame conic repaint",
+  "goal": "",
+  "goalRef": "",
+  "description": "The generating border animates a registered CSS custom property --lobe-generating-border-angle inside a conic-gradient with a mask (src/components/GeneratingBorder/index.tsx). Custom-property animation repaints the whole surface every frame on the main thread. Rebuild the sweep so it composites (e.g. rotate an oversized conic-gradient layer with transform) while keeping the same look and timing (1.8s linear, prefers-reduced-motion aware).",
+  "base": "f41ab594990465904d62e729c39de1d3237c6bf9",
+  "branch": "feature/F-036-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

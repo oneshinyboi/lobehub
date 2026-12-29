@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-035",
+  "title": "Main process: load controllers and services lazily",
+  "goal": "",
+  "goalRef": "",
+  "description": "apps/desktop/src/main/core/App.ts eagerly imports every controller and service with import.meta.glob(..., { eager: true }) (60 controllers, 30+ services, database, agent runtimes) at boot, so the main process holds ~300-400 MB and pays boot CPU for code most sessions never touch. Load heavy controllers/services on first use or per IPC call, keeping the same IPC registration and behaviour.",
+  "base": "f41ab594990465904d62e729c39de1d3237c6bf9",
+  "branch": "feature/F-035-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

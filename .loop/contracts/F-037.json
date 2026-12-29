@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-037",
+  "title": "Working-indicator animations: no per-frame layout, no wasted frames",
+  "goal": "",
+  "goalRef": "",
+  "description": "After the SMIL spinners are gone the remaining 'agent working' indicators still force ~60 layouts/s and ~10% GPU while visible: the dot pulses (<i> opacity keyframes), the lobe-text-sweep shimmer on mask-clip: text, the rotating SVG circles and stroke-dashoffset transitions. Make them composite-only (transform/opacity on HTML-level boxes) or draw fewer layers so an idle-but-working app is near 0% CPU/GPU. Verify with CDP metrics as in decision 025.",
+  "base": "f41ab594990465904d62e729c39de1d3237c6bf9",
+  "branch": "feature/F-037-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

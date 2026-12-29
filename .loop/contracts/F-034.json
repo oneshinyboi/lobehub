@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-034",
+  "title": "Remove the conversation ResizeObserver feedback loop",
+  "goal": "",
+  "goalRef": "",
+  "description": "The renderer logs 1,200-2,400 ResizeObserver loop completed with undelivered notifications errors per day (bursts to 143/min): observers are dirtying layout in response to their own writes. Instrument (wrap ResizeObserver callbacks / trace) to attribute the loop, then fix it so an idle or streaming conversation stops doing extra layout passes. Measure the drop in LayoutCount/UpdateLayoutTree over CDP.",
+  "base": "f41ab594990465904d62e729c39de1d3237c6bf9",
+  "branch": "feature/F-034-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

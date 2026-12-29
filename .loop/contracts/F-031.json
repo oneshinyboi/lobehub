@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-031",
+  "title": "Desktop window: throttling returns when the window is not being looked at",
+  "goal": "",
+  "goalRef": "",
+  "description": "The main BrowserWindow is created with backgroundThrottling: false (apps/desktop/src/main/core/browser/Browser.ts), which keeps frames drawn and rAF/timers at display rate for the window and every webContents in it even when the app is hidden, minimized or occluded - laptop CPU and battery drain while the app sits in the background. Stop disabling throttling for the whole window; when an agent-driven browser capture needs frames from a hidden window, disable throttling only for that webContents while it is driven/captured (webContents.setBackgroundThrottling). Keep background agent capture and the existing blur-time animation pause working.",
+  "base": "f41ab594990465904d62e729c39de1d3237c6bf9",
+  "branch": "feature/F-031-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}
