@@ -177,5 +177,9 @@
   "F-044-a2": {
     "implementTaskId": "task_QYBX0yQgeJPi",
     "evaluatorTaskId": "task_15JtvlWzMzF7"
+  },
+  "F-045-a1": {
+    "implementTaskId": "task_4cR7XSK3HITc",
+    "evaluatorTaskId": "task_rXdQvGblWHiS"
   }
 }
