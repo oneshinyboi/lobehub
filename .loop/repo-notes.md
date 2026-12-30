@@ -48,26 +48,6 @@ Durable knowledge for every implementer session. Keep it short.
 - Planner: every feature contract whose manual checks launch the app must carry this rule in its
   `acceptance.manual` (evaluators read the contract manual checks, not repo-notes).
 
-## One instrumented window at a time, closed when done
-
-The user keeps their own LobeHub window (the only LobeHub the agents never touch). Besides it,
-there must be **at most one** instrumented eval copy open on the desktop at any moment.
-
-- Before launching an eval copy, check what is running:
-  `ps -eo pid,args | grep '[.]lobe-eval/.*lobehub-desktop' | grep -v grep` and
-  `niri msg -j windows` (app_id `lobehub`). If an eval copy that is not yours is alive, never
-  start a second one: if another worker is active (`agent-loop status`) wait for its run; if it is
-  a leftover from a finished task, close it cleanly through its CDP port (`Browser.close`) or its
-  exact PID from the process list, then start yours.
-- Run A/B sequentially, not side by side: start the base copy → measure → close it (CDP
-  `Browser.close` or `kill <your pid>`, then confirm gone) → start the candidate copy → measure
-  → close it. Keep screenshots/numbers in /tmp and compare later.
-- Close the eval window + process as soon as the run ends (also on error paths) and verify:
-  `ps -eo pid,args | grep '[.]lobe-eval/.*lobehub-desktop' | grep -v grep` prints nothing and
-  `niri msg -j windows` shows no eval window. Never leave a copy open between turns or after you reply.
-- Both worker role prompts carry this rule; the planner includes it in every contract whose manual
-  checks launch the app.
-
 ## Disk: clean landed worktrees as you go (2026-12-29)
 
 - `/home` is btrfs, 930G, and was at **97 % metadata** (~16.5G of 17G metadata chunks, device fully
@@ -167,13 +147,33 @@ there must be **at most one** instrumented eval copy open on the desktop at any 
 - Reinstalling to fix type errors that name no feature file: it re-resolves from the registry and moves the count around without changing the cause.
 - Hand-linking formatter plugins into `node_modules`: the hoisted linker is the real fix, and a hand link is lost on the next install.
 
-## Eval focus hygiene: visible and painting, never stealing focus
+## Eval runs: headless cage desk only, one instrumented copy at a time
 
-The harness preflight only counts rAF frames: the eval window must be **visible and painting** on the active workspace (not minimized, not covered, not on an inactive workspace). It does **not** need OS focus.
+Every app run for a feature — measurements and manual checks — happens inside a headless cage
+desk, never on the host display. The harness setup recipe is in
+`apps/desktop/scripts/perf/README.md`.
 
-- Launch: record the user's focused window first (`niri msg -j focused-window` → `id`), then after starting the copy hand focus straight back (`niri msg action focus-window --id <id>`); make the new window floating (`niri msg action toggle-window-floating` while it is focused) so it does not reflow the user's tiled layout.
-- Never call `Page.bringToFront` or `niri msg action focus-window` on the eval window as a precondition. Only if the rAF preflight refuses because the window isn't painting: focus it, pass the preflight, refocus the user's window immediately.
-- `working` (and anything measuring infinite animations): the app pauses infinite CSS animations on blur when `!document.hasFocus()` (`apps/desktop/src/preload/backgroundAnimations.ts`), so `document.hasFocus()` must read true. Do that with CDP `Emulation.setFocusEmulationEnabled { enabled: true }` on the page target — verified to make `document.hasFocus()` true, fire a `focus` event (resuming paused animations), survive real blur, and keep animations advancing on an unfocused visible window — instead of taking OS focus. Turn it off afterwards.
-- Blur-pause checks need one real blur → focus pair; keep it brief and restore the user's window right after.
-- `hidden`: minimize through the app's own IPC (`window.electronAPI.invoke('windows.minimizeWindow')`) rather than switching the user's active workspace. The hidden scenario needs no screen and no focus.
-- Restore the user's previous focus before returning.
+- Start one desk per run (`niri-computer-use desk start --size 2560x1440 <name>`) and launch the
+  app copy inside its env (`XDG_RUNTIME_DIR=/run/user/1000/ncu-d/<name>`, `WAYLAND_DISPLAY=wayland-1`,
+  `NIRI_SOCKET`, `DBUS_SESSION_BUS_ADDRESS`, `AT_SPI_BUS_ADDRESS`, `TMPDIR` from the desk record),
+  with an isolated profile copy and its own CDP port. The desk is headless (its own niri/dbus,
+  `WLR_BACKENDS=headless`, 2560x1440 @ 60 Hz, hardware GPU): no window on the user's display, no
+  host niri focus/workspace actions, the user's own LobeHub window is never touched.
+- **One instrumented app copy at a time, total:** never two copies alive at once (no base and
+  candidate side by side, even for A/B or screenshots). Run A/B sequentially: start base → measure →
+  close it (CDP `Browser.close`, then confirm the process is gone) → start candidate → measure →
+  close it. Keep screenshots/numbers in /tmp.
+- **One desk at a time**, and close everything when the run ends (also on error paths): close the
+  app copy, `niri-computer-use desk stop <name>`. Verify with the process list
+  (`ps -eo pid,args | grep '[.]lobe-eval/.*lobehub-desktop'` prints nothing) and
+  `niri-computer-use desk list` (no desk left). Never leave a copy or desk between turns or after
+  you reply.
+- Inside the desk the window has the desk's own focus, so animations (`working`) run without any
+  host focus; `hidden` is measured by minimizing through the app's own IPC
+  (`window.electronAPI.invoke('windows.minimizeWindow')`). No `Page.bringToFront` or host
+  `niri msg` actions are needed.
+- If an eval copy that is not yours is alive, never start a second one: if another worker is active
+  (`agent-loop status`) wait for its run, else close the leftover cleanly through its CDP port
+  (`Browser.close`) or its exact PID from the process list.
+- Both worker role prompts carry this rule; the planner puts the desk-only recipe in every
+  contract whose manual checks launch the app.
