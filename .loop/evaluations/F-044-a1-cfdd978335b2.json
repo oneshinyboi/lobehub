@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-044",
+  "attempt": 1,
+  "attemptId": "F-044-a1",
+  "round": 1,
+  "sha": "cfdd978335b23d6229e3e99d4a7a9dc9bd31e0ee",
+  "base": "b07543216fb386f463b12c5a02f4475b14aeb7a1",
+  "contractHash": "9ba745618b3583093d76afcd868ce79a77382e53037a664f087b6c64f0ca604d",
+  "changedFiles": "M\tsrc/features/Conversation/Messages/AssistantGroup/components/ProcessFold.tsx\nM\tsrc/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx\nA\tsrc/features/Conversation/Messages/Contexts/MessageActionProvider.test.tsx\nM\tsrc/features/Conversation/Messages/Contexts/MessageActionProvider.tsx\nM\tsrc/features/Conversation/WorkingSidebar/Files/FilesPane.tsx\nM\tsrc/features/Conversation/WorkingSidebar/WorkspaceTab.tsx\nM\tsrc/features/Conversation/WorkingSidebar/index.tsx",
+  "createdAt": "2026-12-30T03:17:29.871Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; BASE=\"$(git merge-base HEAD main)\"; EXTRA=\"$(git diff --name-only --diff-filter=ACMR \"$BASE\" HEAD | grep -E '\\.test\\.tsx?$' | tr '\\n' ' ' || true)\"; rm -f /tmp/F-044.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-044.json --maxWorkers=4 src/features/Conversation/Messages/components/MessageActionBar/index.test.tsx src/features/Conversation/Messages/AssistantGroup/Actions/index.test.tsx src/features/Conversation/Messages/User/Actions/visibility.test.ts src/features/Conversation/Messages/AssistantGroup/components/MessageContent.test.tsx src/features/Conversation/WorkingSidebar/__tests__/index.test.tsx src/features/Conversation/WorkingSidebar/__tests__/filesColdStart.test.tsx src/features/Conversation/ChatItem/components/MessageContent/index.test.tsx src/features/Conversation/hooks/useChatItemContextMenu.test.ts src/features/Conversation/hooks/useOpenConversationFilePreview.test.ts $EXTRA && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-044.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-044.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Conversation/Messages/components/MessageActionBar/index.test.tsx src/features/Conversation/Messages/AssistantGroup/Actions/index.test.tsx src/features/Conversation/Messages/User/Actions/visibility.test.ts src/features/Conversation/Messages/AssistantGroup/components/MessageContent.test.tsx src/features/Conversation/WorkingSidebar/__tests__/index.test.tsx src/features/Conversation/WorkingSidebar/__tests__/filesColdStart.test.tsx src/features/Conversation/ChatItem/components/MessageContent/index.test.tsx src/features/Conversation/hooks/useChatItemContextMenu.test.ts src/features/Conversation/hooks/useOpenConversationFilePreview.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-044 - 'src/features/Conversation/(Messages|WorkingSidebar|ChatItem|ChatList|hooks|store|components)/' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-044-a1-cfdd978335b2.log"
+}

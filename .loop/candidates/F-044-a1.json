@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "feature": "F-044",
+  "attempt": 1,
+  "attemptId": "F-044-a1",
+  "base": "b07543216fb386f463b12c5a02f4475b14aeb7a1",
+  "head": "cfdd978335b23d6229e3e99d4a7a9dc9bd31e0ee",
+  "branch": "feature/F-044-a1",
+  "contractHash": "9ba745618b3583093d76afcd868ce79a77382e53037a664f087b6c64f0ca604d",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/Conversation/Messages/AssistantGroup/components/ProcessFold.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx",
+    "src/features/Conversation/Messages/Contexts/MessageActionProvider.test.tsx",
+    "src/features/Conversation/Messages/Contexts/MessageActionProvider.tsx",
+    "src/features/Conversation/WorkingSidebar/Files/FilesPane.tsx",
+    "src/features/Conversation/WorkingSidebar/WorkspaceTab.tsx",
+    "src/features/Conversation/WorkingSidebar/index.tsx"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/components/ProcessFold.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/Messages/Contexts/MessageActionProvider.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Contexts/MessageActionProvider.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/WorkingSidebar/Files/FilesPane.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/WorkingSidebar/WorkspaceTab.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/WorkingSidebar/index.tsx"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-30T02:51:47.509Z"
+}
