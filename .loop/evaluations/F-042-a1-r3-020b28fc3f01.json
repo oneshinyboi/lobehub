@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-042",
+  "attempt": 1,
+  "attemptId": "F-042-a1",
+  "round": 3,
+  "sha": "020b28fc3f01ead1d8d63aa5b292adb1b91a72b9",
+  "base": "f658a2b0edacd16394c38118490933f24efe0028",
+  "contractHash": "ca8b4acd784eaf75cc922ee64150dde27a761f6ec7d0cdb1e552319d2a0a850f",
+  "changedFiles": "M\tsrc/features/Conversation/ChatInput/OpStatusTray.tsx\nA\tsrc/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx\nA\tsrc/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx\nM\tsrc/features/Conversation/Messages/AssistantGroup/Tool/Inspector/StatusIndicator.tsx\nM\tsrc/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx\nM\tsrc/features/Conversation/Messages/GroupTasks/TaskItem/TaskTitle.tsx\nM\tsrc/features/Conversation/Messages/Task/ClientTaskDetail/InitializingState.tsx\nM\tsrc/features/Conversation/Messages/Tasks/TaskItem/TaskTitle.tsx\nM\tsrc/features/Conversation/Messages/Tasks/shared/InitializingState.tsx\nM\tsrc/features/Conversation/Messages/Tasks/shared/ProcessingState.tsx\nM\tsrc/features/Conversation/Messages/Tasks/shared/TaskMessages.tsx\nM\tsrc/features/Conversation/Messages/components/ContentLoading.tsx\nA\tsrc/features/Conversation/Messages/components/NetworkSpin.test.tsx\nA\tsrc/features/Conversation/Messages/components/NetworkSpin.tsx\nM\tsrc/features/Conversation/Messages/components/RefreshingIndicator.tsx\nM\tsrc/features/Conversation/TodoProgress/index.tsx\nM\tsrc/styles/global.css",
+  "createdAt": "2026-12-30T20:46:13.547Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; BASE=\"$(git merge-base HEAD main)\"; EXTRA=\"$(git diff --name-only --diff-filter=ACMR \"$BASE\" HEAD | grep -E '\\.test\\.tsx?$' | tr '\\n' ' ' || true)\"; rm -f /tmp/F-042.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-042.json --maxWorkers=4 src/features/Conversation/ChatInput/OpStatusTray/ActivityGlyph.test.tsx src/features/Conversation/ChatInput/OpStatusTray/logic.test.ts src/features/Conversation/ChatInput/OpStatusTray/useAnimatedCount.test.ts src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.test.tsx src/features/Conversation/Messages/AssistantGroup/components/ContentBlock.test.tsx $EXTRA && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-042.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-042.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Conversation/ChatInput/OpStatusTray/ActivityGlyph.test.tsx src/features/Conversation/ChatInput/OpStatusTray/logic.test.ts src/features/Conversation/ChatInput/OpStatusTray/useAnimatedCount.test.ts src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.test.tsx src/features/Conversation/Messages/AssistantGroup/components/ContentBlock.test.tsx",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-042 - '(src/features/Conversation/(ChatInput/OpStatusTray|Messages|TodoProgress)/|src/styles/|src/components/|packages/shared-tool-ui/)' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-042-a1-r3-020b28fc3f01.log"
+}

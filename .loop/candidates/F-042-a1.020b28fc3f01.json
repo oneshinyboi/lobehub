@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "feature": "F-042",
+  "attempt": 1,
+  "attemptId": "F-042-a1",
+  "base": "f658a2b0edacd16394c38118490933f24efe0028",
+  "head": "020b28fc3f01ead1d8d63aa5b292adb1b91a72b9",
+  "branch": "feature/F-042-a1",
+  "contractHash": "ca8b4acd784eaf75cc922ee64150dde27a761f6ec7d0cdb1e552319d2a0a850f",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/Conversation/ChatInput/OpStatusTray.tsx",
+    "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx",
+    "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/StatusIndicator.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx",
+    "src/features/Conversation/Messages/GroupTasks/TaskItem/TaskTitle.tsx",
+    "src/features/Conversation/Messages/Task/ClientTaskDetail/InitializingState.tsx",
+    "src/features/Conversation/Messages/Tasks/TaskItem/TaskTitle.tsx",
+    "src/features/Conversation/Messages/Tasks/shared/InitializingState.tsx",
+    "src/features/Conversation/Messages/Tasks/shared/ProcessingState.tsx",
+    "src/features/Conversation/Messages/Tasks/shared/TaskMessages.tsx",
+    "src/features/Conversation/Messages/components/ContentLoading.tsx",
+    "src/features/Conversation/Messages/components/NetworkSpin.test.tsx",
+    "src/features/Conversation/Messages/components/NetworkSpin.tsx",
+    "src/features/Conversation/Messages/components/RefreshingIndicator.tsx",
+    "src/features/Conversation/TodoProgress/index.tsx",
+    "src/styles/global.css"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatInput/OpStatusTray.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/StatusIndicator.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/GroupTasks/TaskItem/TaskTitle.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Task/ClientTaskDetail/InitializingState.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Tasks/TaskItem/TaskTitle.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Tasks/shared/InitializingState.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Tasks/shared/ProcessingState.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Tasks/shared/TaskMessages.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/components/ContentLoading.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/Messages/components/NetworkSpin.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/Messages/components/NetworkSpin.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/components/RefreshingIndicator.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/TodoProgress/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/styles/global.css"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-30T20:37:33.828Z"
+}

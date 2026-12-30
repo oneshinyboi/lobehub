@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-042",
+  "attempt": 2,
+  "attemptId": "F-042-a2",
+  "round": 2,
+  "sha": "0bc6ba62a36b28e7182ee4f7fde8d5f30804c561",
+  "base": "77b695a63e439fa76f9d8fa1b21c9338a869c51a",
+  "contractHash": "b224715048c02c2d386b46046a72cb1d91bf491ed1b1feb464f2d36cea7e4777",
+  "changedFiles": "M\tsrc/features/Conversation/ChatInput/OpStatusTray.tsx\nA\tsrc/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx\nA\tsrc/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx\nM\tsrc/features/Conversation/TodoProgress/index.tsx\nM\tsrc/styles/global.css",
+  "createdAt": "2026-12-30T23:06:16.691Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; BASE=\"$(git merge-base HEAD main)\"; EXTRA=\"$(git diff --name-only --diff-filter=ACMR \"$BASE\" HEAD | grep -E '\\.test\\.tsx?$' | tr '\\n' ' ' || true)\"; rm -f /tmp/F-042.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-042.json --maxWorkers=4 src/features/Conversation/ChatInput/OpStatusTray/ActivityGlyph.test.tsx src/features/Conversation/ChatInput/OpStatusTray/logic.test.ts src/features/Conversation/ChatInput/OpStatusTray/useAnimatedCount.test.ts src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.test.tsx src/features/Conversation/Messages/AssistantGroup/components/ContentBlock.test.tsx $EXTRA && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-042.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-042.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Conversation/ChatInput/OpStatusTray/ActivityGlyph.test.tsx src/features/Conversation/ChatInput/OpStatusTray/logic.test.ts src/features/Conversation/ChatInput/OpStatusTray/useAnimatedCount.test.ts src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.test.tsx src/features/Conversation/Messages/AssistantGroup/components/ContentBlock.test.tsx",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-042 - '(src/features/Conversation/(ChatInput/OpStatusTray|Messages|TodoProgress)/|src/styles/|src/components/|packages/shared-tool-ui/)' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-042-a2-r2-0bc6ba62a36b.log"
+}

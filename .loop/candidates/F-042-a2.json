@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "feature": "F-042",
+  "attempt": 2,
+  "attemptId": "F-042-a2",
+  "base": "77b695a63e439fa76f9d8fa1b21c9338a869c51a",
+  "head": "0bc6ba62a36b28e7182ee4f7fde8d5f30804c561",
+  "branch": "feature/F-042-a2",
+  "contractHash": "b224715048c02c2d386b46046a72cb1d91bf491ed1b1feb464f2d36cea7e4777",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/Conversation/ChatInput/OpStatusTray.tsx",
+    "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx",
+    "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx",
+    "src/features/Conversation/TodoProgress/index.tsx",
+    "src/styles/global.css"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatInput/OpStatusTray.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/TodoProgress/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/styles/global.css"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-30T22:58:23.155Z"
+}
