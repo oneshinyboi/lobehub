@@ -1,44 +1,44 @@
 {
   "click": {
-    "taskMsPerSec": 400,
-    "layoutsPerSec": 80,
-    "recalcsPerSec": 150,
-    "longestTaskMs": 150,
-    "p95FrameGapMs": 50
+    "taskMsPerSec": 1300,
+    "layoutsPerSec": 170,
+    "recalcsPerSec": 500,
+    "longestTaskMs": 277,
+    "p95FrameGapMs": 70
   },
   "hidden": {
-    "taskMsPerSec": 24,
+    "taskMsPerSec": 0.9,
     "layoutsPerSec": 5,
     "recalcsPerSec": 5,
     "longestTaskMs": null,
     "p95FrameGapMs": null
   },
   "idle": {
-    "taskMsPerSec": 24,
+    "taskMsPerSec": 40,
     "layoutsPerSec": 5,
     "recalcsPerSec": 5,
-    "longestTaskMs": 60,
-    "p95FrameGapMs": 10
+    "longestTaskMs": 40,
+    "p95FrameGapMs": 40
   },
   "scroll": {
-    "taskMsPerSec": 280,
-    "layoutsPerSec": 10,
-    "recalcsPerSec": 26,
-    "longestTaskMs": 75,
-    "p95FrameGapMs": 18
+    "taskMsPerSec": 95,
+    "layoutsPerSec": 5,
+    "recalcsPerSec": 3,
+    "longestTaskMs": 40,
+    "p95FrameGapMs": 65
   },
   "streaming": {
-    "taskMsPerSec": 400,
-    "layoutsPerSec": 60,
-    "recalcsPerSec": 120,
-    "longestTaskMs": 150,
+    "taskMsPerSec": 300,
+    "layoutsPerSec": 5,
+    "recalcsPerSec": 5,
+    "longestTaskMs": 40,
     "p95FrameGapMs": 50
   },
   "working": {
-    "taskMsPerSec": 300,
-    "layoutsPerSec": 40,
-    "recalcsPerSec": 360,
-    "longestTaskMs": 150,
-    "p95FrameGapMs": 40
+    "taskMsPerSec": 230,
+    "layoutsPerSec": 7,
+    "recalcsPerSec": 280,
+    "longestTaskMs": 40,
+    "p95FrameGapMs": 50
   }
 }

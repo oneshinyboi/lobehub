@@ -16,47 +16,170 @@ table-formatting functions are exported from `desktopPerf.mjs` and can be
 imported without a running app; the socket is only opened by the CLI entry
 point.
 
-## Launch the app with remote debugging
+## Evaluation environment: the 60 Hz headless cage desk
 
-The harness attaches to an **already-running** app. Start the desktop app with
-a remote debugging port:
+Every budget and base number in this README is calibrated in the **headless
+cage desk**, never on the host display. The harness itself is unchanged (same
+CLI, scenarios, metrics and `--check` semantics); only the environment it is
+calibrated in and the committed ceilings moved to the desk.
+
+A desk is a headless cage (`WLR_BACKENDS=headless`) with its own niri, D-Bus
+session bus and at-spi bus, running on a dedicated runtime directory
+(`/run/user/1000/ncu-d/<name>`). Facts about the desk used for this baseline:
+
+- **Display**: 2560×1440 at **60 Hz** — the desk niri output reports one mode,
+  60000 mHz (`is_custom_mode: true`); a 180 Hz mode is refused by the headless
+  output. rAF runs at 59–61 frames/s and the `p95FrameGapMs` floor is the
+  60 Hz frame interval, \~16.7 ms.
+- **Window**: the app's content viewport is **1256×1408** (smaller and
+  differently shaped than the 1266×1382 host-display window, so layout-bound
+  numbers such as the `click` scenario are not interchangeable with the old
+  display numbers).
+- **GPU**: the hardware GPU is used through the render node — WebGL reports
+  `ANGLE (AMD, AMD Radeon RX 9070 XT (radeonsi gfx1201 ACO), OpenGL ES 3.2)`,
+  not a software rasteriser.
+- **No host display or focus use**: the app copy, its window, focus and
+  workspaces live entirely inside the desk. Nothing appears on the user's
+  display, the user's own running LobeHub (the device gateway) and its window
+  are never touched or signalled, and no host niri focus/workspace action is
+  used.
+
+### Start and stop a desk
 
 ```sh
-# Packaged app (this machine's extracted AppImage)
-/home/diamond/AppImages/lobehub-extracted/squashfs-root/lobehub-desktop \
-  --no-sandbox --ozone-platform-hint=auto --remote-debugging-port=9333
+# Start a fresh 2560x1440 desk (names are lower-case letters, digits and dashes)
+niri-computer-use desk start --size 2560x1440 f045
 
-# Or a dev build
-cd apps/desktop && bun run dev -- --remote-debugging-port=9333
+# List desks and their records
+niri-computer-use desk list
+
+# Stop it when finished
+niri-computer-use desk stop f045
 ```
 
-On this box port `9222` is already bound by a podman `conmon` socket, so the
-harness defaults to `9222` but the working port here is **9333**:
+`desk start` prints the desk record and writes it to
+`/run/user/1000/ncu-d/<name>/desk.json`. Its `endpoints` carry the desk's
+`niri_socket`, `wayland_display`, `session_bus` (D-Bus) and
+`accessibility_bus` (at-spi); the desk directory also has a `tmp/` directory
+for `TMPDIR`. Use `NIRI_SOCKET=<desk endpoints.niri_socket> niri msg …` only
+for desk-side inspection; never run host niri focus/workspace actions.
+
+### App copy built from the commit under test
+
+The harness attaches to a working copy of the app built from the commit being
+measured (the base commit for a baseline, the candidate for A/B). The
+installed AppImage is never modified. A typical preparation:
+
+1. Copy the extracted app
+   (`/home/diamond/AppImages/lobehub-extracted/squashfs-root`) into an eval
+   directory, for example `~/.lobe-eval/<feature>/base-app`.
+2. Build the main and renderer bundles from the commit under test in
+   `apps/desktop`:
+   `bunx vite build --config vite.main.config.ts` (main) and
+   `bun run build:renderer` (renderer + stream).
+3. Repack `apps/desktop/dist/main` and `apps/desktop/dist/renderer` into the
+   copy's `resources/core.asar`: replace those two `dist/` trees and recompute
+   each new file's SHA-256 integrity, leaving the copy's `app.asar`, preload
+   and other resources from the installed app in place.
+
+The desktop package's build-time-only devDependencies
+(`@vanilla-extract/vite-plugin`, `zod-compiler`, …) are not part of the root
+workspace install; stub them under the (gitignored) `node_modules` for a local
+build only. Build output is gitignored and never committed.
+
+### Isolated profile copy
+
+Never point the eval copy at `~/.config/LobeHub`. Snapshot an isolated copy:
+
+- Copy the profile directory except `Singleton*`, `DevToolsActivePort`,
+  caches and the live database files.
+
+- Snapshot the SQLite database consistently:
+
+  ```sh
+  sqlite3 ~/.config/LobeHub/lobehub-storage/local-database.sqlite3 \
+    ".backup '/path/to/profile/lobehub-storage/local-database.sqlite3'"
+  ```
+
+- In the copy's `lobehub-settings.json`, redirect `storagePath` to
+  `<profile>/lobehub-storage` in the copy, set `gatewayEnabled: false` and
+  `gatewayKeepAwake: false` (the copy must never connect as a device gateway),
+  keep `desktopOnboardingCompleted: true`, the existing signed-in tokens and
+  `dataSyncConfig.active: true` so the open conversation loads.
+
+- Remove `Singleton*` and `DevToolsActivePort` from the copy before launching.
+
+### Launch the app inside the desk
+
+Launch the app copy detached with the desk environment, the isolated profile
+and a CDP port of its own (e.g. 9451 — never the user's 9333/9222; 9222 is
+bound by a podman conmon socket on this box):
 
 ```sh
-node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333
-# or
-LOBE_PERF_PORT=9333 node apps/desktop/scripts/perf/desktopPerf.mjs
+D=/run/user/1000/ncu-d/<name>
+setsid nohup env -u DISPLAY \
+  XDG_RUNTIME_DIR="$D" \
+  WAYLAND_DISPLAY=wayland-1 \
+  NIRI_SOCKET="<desk endpoints.niri_socket>" \
+  DBUS_SESSION_BUS_ADDRESS="<desk endpoints.session_bus>" \
+  AT_SPI_BUS_ADDRESS="<desk endpoints.accessibility_bus>" \
+  TMPDIR="$D/tmp" \
+  LOBE_IPC_ID=eval-perf-<name> \
+  ~/.lobe-eval/<feature>/base-app/lobehub-desktop \
+  --no-sandbox --ozone-platform-hint=auto \
+  --user-data-dir=<profile> --remote-debugging-port=9451 \
+  > /tmp/perf-<name>.log 2>&1 < /dev/null &
+echo "app=$!"
 ```
 
-Setup the run needs:
+`XDG_RUNTIME_DIR` must be the desk directory so the app connects to the desk's
+Wayland socket (not the host's); leave `DISPLAY` unset. `WAYLAND_DISPLAY` is
+`wayland-1` inside the desk (also in the record).
 
-- an **open conversation** (an active agent and topic) in the app window for
-  `streaming`, `click`, `working` and `scroll` (and enough messages to scroll);
-- the app window **visible and focused** (not minimized, not covered by another
-  window, not on an inactive workspace) for every scenario except `hidden`.
+Setup the measurement run needs:
 
-Before measuring a visible scenario, the harness probes `requestAnimationFrame`
-for \~300 ms. If fewer than two frames arrive (the window is minimized, occluded
-or on an inactive workspace — `document.visibilityState` alone still reports
-`visible` for an occluded window on this desktop), it refuses to measure: it
-prints a clear error asking to bring the window to the front and exits
-non-zero, without printing any metrics. The probe is deleted after the check;
-visible scenarios otherwise keep this preflight.
+- the **Loop Planner conversation** open
+  (`app://renderer/agent/agt_K53pT283AoL6/tpc_bWQaVbsloqnM`) and **settled** —
+  no running operation;
+- the **working sidebar on the skills tab** and the conversation **scrolled to
+  the bottom**;
+- **confirmed desk state** via CDP: content viewport 1256×1408,
+  `document.hasFocus()` true, the ANGLE AMD hardware renderer string above,
+  and `requestAnimationFrame` at \~60/s.
 
-`hidden` is the exception: it does **not** run the painting preflight and
-installs no page-side rAF probe or collector at all, so it measures a window on
-an inactive workspace (where rAF stops) as well as a visible one.
+Stop the copy through its own CDP browser socket (or kill only the PID you
+recorded), then stop the desk:
+
+```sh
+# uid 1 of the copy's own browser socket; prints nothing on success
+node -e 'fetch("http://127.0.0.1:9451/json/version").then(r=>r.json()).then(v=>{const ws=new WebSocket(v.webSocketDebuggerUrl);ws.onopen=()=>{ws.send(JSON.stringify({id:1,method:"Browser.close"}));setTimeout(()=>process.exit(0),1500)}})'
+sleep 2
+niri-computer-use desk stop <name>
+```
+
+**Process safety:** the user's running LobeHub is also the device gateway —
+never signal, close or kill it, and never use `pkill`, `killall`,
+`kill -<pgid>`, `kill 0` or a pattern kill (`pkill -f lobehub` / `electron` /
+`LobeHub`); the pattern also matches the tool shell running the command.
+Stop only your own PID or use CDP `Browser.close`, then `desk stop`.
+
+For the `hidden` scenario, make the desk window stop painting first: minimize
+it through the app's own IPC from the page
+`window.electronAPI.invoke('windows.minimizeWindow')` — verify
+`document.visibilityState === 'hidden'` and zero rAF frames in a 1 s probe —
+or move the window to another workspace **of the desk**. Never switch the
+host's workspace.
+
+### Historical 180 Hz display measurements (not comparable)
+
+Earlier versions of this README recorded numbers from the host display
+(2560×1440 @ 179.877 Hz, window 1266×1382, pre-F-040 harness with the
+in-window rAF collector): `idle 12.5 / 0 / 0 / 0 / 5.6` and
+`scroll 179.4 / 5.8 / 13.6 / 0 / 11.1` (task ms/s, layouts/s, recalcs/s,
+longest task ms, p95 frame gap ms), plus repeat ranges and initial ceilings
+for the newer scenarios. Those were **180 Hz display measurements**, historical
+and **not comparable** to the 60 Hz desk numbers or budgets; the ceilings
+derived from them have been replaced. Do not copy them into `budget.json`.
 
 ## Commands and options
 
@@ -68,7 +191,7 @@ node apps/desktop/scripts/perf/desktopPerf.mjs [--port N] [--target SUBSTR]
 
 | Option            | Meaning                                                                                             | Default                                            |
 | ----------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `--port N`        | Remote debugging port (`http://127.0.0.1:<port>/json`)                                              | `$LOBE_PERF_PORT`, then `9222`                     |
+| `--port N`        | Remote debugging port (`http://127.0.0.1:<port>/json`); pass the desk copy's own port               | `$LOBE_PERF_PORT`, then `9222`                     |
 | `--target SUBSTR` | Attach to the page target whose URL or title contains `SUBSTR`                                      | page target whose URL starts with `app://renderer` |
 | `--scenario NAME` | `idle`, `scroll`, `streaming`, `click`, `working`, `hidden`, or `all`; comma-separated lists are ok | `all`                                              |
 | `--seconds N`     | Clean measurement window per scenario, seconds (each visible scenario also runs a short frame pass) | `5`                                                |
@@ -109,8 +232,8 @@ clear error and exits non-zero.
   from an interrupted previous run is cleaned up first), leaving the
   conversation as it was found. It only updates the open conversation's local
   transcript through the store — no chat request or server write is sent.
-  **Precondition:** an open conversation and a visible, focused window (for the
-  painting preflight).
+  **Precondition:** an open conversation and a visible, painting desk window
+  (for the painting preflight).
 - **`click`** — dispatches real CDP mouse input (`Input.dispatchMouseEvent`
   `mouseMoved` / `mousePressed` / `mouseReleased`) over a fixed repeating
   sequence of UI interactions in the open conversation: (1) a **message row
@@ -124,41 +247,49 @@ clear error and exits non-zero.
   bar) are skipped without failing. Overlays are closed (Escape fallback) and
   the pointer is moved to the viewport corner at the end of each pass so the
   UI is left in its initial state. **Precondition:** an open conversation and a
-  visible, focused window (for the painting preflight). No Event Timing column
-  is emitted (optional follow-up).
+  visible, painting desk window (for the painting preflight). No Event Timing
+  column is emitted (optional follow-up).
 - **`working`** — seeds a running operation in the open conversation:
   `window.__LOBE_STORES.chat().startOperation({ operationId, type:
 'execAgentRuntime', context: { agentId, topicId }, metadata: { startTime:
 Date.now(), turnStartTime: Date.now() } })`, waits for the status tray
   (`OpStatusTray`'s orbit glyph) to render, measures the window, and calls
   `completeOperation(operationId)` in a `finally` (no leftover running
-  operation). **Precondition:** an open conversation and a visible, focused
-  window (for the painting preflight).
+  operation). **Precondition:** an open conversation and a visible, painting
+  desk window (for the painting preflight).
 - **`hidden`** — measures the window using only CDP `Performance.getMetrics`
   and `SystemInfo.getProcessInfo`: no rAF preflight, no page probe, no
-  `PerformanceObserver`. It works while the window sits on an inactive
-  workspace or is otherwise not painting, and also on a visible window.
-  `longest task ms` and `p95 frame gap ms` report **`n/a`** because no page
-  probe or frame sampling ran. **Precondition:** a connected app; no visible
-  window needed.
+  `PerformanceObserver`. It works while the window is minimized (the app's
+  `windows.minimizeWindow` IPC) or otherwise not painting in the desk, and
+  also on a visible window. `longest task ms` and `p95 frame gap ms` report
+  **`n/a`** because no page probe or frame sampling ran. **Precondition:** a
+  connected app; no visible window needed.
 
 The harness changes no app state permanently: the streaming message is
 removed, the working operation is completed, and the clicked UI is restored.
 Scenario setup/cleanup only uses the open conversation's store state and CDP
 input; it does not touch other topics, account data or server records.
 
+Before measuring a visible scenario, the harness probes
+`requestAnimationFrame` for \~300 ms. If fewer than two frames arrive (the
+window is minimized, occluded or on an inactive workspace — on the desk that
+means minimized or on another desk workspace, where rAF stops), it refuses to
+measure: it prints a clear error asking to bring the window to the front and
+exits non-zero, without printing any metrics. The probe is deleted after the
+check; visible scenarios otherwise keep this preflight.
+
 ## Probe-aware measurement
 
 The old collector installed a `requestAnimationFrame` loop for frame
 timestamps _inside the same window_ as the `Performance.getMetrics` snapshots.
-On a 180 Hz display that loop's own per-frame callback forces a style
-recalculation every frame and adds renderer main-thread time: measured on this
-box it inflated `RecalcStyleCount` to \~180/s and `TaskDuration` by \~15–25 ms/s
-whenever any animation ran (538 recalcs / 3 s with the collector vs 54 without
-for a composited-only state; a genuinely repainting animation such as the
-`background-position` shimmer still recalculates and is real app cost). A
-composited-only state must therefore report the app's own tens-of-recalcs per
-second, not \~180/s.
+On the earlier 180 Hz display setup that loop's own per-frame callback forced a
+style recalculation every frame and added renderer main-thread time: measured
+on this box it inflated `RecalcStyleCount` to \~180/s and `TaskDuration` by
+\~15–25 ms/s whenever any animation ran (538 recalcs / 3 s with the collector
+vs 54 without for a composited-only state; a genuinely repainting animation
+such as the `background-position` shimmer still recalculates and is real app
+cost). A composited-only state must therefore report the app's own
+tens-of-recalcs per second, not e.g. \~60/s from the probe itself on the desk.
 
 The harness separates the probe from the measurement:
 
@@ -226,7 +357,7 @@ metric, measured value and threshold:
 
 ```text
 FAIL idle
-  idle p95FrameGapMs: measured 5.6 > threshold 0.001
+  idle taskMsPerSec: measured 4.2 > threshold 3
 ```
 
 Exit status is `0` when all measured scenarios are within budget and non-zero
@@ -234,84 +365,128 @@ otherwise. A missing scenario entry, missing non-null threshold or missing
 measurement is reported as a failure. Without `--check` the harness just
 prints the table.
 
-## Measured base-commit run and budget rationale
+## Desk baseline runs and budget rationale (60 Hz)
 
-Recorded on **2026-12-29 07:29 EST (-05:00)** against the installed base app
-**2.3.11-fork.8** (Electron 44.5.1, Chrome 152.0.7977.130), source commit
-`1bd2928e8d5bbc38d71aa3f420d3369329b1a260` (contains F-030), launched from
-`/home/diamond/AppImages/lobehub-extracted/squashfs-root/lobehub-desktop` with
-`--remote-debugging-port=9333`. Machine: Ryzen 7 7700 / RX 9070 XT, Linux x64,
-Wayland/niri, display 2560×1440 @ 179.877 Hz, Node v22.23.4. Conversation open:
-the Loop Planner topic, scrolled to the bottom (scroll range \~8.3k px), window
-visible and focused, content viewport 2542×1382.
+Recorded on **2026-12-30 \~01:22–01:37 EST (-05:00)** in a fresh headless desk
+`f045` (2560×1440 @ 60 Hz), against the base app built from the contract base
+`9ee379a279ffa710e99d3d1371573b0ddbba6a55` (attempt base `98ce6f3f3a5c8d66f1e5adc923d7cee3b374df72`,
+which only adds the F-045 contract files; app code is unchanged). The app copy
+is the installed `2.3.11-fork.8` shell (Electron 44.5.1) with `dist/main` and
+`dist/renderer` built from that base commit; Node v22.23.4; machine Ryzen 7
+7700 / RX 9070 XT, Linux x64. Desk state: Loop Planner conversation
+(`tpc_bWQaVbsloqnM`) settled with no running operation, working sidebar on the
+skills tab, conversation scrolled to the bottom; content viewport 1256×1408;
+`document.hasFocus()` true; WebGL renderer
+`ANGLE (AMD, AMD Radeon RX 9070 XT (radeonsi gfx1201 ACO), OpenGL ES 3.2)`;
+rAF 59–61 frames/s.
 
-Command (pre-F-040 harness, single window with the rAF collector):
+Commands (run from the repository root against the desk app's own CDP port;
+the interactive pair is two fresh-launch runs with the standard state
+re-applied between them, and `hidden` is two runs with the window minimized
+through the app's own IPC):
 
 ```sh
-node apps/desktop/scripts/perf/desktopPerf.mjs --port 9333 --scenario all --seconds 5
+# Two runs of the five interactive scenarios
+node apps/desktop/scripts/perf/desktopPerf.mjs --port 9451 --scenario all --seconds 5
+node apps/desktop/scripts/perf/desktopPerf.mjs --port 9451 --scenario all --seconds 5
+
+# `hidden`, with the desk window minimized through windows.minimizeWindow
+node apps/desktop/scripts/perf/desktopPerf.mjs --port 9451 --scenario hidden --seconds 5
+node apps/desktop/scripts/perf/desktopPerf.mjs --port 9451 --scenario hidden --seconds 5
 ```
+
+### Measured base rows (two runs per scenario)
 
 ```text
-scenario  task ms/s  layouts/s  recalcs/s  longest task ms  p95 frame gap ms  renderer CPU %  GPU CPU %  main CPU %
-idle           12.5          0          0                0               5.6               2        0.8         0.4
-scroll        179.4        5.8       13.6                0              11.1            27.8        8.4           2
+scenario   task ms/s  layouts/s  recalcs/s  longest task ms  p95 frame gap ms
+idle (1)         1.3          0          0                0              16.8
+idle (2)        26.3          0          0                0              16.7
+scroll (1)      28.5          0          1                0              22.3
+scroll (2)      35.9          0          1                0              35.4
+streaming (1)  104.4          0          0                0              18.6
+streaming (2)   96.4          0          0                0              17.4
+click (1)      439.6       62.0      170.8            258.4              35.0
+click (2)      430.4       51.9      163.8            216.0              36.0
+working (1)     86.9        2.4       95.5                0              17.9
+working (2)     68.2        2.8       93.7                0              18.1
+hidden (1)       0.1          0          0              n/a               n/a
+hidden (2)       0.5          0          0              n/a               n/a
 ```
 
-Repeat runs on the same base build (5 s windows, conversation scrolled to
-different positions) showed: idle `taskMsPerSec` 12.5–22.3 (typical 13–14;
-one noisy run 22.3), idle layouts/recalcs/longest all 0 and p95 5.6 ms;
-scroll `taskMsPerSec` 140–215, `layoutsPerSec` 4.2–7.4, `recalcsPerSec`
-10.6–26.0 (upper-message positions \~23–26/s, most positions 12–14),
-`longestTaskMs` 0–57.0 (a single \~51–57 ms `long-animation-frame` entry on
-upper messages; 0 in the recorded run) and p95 11.1–11.2 ms. CPU % is not
-budgeted. New scenarios carry initial ceilings rather than a fresh base run:
-`hidden` reuses the idle floor; `streaming`, `click` and `working` start with
-headroom over the known F-037 working-state baseline (\~100–125 ms/s and
-real \~180 recalc/s from the status-phrase shimmer) so the first recorded runs
-can tighten them without false failures.
+The second `idle` run (26.3 ms/s) captures the app's own \~60 s post-launch
+background check burst; a long-settled app idles at \~0.2–2 ms/s. It is part
+of the measured base because a fresh-launch two-run sequence can hit it.
 
-### Committed budgets
+Medians of the two runs (the base table used for the ceilings below):
 
-`budget.json` holds the maximum allowed value per scenario and metric:
+| Scenario    | `taskMsPerSec` | `layoutsPerSec` | `recalcsPerSec` | `longestTaskMs` | `p95FrameGapMs` |
+| ----------- | -------------: | --------------: | --------------: | --------------: | --------------: |
+| `idle`      |           13.8 |               0 |               0 |               0 |           16.75 |
+| `scroll`    |           32.2 |               0 |               1 |               0 |           28.85 |
+| `streaming` |          100.4 |               0 |               0 |               0 |            18.0 |
+| `click`     |          435.0 |           56.95 |           167.3 |           237.2 |            35.5 |
+| `working`   |          77.55 |             2.6 |            94.6 |               0 |            18.0 |
+| `hidden`    |            0.3 |               0 |               0 |             n/a |             n/a |
 
-| Scenario    | Metric          |         Base measured | Budget | Rationale                                                                 |
-| ----------- | --------------- | --------------------: | -----: | ------------------------------------------------------------------------- |
-| `idle`      | `taskMsPerSec`  |                  12.5 |     24 | 1.92× base (≤ 100); a per-frame main-thread animation (\~360 ms/s) fails  |
-| `idle`      | `layoutsPerSec` |                     0 |      5 | zero baseline floor (≤ 30); a per-frame animation (\~180 layouts/s) fails |
-| `idle`      | `recalcsPerSec` |                     0 |      5 | zero baseline floor; per-frame style work is \~180/s                      |
-| `idle`      | `longestTaskMs` |                     0 |     60 | zero baseline floor just above the 50 ms LoAF threshold                   |
-| `idle`      | `p95FrameGapMs` |                   5.6 |     10 | 1.79× base (≤ 25 ms)                                                      |
-| `scroll`    | `taskMsPerSec`  |                 179.4 |    280 | 1.56× base; covers the 140–215 repeat range                               |
-| `scroll`    | `layoutsPerSec` |                   5.8 |     10 | 1.72× base; covers the 4.2–7.4 repeat range                               |
-| `scroll`    | `recalcsPerSec` |                  13.6 |     26 | 1.91× base; covers the 10.6–26.0 repeat range                             |
-| `scroll`    | `longestTaskMs` | 0 (repeat runs 51–57) |     75 | 1.3–1.5× the upper-message LoAF; catches >200 ms scroll tasks             |
-| `scroll`    | `p95FrameGapMs` |                  11.1 |     18 | 1.62× base                                                                |
-| `streaming` | `taskMsPerSec`  |                 (new) |    400 | initial ceiling; 25 chunks/s of growing Markdown                          |
-| `streaming` | `layoutsPerSec` |                 (new) |     60 | initial ceiling; row growth/layout per chunk                              |
-| `streaming` | `recalcsPerSec` |                 (new) |    120 | initial ceiling; clean-window recalcs only                                |
-| `streaming` | `longestTaskMs` |                 (new) |    150 | initial ceiling; catches multi-frame chunk stalls                         |
-| `streaming` | `p95FrameGapMs` |                 (new) |     50 | initial ceiling; frame pass                                               |
-| `click`     | `taskMsPerSec`  |                 (new) |    400 | initial ceiling; scripted message/accordion/tab clicks                    |
-| `click`     | `layoutsPerSec` |                 (new) |     80 | initial ceiling; menu, accordion and tab layout                           |
-| `click`     | `recalcsPerSec` |                 (new) |    150 | initial ceiling; hover/menu/accordion style work                          |
-| `click`     | `longestTaskMs` |                 (new) |    150 | initial ceiling; catches >150 ms interaction tasks                        |
-| `click`     | `p95FrameGapMs` |                 (new) |     50 | initial ceiling; frame pass                                               |
-| `working`   | `taskMsPerSec`  |                 (new) |    300 | initial ceiling; F-037 baseline \~100–125 ms/s + tray animation           |
-| `working`   | `layoutsPerSec` |                 (new) |     40 | initial ceiling; composited indicators should stay near 0                 |
-| `working`   | `recalcsPerSec` |                 (new) |    360 | initial ceiling; status-phrase repaint is real \~180 recalc/s             |
-| `working`   | `longestTaskMs` |                 (new) |    150 | initial ceiling                                                           |
-| `working`   | `p95FrameGapMs` |                 (new) |     40 | initial ceiling; frame pass                                               |
-| `hidden`    | `taskMsPerSec`  |                 (new) |     24 | same floor as idle; background window has no painting work                |
-| `hidden`    | `layoutsPerSec` |                 (new) |      5 | same floor as idle                                                        |
-| `hidden`    | `recalcsPerSec` |                 (new) |      5 | same floor as idle; no rAF probe inflating recalcs                        |
-| `hidden`    | `longestTaskMs` |                   n/a |   null | not budgeted — no LoAF observer in hidden mode                            |
-| `hidden`    | `p95FrameGapMs` |                   n/a |   null | not budgeted — no frame sampling in hidden mode                           |
+### Derived ceilings
 
-Every non-zero base measurement gets a threshold below 2× its value, so
-doubling the base run fails `--check`; zero measurements (`layoutsPerSec`,
-`recalcsPerSec`, `longestTaskMs`) get a small absolute floor because 0 has no
-ratio. The budgets are calibrated for this machine and its 179.877 Hz display;
-other machines or display refresh rates are out of scope.
+Calibration rule: each non-null rate ceiling (`taskMsPerSec`, `layoutsPerSec`,
+`recalcsPerSec`) is derived from the measured base median with 1.25–3×
+headroom; `longestTaskMs` / `p95FrameGapMs` ceilings stay at or above the
+measured base with a margin of at most +40 ms (or `null` where the metric is
+`n/a`, as for `hidden`); no ceiling is below the measured base median. The old
+180 Hz numbers were not reused.
+
+| Scenario    | Metric          | Base median | Ceiling | Headroom / rationale                                           |
+| ----------- | --------------- | ----------: | ------: | -------------------------------------------------------------- |
+| `idle`      | `taskMsPerSec`  |        13.8 |      40 | 2.90× base (includes the \~60 s post-launch burst)             |
+| `idle`      | `layoutsPerSec` |           0 |       5 | zero-base floor (0 has no ratio)                               |
+| `idle`      | `recalcsPerSec` |           0 |       5 | zero-base floor                                                |
+| `idle`      | `longestTaskMs` |           0 |      40 | base 0 + 40 ms; LoAF entries start at 50 ms, so any LoAF fails |
+| `idle`      | `p95FrameGapMs` |       16.75 |      40 | base + 23.25 ms (desk floor is the 16.7 ms frame interval)     |
+| `scroll`    | `taskMsPerSec`  |        32.2 |      95 | 2.95× base                                                     |
+| `scroll`    | `layoutsPerSec` |           0 |       5 | zero-base floor                                                |
+| `scroll`    | `recalcsPerSec` |           1 |       3 | 3.00× base (the maximum allowed headroom)                      |
+| `scroll`    | `longestTaskMs` |           0 |      40 | base 0 + 40 ms                                                 |
+| `scroll`    | `p95FrameGapMs` |       28.85 |      65 | base + 36.15 ms                                                |
+| `streaming` | `taskMsPerSec`  |       100.4 |     300 | 2.99× base                                                     |
+| `streaming` | `layoutsPerSec` |           0 |       5 | zero-base floor                                                |
+| `streaming` | `recalcsPerSec` |           0 |       5 | zero-base floor                                                |
+| `streaming` | `longestTaskMs` |           0 |      40 | base 0 + 40 ms                                                 |
+| `streaming` | `p95FrameGapMs` |        18.0 |      50 | base + 32 ms                                                   |
+| `click`     | `taskMsPerSec`  |       435.0 |    1300 | 2.99× base                                                     |
+| `click`     | `layoutsPerSec` |       56.95 |     170 | 2.99× base                                                     |
+| `click`     | `recalcsPerSec` |       167.3 |     500 | 2.99× base                                                     |
+| `click`     | `longestTaskMs` |       237.2 |     277 | base + 39.8 ms                                                 |
+| `click`     | `p95FrameGapMs` |        35.5 |      70 | base + 34.5 ms                                                 |
+| `working`   | `taskMsPerSec`  |       77.55 |     230 | 2.97× base                                                     |
+| `working`   | `layoutsPerSec` |         2.6 |       7 | 2.69× base                                                     |
+| `working`   | `recalcsPerSec` |        94.6 |     280 | 2.96× base                                                     |
+| `working`   | `longestTaskMs` |           0 |      40 | base 0 + 40 ms                                                 |
+| `working`   | `p95FrameGapMs` |        18.0 |      50 | base + 32 ms                                                   |
+| `hidden`    | `taskMsPerSec`  |         0.3 |     0.9 | 3.00× base (the maximum allowed headroom)                      |
+| `hidden`    | `layoutsPerSec` |           0 |       5 | zero-base floor                                                |
+| `hidden`    | `recalcsPerSec` |           0 |       5 | zero-base floor                                                |
+| `hidden`    | `longestTaskMs` |         n/a |    null | not budgeted — no LoAF observer in hidden mode                 |
+| `hidden`    | `p95FrameGapMs` |         n/a |    null | not budgeted — no frame sampling in hidden mode                |
+
+Where the measured median is exactly 0 the ratio is undefined; following the
+previous budget's convention those cells get a small absolute floor (5/s for
+`layoutsPerSec`/`recalcsPerSec`; 40 ms for `longestTaskMs`, the maximum allowed
++40 ms margin and just below the 50 ms LoAF threshold). On this desk state
+`idle`, `streaming` and `hidden` measured 0 layouts and 0 recalcs; `scroll`
+measured 0 layouts and 1 recalc/s.
+
+These budgets are **60 Hz desk regression ceilings, not refresh targets**: the
+desk is fixed at 60 Hz, so animation-bound numbers scale with that refresh
+rate; the user's laptop is 120 Hz and other displays differ. General fixes are
+judged by relative A/B (base vs candidate) measured in the same desk setup —
+do not compare a desk number directly with a number from another refresh rate.
+
+Verified on the desk app: `node apps/desktop/scripts/perf/desktopPerf.mjs --port <desk cdp> --check --scenario all --seconds 5` passes twice (exit 0)
+and `--check --scenario hidden --seconds 5` passes with the window minimized
+through `windows.minimizeWindow` (exit 0); `--scenario all --seconds 3` exits 0
+and leaves no temporary perf message or running operation.
 
 ## Tests
 
