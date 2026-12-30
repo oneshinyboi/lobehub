@@ -24,6 +24,9 @@ const AGENT_SIGNAL_RECEIPT_POLLING_TIMEOUT_MS = 5 * 60_000;
 
 const EMPTY_RECEIPTS: AgentSignalReceiptView[] = [];
 
+/** Shared empty result: keeps the receipt map identity stable across content flushes. */
+const EMPTY_RECEIPTS_BY_ANCHOR = new Map<string, AgentSignalReceiptView[]>();
+
 export const useAgentSignalReceipts = (input: {
   agentId?: string | null;
   displayMessages: UIChatMessage[];
@@ -87,11 +90,13 @@ export const useAgentSignalReceipts = (input: {
 
   const receiptsByAnchor = useMemo(
     () =>
-      groupAgentSignalReceiptsByEffectiveAnchor({
-        displayMessages: input.displayMessages,
-        holdLatestTurn: input.holdLatestTurn,
-        receipts,
-      }),
+      receipts.length === 0
+        ? EMPTY_RECEIPTS_BY_ANCHOR
+        : groupAgentSignalReceiptsByEffectiveAnchor({
+            displayMessages: input.displayMessages,
+            holdLatestTurn: input.holdLatestTurn,
+            receipts,
+          }),
     [input.displayMessages, input.holdLatestTurn, receipts],
   );
 

@@ -6,6 +6,7 @@ import { type StateCreator } from 'zustand/vanilla';
 import { messageService } from '@/services/message';
 import { useChatStore } from '@/store/chat';
 import { messageStateSelectors } from '@/store/chat/slices/message/selectors/messageState';
+import { getMessageCommitSignal } from '@/store/chat/slices/message/streamingSignal';
 import { type ChatStore } from '@/store/chat/store';
 import { messageMapKey } from '@/store/chat/utils/messageMapKey';
 
@@ -23,6 +24,15 @@ import { dataSelectors } from './selectors';
 import { stabilizeReferences } from './stabilizeReferences';
 
 const log = debug('lobe-render:features:Conversation');
+
+/**
+ * Shortest gap between two mirrors of a streamed reply (~6 renders/s). The
+ * chat store commits every chunk synchronously; the rendered transcript
+ * follows at this cadence instead of rebuilding once per chunk (25 chunks/s).
+ * Any non-streaming write (create, delete, tools, status, final content)
+ * mirrors immediately.
+ */
+export const STREAMING_SYNC_INTERVAL_MS = 160;
 
 type PageSide = 'earlier' | 'later';
 
@@ -169,6 +179,83 @@ export const dataSlice: StateCreator<
       false,
       action,
     );
+
+  // --- streamed mirror cadence -------------------------------------------
+  // A burst of streamed content updates the chat store per chunk; the mirror
+  // below coalesces those into one render-store update per interval so React
+  // (and the Markdown tree) does not rebuild for every chunk. The chat store
+  // remains the synchronous source of truth for every non-UI reader.
+  let scheduledSyncTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastChatSyncAt = 0;
+  let syncedCommitSignal: {
+    bucket: string | undefined;
+    other: number;
+    streaming: number;
+  } | null = null;
+
+  const cancelScheduledChatSync = () => {
+    if (scheduledSyncTimer === null) return;
+    clearTimeout(scheduledSyncTimer);
+    scheduledSyncTimer = null;
+  };
+
+  /** Mirrors the chat store bucket into this store right now. */
+  const applyChatTranscriptSync = () => {
+    cancelScheduledChatSync();
+    const { context, displayMessages, skipFetch, transcriptSource } = get();
+    if (transcriptSource !== 'chat') return;
+
+    const next = chatTranscriptState(context, skipFetch, displayMessages);
+    const signal = getMessageCommitSignal();
+    syncedCommitSignal = {
+      bucket: signal.bucket,
+      other: signal.other,
+      streaming: signal.streaming,
+    };
+    lastChatSyncAt = Date.now();
+
+    const state = get();
+    if (
+      next.dbMessages === state.dbMessages &&
+      next.displayMessages === state.displayMessages &&
+      next.hasLaterMessages === state.hasLaterMessages &&
+      next.messagesInit === state.messagesInit
+    )
+      return;
+    set(next, false, 'syncChatTranscript');
+  };
+
+  /** Mirrors now, or schedules the trailing mirror for streamed content only. */
+  const syncChatTranscript = () => {
+    const { context, messagesInit, transcriptSource } = get();
+    if (transcriptSource !== 'chat') return;
+
+    const signal = getMessageCommitSignal();
+    const bucket = messageMapKey(context);
+    const streamingOnly =
+      messagesInit &&
+      syncedCommitSignal !== null &&
+      syncedCommitSignal.bucket === bucket &&
+      signal.bucket === bucket &&
+      signal.other === syncedCommitSignal.other &&
+      signal.streaming !== syncedCommitSignal.streaming;
+
+    if (!streamingOnly) {
+      applyChatTranscriptSync();
+      return;
+    }
+
+    if (scheduledSyncTimer !== null) return;
+    const wait = Math.max(0, STREAMING_SYNC_INTERVAL_MS - (Date.now() - lastChatSyncAt));
+    if (wait === 0) {
+      applyChatTranscriptSync();
+      return;
+    }
+    scheduledSyncTimer = setTimeout(() => {
+      scheduledSyncTimer = null;
+      applyChatTranscriptSync();
+    }, wait);
+  };
 
   /** Resolves whether a transcript page was requested. */
   const loadPage = async (side: PageSide, options?: { retry?: boolean }): Promise<boolean> => {
@@ -323,18 +410,7 @@ export const dataSlice: StateCreator<
     },
 
     internal_syncChatTranscript: () => {
-      const { context, displayMessages, skipFetch, transcriptSource } = get();
-      if (transcriptSource !== 'chat') return;
-      const next = chatTranscriptState(context, skipFetch, displayMessages);
-      const state = get();
-      if (
-        next.dbMessages === state.dbMessages &&
-        next.displayMessages === state.displayMessages &&
-        next.hasLaterMessages === state.hasLaterMessages &&
-        next.messagesInit === state.messagesInit
-      )
-        return;
-      set(next, false, 'syncChatTranscript');
+      syncChatTranscript();
     },
 
     loadCompressedGroupHistory: async (groupId, options) => {

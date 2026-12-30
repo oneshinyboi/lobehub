@@ -2,6 +2,7 @@
 
 import type { UIChatMessage } from '@lobechat/types';
 import { Flexbox } from '@lobehub/ui';
+import isEqual from 'fast-deep-equal';
 import type { ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 
@@ -241,20 +242,51 @@ const ChatListContent = memo<ChatListProps>(
         ),
       [canPageCompressedHistory, compressedHistoryPages, displayMessages, itemContent],
     );
+    // Streamed content changes the parsed messages array on every flush, but
+    // the row list stays structurally identical. Keeping the previous row
+    // objects (and therefore `rowIds` / `rowById` / the row renderer) stable
+    // lets the memoized virtualized list bail out, so only the streaming
+    // message's own subtree re-renders.
     const rows = expandedRows.rows;
-    const rowIds = useMemo(() => rows.map((row) => row.id), [rows]);
-    const rowById = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
+    const prevRowsRef = useRef(rows);
+    const stableRows = useMemo(() => {
+      const previous = prevRowsRef.current;
+      const sameStructure =
+        previous !== rows &&
+        previous.length === rows.length &&
+        previous.every((row, index) => {
+          const next = rows[index];
+          if (row.id !== next.id) return false;
+          if (row.compressedGap !== next.compressedGap) return false;
+          if (row.compressedMember !== next.compressedMember) return false;
+          return (
+            row.continuations === next.continuations ||
+            (row.continuations !== undefined &&
+              next.continuations !== undefined &&
+              isEqual(row.continuations, next.continuations))
+          );
+        });
+      if (sameStructure) return previous;
+      prevRowsRef.current = rows;
+      return rows;
+    }, [rows]);
+    const rowIds = useMemo(() => stableRows.map((row) => row.id), [stableRows]);
+    const rowById = useMemo(() => new Map(stableRows.map((row) => [row.id, row])), [stableRows]);
     const resolvedMessageDeepLink = useMemo(
       () => resolveMessageDeepLink(expandedRows.messages, rowIds, messageDeepLink),
       [expandedRows, messageDeepLink, rowIds],
     );
+    // Follows the latest parsed messages without changing identity on every
+    // streamed flush (the virtualized list is memoized on its props).
+    const expandedMessagesRef = useRef(expandedRows.messages);
+    expandedMessagesRef.current = expandedRows.messages;
     const resolveMessageRow = useCallback(
       (messageId: string) =>
-        resolveMessageDeepLink(expandedRows.messages, rowIds, {
+        resolveMessageDeepLink(expandedMessagesRef.current, rowIds, {
           id: messageId,
           navigationKey: messageId,
         })?.index ?? -1,
-      [expandedRows, rowIds],
+      [rowIds],
     );
     const storeApi = useConversationStoreApi();
     const rowIdsRef = useRef(rowIds);

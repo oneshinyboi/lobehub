@@ -38,12 +38,20 @@ import {
 } from '@/store/chat/utils/interventionSync';
 import { type StoreSetter } from '@/store/types';
 
+import { noteTranscriptCommit } from '../streamingSignal';
 import { reconcileAssistantToolLinks } from '../utils/reconcileTools';
 import { bucketOfKey, createTranscriptLens } from './lens';
 import { type HeadRequestBoundary, mergeFetchedMessagesWithLocalState } from './mergeFetched';
 import { applyStreamingWorks } from './streamingWorks';
 
 const log = debug('lobe-store:message-transcript');
+
+/**
+ * Quiet period after the last streamed chunk before the transcript is persisted
+ * on its own (a run ends through `internal_settleTranscript`, which settles
+ * synchronously).
+ */
+export const STREAMING_SETTLE_DEBOUNCE_MS = 1000;
 
 export interface InterventionSnapshot {
   dbMessages: UIChatMessage[];
@@ -497,6 +505,9 @@ const createMessageTranscript = (set: StoreSetter<ChatStore>, get: () => ChatSto
     // predates its server persistence. Hydration writes through the replica
     // slice and `replaceMessages` applies server data, so neither is tracked.
     if (clientCreatedId) noteClientWrite(clientCreatedId);
+    // Record the write before `slice.update` notifies subscribers: the mirror
+    // reads the signal synchronously from that notification.
+    noteTranscriptCommit(bucketOfKey(key).bucket);
     return slice.update(
       key,
       (current) => {
@@ -520,13 +531,48 @@ const createMessageTranscript = (set: StoreSetter<ChatStore>, get: () => ChatSto
   };
 
   /**
+   * Conversations whose streamed text is still being written: their persist is
+   * trailing-debounced so a burst of chunks does not serialize the whole
+   * transcript on every chunk. A non-streaming dispatch, run completion
+   * (`internal_settleTranscript`) or the debounce timer settles synchronously.
+   */
+  const pendingStreamingSettles = new Map<
+    string,
+    { context: TranscriptContext; timer: ReturnType<typeof setTimeout> }
+  >();
+
+  const cancelPendingStreamingSettle = (bucket: string) => {
+    const pending = pendingStreamingSettles.get(bucket);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingStreamingSettles.delete(bucket);
+  };
+
+  /**
    * Persist a conversation once it is settled — never per streamed chunk; the
    * snapshot written at run end is the one that survives a reload.
    */
-  const settle = (context: TranscriptContext) => {
+  const settle = (context: TranscriptContext, options?: { streaming?: boolean }) => {
+    const key = keyOf(context);
+    const bucket = bucketOfKey(key).bucket;
+    cancelPendingStreamingSettle(bucket);
+
+    // A running operation settles through `internal_settleTranscript` at run
+    // end; during the run there is nothing to persist yet.
     if (operationSelectors.isAgentRuntimeRunningByContext(context as ConversationContext)(get()))
       return;
-    const key = keyOf(context);
+
+    if (options?.streaming) {
+      // Streamed text is still arriving: wait for the burst to go quiet, then
+      // persist the settled transcript once.
+      const timer = setTimeout(() => {
+        pendingStreamingSettles.delete(bucket);
+        settle(context);
+      }, STREAMING_SETTLE_DEBOUNCE_MS);
+      pendingStreamingSettles.set(bucket, { context, timer });
+      return;
+    }
+
     if (lens.get(get(), key)) slice.persist(key);
   };
 

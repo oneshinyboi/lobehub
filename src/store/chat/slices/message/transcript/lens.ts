@@ -9,6 +9,91 @@ import {
 } from '@/services/message/replica';
 import { type ChatStore } from '@/store/chat/store';
 
+const isSupervisorRow = (message: UIChatMessage) =>
+  message.metadata?.isSupervisor === true || message.metadata?.orchestrationRole === 'supervisor';
+
+/**
+ * Whether `flatList` contains `messageId` anywhere other than its top-level
+ * entry (a group's children, a compressed group's members, …). When it does,
+ * patching only the top-level entry would leave a stale copy behind.
+ */
+const isNestedInFlatList = (flatList: UIChatMessage[], messageId: string, skipIndex: number) => {
+  const contains = (message: UIChatMessage): boolean =>
+    message.id === messageId ||
+    (message.children?.some((child) => child.id === messageId) ?? false) ||
+    (message.compressedMessages?.some(contains) ?? false) ||
+    (message.members?.some(contains) ?? false);
+
+  for (let index = 0; index < flatList.length; index++) {
+    if (index === skipIndex) continue;
+    const entry = flatList[index];
+    if (
+      contains(entry) ||
+      (entry.compressedMessages?.some(contains) ?? false) ||
+      (entry.members?.some(contains) ?? false)
+    )
+      return true;
+  }
+  return false;
+};
+
+/**
+ * A streamed chunk only grows one assistant row's text / reasoning. The parsed
+ * flat list's shape does not change for that, so patch the previous flat list
+ * instead of re-parsing the whole bucket on every chunk. Returns `undefined`
+ * whenever the change could alter structure or derived content, and the
+ * caller falls back to a full `parse`.
+ */
+const patchStreamedAssistant = (
+  state: ChatStore,
+  bucket: string,
+  items: UIChatMessage[],
+): UIChatMessage[] | undefined => {
+  const prevItems = state.dbMessagesMap[bucket];
+  const prevFlatList = state.messagesMap[bucket];
+  if (!prevItems || !prevFlatList || prevItems.length !== items.length) return undefined;
+
+  let changedIndex = -1;
+  for (let index = 0; index < items.length; index++) {
+    if (items[index] === prevItems[index]) continue;
+    if (changedIndex !== -1) return undefined;
+    changedIndex = index;
+  }
+  if (changedIndex === -1) return undefined;
+
+  const prevRow = prevItems[changedIndex];
+  const nextRow = items[changedIndex];
+  if (prevRow.id !== nextRow.id || nextRow.role !== 'assistant') return undefined;
+  if (typeof nextRow.content !== 'string') return undefined;
+  if (isSupervisorRow(nextRow)) return undefined;
+
+  // Every non-text field must keep its reference (structural / metadata change
+  // → full parse). `updatedAt` is bumped by every reducer write.
+  const prevFields = prevRow as unknown as Record<string, unknown>;
+  const nextFields = nextRow as unknown as Record<string, unknown>;
+  const keys = new Set([...Object.keys(prevFields), ...Object.keys(nextFields)]);
+  for (const key of keys) {
+    if (key === 'content' || key === 'reasoning' || key === 'updatedAt') continue;
+    if (prevFields[key] !== nextFields[key]) return undefined;
+  }
+
+  const flatIndex = prevFlatList.findIndex((message) => message.id === nextRow.id);
+  if (flatIndex < 0) return undefined;
+  const prevEntry = prevFlatList[flatIndex];
+  if (prevEntry.role !== 'assistant' || prevEntry.content !== prevRow.content) return undefined;
+  if (prevEntry.children?.length || prevEntry.tools?.length) return undefined;
+  if (isNestedInFlatList(prevFlatList, nextRow.id, flatIndex)) return undefined;
+
+  const nextFlatList = prevFlatList.slice();
+  nextFlatList[flatIndex] = {
+    ...prevEntry,
+    content: nextRow.content,
+    reasoning: nextRow.reasoning,
+    updatedAt: nextRow.updatedAt,
+  };
+  return nextFlatList;
+};
+
 /** Paging bookkeeping of one transcript entry; its rows live in `dbMessagesMap`. */
 export type TranscriptPaging = Omit<ConversationMessagePage, 'items'>;
 
@@ -87,7 +172,9 @@ export const createTranscriptLens = (): ReplicaLens<ChatStore, ConversationMessa
           ? state.messagesMap
           : {
               ...state.messagesMap,
-              [bucket]: parse(items, undefined, { threadId: threadId ?? undefined }).flatList,
+              [bucket]:
+                patchStreamedAssistant(state, bucket, items) ??
+                parse(items, undefined, { threadId: threadId ?? undefined }).flatList,
             },
       };
     },

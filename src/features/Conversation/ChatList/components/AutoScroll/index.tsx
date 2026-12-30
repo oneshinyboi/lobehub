@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useEffect, useLayoutEffect } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo } from 'react';
 
 import {
   dataSelectors,
@@ -10,6 +10,7 @@ import {
   virtuaListSelectors,
 } from '../../../store';
 import { followRowGrowth } from '../../utils/followRowGrowth';
+import { createFollowScroll } from './followScroll';
 import { useReplySettling } from './useReplySettling';
 
 /**
@@ -24,8 +25,6 @@ const AutoScroll = memo(() => {
   const autoScrollDetached = useConversationStore(virtuaListSelectors.autoScrollDetached);
   const isScrolling = useConversationStore(virtuaListSelectors.isScrolling);
   const isGenerating = useConversationStore(messageStateSelectors.isAIGenerating);
-  const scrollToBottom = useConversationStore((s) => s.scrollToBottom);
-  const virtuaScrollMethods = useConversationStore((s) => s.virtuaScrollMethods);
   const storeApi = useConversationStoreApi();
   const dbMessages = useConversationStore(dataSelectors.dbMessages);
 
@@ -36,13 +35,31 @@ const AutoScroll = memo(() => {
   const lastMessageContentLength =
     typeof lastMessage?.content === 'string' ? lastMessage.content.length : 0;
 
-  // Layout effect: the new chunk is already in the DOM, so jump before paint
-  // instead of showing one frame with the newest lines below the fold.
+  // One rAF-coalesced follow per frame: the content-length effect and every
+  // row-growth observation share it, and it skips the scroll when the list is
+  // already at the bottom.
+  const followScroll = useMemo(
+    () =>
+      createFollowScroll({
+        getScroller: () => storeApi.getState().virtuaScrollMethods?.getScrollElement?.() ?? null,
+        scrollToBottom: (animated) => storeApi.getState().scrollToBottom(animated),
+        shouldFollow: () => {
+          const { autoScrollDetached, isScrolling } = storeApi.getState();
+          return !autoScrollDetached && !isScrolling;
+        },
+      }),
+    [storeApi],
+  );
+
+  useEffect(() => () => followScroll.cancel(), [followScroll]);
+
+  // Layout effect: the new chunk is already in the DOM; schedule the jump for
+  // this frame's animation frame so the newest lines land before paint.
   useLayoutEffect(() => {
     if (shouldAutoScroll) {
-      scrollToBottom(false);
+      followScroll.schedule();
     }
-  }, [shouldAutoScroll, scrollToBottom, dbMessages.length, lastMessageContentLength]);
+  }, [shouldAutoScroll, followScroll, dbMessages.length, lastMessageContentLength]);
 
   // A finished reply keeps growing (a card's charts lay out after the last chunk): keep following
   // the rows until they stay still.
@@ -60,27 +77,18 @@ const AutoScroll = memo(() => {
   useEffect(() => {
     if (!shouldFollowGrowth) return;
 
-    const content = virtuaScrollMethods?.getScrollElement()?.firstElementChild;
+    const content = storeApi
+      .getState()
+      .virtuaScrollMethods?.getScrollElement?.()?.firstElementChild;
     if (!content) return;
 
     return followRowGrowth(content, {
-      onGrow: () => {
-        // The user may have started scrolling since this effect last ran.
-        const { autoScrollDetached, isScrolling } = storeApi.getState();
-        if (autoScrollDetached || isScrolling) return;
-        scrollToBottom(false);
-      },
+      // The user may have started scrolling since this effect last ran; the
+      // scheduler re-reads the store state when the frame runs.
+      onGrow: () => followScroll.schedule(),
       onSettled: isGenerating ? undefined : settle,
     });
-  }, [
-    isGenerating,
-    settle,
-    shouldFollowGrowth,
-    scrollToBottom,
-    storeApi,
-    virtuaScrollMethods,
-    dbMessages.length,
-  ]);
+  }, [followScroll, isGenerating, settle, shouldFollowGrowth, storeApi, dbMessages.length]);
 
   // No visual output - this component only handles auto-scroll logic
   return null;

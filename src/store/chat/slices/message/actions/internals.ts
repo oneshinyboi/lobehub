@@ -11,6 +11,7 @@ import { displayMessageSelectors } from '../../../selectors';
 import { messageMapKey } from '../../../utils/messageMapKey';
 import { type MessageDispatch } from '../reducer';
 import { messagesReducer } from '../reducer';
+import { isStreamingContentUpdate, markStreamingCommit } from '../streamingSignal';
 import { getMessageTranscript } from '../transcript';
 import { reconcileAssistantToolLinks } from '../utils/reconcileTools';
 
@@ -67,6 +68,9 @@ export class MessageInternalsActionImpl {
 
     // Get raw messages from dbMessagesMap and apply reducer
     const rawMessages = this.#get().dbMessagesMap[messagesKey] || [];
+    // Repetitive streamed text / reasoning deltas commit every chunk (readers
+    // stay synchronous) but are marked so the view mirror can coalesce them.
+    const streaming = isStreamingContentUpdate(payload, rawMessages);
     const updatedRawMessages = messagesReducer(rawMessages, payload);
 
     // Re-link any tool row whose parent assistant lost its tools[] entry — an
@@ -80,20 +84,27 @@ export class MessageInternalsActionImpl {
 
     log('[internal_dispatchMessage] %s | key=%s', payload.type, messagesKey);
     const transcript = getMessageTranscript(this.#set, this.#get);
-    transcript.commit(
-      ctx,
-      reconciled,
-      true,
-      payload.type === 'createMessage' && options?.creationOrigin === 'client'
-        ? payload.id
-        : undefined,
-    );
+    if (streaming) markStreamingCommit(messagesKey);
+    try {
+      transcript.commit(
+        ctx,
+        reconciled,
+        true,
+        payload.type === 'createMessage' && options?.creationOrigin === 'client'
+          ? payload.id
+          : undefined,
+      );
+    } finally {
+      markStreamingCommit(null);
+    }
 
     // A locally deleted client row can no longer be preserved. Its dispatch
     // removes it before any server replacement can observe the removal.
     if (payload.type === 'deleteMessage') transcript.forgetClientRows([payload.id]);
     else if (payload.type === 'deleteMessages') transcript.forgetClientRows(payload.ids);
-    transcript.settle(ctx);
+    // Streamed chunks trail-debounce the persist; every other dispatch (and run
+    // completion through `internal_settleTranscript`) settles synchronously.
+    transcript.settle(ctx, { streaming });
   };
 
   /** Insert a row this client created, so a stale read cannot drop it before it persists. */
