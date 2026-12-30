@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 
 import { useChatStore } from '@/store/chat';
 import { operationSelectors } from '@/store/chat/selectors';
-import { shinyTextStyles } from '@/styles';
 import { calculateOperationUsageMetrics } from '@/utils/operationUsageMetrics';
 
 import { contextSelectors, dataSelectors, useConversationStore } from '../store';
@@ -20,6 +19,7 @@ import { type ActivityKey, resolveOperationActivity } from '../utils/operationAc
 import ActivityGlyph from './OpStatusTray/ActivityGlyph';
 import AnimatedCount from './OpStatusTray/AnimatedCount';
 import { parseStatusPhrases, pickRotatingStatusPhrase } from './OpStatusTray/logic';
+import StatusShimmer from './OpStatusTray/StatusShimmer';
 import { isOpStatusRuntimeOperation } from './OpStatusTray/visibility';
 
 // Cycle the generating phrase like a carousel so a long-running task doesn't
@@ -339,7 +339,7 @@ const OpStatusTray = memo<OpStatusTrayProps>(({ seamless, topAttached }) => {
         <ActivityGlyph />
         <span {...stylex.props(styles.statusText)}>
           <span {...stylex.props(styles.statusPhrase)} key={statusText}>
-            <span className={shinyTextStyles.shinyText}>{statusText}...</span>
+            <StatusShimmer text={`${statusText}...`} />
           </span>
         </span>
         <span {...stylex.props(styles.timerValue)}>{formatElapsedClockTime(elapsed)}</span>

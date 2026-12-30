@@ -283,3 +283,12 @@ html.desktop[data-window-fullscreen] body {
     font-size: var(--lobe-density-page-title-font-size);
   }
 }
+
+/* StatusShimmer (OpStatusTray): the two masked label copies have complementary
+   masks, so their premultiplied alpha must add back to one glyph coverage —
+   `plus-lighter` reproduces the single `background-clip: text` fill of the old
+   gradient exactly. (StyleX's valid-styles list does not know the value, so it
+   lives here.) */
+[data-status-shimmer-band] {
+  mix-blend-mode: plus-lighter;
+}

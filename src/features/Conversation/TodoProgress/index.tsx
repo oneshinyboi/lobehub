@@ -8,8 +8,8 @@ import { ChevronDown, ChevronUp, CircleArrowRight } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import StatusShimmer from '@/features/Conversation/ChatInput/OpStatusTray/StatusShimmer';
 import { selectCurrentTurnTodosFromMessages } from '@/store/chat/slices/message/selectors/dbMessage';
-import { shinyTextStyles } from '@/styles';
 import { densityTokens } from '@/styles/density.stylex';
 import { sx } from '@/styles/sx';
 
@@ -140,6 +140,9 @@ const TodoProgress = memo<TodoProgressProps>(({ className, topAttached }) => {
   if (total === 0) return null;
 
   const allDone = completed === total;
+  const headerText =
+    currentPendingTask?.text ||
+    t('todoProgress.allCompleted', { defaultValue: 'All tasks completed' });
   const ringColor = allDone ? cssVar.colorSuccess : cssVar.colorInfo;
   const ringOffset = RING_CIRCUM * (1 - progressPercent / 100);
 
@@ -175,15 +178,8 @@ const TodoProgress = memo<TodoProgressProps>(({ className, topAttached }) => {
               strokeWidth={RING_STROKE}
             />
           </svg>
-          <span
-            {...sx(
-              styles.header,
-              !isAIGenerating && styles.headerColor,
-              isAIGenerating ? shinyTextStyles.shinyText : undefined,
-            )}
-          >
-            {currentPendingTask?.text ||
-              t('todoProgress.allCompleted', { defaultValue: 'All tasks completed' })}
+          <span {...sx(styles.header, !isAIGenerating && styles.headerColor)}>
+            {isAIGenerating ? <StatusShimmer text={headerText} /> : headerText}
           </span>
           <Tag size="small" style={{ flexShrink: 0 }}>
             <span {...stylex.props(styles.count)}>

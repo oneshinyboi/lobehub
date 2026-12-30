@@ -1,0 +1,144 @@
+import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
+import * as stylex from '@stylexjs/stylex';
+import { memo } from 'react';
+
+const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)';
+
+// The sweep is the same geometry as the old `background-position: 150% -> -50%`
+// gradient on a 200%-wide band: a highlight half as wide as the label whose
+// centre travels from -0.5W to 1.5W in 1.5 s linear.
+//
+// Two copies of the label are painted, each behind its own moving mask:
+//   - base copy:  mask `1 - m` (a 3W-wide window whose transparent dip is the
+//                 band; it slides from -2W to 0 while the copy counter-moves
+//                 2W -> 0, so the glyphs stay put and only the dip travels).
+//   - band copy:  mask `m` (a 0.5W window with the soft band mask, sliding
+//                 -0.75W -> 1.25W while its copy counter-moves the other way).
+// The masks are complementary, so the two premultiplied layers add up with
+// `plus-lighter` to exactly one glyph coverage: outside the band the base
+// copy is fully covered, inside it the band copy is, and across the soft edge
+// the coverage fractions sum back to 1 — the same single fill the original
+// background-clip:text gradient produced, with no heavier antialiased edges.
+const baseWindowSweep = stylex.keyframes({
+  from: { transform: 'translateX(-66.6667%)' },
+  to: { transform: 'translateX(0%)' },
+});
+
+const baseCopySweep = stylex.keyframes({
+  from: { transform: 'translateX(200%)' },
+  to: { transform: 'translateX(0%)' },
+});
+
+const bandSweep = stylex.keyframes({
+  from: { transform: 'translateX(-150%)' },
+  to: { transform: 'translateX(250%)' },
+});
+
+const bandCopySweep = stylex.keyframes({
+  from: { transform: 'translateX(75%)' },
+  to: { transform: 'translateX(-125%)' },
+});
+
+export const styles = stylex.create({
+  root: {
+    position: 'relative',
+    display: 'inline-block',
+    whiteSpace: 'nowrap',
+    verticalAlign: 'bottom',
+    isolation: 'isolate',
+  },
+  sizer: { visibility: 'hidden' },
+  baseWindow: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '300%',
+    height: '100%',
+    maskImage:
+      'linear-gradient(90deg, #000 0%, #000 41.6667%, transparent 50%, #000 58.3333%, #000 100%)',
+    maskRepeat: 'no-repeat',
+    willChange: 'transform',
+    animationName: { default: baseWindowSweep, [REDUCED_MOTION]: 'none' },
+    animationDuration: { default: '1.5s', [REDUCED_MOTION]: '0s' },
+    animationTimingFunction: { default: 'linear', [REDUCED_MOTION]: 'ease' },
+    animationIterationCount: { default: 'infinite', [REDUCED_MOTION]: 1 },
+  },
+  baseCopy: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 'calc(100% / 3)',
+    whiteSpace: 'nowrap',
+    // Reduced motion paints the label as plain text (once) — no clipped fill.
+    color: { default: 'transparent', [REDUCED_MOTION]: cssVar.colorTextSecondary },
+    backgroundColor: { default: cssVar.colorTextSecondary, [REDUCED_MOTION]: 'transparent' },
+    backgroundClip: { default: 'text', [REDUCED_MOTION]: 'border-box' },
+    WebkitBackgroundClip: { default: 'text', [REDUCED_MOTION]: 'border-box' },
+    WebkitTextFillColor: { default: 'transparent', [REDUCED_MOTION]: 'currentcolor' },
+    willChange: 'transform',
+    animationName: { default: baseCopySweep, [REDUCED_MOTION]: 'none' },
+    animationDuration: { default: '1.5s', [REDUCED_MOTION]: '0s' },
+    animationTimingFunction: { default: 'linear', [REDUCED_MOTION]: 'ease' },
+    animationIterationCount: { default: 'infinite', [REDUCED_MOTION]: 1 },
+  },
+  bandWindow: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '50%',
+    height: '100%',
+    overflow: 'hidden',
+    maskImage: 'linear-gradient(90deg, transparent 0%, #000 50%, transparent 100%)',
+    maskRepeat: 'no-repeat',
+    willChange: 'transform',
+    opacity: { default: 1, [REDUCED_MOTION]: 0 },
+    animationName: { default: bandSweep, [REDUCED_MOTION]: 'none' },
+    animationDuration: { default: '1.5s', [REDUCED_MOTION]: '0s' },
+    animationTimingFunction: { default: 'linear', [REDUCED_MOTION]: 'ease' },
+    animationIterationCount: { default: 'infinite', [REDUCED_MOTION]: 1 },
+  },
+  bandCopy: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '200%',
+    whiteSpace: 'nowrap',
+    color: 'transparent',
+    backgroundColor: cssVar.colorText,
+    backgroundClip: 'text',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    willChange: 'transform',
+    animationName: { default: bandCopySweep, [REDUCED_MOTION]: 'none' },
+    animationDuration: { default: '1.5s', [REDUCED_MOTION]: '0s' },
+    animationTimingFunction: { default: 'linear', [REDUCED_MOTION]: 'ease' },
+    animationIterationCount: { default: 'infinite', [REDUCED_MOTION]: 1 },
+  },
+});
+
+interface StatusShimmerProps {
+  text: string;
+}
+
+/**
+ * Status phrase with the 1.5 s linear highlight sweep, built from two
+ * complementary masked copies instead of an animated `background-position`
+ * gradient — compositor-only transforms, no per-frame style recalc / repaint.
+ */
+const StatusShimmer = memo<StatusShimmerProps>(({ text }) => (
+  <span {...stylex.props(styles.root)}>
+    <span aria-hidden {...stylex.props(styles.sizer)}>
+      {text}
+    </span>
+    <span {...stylex.props(styles.baseWindow)}>
+      <span {...stylex.props(styles.baseCopy)}>{text}</span>
+    </span>
+    <span aria-hidden data-status-shimmer-band {...stylex.props(styles.bandWindow)}>
+      <span {...stylex.props(styles.bandCopy)}>{text}</span>
+    </span>
+  </span>
+));
+
+StatusShimmer.displayName = 'StatusShimmer';
+
+export default StatusShimmer;
