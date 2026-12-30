@@ -110,7 +110,10 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
   },
   statusPhrase: {
-    display: 'inline-block',
+    // A block box fills the visible status text width (so a short phrase is as
+    // wide as its text and a long one clips at the row) and keeps the line box
+    // height equal to StatusShimmer's, with no inline-block baseline growth.
+    display: 'block',
     animationName: phraseEnter,
     animationDuration: '0.4s',
     animationTimingFunction: 'ease',

@@ -4,6 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import StatusShimmer, { styles } from './StatusShimmer';
 
+const shimmerSource = Object.values(
+  import.meta.glob<string>('./StatusShimmer.tsx', {
+    eager: true,
+    import: 'default',
+    query: '?raw',
+  }),
+)[0];
+
 const splitClasses = (className: string | undefined) =>
   (className ?? '').split(/\s+/).filter(Boolean);
 
@@ -59,5 +67,29 @@ describe('StatusShimmer', () => {
     const root = container.firstElementChild!;
     expect(hidden[0]).toBe(root.children[0]);
     expect(hidden[1]).toBe(root.children[2]);
+  });
+
+  // jsdom has no layout, so guard the declarations that make the label adopt
+  // its container width: without them the band is measured on the full
+  // intrinsic text width and an overflowing label loses its ellipsis.
+  it('adopts the container width and ellipsizes every copy at that width', () => {
+    const root = shimmerSource.slice(
+      shimmerSource.indexOf('root: {'),
+      shimmerSource.indexOf('sizer: {'),
+    );
+    expect(root).toContain("display: 'block'");
+    expect(root).toContain("width: '100%'");
+    expect(root).not.toContain("'inline-block'");
+
+    const baseCopy = shimmerSource.slice(
+      shimmerSource.indexOf('baseCopy: {'),
+      shimmerSource.indexOf('bandWindow: {'),
+    );
+    const bandCopy = shimmerSource.slice(shimmerSource.indexOf('bandCopy: {'));
+    for (const block of [baseCopy, bandCopy]) {
+      expect(block).toContain("overflow: 'hidden'");
+      expect(block).toContain("textOverflow: 'ellipsis'");
+      expect(block).toContain("whiteSpace: 'nowrap'");
+    }
   });
 });

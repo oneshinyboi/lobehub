@@ -19,6 +19,12 @@ const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)';
 // copy is fully covered, inside it the band copy is, and across the soft edge
 // the coverage fractions sum back to 1 — the same single fill the original
 // background-clip:text gradient produced, with no heavier antialiased edges.
+//
+// The root adopts its container's visible width (block box, 100%) instead of
+// the text's intrinsic width, and every copy clips with `text-overflow:
+// ellipsis` at that width: a label that overflows keeps the same "…" the old
+// `text-overflow` on the label produced, and the sweep is measured on the
+// visible box, exactly like the old gradient on the label itself.
 const baseWindowSweep = stylex.keyframes({
   from: { transform: 'translateX(-66.6667%)' },
   to: { transform: 'translateX(0%)' },
@@ -42,12 +48,21 @@ const bandCopySweep = stylex.keyframes({
 export const styles = stylex.create({
   root: {
     position: 'relative',
-    display: 'inline-block',
+    display: 'block',
+    width: '100%',
     whiteSpace: 'nowrap',
-    verticalAlign: 'bottom',
     isolation: 'isolate',
   },
-  sizer: { visibility: 'hidden' },
+  // Only establishes the line box height; clipped so the hidden text never
+  // widens the visible label's scrollable overflow.
+  sizer: {
+    display: 'block',
+    width: '100%',
+    overflow: 'hidden',
+    whiteSpace: 'nowrap',
+    textOverflow: 'ellipsis',
+    visibility: 'hidden',
+  },
   baseWindow: {
     position: 'absolute',
     top: 0,
@@ -68,7 +83,9 @@ export const styles = stylex.create({
     top: 0,
     left: 0,
     width: 'calc(100% / 3)',
+    overflow: 'hidden',
     whiteSpace: 'nowrap',
+    textOverflow: 'ellipsis',
     // Reduced motion paints the label as plain text (once) — no clipped fill.
     color: { default: 'transparent', [REDUCED_MOTION]: cssVar.colorTextSecondary },
     backgroundColor: { default: cssVar.colorTextSecondary, [REDUCED_MOTION]: 'transparent' },
@@ -102,7 +119,9 @@ export const styles = stylex.create({
     top: 0,
     left: 0,
     width: '200%',
+    overflow: 'hidden',
     whiteSpace: 'nowrap',
+    textOverflow: 'ellipsis',
     color: 'transparent',
     backgroundColor: cssVar.colorText,
     backgroundClip: 'text',
