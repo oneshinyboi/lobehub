@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "feature": "F-044",
+  "attempt": 2,
+  "attemptId": "F-044-a2",
+  "base": "7acf0b46971bb98e90c843e566dbf00f3b36bef2",
+  "head": "37a7d6edf5012de55d767a9097c6b5a66c2254c0",
+  "branch": "feature/F-044-a2",
+  "contractHash": "5ee025e21bb6fcea0e7282b28172a291c9736f3a794dde32b172ad682ab56d92",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/Conversation/ChatItem/revealStyles.test.ts",
+    "src/features/Conversation/ChatItem/revealStyles.ts",
+    "src/features/Conversation/ChatList/index.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/components/ProcessFold.keepMounted.test.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/components/ProcessFold.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx",
+    "src/features/Conversation/Messages/Contexts/MessageActionProvider.tsx",
+    "src/features/Conversation/Messages/User/components/PendingUploadActions.tsx",
+    "src/features/Conversation/WorkingSidebar/index.tsx"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatItem/revealStyles.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatItem/revealStyles.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/components/ProcessFold.keepMounted.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/components/ProcessFold.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Contexts/MessageActionProvider.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/User/components/PendingUploadActions.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/WorkingSidebar/index.tsx"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-30T05:35:51.898Z"
+}
