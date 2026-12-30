@@ -142,7 +142,8 @@ describe('ResultTrail', () => {
       <ResultTrail graph={graph({ status: 'running' })} onSelect={vi.fn()} />,
     );
 
-    expect(screen.getByText('goalProcess.result.story.pending')).toBeTruthy();
+    expect(screen.getAllByText('goalProcess.result.story.pending')).toHaveLength(3);
+    expect(document.querySelector('[data-status-shimmer-band]')).not.toBeNull();
     expect(screen.queryByText('Collect sources')).toBeNull();
 
     rerender(<ResultTrail graph={graph({ latest, status: 'completed' })} onSelect={vi.fn()} />);

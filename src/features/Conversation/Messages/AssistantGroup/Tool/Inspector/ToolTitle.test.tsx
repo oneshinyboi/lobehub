@@ -22,7 +22,8 @@ describe('ToolTitle', () => {
     it('reads a running goal create as the goal being created, with its title', () => {
       render(<ToolTitle isLoading apiName={'Bash'} args={createArgs} identifier={'claude-code'} />);
 
-      expect(screen.getByText('loading')).toBeInTheDocument();
+      expect(screen.getAllByText('loading')).toHaveLength(3);
+      expect(document.querySelector('[data-status-shimmer-band]')).not.toBeNull();
       expect(screen.getByText('Fog report')).toBeInTheDocument();
       // Neither the generic action label nor the model's English description.
       expect(screen.queryByText('Bash')).toBeNull();
@@ -74,7 +75,8 @@ describe('ToolTitle', () => {
         />,
       );
 
-      expect(screen.getByText('loading')).toBeInTheDocument();
+      expect(screen.getAllByText('loading')).toHaveLength(3);
+      expect(document.querySelector('[data-status-shimmer-band]')).not.toBeNull();
       expect(screen.queryByText(/goal_1/)).toBeNull();
     });
   });
