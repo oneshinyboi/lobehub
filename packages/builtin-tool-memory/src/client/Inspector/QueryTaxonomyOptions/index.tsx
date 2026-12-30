@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { QueryTaxonomyOptionsParams, QueryTaxonomyOptionsState } from '../../../types';
 
@@ -36,8 +36,10 @@ export const QueryTaxonomyOptionsInspector = memo<
   if (isArgumentsStreaming && !query) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-user-memory.apiName.queryTaxonomyOptions')}
+        <span>
+          <StatusShimmer
+            text={<>{t('builtins.lobe-user-memory.apiName.queryTaxonomyOptions')}</>}
+          />
         </span>
       </div>
     );
@@ -45,8 +47,14 @@ export const QueryTaxonomyOptionsInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-user-memory.apiName.queryTaxonomyOptions')}:{' '}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-user-memory.apiName.queryTaxonomyOptions')}: </>}
+          />
+        ) : (
+          <>{t('builtins.lobe-user-memory.apiName.queryTaxonomyOptions')}: </>
+        )}
       </span>
       {query && <span className={highlightTextStyles.primary}>{query}</span>}
       {!isLoading &&

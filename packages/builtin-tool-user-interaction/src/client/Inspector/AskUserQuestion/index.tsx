@@ -6,9 +6,9 @@ import {
   resolveAskUserAnswers,
   summarizeAskUserAnswers,
 } from '@lobechat/shared-tool-ui/ask-user';
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
@@ -54,19 +54,16 @@ export const AskUserQuestionInspector = memo<
 
   if (isArgumentsStreaming && !summary) {
     return (
-      <div
-        className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}
-        data-testid="ask-user-question-inspector"
-      >
-        {label}
+      <div className={inspectorTextStyles.root} data-testid="ask-user-question-inspector">
+        <StatusShimmer text={<>{label}</>} />
       </div>
     );
   }
 
   return (
     <div className={inspectorTextStyles.root} data-testid="ask-user-question-inspector">
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {label}
+      <span>
+        {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>{label}</>} /> : <>{label}</>}
       </span>
       {summary && <span {...stylex.props(styles.chip)}>{summary}</span>}
     </div>

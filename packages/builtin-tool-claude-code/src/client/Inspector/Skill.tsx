@@ -1,8 +1,8 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { SkillsIcon } from '@lobehub/ui/icons';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
@@ -45,13 +45,17 @@ export const SkillInspector = memo<BuiltinInspectorProps<SkillArgs>>(
     const skillName = args?.skill || partialArgs?.skill;
 
     if (isArgumentsStreaming && !skillName) {
-      return <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{label}</div>;
+      return (
+        <div className={inspectorTextStyles.root}>
+          <StatusShimmer text={label} />
+        </div>
+      );
     }
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {label}
+        <span>
+          {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>{label}</>} /> : <>{label}</>}
         </span>
         {skillName && (
           <span {...stylex.props(styles.chip)}>

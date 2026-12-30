@@ -2,12 +2,13 @@
 
 import type { MoveFilesState } from '@lobechat/tool-runtime';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cssVar, cx, Icon, Text } from '@lobehub/ui';
+import { cssVar, Icon, Text } from '@lobehub/ui';
 import { Check, X } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 
 interface MoveFilesArgs {
   items?: Array<{ newPath?: string; oldPath?: string }>;
@@ -31,11 +32,12 @@ export const createMoveLocalFilesInspector = (translationKey: string) => {
 
       return (
         <div className={inspectorTextStyles.root}>
-          <span
-            className={cx(showShiny && shinyTextStyles.shinyText)}
-            style={{ marginInlineEnd: 6 }}
-          >
-            {t(translationKey as any)}
+          <span style={{ marginInlineEnd: 6 }}>
+            {showShiny ? (
+              <StatusShimmer text={<>{t(translationKey as any)}</>} />
+            ) : (
+              <>{t(translationKey as any)}</>
+            )}
           </span>
           {totalCount > 0 && (
             <Text code as={'span'} fontSize={12}>

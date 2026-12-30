@@ -1,13 +1,14 @@
 'use client';
 
 import type { ReplaceTextArgs } from '@lobechat/editor-runtime';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cx, Icon, Text } from '@lobehub/ui';
+import { createStaticStyles, Icon, Text } from '@lobehub/ui';
 import { ArrowRight } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { ReplaceTextState } from '../../../types';
 
@@ -37,8 +38,8 @@ export const ReplaceTextInspector = memo<BuiltinInspectorProps<ReplaceTextArgs, 
     if (isArgumentsStreaming && !from) {
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-page-agent.apiName.replaceText.init')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-page-agent.apiName.replaceText.init')}</>} />
           </span>
         </div>
       );
@@ -49,8 +50,12 @@ export const ReplaceTextInspector = memo<BuiltinInspectorProps<ReplaceTextArgs, 
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-page-agent.apiName.replaceText')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer text={<>{t('builtins.lobe-page-agent.apiName.replaceText')}</>} />
+          ) : (
+            <>{t('builtins.lobe-page-agent.apiName.replaceText')}</>
+          )}
         </span>
         {hasResult && (
           <>

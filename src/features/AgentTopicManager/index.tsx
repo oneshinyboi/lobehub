@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import {
   getTopicWorkingDirectorySourcePath,
   groupTopicsByProject,
@@ -18,7 +19,6 @@ import { useLocalMachineDeviceIds } from '@/hooks/useLocalMachineDeviceIds';
 import { useChatStore } from '@/store/chat';
 import { topicSelectors } from '@/store/chat/selectors';
 import { useDensityTokens } from '@/styles/density';
-import { shinyTextStyles } from '@/styles/loading';
 import type { ChatTopic } from '@/types/topic';
 
 import BulkActionBar from './BulkActionBar';
@@ -417,8 +417,8 @@ const AgentTopicManager = memo(() => {
               )}
               {!isSearchMode && isLoadingMore && (
                 <Flexbox align={'center'} paddingBlock={12}>
-                  <span className={shinyTextStyles.shinyText} style={{ fontSize: 12 }}>
-                    {t('management.loadingMore')}
+                  <span style={{ fontSize: 12 }}>
+                    <StatusShimmer text={<>{t('management.loadingMore')}</>} />
                   </span>
                 </Flexbox>
               )}

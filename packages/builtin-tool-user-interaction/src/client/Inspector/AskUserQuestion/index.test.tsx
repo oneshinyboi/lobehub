@@ -14,7 +14,6 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@lobechat/shared-tool-ui/styles', () => ({
   inspectorTextStyles: { root: 'inspector-root' },
-  shinyTextStyles: { shinyText: 'shiny-text' },
 }));
 
 vi.mock('@lobehub/ui', () => ({
@@ -66,7 +65,8 @@ describe('AskUserQuestionInspector', () => {
       />,
     );
 
-    expect(screen.getByText('Ask user question').classList).toContain('shiny-text');
+    expect(screen.getAllByText('Ask user question')).toHaveLength(3);
+    expect(document.querySelector('[data-status-shimmer-band]')).not.toBeNull();
     expect(screen.getByText('Next step')).toBeTruthy();
   });
 
@@ -81,7 +81,8 @@ describe('AskUserQuestionInspector', () => {
       />,
     );
 
-    expect(screen.getByText('Ask user question')).toBeTruthy();
+    expect(screen.getAllByText('Ask user question')).toHaveLength(3);
+    expect(document.querySelector('[data-status-shimmer-band]')).not.toBeNull();
     expect(screen.queryByText(/questions:/)).toBeNull();
   });
 

@@ -1,10 +1,7 @@
 'use client';
 
-import {
-  highlightTextStyles,
-  inspectorTextStyles,
-  shinyTextStyles,
-} from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { highlightTextStyles, inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
@@ -69,7 +66,11 @@ export const ToolSearchInspector = memo<BuiltinInspectorProps<ToolSearchArgs>>(
     const parsed = parseQuery(args?.query || partialArgs?.query);
 
     if (isArgumentsStreaming && !parsed) {
-      return <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{label}</div>;
+      return (
+        <div className={inspectorTextStyles.root}>
+          <StatusShimmer text={label} />
+        </div>
+      );
     }
 
     const isShiny = isArgumentsStreaming || isLoading;
@@ -77,7 +78,7 @@ export const ToolSearchInspector = memo<BuiltinInspectorProps<ToolSearchArgs>>(
     if (parsed?.names) {
       return (
         <div className={cx(stylex.props(styles.baseline).className, inspectorTextStyles.root)}>
-          <span className={cx(isShiny && shinyTextStyles.shinyText)}>{label}:</span>
+          <span>{isShiny ? <StatusShimmer text={<>{label}:</>} /> : <>{label}:</>}</span>
           <span {...stylex.props(styles.tagsList)}>
             {parsed.names.map((name, index) => (
               <span {...stylex.props(styles.tag)} key={`${index}-${name}`}>
@@ -91,7 +92,7 @@ export const ToolSearchInspector = memo<BuiltinInspectorProps<ToolSearchArgs>>(
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(isShiny && shinyTextStyles.shinyText)}>{label}</span>
+        <span>{isShiny ? <StatusShimmer text={label} /> : <>{label}</>}</span>
         {parsed && (
           <>
             <span>: </span>

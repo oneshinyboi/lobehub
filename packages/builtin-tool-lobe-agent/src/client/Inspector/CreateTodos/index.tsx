@@ -1,11 +1,11 @@
 'use client';
 
-import { TodoInspectorSummary } from '@lobechat/shared-tool-ui/components';
+import { StatusShimmer, TodoInspectorSummary } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { CreateTodosParams, CreateTodosState } from '../../../types';
 import {
@@ -34,8 +34,8 @@ export const CreateTodosInspector = memo<
   if (isArgumentsStreaming && summary.total === 0) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent.apiName.createTodos')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent.apiName.createTodos')}</>} />
         </span>
       </div>
     );

@@ -7,9 +7,10 @@ import {
   resolveAskUserAnswers,
   summarizeAskUserAnswers,
 } from '@lobechat/shared-tool-ui/ask-user';
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cx } from '@lobehub/ui';
+import { createStaticStyles } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -93,18 +94,17 @@ export const AskUserQuestionInspector = memo<
   const rest = headers.length - shown.length;
 
   if (isArgumentsStreaming && shown.length === 0) {
-    return <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{label}</div>;
+    return (
+      <div className={inspectorTextStyles.root}>
+        <StatusShimmer text={label} />
+      </div>
+    );
   }
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span
-        className={cx(
-          styles.label,
-          (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
-        )}
-      >
-        {label}
+      <span className={styles.label}>
+        {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>{label}</>} /> : <>{label}</>}
       </span>
       {shown.length > 0 && (
         <div className={styles.chips}>

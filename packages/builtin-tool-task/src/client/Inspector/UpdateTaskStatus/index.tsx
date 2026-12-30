@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps, TaskStatus } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { UpdateTaskStatusParams, UpdateTaskStatusState } from '../../../types';
 
@@ -54,8 +54,12 @@ export const UpdateTaskStatusInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 4 }}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-task.apiName.updateTaskStatus')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-task.apiName.updateTaskStatus')}</>} />
+        ) : (
+          <>{t('builtins.lobe-task.apiName.updateTaskStatus')}</>
+        )}
       </span>
       {identifier && <span {...stylex.props(styles.identifierChip)}>{identifier}</span>}
       {status && (

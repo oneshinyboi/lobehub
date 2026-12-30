@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { formatElapsedClockTime } from '@lobechat/utils';
 import { Flexbox, Icon, Popover, Tooltip } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
@@ -19,7 +20,6 @@ import { type ActivityKey, resolveOperationActivity } from '../utils/operationAc
 import ActivityGlyph from './OpStatusTray/ActivityGlyph';
 import AnimatedCount from './OpStatusTray/AnimatedCount';
 import { parseStatusPhrases, pickRotatingStatusPhrase } from './OpStatusTray/logic';
-import StatusShimmer from './OpStatusTray/StatusShimmer';
 import { isOpStatusRuntimeOperation } from './OpStatusTray/visibility';
 
 // Cycle the generating phrase like a carousel so a long-running task doesn't

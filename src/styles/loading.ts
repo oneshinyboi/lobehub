@@ -1,4 +1,3 @@
-import { shinyTextStyles as sharedShinyTextStyles } from '@lobechat/shared-tool-ui/styles';
 import { createStaticStyles, css } from '@lobehub/ui';
 
 export const dotLoading = css`
@@ -39,8 +38,3 @@ export const errorTextStyles = createStaticStyles(({ css, cssVar }) => ({
     color: ${cssVar.colorError};
   `,
 }));
-
-export const shinyTextStyles = {
-  errorText: errorTextStyles.errorText,
-  shinyText: sharedShinyTextStyles.shinyText,
-};

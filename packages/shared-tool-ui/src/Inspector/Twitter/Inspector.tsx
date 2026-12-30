@@ -6,7 +6,8 @@ import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 import { type ParsedTwitterTool, parseTwitterToolName, staticTwitterLabelFor } from './labels';
 
 const styles = stylex.create({
@@ -149,13 +150,12 @@ const TwitterInspectorImpl = memo<BuiltinInspectorProps<Record<string, unknown>>
     return (
       <div className={cx(inspectorTextStyles.root, stylex.props(styles.root).className)}>
         <XLogomark />
-        <span
-          className={cx(
-            stylex.props(styles.productPrefix).className,
-            (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
+        <span className={stylex.props(styles.productPrefix).className}>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>X (Twitter)</>} />
+          ) : (
+            <>X (Twitter)</>
           )}
-        >
-          X (Twitter)
         </span>
         <span {...stylex.props(styles.chip)}>
           <span {...stylex.props(styles.chipAction)}>{label}</span>

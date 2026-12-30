@@ -1,14 +1,15 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cssVar, cx, Flexbox, Text } from '@lobehub/ui';
+import { createStaticStyles, cssVar, Flexbox, Text } from '@lobehub/ui';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Avatar from '@/components/Avatar';
 import { useAgentGroupStore } from '@/store/agentGroup';
 import { agentGroupSelectors } from '@/store/agentGroup/selectors';
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { UpdateAgentPromptParams, UpdateAgentPromptState } from '../../../types';
 
@@ -64,8 +65,10 @@ export const UpdateAgentPromptInspector = memo<
   if (isArgumentsStreaming && !agentId) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-group-agent-builder.apiName.updateAgentPrompt')}
+        <span>
+          <StatusShimmer
+            text={<>{t('builtins.lobe-group-agent-builder.apiName.updateAgentPrompt')}</>}
+          />
         </span>
       </div>
     );
@@ -82,13 +85,12 @@ export const UpdateAgentPromptInspector = memo<
 
   return (
     <Flexbox horizontal align="center" className={styles.root} gap={6}>
-      <span
-        className={cx(
-          styles.label,
-          (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
+      <span className={styles.label}>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t(labelKey)}</>} />
+        ) : (
+          <>{t(labelKey)}</>
         )}
-      >
-        {t(labelKey)}
       </span>
       {/* Only show avatar and title for non-supervisor agents */}
       {agent && !isSupervisor && (

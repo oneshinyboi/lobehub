@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { SearchMarketToolsParams, SearchMarketToolsState } from '../../../types';
 
@@ -23,8 +23,8 @@ export const SearchMarketToolsInspector = memo<
   if (isArgumentsStreaming && !displayText) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-builder.apiName.searchMarketTools')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent-builder.apiName.searchMarketTools')}</>} />
         </span>
       </div>
     );
@@ -35,8 +35,14 @@ export const SearchMarketToolsInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent-builder.apiName.searchMarketTools')}:{' '}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-agent-builder.apiName.searchMarketTools')}: </>}
+          />
+        ) : (
+          <>{t('builtins.lobe-agent-builder.apiName.searchMarketTools')}: </>
+        )}
       </span>
       {displayText && <span className={highlightTextStyles.primary}>{displayText}</span>}
       {!isLoading &&

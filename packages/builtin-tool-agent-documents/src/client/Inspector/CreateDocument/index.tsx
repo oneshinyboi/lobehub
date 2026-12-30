@@ -1,11 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { CreateDocumentArgs, CreateDocumentState } from '../../../types';
 import { inspectorChipStyles } from '../_styles';
@@ -22,8 +22,8 @@ export const CreateDocumentInspector = memo<
   if (isArgumentsStreaming && !title) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-documents.apiName.createDocument')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent-documents.apiName.createDocument')}</>} />
         </span>
       </div>
     );
@@ -31,8 +31,12 @@ export const CreateDocumentInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 4 }}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent-documents.apiName.createDocument')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-agent-documents.apiName.createDocument')}</>} />
+        ) : (
+          <>{t('builtins.lobe-agent-documents.apiName.createDocument')}</>
+        )}
       </span>
       {title && <span className={styles.chip}>{title}</span>}
       {scope && (

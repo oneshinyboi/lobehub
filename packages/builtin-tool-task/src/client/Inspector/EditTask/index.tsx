@@ -1,8 +1,8 @@
 'use client';
 
 import { priorityLabel } from '@lobechat/prompts';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
@@ -13,7 +13,7 @@ import AssigneeAvatar from '@/features/AgentTasks/features/AssigneeAvatar';
 import AssigneeUserAvatar from '@/features/AgentTasks/features/AssigneeUserAvatar';
 import { useAgentDisplayMeta } from '@/features/AgentTasks/shared/useAgentDisplayMeta';
 import { useUserDisplayMeta } from '@/features/AgentTasks/shared/useUserDisplayMeta';
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { EditTaskParams, EditTaskState } from '../../../types';
 
@@ -246,8 +246,12 @@ export const EditTaskInspector = memo<BuiltinInspectorProps<EditTaskParams, Edit
 
     return (
       <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 6 }}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-task.apiName.editTask')}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{t('builtins.lobe-task.apiName.editTask')}</>} />
+          ) : (
+            <>{t('builtins.lobe-task.apiName.editTask')}</>
+          )}
         </span>
         {identifier && <span {...stylex.props(styles.identifierChip)}>{identifier}</span>}
         {segments.map((segment, index) => (

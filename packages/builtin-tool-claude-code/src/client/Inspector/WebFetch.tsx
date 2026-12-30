@@ -1,8 +1,8 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Globe } from 'lucide-react';
@@ -52,15 +52,23 @@ export const WebFetchInspector = memo<BuiltinInspectorProps<WebFetchArgs>>(
     const url = (args?.url || partialArgs?.url || '').trim();
 
     if (isArgumentsStreaming && !url) {
-      return <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{label}</div>;
+      return (
+        <div className={inspectorTextStyles.root}>
+          <StatusShimmer text={label} />
+        </div>
+      );
     }
 
     const isShiny = isArgumentsStreaming || isLoading;
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(isShiny && shinyTextStyles.shinyText)}>
-          {url ? `${label}:` : label}
+        <span>
+          {isShiny ? (
+            <StatusShimmer text={<>{url ? `${label}:` : label}</>} />
+          ) : (
+            <>{url ? `${label}:` : label}</>
+          )}
         </span>
         {url && (
           <span {...stylex.props(styles.chip)}>

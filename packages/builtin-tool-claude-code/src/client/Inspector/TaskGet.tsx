@@ -1,8 +1,8 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,13 +19,14 @@ export const TaskGetInspector = memo<BuiltinInspectorProps<TaskGetArgs>>(
     const taskId = args?.taskId ?? partialArgs?.taskId;
 
     return (
-      <div
-        className={cx(
-          inspectorTextStyles.root,
-          (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
+      <div className={inspectorTextStyles.root}>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-claude-code.task.getLabel', { taskId: taskId ?? '' })}</>}
+          />
+        ) : (
+          <>{t('builtins.lobe-claude-code.task.getLabel', { taskId: taskId ?? '' })}</>
         )}
-      >
-        {t('builtins.lobe-claude-code.task.getLabel', { taskId: taskId ?? '' })}
       </div>
     );
   },

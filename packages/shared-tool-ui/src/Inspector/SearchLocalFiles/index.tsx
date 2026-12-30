@@ -2,12 +2,12 @@
 
 import type { SearchFilesState } from '@lobechat/tool-runtime';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { highlightTextStyles, inspectorTextStyles } from '../../styles';
 
 interface SearchFilesArgs {
   keyword?: string;
@@ -42,13 +42,17 @@ export const createSearchLocalFilesInspector = ({
         if (!query)
           return (
             <div className={inspectorTextStyles.root}>
-              <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}</span>
+              <span>
+                <StatusShimmer text={t(translationKey as any)} />
+              </span>
             </div>
           );
 
         return (
           <div className={inspectorTextStyles.root}>
-            <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}: </span>
+            <span>
+              <StatusShimmer text={<>{t(translationKey as any)}: </>} />
+            </span>
             <span className={highlightTextStyles.primary}>{query}</span>
           </div>
         );
@@ -60,8 +64,12 @@ export const createSearchLocalFilesInspector = ({
       return (
         <div className={inspectorTextStyles.root}>
           <span style={{ marginInlineStart: 2 }}>
-            <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-              {t(translationKey as any)}:{' '}
+            <span>
+              {isLoading ? (
+                <StatusShimmer text={<>{t(translationKey as any)}: </>} />
+              ) : (
+                <>{t(translationKey as any)}: </>
+              )}
             </span>
             {query && <span className={highlightTextStyles.primary}>{query}</span>}
             {!isLoading &&

@@ -1,12 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cx, Flexbox, Tooltip } from '@lobehub/ui';
+import { createStaticStyles, Flexbox, Tooltip } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Avatar from '@/components/Avatar';
-import { highlightTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles } from '@/styles';
 
 import type { GetAgentDetailParams, GetAgentDetailState } from '../../../types';
 
@@ -38,8 +39,8 @@ export const GetAgentDetailInspector = memo<
   if (isArgumentsStreaming && !agentId) {
     return (
       <div className={styles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-management.apiName.getAgentDetail')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent-management.apiName.getAgentDetail')}</>} />
         </span>
       </div>
     );
@@ -47,8 +48,14 @@ export const GetAgentDetailInspector = memo<
 
   return (
     <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-      <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent-management.inspector.getAgentDetail.title')}
+      <span className={styles.title}>
+        {isArgumentsStreaming ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-agent-management.inspector.getAgentDetail.title')}</>}
+          />
+        ) : (
+          <>{t('builtins.lobe-agent-management.inspector.getAgentDetail.title')}</>
+        )}
       </span>
       {title ? (
         <Tooltip title={agentId}>

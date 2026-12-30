@@ -1,14 +1,15 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { type BuiltinInspectorProps } from '@lobechat/types';
-import { cx, Spin } from '@lobehub/ui';
+import { Spin } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check, X } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { ExecScriptParams, ExecScriptState } from '../../../types';
 
@@ -25,16 +26,16 @@ export const ExecScriptInspector = memo<BuiltinInspectorProps<ExecScriptParams, 
       if (!description)
         return (
           <div className={inspectorTextStyles.root}>
-            <span className={shinyTextStyles.shinyText}>
-              {t('builtins.builtin-skills.apiName.execScript')}
+            <span>
+              <StatusShimmer text={<>{t('builtins.builtin-skills.apiName.execScript')}</>} />
             </span>
           </div>
         );
 
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.builtin-skills.apiName.execScript')}:{' '}
+          <span>
+            <StatusShimmer text={<>{t('builtins.builtin-skills.apiName.execScript')}: </>} />
           </span>
           <span className={highlightTextStyles.primary}>{description}</span>
         </div>
@@ -51,8 +52,12 @@ export const ExecScriptInspector = memo<BuiltinInspectorProps<ExecScriptParams, 
     return (
       <div className={inspectorTextStyles.root}>
         <span style={{ marginInlineStart: 2 }}>
-          <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-            {t('builtins.builtin-skills.apiName.execScript')}:{' '}
+          <span>
+            {isLoading ? (
+              <StatusShimmer text={<>{t('builtins.builtin-skills.apiName.execScript')}: </>} />
+            ) : (
+              <>{t('builtins.builtin-skills.apiName.execScript')}: </>
+            )}
           </span>
           {description && <span className={highlightTextStyles.primary}>{description}</span>}
           {isLoading ? null : isStillRunning ? (

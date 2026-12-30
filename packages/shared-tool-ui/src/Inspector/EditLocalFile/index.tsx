@@ -2,7 +2,7 @@
 
 import type { EditFileState } from '@lobechat/tool-runtime';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx, Icon, Text } from '@lobehub/ui';
+import { Icon, Text } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Minus, Plus } from 'lucide-react';
@@ -11,7 +11,8 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilePathDisplay } from '../../components/FilePathDisplay';
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 
 const styles = stylex.create({
   separator: { marginInline: '2px', color: cssVar.colorTextQuaternary },
@@ -43,14 +44,16 @@ export const EditLocalFileInspector = memo<EditLocalFileInspectorProps>(
       if (!filePath)
         return (
           <div className={inspectorTextStyles.root}>
-            <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}</span>
+            <span>
+              <StatusShimmer text={t(translationKey as any)} />
+            </span>
           </div>
         );
 
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText} style={{ marginInlineEnd: 6 }}>
-            {t(translationKey as any)}:
+          <span style={{ marginInlineEnd: 6 }}>
+            <StatusShimmer text={<>{t(translationKey as any)}:</>} />
           </span>
           <FilePathDisplay filePath={filePath} />
         </div>
@@ -80,8 +83,12 @@ export const EditLocalFileInspector = memo<EditLocalFileInspectorProps>(
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(isLoading && shinyTextStyles.shinyText)} style={{ marginInlineEnd: 6 }}>
-          {t(translationKey as any)}:
+        <span style={{ marginInlineEnd: 6 }}>
+          {isLoading ? (
+            <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+          ) : (
+            <>{t(translationKey as any)}:</>
+          )}
         </span>
         <FilePathDisplay filePath={filePath} />
         {!isLoading && statsParts.length > 0 && (

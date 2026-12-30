@@ -1,14 +1,15 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cx, Flexbox, useTheme } from '@lobehub/ui';
+import { createStaticStyles, Flexbox, useTheme } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AgentAvatar from '@/components/AgentAvatar';
 import { useAgentGroupStore } from '@/store/agentGroup';
 import { agentGroupSelectors } from '@/store/agentGroup/selectors';
-import { highlightTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles } from '@/styles';
 
 import type { SpeakParams } from '../../../types';
 
@@ -44,8 +45,8 @@ export const SpeakInspector = memo<BuiltinInspectorProps<SpeakParams>>(
     if (isArgumentsStreaming && !agent) {
       return (
         <div className={styles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-group-management.apiName.speak')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-group-management.apiName.speak')}</>} />
           </span>
         </div>
       );
@@ -55,8 +56,14 @@ export const SpeakInspector = memo<BuiltinInspectorProps<SpeakParams>>(
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-group-management.inspector.speak.title')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-group-management.inspector.speak.title')}</>}
+            />
+          ) : (
+            <>{t('builtins.lobe-group-management.inspector.speak.title')}</>
+          )}
         </span>
         {agent && (
           <AgentAvatar

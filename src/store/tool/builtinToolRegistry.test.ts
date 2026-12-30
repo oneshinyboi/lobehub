@@ -44,7 +44,6 @@ import { getBuiltinIntervention } from '@lobechat/builtin-tools/interventions';
 import { registerBuiltinToolSurfaces } from '@lobechat/builtin-tools/register';
 import { getBuiltinRender } from '@lobechat/builtin-tools/renders';
 import { getBuiltinStreaming } from '@lobechat/builtin-tools/streamings';
-import { shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
 import { cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -153,9 +152,10 @@ describe('builtin tool registry', () => {
     const baseProps = { apiName: AuvApiName.runCommand, args: {}, identifier: AuvIdentifier };
     const view = render(createElement(Inspector, { ...baseProps, isArgumentsStreaming: true }));
     /** @example The empty streaming phase pulses a non-empty localized title. */
-    expect(view.getByText('builtins.lobe-computer-use.inspector.operate.loading')).toHaveClass(
-      shinyTextStyles.shinyText,
+    expect(view.getAllByText('builtins.lobe-computer-use.inspector.operate.loading')).toHaveLength(
+      3,
     );
+    expect(view.container.querySelector('[data-status-shimmer-band]')).not.toBeNull();
 
     view.rerender(
       createElement(Inspector, {
@@ -178,9 +178,10 @@ describe('builtin tool registry', () => {
     /** @example Completed arguments supersede the partial command during execution. */
     expect(view.getByText('auv invoke display.list')).toBeVisible();
     /** @example Execution keeps the shared loading animation. */
-    expect(view.getByText('builtins.lobe-computer-use.inspector.inspect.loading:')).toHaveClass(
-      shinyTextStyles.shinyText,
+    expect(view.getAllByText('builtins.lobe-computer-use.inspector.inspect.loading:')).toHaveLength(
+      3,
     );
+    expect(view.container.querySelector('[data-status-shimmer-band]')).not.toBeNull();
   });
 
   /** @example Failed calls retain their command context even without pluginState. */
@@ -199,9 +200,8 @@ describe('builtin tool registry', () => {
     /** @example The failed command is still identifiable in conversation history. */
     expect(view.getByText('auv invoke display.capture')).toBeVisible();
     /** @example A finished failure does not keep pulsing as if it were running. */
-    expect(view.getByText('builtins.lobe-computer-use.inspector.capture:')).not.toHaveClass(
-      shinyTextStyles.shinyText,
-    );
+    expect(view.getByText('builtins.lobe-computer-use.inspector.capture:')).toBeVisible();
+    expect(view.container.querySelector('[data-status-shimmer-band]')).toBeNull();
   });
 
   // PR #19051: one CLI entry point must still describe the actual computer action.
@@ -228,8 +228,8 @@ describe('builtin tool registry', () => {
       }),
     );
     expect(
-      view.getByText(`builtins.lobe-computer-use.inspector.${activity}.loading:`),
-    ).toBeVisible();
+      view.getAllByText(`builtins.lobe-computer-use.inspector.${activity}.loading:`),
+    ).toHaveLength(3);
     expect(view.getByText('Find the search field')).toBeVisible();
     expect(view.queryByText(`auv invoke ${command}`)).toBeNull();
   });
@@ -247,7 +247,7 @@ describe('builtin tool registry', () => {
         },
       }),
     );
-    expect(view.getByText('builtins.lobe-computer-use.inspector.help.loading:')).toBeVisible();
+    expect(view.getAllByText('builtins.lobe-computer-use.inspector.help.loading:')).toHaveLength(3);
     expect(view.getByText('Check capture options')).toBeVisible();
     view.rerender(
       createElement(Inspector, {
@@ -256,7 +256,9 @@ describe('builtin tool registry', () => {
         isLoading: true,
       }),
     );
-    expect(view.getByText('builtins.lobe-computer-use.inspector.preview.loading:')).toBeVisible();
+    expect(view.getAllByText('builtins.lobe-computer-use.inspector.preview.loading:')).toHaveLength(
+      3,
+    );
     view.rerender(
       createElement(Inspector, {
         ...base,
@@ -264,7 +266,9 @@ describe('builtin tool registry', () => {
         isLoading: true,
       }),
     );
-    expect(view.getByText('builtins.lobe-computer-use.inspector.input.loading:')).toBeVisible();
+    expect(view.getAllByText('builtins.lobe-computer-use.inspector.input.loading:')).toHaveLength(
+      3,
+    );
   });
 
   it('distinguishes reading an image from reading a text file', () => {
@@ -278,7 +282,9 @@ describe('builtin tool registry', () => {
         isArgumentsStreaming: true,
       }),
     );
-    expect(view.getByText('builtins.lobe-local-system.inspector.viewImage.loading:')).toBeVisible();
+    expect(
+      view.getAllByText('builtins.lobe-local-system.inspector.viewImage.loading:'),
+    ).toHaveLength(3);
     view.rerender(
       createElement(Inspector, {
         ...base,
@@ -312,7 +318,9 @@ describe('builtin tool registry', () => {
         toolCallId: 'computer-use-capture',
       }),
     );
-    expect(view.getByText('builtins.lobe-computer-use.inspector.capture.loading:')).toBeVisible();
+    expect(view.getAllByText('builtins.lobe-computer-use.inspector.capture.loading:')).toHaveLength(
+      3,
+    );
     expect(view.getByText('Check the search result')).toBeVisible();
   });
 
@@ -328,7 +336,9 @@ describe('builtin tool registry', () => {
         toolCallId: 'computer-use-image',
       }),
     );
-    expect(view.getByText('builtins.lobe-local-system.inspector.viewImage.loading:')).toBeVisible();
+    expect(
+      view.getAllByText('builtins.lobe-local-system.inspector.viewImage.loading:'),
+    ).toHaveLength(3);
   });
 
   it('renders historical AUV calls without advertising the retired identifier', () => {

@@ -1,14 +1,15 @@
 'use client';
 
 import type { ModifyNodesArgs } from '@lobechat/editor-runtime';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cssVar, cx, Icon, Text } from '@lobehub/ui';
+import { createStaticStyles, cssVar, Icon, Text } from '@lobehub/ui';
 import { DiffIcon, Minus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { oneLineEllipsis, shinyTextStyles } from '@/styles';
+import { oneLineEllipsis } from '@/styles';
 
 import type { ModifyNodesState } from '../../../types';
 
@@ -64,8 +65,8 @@ export const ModifyNodesInspector = memo<BuiltinInspectorProps<ModifyNodesArgs, 
     if (isArgumentsStreaming && !hasOperations) {
       return (
         <div className={oneLineEllipsis}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-page-agent.apiName.modifyNodes.init')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-page-agent.apiName.modifyNodes.init')}</>} />
           </span>
         </div>
       );
@@ -100,8 +101,12 @@ export const ModifyNodesInspector = memo<BuiltinInspectorProps<ModifyNodesArgs, 
 
     return (
       <div className={oneLineEllipsis}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-page-agent.apiName.modifyNodes')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer text={<>{t('builtins.lobe-page-agent.apiName.modifyNodes')}</>} />
+          ) : (
+            <>{t('builtins.lobe-page-agent.apiName.modifyNodes')}</>
+          )}
         </span>
         {statsParts.length > 0 && (
           <>

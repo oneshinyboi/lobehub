@@ -1,10 +1,10 @@
 'use client';
 
 import { ICON_SIZE } from '@lobechat/const/iconSize';
-import { AnimatedNumber } from '@lobechat/shared-tool-ui/components';
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { AnimatedNumber, StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cx,Tooltip } from '@lobehub/ui';
+import { createStaticStyles, Tooltip } from '@lobehub/ui';
 import { GroupBotIcon } from '@lobehub/ui/icons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -191,7 +191,9 @@ export const AgentInspector = memo<BuiltinInspectorProps<AgentArgs>>(
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(styles.label, isShiny && shinyTextStyles.shinyText)}>Agent:</span>
+        <span className={styles.label}>
+          {isShiny ? <StatusShimmer text={<>Agent:</>} /> : <>Agent:</>}
+        </span>
         <Icon className={styles.icon} size={ICON_SIZE.sm} />
         <span className={styles.label}>{labelText}</span>
         {description && (

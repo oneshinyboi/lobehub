@@ -1,11 +1,11 @@
-import { Block, cx, Flexbox, Icon, Skeleton, Text } from '@lobehub/ui';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { Block, Flexbox, Icon, Skeleton, Text } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { SearchIcon } from 'lucide-react';
 import { memo } from 'react';
 
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { shinyTextStyles } from '@/styles';
 
 import { EngineAvatarGroup } from '../../../components/EngineAvatar';
 
@@ -49,7 +49,7 @@ const SearchBar = memo<SearchBarProps>(
           }}
         >
           <Icon icon={SearchIcon} />
-          <span className={cx(searching && shinyTextStyles.shinyText)}>{defaultQuery}</span>
+          <span>{searching ? <StatusShimmer text={defaultQuery} /> : <>{defaultQuery}</>}</span>
         </Block>
 
         {searching ? (

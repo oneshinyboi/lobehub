@@ -84,7 +84,6 @@ vi.mock('@/store/user/selectors', () => ({
   userGeneralSettingsSelectors: { interfaceDensity: () => 'loose' },
   userProfileSelectors: { userId: () => 'u1' },
 }));
-vi.mock('@/styles', () => ({ shinyTextStyles: {} }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));

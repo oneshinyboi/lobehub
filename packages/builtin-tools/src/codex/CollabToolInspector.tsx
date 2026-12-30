@@ -1,12 +1,8 @@
 'use client';
 
-import {
-  highlightTextStyles,
-  inspectorTextStyles,
-  shinyTextStyles,
-} from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { highlightTextStyles, inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import type { TFunction } from 'i18next';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,13 +45,17 @@ const CollabToolInspector = memo<BuiltinInspectorProps<CodexCollabToolArgs, Code
       (agentCount > 0 ? t('builtins.codex.collabTool.agentCount', { count: agentCount }) : '');
 
     if (isArgumentsStreaming && !target) {
-      return <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{label}</div>;
+      return (
+        <div className={inspectorTextStyles.root}>
+          <StatusShimmer text={label} />
+        </div>
+      );
     }
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {label}
+        <span>
+          {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>{label}</>} /> : <>{label}</>}
         </span>
         {target && (
           <>

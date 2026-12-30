@@ -1,6 +1,7 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
@@ -123,8 +124,8 @@ export const EnterWorktreeInspector = memo<BuiltinInspectorProps<EnterWorktreeAr
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {label}
+        <span>
+          {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>{label}</>} /> : <>{label}</>}
         </span>
         {target && <WorktreeTarget target={target} />}
       </div>
@@ -153,8 +154,8 @@ export const ExitWorktreeInspector = memo<BuiltinInspectorProps<ExitWorktreeArgs
           className={cx(stylex.props(styles.icon, styles.leadingIcon).className)}
           size="1em"
         />
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {label}
+        <span>
+          {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>{label}</>} /> : <>{label}</>}
         </span>
         {action === 'remove' && discardChanges && (
           <span {...stylex.props(styles.risk)}>

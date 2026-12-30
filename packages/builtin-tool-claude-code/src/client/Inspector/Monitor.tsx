@@ -1,8 +1,8 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check, Monitor as MonitorIcon, X } from 'lucide-react';
@@ -93,7 +93,11 @@ export const MonitorInspector = memo<BuiltinInspectorProps<MonitorArgs>>(
 
     // Nothing useful to show yet — keep the spinner-y label only.
     if (isArgumentsStreaming && !description && !command) {
-      return <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{label}</div>;
+      return (
+        <div className={inspectorTextStyles.root}>
+          <StatusShimmer text={label} />
+        </div>
+      );
     }
 
     // Prefer description; fall back to command (rendered monospace).
@@ -107,7 +111,7 @@ export const MonitorInspector = memo<BuiltinInspectorProps<MonitorArgs>>(
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(isShiny && shinyTextStyles.shinyText)}>{label}:</span>
+        <span>{isShiny ? <StatusShimmer text={<>{label}:</>} /> : <>{label}:</>}</span>
         {chipText && (
           <span {...stylex.props(styles.chip)}>
             <MonitorIcon className={stylex.props(styles.monitorIcon).className} size="1em" />

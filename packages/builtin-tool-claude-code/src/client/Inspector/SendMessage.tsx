@@ -1,8 +1,8 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
@@ -45,13 +45,21 @@ export const SendMessageInspector = memo<BuiltinInspectorProps<SendMessageArgs>>
     const isShiny = isArgumentsStreaming || isLoading;
 
     if (isArgumentsStreaming && !recap) {
-      return <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{label}</div>;
+      return (
+        <div className={inspectorTextStyles.root}>
+          <StatusShimmer text={label} />
+        </div>
+      );
     }
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(isShiny && shinyTextStyles.shinyText)}>
-          {recap ? `${label}:` : label}
+        <span>
+          {isShiny ? (
+            <StatusShimmer text={<>{recap ? `${label}:` : label}</>} />
+          ) : (
+            <>{recap ? `${label}:` : label}</>
+          )}
         </span>
         {recap && <span {...stylex.props(styles.chip)}>{recap}</span>}
       </div>

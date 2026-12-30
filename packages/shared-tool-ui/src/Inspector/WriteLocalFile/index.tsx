@@ -1,13 +1,14 @@
 'use client';
 
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cssVar, cx, Icon, Text } from '@lobehub/ui';
+import { cssVar, Icon, Text } from '@lobehub/ui';
 import { Plus } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilePathDisplay } from '../../components/FilePathDisplay';
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 
 interface WriteFileArgs {
   content?: string;
@@ -35,14 +36,16 @@ export const createWriteLocalFileInspector = (translationKey: string) => {
         if (!filePath)
           return (
             <div className={inspectorTextStyles.root}>
-              <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}</span>
+              <span>
+                <StatusShimmer text={t(translationKey as any)} />
+              </span>
             </div>
           );
 
         return (
           <div className={inspectorTextStyles.root}>
-            <span className={shinyTextStyles.shinyText} style={{ marginInlineEnd: 6 }}>
-              {t(translationKey as any)}:
+            <span style={{ marginInlineEnd: 6 }}>
+              <StatusShimmer text={<>{t(translationKey as any)}:</>} />
             </span>
             <FilePathDisplay filePath={filePath} />
           </div>
@@ -51,11 +54,12 @@ export const createWriteLocalFileInspector = (translationKey: string) => {
 
       return (
         <div className={inspectorTextStyles.root}>
-          <span
-            className={cx(isLoading && shinyTextStyles.shinyText)}
-            style={{ marginInlineEnd: 6 }}
-          >
-            {t(translationKey as any)}:
+          <span style={{ marginInlineEnd: 6 }}>
+            {isLoading ? (
+              <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+            ) : (
+              <>{t(translationKey as any)}:</>
+            )}
           </span>
           <FilePathDisplay filePath={filePath} />
           {!isLoading && lineCount && (

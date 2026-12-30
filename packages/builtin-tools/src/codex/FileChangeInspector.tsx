@@ -1,9 +1,8 @@
 'use client';
 
-import { FilePathDisplay } from '@lobechat/shared-tool-ui/components';
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { FilePathDisplay, StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
@@ -35,19 +34,23 @@ const FileChangeInspector = memo<BuiltinInspectorProps<CodexFileChangeArgs, Code
 
     if (isEditing && !stats.firstPath) {
       return (
-        <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{summary}</div>
+        <div className={inspectorTextStyles.root}>
+          <StatusShimmer text={summary} />
+        </div>
       );
     }
 
     return (
-      <div className={cx(inspectorTextStyles.root, isEditing && shinyTextStyles.shinyText)}>
+      <div className={inspectorTextStyles.root}>
         {stats.firstPath ? (
           <>
-            <span {...stylex.props(styles.summary)}>{summary}:</span>
+            <span {...stylex.props(styles.summary)}>
+              {isEditing ? <StatusShimmer text={`${summary}:`} /> : `${summary}:`}
+            </span>
             <FilePathDisplay filePath={stats.firstPath} />
           </>
         ) : (
-          <span>{summary}</span>
+          <span>{isEditing ? <StatusShimmer text={summary} /> : summary}</span>
         )}
         {stats.total > 1 && <span {...stylex.props(styles.count)}>+{stats.total - 1}</span>}
         {hasLineStats && (

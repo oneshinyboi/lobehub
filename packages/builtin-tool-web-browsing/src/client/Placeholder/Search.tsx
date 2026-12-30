@@ -1,32 +1,27 @@
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinPlaceholderProps, SearchQuery } from '@lobechat/types';
-import { Flexbox, Icon } from '@lobehub/ui';
-import { Skeleton } from '@lobehub/ui';
-import { createStaticStyles, cx } from '@lobehub/ui';
+import { createStaticStyles, Flexbox, Icon, Skeleton } from '@lobehub/ui';
 import { SearchIcon } from 'lucide-react';
 import { memo } from 'react';
 
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { shinyTextStyles } from '@/styles';
 
 const ITEM_HEIGHT = 80;
 const ITEM_WIDTH = 160;
 
 const styles = createStaticStyles(({ css, cssVar }) => ({
-  query: cx(
-    css`
-      padding-block: 4px;
-      padding-inline: 8px;
-      border-radius: 8px;
+  query: css`
+    padding-block: 4px;
+    padding-inline: 8px;
+    border-radius: 8px;
 
-      font-size: 12px;
-      color: ${cssVar.colorTextSecondary};
+    font-size: 12px;
+    color: ${cssVar.colorTextSecondary};
 
-      &:hover {
-        background: ${cssVar.colorFillTertiary};
-      }
-    `,
-    shinyTextStyles.shinyText,
-  ),
+    &:hover {
+      background: ${cssVar.colorFillTertiary};
+    }
+  `,
 }));
 
 export const Search = memo<BuiltinPlaceholderProps<SearchQuery>>(({ args }) => {
@@ -44,7 +39,13 @@ export const Search = memo<BuiltinPlaceholderProps<SearchQuery>>(({ args }) => {
       >
         <Flexbox horizontal align={'center'} className={styles.query} gap={8}>
           <Icon icon={SearchIcon} />
-          {query ? query : <Skeleton height={20} width={40} />}
+          {query ? (
+            <span>
+              <StatusShimmer text={query} />
+            </span>
+          ) : (
+            <Skeleton height={20} width={40} />
+          )}
         </Flexbox>
 
         <Skeleton height={20} width={40} />

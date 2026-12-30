@@ -1,12 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Avatar, createStaticStyles, cssVar, cx, Flexbox } from '@lobehub/ui';
+import { Avatar, createStaticStyles, cssVar, Flexbox } from '@lobehub/ui';
 import { Check } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { shinyTextStyles } from '@/styles';
 
 import type { CreateGroupParams, CreateGroupState } from '../../../types';
 
@@ -39,8 +38,8 @@ export const CreateGroupInspector = memo<
   if (isArgumentsStreaming && !title) {
     return (
       <div className={styles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-group-agent-builder.apiName.createGroup')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-group-agent-builder.apiName.createGroup')}</>} />
         </span>
       </div>
     );
@@ -50,13 +49,14 @@ export const CreateGroupInspector = memo<
 
   return (
     <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-      <span
-        className={cx(
-          styles.title,
-          (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
+      <span className={styles.title}>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-group-agent-builder.apiName.createGroup')}:</>}
+          />
+        ) : (
+          <>{t('builtins.lobe-group-agent-builder.apiName.createGroup')}:</>
         )}
-      >
-        {t('builtins.lobe-group-agent-builder.apiName.createGroup')}:
       </span>
       {avatar && <Avatar avatar={avatar} shape={'square'} size={20} title={title || undefined} />}
       {title && <span>{title}</span>}

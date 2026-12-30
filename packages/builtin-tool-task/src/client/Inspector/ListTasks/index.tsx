@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ListTasksParams, ListTasksState } from '../../../types';
 
@@ -27,8 +27,8 @@ export const ListTasksInspector = memo<BuiltinInspectorProps<ListTasksParams, Li
     if (isArgumentsStreaming && !filterText) {
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-task.apiName.listTasks')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-task.apiName.listTasks')}</>} />
           </span>
         </div>
       );
@@ -36,8 +36,12 @@ export const ListTasksInspector = memo<BuiltinInspectorProps<ListTasksParams, Li
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-task.apiName.listTasks')}
+        <span>
+          {isLoading ? (
+            <StatusShimmer text={<>{t('builtins.lobe-task.apiName.listTasks')}</>} />
+          ) : (
+            <>{t('builtins.lobe-task.apiName.listTasks')}</>
+          )}
         </span>
         {filterText && (
           <Text as={'span'} color={cssVar.colorTextTertiary} fontSize={12}>

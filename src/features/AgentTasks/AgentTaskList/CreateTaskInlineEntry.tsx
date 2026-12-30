@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { TaskExecutionConfig, TaskIntentAnalysis, TaskLabelRef } from '@lobechat/types';
 import { readTaskExecutionConfig, toTaskExecutionConfigPatch } from '@lobechat/types';
 import { useEditor } from '@lobehub/editor/react';
@@ -41,7 +42,6 @@ import { getTaskStoreState, useTaskStore } from '@/store/task';
 import { taskLabelSelectors } from '@/store/task/selectors';
 import { useUserStore } from '@/store/user';
 import { userProfileSelectors } from '@/store/user/selectors';
-import { shinyTextStyles } from '@/styles';
 import { useDensityTokens } from '@/styles/density';
 
 import ScheduleChip from '../CreateTaskModal/ScheduleChip';
@@ -1026,7 +1026,9 @@ const CreateTaskInlineEntry = memo<CreateTaskInlineEntryProps>((props) => {
                   // Same shimmer every other "a model is working on this" label in
                   // the app uses, so the wait reads as the product thinking rather
                   // than as the button having gone inert.
-                  <span className={shinyTextStyles.shinyText}>{t('taskIntent.analyzing')}</span>
+                  <span>
+                    <StatusShimmer text={t('taskIntent.analyzing')} />
+                  </span>
                 ) : (
                   t(schedule ? 'createTask.submitScheduled' : 'createTask.submit')
                 )}

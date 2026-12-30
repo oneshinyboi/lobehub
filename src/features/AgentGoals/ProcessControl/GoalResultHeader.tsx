@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { GoalGraphDecision } from '@lobechat/types';
 import { createStaticStyles, cssVar, Flexbox, Spin, Text, toast } from '@lobehub/ui';
 import { useTranslation } from 'react-i18next';
 
 import { usePermission } from '@/hooks/usePermission';
 import { useGoalStore } from '@/store/goal';
-import { shinyTextStyles } from '@/styles';
 
 import GoalDecisionCase from '../GoalDecision';
 import type { GoalGraphView } from './goalGraphViewModel';
@@ -109,13 +109,8 @@ const GoalResultHeader = ({ data, graph }: GoalResultHeaderProps) => {
         // swaps in by itself when the run completes.
         <Flexbox horizontal align={'center'} gap={8} role={'status'}>
           <Spin size={'small'} variant={'network'} />
-          <Text
-            className={shinyTextStyles.shinyText}
-            fontSize={20}
-            style={{ lineHeight: 1.4 }}
-            weight={600}
-          >
-            {t('goalProcess.result.headline.pending')}
+          <Text fontSize={20} style={{ lineHeight: 1.4 }} weight={600}>
+            <StatusShimmer text={<>{t('goalProcess.result.headline.pending')}</>} />
           </Text>
         </Flexbox>
       ) : (

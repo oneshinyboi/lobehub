@@ -1,8 +1,8 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspector, BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,8 +19,12 @@ export const RenderUIInspector = memo<BuiltinInspectorProps<RenderUIParams, Rend
     const title = pluginState?.surface?.title;
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-a2ui.apiName.renderUI')}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{t('builtins.lobe-a2ui.apiName.renderUI')}</>} />
+          ) : (
+            <>{t('builtins.lobe-a2ui.apiName.renderUI')}</>
+          )}
         </span>
         {title ? <span>：{title}</span> : null}
       </div>
@@ -36,8 +40,12 @@ export const ReadCardDocsInspector = memo<BuiltinInspectorProps<ReadCardDocsPara
     const names = Array.isArray(args?.components) ? args.components.join(', ') : '';
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-a2ui.apiName.readCardDocs')}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{t('builtins.lobe-a2ui.apiName.readCardDocs')}</>} />
+          ) : (
+            <>{t('builtins.lobe-a2ui.apiName.readCardDocs')}</>
+          )}
         </span>
         {names ? <span>：{names}</span> : null}
       </div>

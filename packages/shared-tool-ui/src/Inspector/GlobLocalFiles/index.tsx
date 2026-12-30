@@ -9,7 +9,8 @@ import { Check, X } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 
 const styles = stylex.create({
   baseline: { alignItems: 'baseline' },
@@ -43,13 +44,17 @@ export const createGlobLocalFilesInspector = (translationKey: string) => {
         if (!pattern)
           return (
             <div className={inspectorTextStyles.root}>
-              <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}</span>
+              <span>
+                <StatusShimmer text={t(translationKey as any)} />
+              </span>
             </div>
           );
 
         return (
           <div className={cx(stylex.props(styles.baseline).className, inspectorTextStyles.root)}>
-            <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}:</span>
+            <span>
+              <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+            </span>
             <span {...stylex.props(styles.tag)}>{pattern}</span>
           </div>
         );
@@ -59,8 +64,12 @@ export const createGlobLocalFilesInspector = (translationKey: string) => {
 
       return (
         <div className={cx(stylex.props(styles.baseline).className, inspectorTextStyles.root)}>
-          <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-            {t(translationKey as any)}:
+          <span>
+            {isLoading ? (
+              <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+            ) : (
+              <>{t(translationKey as any)}:</>
+            )}
           </span>
           {pattern && <span {...stylex.props(styles.tag)}>{pattern}</span>}
           {isLoading ? null : pluginState ? (

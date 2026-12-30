@@ -1,14 +1,14 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check, X } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { ExecuteCodeState } from '../../../types';
 
@@ -31,16 +31,16 @@ export const ExecuteCodeInspector = memo<
     if (!description)
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-cloud-sandbox.apiName.executeCode')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-cloud-sandbox.apiName.executeCode')}</>} />
           </span>
         </div>
       );
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-cloud-sandbox.apiName.executeCode')}:{' '}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-cloud-sandbox.apiName.executeCode')}: </>} />
         </span>
         <span className={highlightTextStyles.gold}>{description}</span>
       </div>
@@ -50,8 +50,12 @@ export const ExecuteCodeInspector = memo<
   return (
     <div className={inspectorTextStyles.root}>
       <span style={{ marginInlineStart: 2 }}>
-        <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-cloud-sandbox.apiName.executeCode')}:{' '}
+        <span>
+          {isLoading ? (
+            <StatusShimmer text={<>{t('builtins.lobe-cloud-sandbox.apiName.executeCode')}: </>} />
+          ) : (
+            <>{t('builtins.lobe-cloud-sandbox.apiName.executeCode')}: </>
+          )}
         </span>
         {description && <span className={highlightTextStyles.primary}>{description}</span>}
         {isLoading ? null : pluginState?.success ? (

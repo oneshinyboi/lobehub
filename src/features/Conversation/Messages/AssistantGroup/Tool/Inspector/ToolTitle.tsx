@@ -1,3 +1,4 @@
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { getGoalCommand, isGoalCommandFailed } from '@lobechat/shared-tool-ui/goal-command';
 import { Icon } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
@@ -9,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 
 import { pluginHelpers, useToolStore } from '@/store/tool';
 import { toolSelectors } from '@/store/tool/selectors';
-import { shinyTextStyles } from '@/styles';
 import { useDensity } from '@/styles/density';
 import { sx } from '@/styles/sx';
 
@@ -95,6 +95,17 @@ const ToolTitle = memo<ToolTitleProps>(
     // the workflow-summary display name (MCP short labels / title-cased
     // apiName), prefixed with the plugin title when we actually know it.
     const actionLabel = t(`builtins.${identifier}.apiName.${apiName}`, { defaultValue: '' });
+    const labelContent = actionLabel || (
+      <>
+        {pluginTitle && (
+          <>
+            <span>{pluginTitle}</span>
+            <Icon icon={ChevronRight} />
+          </>
+        )}
+        <span>{getToolDisplayName(apiName)}</span>
+      </>
+    );
 
     const effectiveArgs = args ?? partialArgs;
     const keyword = useMemo(() => extractToolKeyword(effectiveArgs), [effectiveArgs]);
@@ -129,10 +140,12 @@ const ToolTitle = memo<ToolTitleProps>(
       const status = isLoading ? 'loading' : failed ? 'failed' : 'completed';
       return (
         <div {...stylex.props(styles.root, isAborted && styles.aborted)}>
-          <span
-            {...sx(styles.label, labelCompact, isLoading ? shinyTextStyles.shinyText : undefined)}
-          >
-            {t(`builtins.goalCommand.${goalCommand.kind}.${status}`)}
+          <span {...sx(styles.label, labelCompact)}>
+            {isLoading ? (
+              <StatusShimmer text={t(`builtins.goalCommand.${goalCommand.kind}.${status}`)} />
+            ) : (
+              t(`builtins.goalCommand.${goalCommand.kind}.${status}`)
+            )}
           </span>
           {goalTitle && <span {...stylex.props(styles.standalone)}>{goalTitle}</span>}
         </div>
@@ -145,10 +158,12 @@ const ToolTitle = memo<ToolTitleProps>(
       const { action, isProse, subject } = commandTitle;
       return (
         <div {...stylex.props(styles.root, isAborted && styles.aborted)}>
-          <span
-            {...sx(styles.label, labelCompact, isLoading ? shinyTextStyles.shinyText : undefined)}
-          >
-            {t(`builtins.shellCommand.${action}`)}
+          <span {...sx(styles.label, labelCompact)}>
+            {isLoading ? (
+              <StatusShimmer text={t(`builtins.shellCommand.${action}`)} />
+            ) : (
+              t(`builtins.shellCommand.${action}`)
+            )}
           </span>
           {subject && (
             <span {...(isProse ? stylex.props(styles.standalone) : keywordStyles)}>{subject}</span>
@@ -160,25 +175,13 @@ const ToolTitle = memo<ToolTitleProps>(
     return (
       <div {...stylex.props(styles.root, isAborted && styles.aborted)}>
         {isStandaloneDescription ? (
-          <span {...sx(styles.standalone, isLoading ? shinyTextStyles.shinyText : undefined)}>
-            {keyword}
+          <span {...sx(styles.standalone)}>
+            {isLoading ? <StatusShimmer text={keyword} /> : keyword}
           </span>
         ) : (
           <>
-            <span
-              {...sx(styles.label, labelCompact, isLoading ? shinyTextStyles.shinyText : undefined)}
-            >
-              {actionLabel || (
-                <>
-                  {pluginTitle && (
-                    <>
-                      <span>{pluginTitle}</span>
-                      <Icon icon={ChevronRight} />
-                    </>
-                  )}
-                  <span>{getToolDisplayName(apiName)}</span>
-                </>
-              )}
+            <span {...sx(styles.label, labelCompact)}>
+              {isLoading ? <StatusShimmer text={labelContent} /> : labelContent}
             </span>
             {keyword && <span {...keywordStyles}>{keyword}</span>}
           </>

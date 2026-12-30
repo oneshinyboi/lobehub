@@ -14,7 +14,6 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@lobechat/shared-tool-ui/styles', () => ({
   inspectorTextStyles: { root: 'inspector-root' },
-  shinyTextStyles: { shinyText: 'shiny-text' },
 }));
 
 describe('Codex ErrorInspector', () => {
@@ -44,7 +43,8 @@ describe('Codex ErrorInspector', () => {
       />,
     );
 
-    expect(screen.getByText('Session compatibility warning').classList).toContain('shiny-text');
+    expect(screen.getAllByText('Session compatibility warning')).toHaveLength(3);
+    expect(document.querySelector('[data-status-shimmer-band]')).not.toBeNull();
   });
 
   it('uses localized fallback copy when no message is available', () => {

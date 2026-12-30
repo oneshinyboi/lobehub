@@ -1,12 +1,13 @@
 'use client';
 
-import { cx } from '@lobehub/ui';
+import { ICON_SIZE } from '@lobechat/const/iconSize';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { SkillsIcon } from '@lobehub/ui/icons';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo, type ReactNode } from 'react';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 const styles = stylex.create({
   chip: {
@@ -57,13 +58,26 @@ interface SkillInspectorProps {
 /** One header line shared by every skill authoring API: label, skill chip, metadata. */
 export const SkillInspector = memo<SkillInspectorProps>(({ label, loading, meta, skillName }) => (
   <div className={inspectorTextStyles.root}>
-    <span className={cx(loading && shinyTextStyles.shinyText)}>
-      {label}
-      {skillName ? ':' : ''}
+    <span>
+      {loading ? (
+        <StatusShimmer
+          text={
+            <>
+              {label}
+              {skillName ? ':' : ''}
+            </>
+          }
+        />
+      ) : (
+        <>
+          {label}
+          {skillName ? ':' : ''}
+        </>
+      )}
     </span>
     {skillName && (
       <span {...stylex.props(styles.chip)}>
-        <SkillsIcon className={stylex.props(styles.skillIcon).className} size={12} />
+        <SkillsIcon className={stylex.props(styles.skillIcon).className} size={ICON_SIZE.xs} />
         <span {...stylex.props(styles.skillName)}>{skillName}</span>
       </span>
     )}

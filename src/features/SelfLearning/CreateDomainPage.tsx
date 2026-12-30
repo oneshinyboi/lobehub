@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import {
   ActionIcon,
   Button,
@@ -39,7 +40,6 @@ import type { ExpertiseDomainDraft } from '@/services/expertise';
 import { expertiseService } from '@/services/expertise';
 import { useAgentStore } from '@/store/agent';
 import { expertiseActions } from '@/store/expertise';
-import { shinyTextStyles } from '@/styles';
 import { densityVars } from '@/styles/densityVars';
 
 import { type AdjustmentTarget, mergeAdjustedBlock } from './createDomainAdjustment';
@@ -482,11 +482,8 @@ const CreateDomainPage = memo(() => {
                           >
                             <div aria-hidden className={styles.generatingTextTrack}>
                               {generatingMessages.map((message, index) => (
-                                <div
-                                  className={`${styles.generatingTextItem} ${shinyTextStyles.shinyText}`}
-                                  key={index}
-                                >
-                                  {message}
+                                <div className={styles.generatingTextItem} key={index}>
+                                  <StatusShimmer text={message} />
                                 </div>
                               ))}
                             </div>

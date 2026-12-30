@@ -4,6 +4,7 @@ import { resolveGoalAttemptBudget } from '@lobechat/builtin-tool-goal';
 import type { CreateGoalParams, GoalCriterionDraft } from '@lobechat/builtin-tool-task';
 import { GOAL_TITLE_MAX_LENGTH } from '@lobechat/const/goal';
 import { DEFAULT_GOAL_MAX_ROUNDS } from '@lobechat/const/verify';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { useEditor } from '@lobehub/editor/react';
 import {
   ActionIcon,
@@ -48,7 +49,6 @@ import { pickAndInsertAttachments } from '@/features/EditorCanvas/editorAttachme
 import { usePermission } from '@/hooks/usePermission';
 import { goalService } from '@/services/goal';
 import { useGoalStore } from '@/store/goal';
-import { shinyTextStyles } from '@/styles';
 import { densityVars } from '@/styles/densityVars';
 
 import GoalAgentPill from '../GoalAgentPill';
@@ -613,11 +613,8 @@ const CreateGoalContent = memo<CreateGoalContentProps>((props) => {
                     >
                       <div aria-hidden className={styles.generatingTextTrack}>
                         {generatingMessages.map((message, index) => (
-                          <div
-                            className={`${styles.generatingTextItem} ${shinyTextStyles.shinyText}`}
-                            key={index}
-                          >
-                            {message}
+                          <div className={styles.generatingTextItem} key={index}>
+                            <StatusShimmer text={message} />
                           </div>
                         ))}
                       </div>

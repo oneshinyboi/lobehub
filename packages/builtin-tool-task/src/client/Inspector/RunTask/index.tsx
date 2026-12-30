@@ -1,14 +1,15 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx, Icon } from '@lobehub/ui';
+import { Icon } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Play } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { RunTaskParams, RunTaskState } from '../../../types';
 
@@ -56,8 +57,12 @@ export const RunTaskInspector = memo<BuiltinInspectorProps<RunTaskParams, RunTas
     return (
       <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 4 }}>
         <Icon icon={Play} style={{ color: cssVar.colorWarning }} />
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-task.apiName.runTask')}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{t('builtins.lobe-task.apiName.runTask')}</>} />
+          ) : (
+            <>{t('builtins.lobe-task.apiName.runTask')}</>
+          )}
         </span>
         {identifier && (
           <span

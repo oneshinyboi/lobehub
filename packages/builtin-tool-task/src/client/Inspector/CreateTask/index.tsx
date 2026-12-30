@@ -1,14 +1,15 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx, Icon, Tooltip } from '@lobehub/ui';
+import { Icon, Tooltip } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { CornerDownRight } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { CreateTaskParams, CreateTaskState } from '../../../types';
 
@@ -72,8 +73,8 @@ export const CreateTaskInspector = memo<BuiltinInspectorProps<CreateTaskParams, 
     if (isArgumentsStreaming && !name) {
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-task.apiName.createTask')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-task.apiName.createTask')}</>} />
           </span>
         </div>
       );
@@ -81,8 +82,12 @@ export const CreateTaskInspector = memo<BuiltinInspectorProps<CreateTaskParams, 
 
     return (
       <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 4 }}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-task.apiName.createTask')}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{t('builtins.lobe-task.apiName.createTask')}</>} />
+          ) : (
+            <>{t('builtins.lobe-task.apiName.createTask')}</>
+          )}
         </span>
         {identifier && (
           <span

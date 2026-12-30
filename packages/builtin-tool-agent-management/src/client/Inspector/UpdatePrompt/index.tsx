@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Flexbox } from '@lobehub/ui';
-import { createStaticStyles, cx } from '@lobehub/ui';
+import { createStaticStyles, Flexbox } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles } from '@/styles';
 
 import type { UpdatePromptParams } from '../../../types';
 
@@ -33,8 +33,8 @@ export const UpdatePromptInspector = memo<BuiltinInspectorProps<UpdatePromptPara
     if (isArgumentsStreaming && !agentId) {
       return (
         <div className={styles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-agent-management.apiName.updatePrompt')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-agent-management.apiName.updatePrompt')}</>} />
           </span>
         </div>
       );
@@ -42,8 +42,14 @@ export const UpdatePromptInspector = memo<BuiltinInspectorProps<UpdatePromptPara
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-agent-management.inspector.updatePrompt.title')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-agent-management.inspector.updatePrompt.title')}</>}
+            />
+          ) : (
+            <>{t('builtins.lobe-agent-management.inspector.updatePrompt.title')}</>
+          )}
         </span>
         {agentId && <span className={highlightTextStyles.primary}>{agentId}</span>}
       </Flexbox>

@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { AnalyzeMediaParams, AnalyzeMediaState } from '../../../types';
 
@@ -26,31 +26,29 @@ export const AnalyzeMediaInspector = memo<
   if (isArgumentsStreaming && !question) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent.apiName.analyzeMedia')}
+        <span>
+          <StatusShimmer text={t('builtins.lobe-agent.apiName.analyzeMedia')} />
         </span>
       </div>
     );
   }
 
+  const pending = isArgumentsStreaming || isLoading;
+  const content = question ? (
+    <Trans
+      components={{ question: <span className={highlightTextStyles.primary} /> }}
+      i18nKey="builtins.lobe-agent.apiName.analyzeMedia.result"
+      ns="plugin"
+      values={{ question }}
+    />
+  ) : (
+    <span>{t('builtins.lobe-agent.apiName.analyzeMedia')}</span>
+  );
+
   return (
-    <div
-      className={cx(
-        inspectorTextStyles.root,
-        (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
-      )}
-    >
-      {question ? (
-        <Trans
-          components={{ question: <span className={highlightTextStyles.primary} /> }}
-          i18nKey="builtins.lobe-agent.apiName.analyzeMedia.result"
-          ns="plugin"
-          values={{ question }}
-        />
-      ) : (
-        <span>{t('builtins.lobe-agent.apiName.analyzeMedia')}</span>
-      )}
-      {!isArgumentsStreaming && !isLoading && mediaCount > 0 && (
+    <div className={inspectorTextStyles.root}>
+      {pending ? <StatusShimmer text={content} /> : content}
+      {!pending && mediaCount > 0 && (
         <Text
           as={'span'}
           color={cssVar.colorTextDescription}

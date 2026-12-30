@@ -1,11 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cssVar, cx, Text } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { SearchSkillParams, SearchSkillState } from '../../../types';
 
@@ -22,8 +23,8 @@ export const SearchSkillInspector = memo<
   if (isArgumentsStreaming && !query) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-skill-store.apiName.searchSkill')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-skill-store.apiName.searchSkill')}</>} />
         </span>
       </div>
     );
@@ -31,8 +32,20 @@ export const SearchSkillInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-skill-store.apiName.searchSkill')}:{'\u00A0'}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={
+              <>
+                {t('builtins.lobe-skill-store.apiName.searchSkill')}:{'\u00A0'}
+              </>
+            }
+          />
+        ) : (
+          <>
+            {t('builtins.lobe-skill-store.apiName.searchSkill')}:{'\u00A0'}
+          </>
+        )}
       </span>
       {query && <span className={highlightTextStyles.primary}>{query}</span>}
       {!isLoading &&

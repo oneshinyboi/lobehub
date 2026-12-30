@@ -1,11 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 interface CrawlSinglePageParams {
   url: string;
@@ -20,8 +20,8 @@ export const CrawlSinglePageInspector = memo<BuiltinInspectorProps<CrawlSinglePa
     if (isArgumentsStreaming && !url) {
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-web-browsing.apiName.crawlSinglePage')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-web-browsing.apiName.crawlSinglePage')}</>} />
           </span>
         </div>
       );
@@ -29,8 +29,20 @@ export const CrawlSinglePageInspector = memo<BuiltinInspectorProps<CrawlSinglePa
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-web-browsing.apiName.crawlSinglePage')}:{'\u00A0'}
+        <span>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={
+                <>
+                  {t('builtins.lobe-web-browsing.apiName.crawlSinglePage')}:{'\u00A0'}
+                </>
+              }
+            />
+          ) : (
+            <>
+              {t('builtins.lobe-web-browsing.apiName.crawlSinglePage')}:{'\u00A0'}
+            </>
+          )}
         </span>
         {url && <span className={highlightTextStyles.gold}>{url}</span>}
       </div>

@@ -1,14 +1,15 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx, Text } from '@lobehub/ui';
+import { Text } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check } from 'lucide-react';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { UpdatePromptParams, UpdatePromptState } from '../../../types';
 
@@ -36,8 +37,8 @@ export const UpdatePromptInspector = memo<
   if (isArgumentsStreaming && !prompt) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-builder.apiName.updatePrompt')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent-builder.apiName.updatePrompt')}</>} />
         </span>
       </div>
     );
@@ -49,8 +50,12 @@ export const UpdatePromptInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent-builder.apiName.updatePrompt')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-agent-builder.apiName.updatePrompt')}</>} />
+        ) : (
+          <>{t('builtins.lobe-agent-builder.apiName.updatePrompt')}</>
+        )}
       </span>
       {/* Show length diff when completed */}
       {!isLoading && !isArgumentsStreaming && lengthDiff !== null && (

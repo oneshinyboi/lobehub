@@ -1,11 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cx } from '@lobehub/ui';
+import { createStaticStyles } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { oneLineEllipsis, shinyTextStyles } from '@/styles';
+import { oneLineEllipsis } from '@/styles';
 
 const styles = createStaticStyles(({ css, cssVar }) => ({
   done: css`
@@ -18,8 +19,12 @@ export const GetPageContentInspector = memo<BuiltinInspectorProps>(({ isArgument
 
   return (
     <div className={oneLineEllipsis}>
-      <span className={cx(isArgumentsStreaming ? shinyTextStyles.shinyText : styles.done)}>
-        {t('builtins.lobe-page-agent.apiName.getPageContent')}
+      <span className={isArgumentsStreaming ? undefined : styles.done}>
+        {isArgumentsStreaming ? (
+          <StatusShimmer text={t('builtins.lobe-page-agent.apiName.getPageContent')} />
+        ) : (
+          t('builtins.lobe-page-agent.apiName.getPageContent')
+        )}
       </span>
     </div>
   );

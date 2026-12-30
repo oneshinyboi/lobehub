@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { type BuiltinInspectorProps } from '@lobechat/types';
 import { Avatar, Flexbox, Icon, Tooltip } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
@@ -8,7 +9,7 @@ import { AlertTriangle } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ActivatedToolInfo, ActivateToolsParams, ActivateToolsState } from '../../../types';
 
@@ -59,8 +60,8 @@ export const ActivateToolsInspector = memo<
   if (isArgumentsStreaming || isLoading) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-activator.apiName.activateTools')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-activator.apiName.activateTools')}</>} />
         </span>
         {identifiers && identifiers.length > 0 && (
           <span {...stylex.props(styles.tools)}>

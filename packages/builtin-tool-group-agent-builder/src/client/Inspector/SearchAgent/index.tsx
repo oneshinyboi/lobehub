@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { SearchAgentParams, SearchAgentState } from '../../../types';
 
@@ -21,8 +21,8 @@ export const SearchAgentInspector = memo<
   if (isArgumentsStreaming && !query) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-group-agent-builder.apiName.searchAgent')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-group-agent-builder.apiName.searchAgent')}</>} />
         </span>
       </div>
     );
@@ -33,8 +33,12 @@ export const SearchAgentInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-group-agent-builder.apiName.searchAgent')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-group-agent-builder.apiName.searchAgent')}</>} />
+        ) : (
+          <>{t('builtins.lobe-group-agent-builder.apiName.searchAgent')}</>
+        )}
       </span>
       {query && (
         <>

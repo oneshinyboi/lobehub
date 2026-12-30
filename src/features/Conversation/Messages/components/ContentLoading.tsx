@@ -1,4 +1,5 @@
 import { HETEROGENEOUS_TYPE_LABELS } from '@lobechat/heterogeneous-agents';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { Flexbox, Spin } from '@lobehub/ui';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +8,7 @@ import BubblesLoading from '@/components/BubblesLoading';
 import { useChatStore } from '@/store/chat';
 import { operationSelectors } from '@/store/chat/selectors';
 import { type OperationType, type StreamRetryMetadata } from '@/store/chat/slices/operation/types';
-import { elapsedTimeStyles, shinyTextStyles } from '@/styles/loading';
+import { elapsedTimeStyles, errorTextStyles } from '@/styles/loading';
 
 import { resolveOperationActivity } from '../../utils/operationActivity';
 import { useShowBackgroundRunHint } from '../Contexts/BackgroundRunHintContext';
@@ -135,10 +136,6 @@ const ContentLoading = memo<ContentLoadingProps>(({ id, startTime: startTimeOver
   };
   const streamRetryLabel = getStreamRetryLabel();
   const operationLabel = streamRetryLabel ?? getOperationLabel();
-  const operationLabelClassName = streamRetryLabel
-    ? shinyTextStyles.errorText
-    : shinyTextStyles.shinyText;
-
   const showElapsedTime = elapsedSeconds >= ELAPSED_TIME_THRESHOLD / 1000;
 
   if (!runningOp) return null;
@@ -149,7 +146,9 @@ const ContentLoading = memo<ContentLoadingProps>(({ id, startTime: startTimeOver
     return (
       <Flexbox horizontal align={'center'} gap={8}>
         <Spin size="small" variant="network" />
-        <span className={shinyTextStyles.shinyText}>{t('operation.contextCompression')}</span>
+        <span>
+          <StatusShimmer text={t('operation.contextCompression')} />
+        </span>
       </Flexbox>
     );
   }
@@ -157,7 +156,13 @@ const ContentLoading = memo<ContentLoadingProps>(({ id, startTime: startTimeOver
   if (operationLabel) {
     return (
       <Flexbox horizontal align={'center'} gap={4}>
-        <span className={operationLabelClassName}>{operationLabel}...</span>
+        <span className={streamRetryLabel ? errorTextStyles.errorText : undefined}>
+          {streamRetryLabel ? (
+            `${operationLabel}...`
+          ) : (
+            <StatusShimmer text={`${operationLabel}...`} />
+          )}
+        </span>
         {showElapsedTime && (
           <span className={elapsedTimeStyles.elapsedTime}>({elapsedSeconds}s)</span>
         )}

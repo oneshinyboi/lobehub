@@ -7,7 +7,8 @@ import * as stylex from '@stylexjs/stylex';
 import { CornerLeftUp } from 'lucide-react';
 import { memo } from 'react';
 
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 import { capitalize, type ParsedTool, parseToolName } from './labels';
 
 const styles = stylex.create({
@@ -228,13 +229,8 @@ const LinearInspectorImpl = memo<BuiltinInspectorProps<Record<string, unknown>>>
     return (
       <div className={cx(inspectorTextStyles.root, stylex.props(styles.root).className)}>
         <LinearLogomark />
-        <span
-          className={cx(
-            stylex.props(styles.productPrefix).className,
-            (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
-          )}
-        >
-          Linear
+        <span className={stylex.props(styles.productPrefix).className}>
+          {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>Linear</>} /> : <>Linear</>}
         </span>
         <span {...stylex.props(styles.chip)}>
           <span {...stylex.props(styles.chipAction)}>{label}</span>

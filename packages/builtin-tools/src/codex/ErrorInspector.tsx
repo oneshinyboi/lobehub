@@ -1,6 +1,7 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { createStaticStyles, cx, Icon } from '@lobehub/ui';
 import { AlertTriangle } from 'lucide-react';
@@ -47,13 +48,12 @@ const ErrorInspector = memo<BuiltinInspectorProps<CodexErrorArgs>>(
         data-testid="codex-error-inspector"
       >
         <Icon className={styles.icon} icon={AlertTriangle} />
-        <span
-          className={cx(
-            styles.message,
-            (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
+        <span className={styles.message}>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{message || fallback}</>} />
+          ) : (
+            <>{message || fallback}</>
           )}
-        >
-          {message || fallback}
         </span>
       </div>
     );

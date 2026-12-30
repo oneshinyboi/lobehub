@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspector, BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ProjectApiNameType, ProjectToolState } from '../../types';
 import { ProjectApiName, ProjectIdentifier } from '../../types';
@@ -41,8 +41,12 @@ const createInspector = (apiName: ProjectApiNameType) => {
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(busy && shinyTextStyles.shinyText)}>
-          {t(`builtins.${ProjectIdentifier}.apiName.${apiName}`)}
+        <span>
+          {busy ? (
+            <StatusShimmer text={<>{t(`builtins.${ProjectIdentifier}.apiName.${apiName}`)}</>} />
+          ) : (
+            <>{t(`builtins.${ProjectIdentifier}.apiName.${apiName}`)}</>
+          )}
         </span>
         {typeof chip === 'string' && chip && <span {...stylex.props(styles.chip)}>{chip}</span>}
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { Github } from '@lobehub/icons';
 import { createStaticStyles, cssVar, cx } from '@lobehub/ui';
@@ -71,7 +72,7 @@ const GithubRunCommandInspector = memo<
   return (
     <div className={cx(inspectorTextStyles.root, styles.root)}>
       <Github className={styles.icon} size="1em" />
-      <span className={cx(styles.ghPrefix, pulse && shinyTextStyles.shinyText)}>gh</span>
+      <span className={styles.ghPrefix}>{pulse ? <StatusShimmer text={<>gh</>} /> : <>gh</>}</span>
       {label && (
         <span className={styles.chip}>
           <span className={styles.command}>{label}</span>

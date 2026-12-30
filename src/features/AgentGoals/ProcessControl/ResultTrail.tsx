@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import {
   Button,
   createStaticStyles,
@@ -28,7 +29,6 @@ import { ICON_SIZE } from '@/const/iconSize';
 import { useEntityMarkdown } from '@/features/EntityLink';
 import { useActivityTime } from '@/hooks/useActivityTime';
 import { useChatStore } from '@/store/chat';
-import { shinyTextStyles } from '@/styles';
 import { useDensityTokens } from '@/styles/density';
 import { densityVars } from '@/styles/densityVars';
 
@@ -538,8 +538,8 @@ const TrailPending = () => {
     <Flexbox gap={16}>
       <Flexbox horizontal align={'center'} gap={8} role={'status'}>
         <Spin size={'small'} variant={'network'} />
-        <Text className={shinyTextStyles.shinyText} weight={500}>
-          {t('goalProcess.result.story.pending')}
+        <Text weight={500}>
+          <StatusShimmer text={<>{t('goalProcess.result.story.pending')}</>} />
         </Text>
       </Flexbox>
       <Text fontSize={12} type={'secondary'}>

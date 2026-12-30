@@ -1,12 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cssVar, cx, Icon, Text } from '@lobehub/ui';
+import { createStaticStyles, cssVar, Icon, Text } from '@lobehub/ui';
 import { CheckCircle, DiffIcon } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { oneLineEllipsis, shinyTextStyles } from '@/styles';
+import { oneLineEllipsis } from '@/styles';
 
 import type { UpdatePlanParams, UpdatePlanState } from '../../../types';
 
@@ -28,8 +29,8 @@ export const UpdatePlanInspector = memo<BuiltinInspectorProps<UpdatePlanParams, 
     if (isArgumentsStreaming && !planId) {
       return (
         <div className={oneLineEllipsis}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-agent.apiName.updatePlan')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-agent.apiName.updatePlan')}</>} />
           </span>
         </div>
       );
@@ -37,8 +38,12 @@ export const UpdatePlanInspector = memo<BuiltinInspectorProps<UpdatePlanParams, 
 
     return (
       <div className={oneLineEllipsis}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-agent.apiName.updatePlan')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer text={<>{t('builtins.lobe-agent.apiName.updatePlan')}</>} />
+          ) : (
+            <>{t('builtins.lobe-agent.apiName.updatePlan')}</>
+          )}
         </span>
         {completed && (
           <Text code as={'span'} color={cssVar.colorSuccess} fontSize={12}>

@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { createStaticStyles, cx, Flexbox, useTheme } from '@lobehub/ui';
 import { memo } from 'react';
@@ -8,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import AgentAvatar from '@/components/AgentAvatar';
 import { useAgentGroupStore } from '@/store/agentGroup';
 import { agentGroupSelectors } from '@/store/agentGroup/selectors';
-import { highlightTextStyles, shinyGroupStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, shinyGroupStyles } from '@/styles';
 
 import type { ExecuteTaskParams } from '../../../types';
 
@@ -46,8 +47,10 @@ export const ExecuteAgentTaskInspector = memo<BuiltinInspectorProps<ExecuteTaskP
       if (!agent && !taskTitle)
         return (
           <div className={styles.root}>
-            <span className={shinyTextStyles.shinyText}>
-              {t('builtins.lobe-group-management.apiName.executeAgentTask')}
+            <span>
+              <StatusShimmer
+                text={<>{t('builtins.lobe-group-management.apiName.executeAgentTask')}</>}
+              />
             </span>
           </div>
         );
@@ -59,8 +62,16 @@ export const ExecuteAgentTaskInspector = memo<BuiltinInspectorProps<ExecuteTaskP
             className={cx(styles.root, shinyGroupStyles.shinyGroup)}
             gap={8}
           >
-            <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-              {t('builtins.lobe-group-management.inspector.executeAgentTask.assignTo')}
+            <span className={styles.title}>
+              {isArgumentsStreaming ? (
+                <StatusShimmer
+                  text={
+                    <>{t('builtins.lobe-group-management.inspector.executeAgentTask.assignTo')}</>
+                  }
+                />
+              ) : (
+                <>{t('builtins.lobe-group-management.inspector.executeAgentTask.assignTo')}</>
+              )}
             </span>
             {agent && (
               <>
@@ -72,8 +83,12 @@ export const ExecuteAgentTaskInspector = memo<BuiltinInspectorProps<ExecuteTaskP
                   size={24}
                   title={agent.title || undefined}
                 />
-                <span className={cx(isArgumentsStreaming && shinyTextStyles.shinyText)}>
-                  {agent?.title}
+                <span>
+                  {isArgumentsStreaming ? (
+                    <StatusShimmer text={<>{agent?.title}</>} />
+                  ) : (
+                    <>{agent?.title}</>
+                  )}
                 </span>
               </>
             )}
@@ -94,8 +109,14 @@ export const ExecuteAgentTaskInspector = memo<BuiltinInspectorProps<ExecuteTaskP
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-group-management.inspector.executeAgentTask.assignTo')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-group-management.inspector.executeAgentTask.assignTo')}</>}
+            />
+          ) : (
+            <>{t('builtins.lobe-group-management.inspector.executeAgentTask.assignTo')}</>
+          )}
         </span>
         {agent && (
           <AgentAvatar

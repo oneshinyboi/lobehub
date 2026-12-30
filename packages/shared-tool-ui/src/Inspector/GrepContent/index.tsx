@@ -8,7 +8,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Fragment, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 
 const styles = stylex.create({
   baseline: { alignItems: 'baseline' },
@@ -82,13 +83,17 @@ export const createGrepContentInspector = ({
         if (!pattern)
           return (
             <div className={inspectorTextStyles.root}>
-              <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}</span>
+              <span>
+                <StatusShimmer text={t(translationKey as any)} />
+              </span>
             </div>
           );
 
         return (
           <div className={cx(stylex.props(styles.baseline).className, inspectorTextStyles.root)}>
-            <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}:</span>
+            <span>
+              <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+            </span>
             <PatternTags pattern={pattern} />
           </div>
         );
@@ -99,8 +104,12 @@ export const createGrepContentInspector = ({
 
       return (
         <div className={cx(stylex.props(styles.baseline).className, inspectorTextStyles.root)}>
-          <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-            {t(translationKey as any)}:
+          <span>
+            {isLoading ? (
+              <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+            ) : (
+              <>{t(translationKey as any)}:</>
+            )}
           </span>
           {pattern && <PatternTags pattern={pattern} />}
           {!isLoading &&

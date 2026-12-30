@@ -1,10 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspector, BuiltinInspectorProps } from '@lobechat/types';
-import { cssVar, cx, Text } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import {
   type CreateWebhookArgs,
@@ -53,8 +54,8 @@ const WebhookInspector = ({
         ? pluginState?.calls?.length
         : undefined;
 
-  return (
-    <div className={cx(inspectorTextStyles.root, pending && shinyTextStyles.shinyText)}>
+  const content = (
+    <>
       <span>{title}</span>
       {subject && <span className={highlightTextStyles.primary}>{subject}</span>}
       {typeof count === 'number' && !failed && (
@@ -73,6 +74,12 @@ const WebhookInspector = ({
           {t('builtins.lobe-webhook.inspector.failed')}
         </Text>
       )}
+    </>
+  );
+
+  return (
+    <div className={inspectorTextStyles.root}>
+      {pending ? <StatusShimmer text={content} /> : content}
     </div>
   );
 };

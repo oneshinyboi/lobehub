@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { GoalNodeStatus } from '@lobechat/types';
 import { createStaticStyles, cssVar, cx, Flexbox, Icon, Tooltip } from '@lobehub/ui';
 import { Handle, type NodeProps, Position } from '@xyflow/react';
@@ -10,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { TASK_STATUS_VISUALS } from '@/components/ExecutionStatus';
 import { ICON_SIZE } from '@/const/iconSize';
 import RunningGlyph from '@/features/Home/components/RunningGlyph';
-import { shinyTextStyles } from '@/styles';
 import { densityVars } from '@/styles/densityVars';
 
 import type { GoalGraphNodeKind } from '../../Experiments/model';
@@ -502,8 +502,8 @@ export const GhostNodeView = memo(() => {
             <Icon icon={KIND_ICON.task} size={ICON_SIZE.md} />
           </div>
           <Flexbox gap={7} style={{ flex: 1, minWidth: 0, paddingBlockStart: 1 }}>
-            <span className={cx(styles.title, shinyTextStyles.shinyText)}>
-              {t('goalProcess.node.generating')}
+            <span className={styles.title}>
+              <StatusShimmer text={<>{t('goalProcess.node.generating')}</>} />
             </span>
             <span className={styles.ghostBar} style={{ width: '84%' }} />
             <span className={styles.ghostBar} style={{ width: '56%' }} />

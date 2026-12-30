@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cssVar, cx, Flexbox } from '@lobehub/ui';
+import { createStaticStyles, cssVar, Flexbox } from '@lobehub/ui';
 import { Check } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Avatar from '@/components/Avatar';
-import { shinyTextStyles } from '@/styles';
 
 import type { RemoveAgentParams, RemoveAgentState } from '../../../types';
 
@@ -42,8 +42,8 @@ export const RemoveAgentInspector = memo<
   if (isArgumentsStreaming && !agentId) {
     return (
       <div className={styles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-group-agent-builder.apiName.removeAgent')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-group-agent-builder.apiName.removeAgent')}</>} />
         </span>
       </div>
     );
@@ -53,13 +53,14 @@ export const RemoveAgentInspector = memo<
 
   return (
     <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-      <span
-        className={cx(
-          styles.title,
-          (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
+      <span className={styles.title}>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-group-agent-builder.apiName.removeAgent')}:</>}
+          />
+        ) : (
+          <>{t('builtins.lobe-group-agent-builder.apiName.removeAgent')}:</>
         )}
-      >
-        {t('builtins.lobe-group-agent-builder.apiName.removeAgent')}:
       </span>
       {avatar && (
         <Avatar avatar={avatar} shape={'square'} size={20} title={displayName || undefined} />

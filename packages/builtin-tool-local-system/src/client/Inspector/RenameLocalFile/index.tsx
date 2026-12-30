@@ -2,14 +2,15 @@
 
 import { ICON_SIZE } from '@lobechat/const/iconSize';
 import type { RenameLocalFileParams } from '@lobechat/electron-client-ipc';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx, MaterialFileTypeIcon } from '@lobehub/ui';
+import { MaterialFileTypeIcon } from '@lobehub/ui';
 import * as stylex from '@stylexjs/stylex';
 import path from 'path-browserify-esm';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { LocalRenameFileState } from '../../..';
 
@@ -27,12 +28,20 @@ export const RenameLocalFileInspector = memo<
   const oldName = filePath ? path.basename(filePath) : '';
 
   return (
-    <div
-      className={cx(inspectorTextStyles.root, isArgumentsStreaming && shinyTextStyles.shinyText)}
-    >
+    <div className={inspectorTextStyles.root}>
       {oldName && newName ? (
         <>
-          {t('builtins.lobe-local-system.apiName.renameLocalFile')} {oldName} →{' '}
+          <span>
+            {isArgumentsStreaming ? (
+              <StatusShimmer
+                text={`${t('builtins.lobe-local-system.apiName.renameLocalFile')} ${oldName} → `}
+              />
+            ) : (
+              <>
+                {t('builtins.lobe-local-system.apiName.renameLocalFile')} {oldName} →{' '}
+              </>
+            )}
+          </span>
           <MaterialFileTypeIcon
             className={stylex.props(styles.icon).className}
             filename={newName}
@@ -40,10 +49,18 @@ export const RenameLocalFileInspector = memo<
             type={'file'}
             variant={'raw'}
           />
-          <span className={highlightTextStyles.primary}>{newName}</span>
+          <span className={highlightTextStyles.primary}>
+            {isArgumentsStreaming ? <StatusShimmer text={newName} /> : newName}
+          </span>
         </>
       ) : (
-        <span>{t('builtins.lobe-local-system.apiName.renameLocalFile')}</span>
+        <span>
+          {isArgumentsStreaming ? (
+            <StatusShimmer text={t('builtins.lobe-local-system.apiName.renameLocalFile')} />
+          ) : (
+            t('builtins.lobe-local-system.apiName.renameLocalFile')
+          )}
+        </span>
       )}
     </div>
   );

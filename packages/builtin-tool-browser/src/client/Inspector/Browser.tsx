@@ -1,8 +1,8 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import type { LucideIcon } from 'lucide-react';
@@ -124,8 +124,12 @@ export const BrowserInspector = memo<BuiltinInspectorProps<BrowserArgs>>(
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {value ? `${label}:` : label}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{value ? `${label}:` : label}</>} />
+          ) : (
+            <>{value ? `${label}:` : label}</>
+          )}
         </span>
         {value && Icon && (
           <span {...stylex.props(styles.chip)}>

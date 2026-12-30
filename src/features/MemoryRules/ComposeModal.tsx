@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import {
   EXPERTISE_RULE_DIRECTIONS,
   type ExpertiseEnforcement,
@@ -39,7 +40,6 @@ import GeneratingBorder from '@/components/GeneratingBorder';
 import InlineErrorText from '@/components/InlineErrorText';
 import { type InlineErrorState, toInlineError } from '@/components/InlineErrorText/errorDetail';
 import { expertiseService, type RuleDraft, type RuleGroup } from '@/services/expertise';
-import { shinyTextStyles } from '@/styles';
 
 import { DIRECTION_ICON } from './DirectionToggle';
 import { composeStyles, type CreatedGroup, createGroupModal } from './GroupModal';
@@ -276,8 +276,8 @@ const ComposeContent = ({
             {step === 'preparing' ? (
               <Flexbox horizontal align={'center'} className={composeStyles.status} gap={8}>
                 <Spin size={'small'} variant={'network'} />
-                <span className={shinyTextStyles.shinyText}>
-                  {generating[tick % generating.length]}
+                <span>
+                  <StatusShimmer text={<>{generating[tick % generating.length]}</>} />
                 </span>
               </Flexbox>
             ) : (

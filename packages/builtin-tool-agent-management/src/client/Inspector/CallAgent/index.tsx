@@ -1,14 +1,15 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cx, Flexbox, useTheme } from '@lobehub/ui';
+import { createStaticStyles, Flexbox, useTheme } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AgentAvatar from '@/components/AgentAvatar';
 import { useAgentStore } from '@/store/agent';
 import { agentSelectors } from '@/store/agent/selectors';
-import { highlightTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles } from '@/styles';
 
 import type { CallAgentParams } from '../../../types';
 
@@ -41,8 +42,8 @@ export const CallAgentInspector = memo<BuiltinInspectorProps<CallAgentParams>>(
     if (isArgumentsStreaming && !agentId) {
       return (
         <div className={styles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-agent-management.apiName.callAgent')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-agent-management.apiName.callAgent')}</>} />
           </span>
         </div>
       );
@@ -52,8 +53,14 @@ export const CallAgentInspector = memo<BuiltinInspectorProps<CallAgentParams>>(
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-agent-management.inspector.callAgent.sync')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-agent-management.inspector.callAgent.sync')}</>}
+            />
+          ) : (
+            <>{t('builtins.lobe-agent-management.inspector.callAgent.sync')}</>
+          )}
         </span>
         {agentMeta && (
           <AgentAvatar

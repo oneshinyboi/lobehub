@@ -1,6 +1,6 @@
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
-import { memo } from 'react';
+import { type CSSProperties, memo, type ReactNode } from 'react';
 
 const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)';
 
@@ -87,7 +87,7 @@ export const styles = stylex.create({
     whiteSpace: 'nowrap',
     textOverflow: 'ellipsis',
     // Reduced motion paints the label as plain text (once) — no clipped fill.
-    color: { default: 'transparent', [REDUCED_MOTION]: cssVar.colorTextSecondary },
+    color: { default: cssVar.colorTextSecondary, [REDUCED_MOTION]: cssVar.colorTextSecondary },
     backgroundColor: { default: cssVar.colorTextSecondary, [REDUCED_MOTION]: 'transparent' },
     backgroundClip: { default: 'text', [REDUCED_MOTION]: 'border-box' },
     WebkitBackgroundClip: { default: 'text', [REDUCED_MOTION]: 'border-box' },
@@ -122,7 +122,7 @@ export const styles = stylex.create({
     overflow: 'hidden',
     whiteSpace: 'nowrap',
     textOverflow: 'ellipsis',
-    color: 'transparent',
+    color: cssVar.colorTextSecondary,
     backgroundColor: cssVar.colorText,
     backgroundClip: 'text',
     WebkitBackgroundClip: 'text',
@@ -133,10 +133,32 @@ export const styles = stylex.create({
     animationTimingFunction: { default: 'linear', [REDUCED_MOTION]: 'ease' },
     animationIterationCount: { default: 'infinite', [REDUCED_MOTION]: 1 },
   },
+  // Inline placement for labels that sit inside an inline formatting context
+  // (e.g. a sentence with a following ": detail" span).
+  inlineRoot: {
+    position: 'relative',
+    display: 'inline-block',
+    maxWidth: '100%',
+    whiteSpace: 'nowrap',
+    isolation: 'isolate',
+  },
+  // Labels that wrap onto several lines (e.g. a long URL clamp or the goal
+  // title) keep the same mask geometry but let the copies wrap at root width.
+  wrapRoot: { whiteSpace: 'normal' },
+  wrapSizer: { whiteSpace: 'normal', textOverflow: 'clip' },
+  wrapCopy: { whiteSpace: 'normal', textOverflow: 'clip' },
 });
 
-interface StatusShimmerProps {
-  text: string;
+export interface StatusShimmerProps {
+  className?: string;
+  /** Place the shimmer inline (inline-block, shrink to its text) instead of filling its container. */
+  inline?: boolean;
+  /** Clamp wrapped text to this many lines with an ellipsis (implies wrapping). */
+  lineClamp?: number;
+  /** Let the label wrap onto several lines instead of one nowrap line. */
+  multiline?: boolean;
+  style?: CSSProperties;
+  text: ReactNode;
 }
 
 /**
@@ -144,20 +166,47 @@ interface StatusShimmerProps {
  * complementary masked copies instead of an animated `background-position`
  * gradient — compositor-only transforms, no per-frame style recalc / repaint.
  */
-const StatusShimmer = memo<StatusShimmerProps>(({ text }) => (
-  <span {...stylex.props(styles.root)}>
-    <span aria-hidden {...stylex.props(styles.sizer)}>
-      {text}
-    </span>
-    <span {...stylex.props(styles.baseWindow)}>
-      <span {...stylex.props(styles.baseCopy)}>{text}</span>
-    </span>
-    <span aria-hidden data-status-shimmer-band {...stylex.props(styles.bandWindow)}>
-      <span {...stylex.props(styles.bandCopy)}>{text}</span>
-    </span>
-  </span>
-));
+const StatusShimmer = memo<StatusShimmerProps>(
+  ({ text, className, inline, lineClamp, multiline, style }) => {
+    const wrapped = !!multiline || lineClamp !== undefined;
+    const rootProps = stylex.props(
+      inline ? styles.inlineRoot : styles.root,
+      wrapped && styles.wrapRoot,
+    );
+    const sizerProps = stylex.props(styles.sizer, wrapped && styles.wrapSizer);
+    const baseCopyProps = stylex.props(styles.baseCopy, wrapped && styles.wrapCopy);
+    const bandCopyProps = stylex.props(styles.bandCopy, wrapped && styles.wrapCopy);
+    const clampStyle: CSSProperties | undefined = lineClamp
+      ? {
+          WebkitLineClamp: lineClamp,
+          WebkitBoxOrient: 'vertical',
+          display: '-webkit-box',
+          textOverflow: 'ellipsis',
+        }
+      : undefined;
+    const rootClassName = [rootProps.className, className].filter(Boolean).join(' ') || undefined;
+
+    return (
+      <span {...rootProps} className={rootClassName} style={{ ...rootProps.style, ...style }}>
+        <span aria-hidden {...sizerProps} style={{ ...sizerProps.style, ...clampStyle }}>
+          {text}
+        </span>
+        <span {...stylex.props(styles.baseWindow)}>
+          <span {...baseCopyProps} style={{ ...baseCopyProps.style, ...clampStyle }}>
+            {text}
+          </span>
+        </span>
+        <span aria-hidden data-status-shimmer-band {...stylex.props(styles.bandWindow)}>
+          <span {...bandCopyProps} style={{ ...bandCopyProps.style, ...clampStyle }}>
+            {text}
+          </span>
+        </span>
+      </span>
+    );
+  },
+);
 
 StatusShimmer.displayName = 'StatusShimmer';
 
+export { StatusShimmer };
 export default StatusShimmer;

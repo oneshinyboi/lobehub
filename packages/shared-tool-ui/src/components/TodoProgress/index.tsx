@@ -1,12 +1,12 @@
 'use client';
 
-import { cx, Icon } from '@lobehub/ui';
+import { Icon } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { CircleArrowRight, CircleCheckBig, ListTodo } from 'lucide-react';
 import { memo } from 'react';
 
-import { shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../StatusShimmer';
 
 /**
  * Visual state of a todo summary:
@@ -176,7 +176,7 @@ export const TodoInspectorSummary = memo<TodoSummaryContentProps>(({ label, shin
         </span>
       )}
       <span {...stylex.props(styles.summaryText)}>
-        <span className={cx(shiny && shinyTextStyles.shinyText)}>{label}</span>
+        {shiny ? <StatusShimmer inline text={label} /> : label}
         {detail && (
           <>
             {': '}

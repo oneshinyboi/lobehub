@@ -1,6 +1,7 @@
 'use client';
 
 import { ICON_SIZE } from '@lobechat/const/iconSize';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { cx, Icon } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
@@ -9,7 +10,7 @@ import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { VentCategory, VentParams, VentState } from '../../../types';
 
@@ -50,7 +51,9 @@ export const VentInspector = memo<BuiltinInspectorProps<VentParams, VentState>>(
     if (isArgumentsStreaming && !hasContext) {
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>{title}</span>
+          <span>
+            <StatusShimmer text={title} />
+          </span>
         </div>
       );
     }
@@ -59,8 +62,8 @@ export const VentInspector = memo<BuiltinInspectorProps<VentParams, VentState>>(
 
     return (
       <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 4 }}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {title}
+        <span>
+          {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>{title}</>} /> : <>{title}</>}
         </span>
         {summary && (
           <span className={cx(stylex.props(styles.summary).className, highlightTextStyles.primary)}>

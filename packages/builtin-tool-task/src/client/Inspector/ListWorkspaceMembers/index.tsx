@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ListWorkspaceMembersParams, ListWorkspaceMembersState } from '../../../types';
 
@@ -15,20 +15,21 @@ export const ListWorkspaceMembersInspector = memo<
 >(({ isArgumentsStreaming, isLoading, pluginState }) => {
   const { t } = useTranslation('plugin');
   const count = pluginState?.count;
-
-  return (
-    <div
-      className={cx(
-        inspectorTextStyles.root,
-        (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
-      )}
-    >
+  const pending = isArgumentsStreaming || isLoading;
+  const content = (
+    <>
       <span>{t('builtins.lobe-task.apiName.listWorkspaceMembers')}</span>
       {typeof count === 'number' && (
         <Text code as={'span'} color={cssVar.colorTextSecondary} fontSize={12}>
           {count}
         </Text>
       )}
+    </>
+  );
+
+  return (
+    <div className={inspectorTextStyles.root}>
+      {pending ? <StatusShimmer text={content} /> : content}
     </div>
   );
 });

@@ -1,12 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { createStaticStyles, cx, Flexbox } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Avatar from '@/components/Avatar';
-import { shinyGroupStyles, shinyTextStyles } from '@/styles';
+import { shinyGroupStyles } from '@/styles';
 
 import type { GetAgentInfoParams } from '../../../types';
 
@@ -42,8 +43,10 @@ export const GetAgentInfoInspector = memo<
   if (isArgumentsStreaming && !agentId) {
     return (
       <div className={styles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-group-agent-builder.apiName.getAgentInfo')}
+        <span>
+          <StatusShimmer
+            text={<>{t('builtins.lobe-group-agent-builder.apiName.getAgentInfo')}</>}
+          />
         </span>
       </div>
     );
@@ -56,17 +59,22 @@ export const GetAgentInfoInspector = memo<
       className={cx(styles.root, shinyGroupStyles.shinyGroup)}
       gap={8}
     >
-      <span
-        className={cx(
-          styles.title,
-          (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
+      <span className={styles.title}>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-group-agent-builder.apiName.getAgentInfo')}:</>}
+          />
+        ) : (
+          <>{t('builtins.lobe-group-agent-builder.apiName.getAgentInfo')}:</>
         )}
-      >
-        {t('builtins.lobe-group-agent-builder.apiName.getAgentInfo')}:
       </span>
       {avatar && <Avatar avatar={avatar} shape={'square'} size={20} title={title || undefined} />}
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {title || agentId}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{title || agentId}</>} />
+        ) : (
+          <>{title || agentId}</>
+        )}
       </span>
     </Flexbox>
   );

@@ -1,10 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { GetAvailableModelsParams, GetAvailableModelsState } from '../../../types';
 
@@ -33,8 +34,10 @@ export const GetAvailableModelsInspector = memo<
   if (isArgumentsStreaming || isLoading) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-builder.apiName.getAvailableModels')}
+        <span>
+          <StatusShimmer
+            text={<>{t('builtins.lobe-agent-builder.apiName.getAvailableModels')}</>}
+          />
         </span>
         {providerId && (
           <>

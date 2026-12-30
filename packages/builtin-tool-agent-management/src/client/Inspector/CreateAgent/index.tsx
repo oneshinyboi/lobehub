@@ -1,12 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { createStaticStyles, cx, Flexbox, useTheme } from '@lobehub/ui';
+import { createStaticStyles, Flexbox, useTheme } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AgentAvatar from '@/components/AgentAvatar';
-import { highlightTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles } from '@/styles';
 
 import type { CreateAgentParams } from '../../../types';
 
@@ -35,8 +36,8 @@ export const CreateAgentInspector = memo<BuiltinInspectorProps<CreateAgentParams
     if (isArgumentsStreaming && !title) {
       return (
         <div className={styles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-agent-management.apiName.createAgent')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-agent-management.apiName.createAgent')}</>} />
           </span>
         </div>
       );
@@ -44,8 +45,14 @@ export const CreateAgentInspector = memo<BuiltinInspectorProps<CreateAgentParams
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-agent-management.inspector.createAgent.title')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-agent-management.inspector.createAgent.title')}</>}
+            />
+          ) : (
+            <>{t('builtins.lobe-agent-management.inspector.createAgent.title')}</>
+          )}
         </span>
         <AgentAvatar
           avatar={avatar}

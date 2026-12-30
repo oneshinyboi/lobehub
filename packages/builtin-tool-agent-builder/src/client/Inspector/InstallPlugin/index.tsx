@@ -1,14 +1,14 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check, X } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { InstallPluginParams, InstallPluginState } from '../../../types';
 
@@ -26,8 +26,8 @@ export const InstallPluginInspector = memo<
   if (isArgumentsStreaming && !identifier) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-builder.apiName.installPlugin')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent-builder.apiName.installPlugin')}</>} />
         </span>
       </div>
     );
@@ -39,8 +39,12 @@ export const InstallPluginInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent-builder.apiName.installPlugin')}:{' '}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-agent-builder.apiName.installPlugin')}: </>} />
+        ) : (
+          <>{t('builtins.lobe-agent-builder.apiName.installPlugin')}: </>
+        )}
       </span>
       {displayName && <span className={highlightTextStyles.primary}>{displayName}</span>}
       {!isLoading &&

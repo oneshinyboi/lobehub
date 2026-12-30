@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import {
   ActionIcon,
   Button,
@@ -23,7 +24,6 @@ import GeneratingBorder from '@/components/GeneratingBorder';
 import InlineErrorText from '@/components/InlineErrorText';
 import { type InlineErrorState, toInlineError } from '@/components/InlineErrorText/errorDetail';
 import { expertiseService, type RuleGroup } from '@/services/expertise';
-import { shinyTextStyles } from '@/styles';
 import { densityVars } from '@/styles/densityVars';
 
 export const composeStyles = createStaticStyles(({ css }) => ({
@@ -228,7 +228,9 @@ const GroupContent = ({ group, onDone }: GroupContentProps) => {
             {step === 'preparing' && (
               <Flexbox horizontal align={'center'} className={composeStyles.status} gap={8}>
                 <Spin size={'small'} variant={'network'} />
-                <span className={shinyTextStyles.shinyText}>{t('rules.group.generating')}</span>
+                <span>
+                  <StatusShimmer text={t('rules.group.generating')} />
+                </span>
               </Flexbox>
             )}
           </>

@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Flexbox } from '@lobehub/ui';
-import { createStaticStyles, cx } from '@lobehub/ui';
+import { createStaticStyles, Flexbox } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles } from '@/styles';
 
 import type { InstallPluginParams } from '../../../types';
 
@@ -33,8 +33,10 @@ export const InstallPluginInspector = memo<BuiltinInspectorProps<InstallPluginPa
     if (isArgumentsStreaming && !identifier) {
       return (
         <div className={styles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-agent-management.apiName.installPlugin')}
+          <span>
+            <StatusShimmer
+              text={<>{t('builtins.lobe-agent-management.apiName.installPlugin')}</>}
+            />
           </span>
         </div>
       );
@@ -42,8 +44,14 @@ export const InstallPluginInspector = memo<BuiltinInspectorProps<InstallPluginPa
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-agent-management.inspector.installPlugin.title')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-agent-management.inspector.installPlugin.title')}</>}
+            />
+          ) : (
+            <>{t('builtins.lobe-agent-management.inspector.installPlugin.title')}</>
+          )}
         </span>
         {identifier && <span className={highlightTextStyles.primary}>{identifier}</span>}
       </Flexbox>

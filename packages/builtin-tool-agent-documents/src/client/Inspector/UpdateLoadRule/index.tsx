@@ -1,11 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { UpdateLoadRuleArgs, UpdateLoadRuleState } from '../../../types';
 import { formatDocumentId, inspectorChipStyles } from '../_styles';
@@ -22,8 +22,8 @@ export const UpdateLoadRuleInspector = memo<
   if (isArgumentsStreaming && !id) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-documents.apiName.updateLoadRule')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent-documents.apiName.updateLoadRule')}</>} />
         </span>
       </div>
     );
@@ -31,8 +31,12 @@ export const UpdateLoadRuleInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 4 }}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent-documents.apiName.updateLoadRule')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-agent-documents.apiName.updateLoadRule')}</>} />
+        ) : (
+          <>{t('builtins.lobe-agent-documents.apiName.updateLoadRule')}</>
+        )}
       </span>
       {id && <span className={styles.idChip}>{formatDocumentId(id)}</span>}
       {ruleType && (

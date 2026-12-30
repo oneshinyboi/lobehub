@@ -1,14 +1,14 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { AddPreferenceMemoryParams, AddPreferenceMemoryState } from '../../../types';
 
@@ -25,8 +25,8 @@ export const AddPreferenceMemoryInspector = memo<
   if (isArgumentsStreaming && !title) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-user-memory.apiName.addPreferenceMemory')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-user-memory.apiName.addPreferenceMemory')}</>} />
         </span>
       </div>
     );
@@ -36,8 +36,12 @@ export const AddPreferenceMemoryInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-user-memory.apiName.addPreferenceMemory')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-user-memory.apiName.addPreferenceMemory')}</>} />
+        ) : (
+          <>{t('builtins.lobe-user-memory.apiName.addPreferenceMemory')}</>
+        )}
       </span>
       {title && (
         <>

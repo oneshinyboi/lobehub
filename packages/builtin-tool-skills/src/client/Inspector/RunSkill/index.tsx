@@ -1,15 +1,15 @@
 'use client';
 
 import { AGENT_SKILLS_IDENTIFIER_PREFIX } from '@lobechat/const';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { type BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { SkillsIcon } from '@lobehub/ui/icons';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ActivateSkillParams, ActivateSkillSource, ActivateSkillState } from '../../../types';
 
@@ -93,13 +93,17 @@ export const RunSkillInspector = memo<
     if (!displayName)
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>{label}</span>
+          <span>
+            <StatusShimmer text={label} />
+          </span>
         </div>
       );
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>{label}:</span>
+        <span>
+          <StatusShimmer text={<>{label}:</>} />
+        </span>
         <span {...stylex.props(styles.chip)}>
           <SkillsIcon className={stylex.props(styles.skillIcon).className} size="1em" />
           <span {...stylex.props(styles.skillName)}>{displayName}</span>
@@ -110,7 +114,7 @@ export const RunSkillInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx(isLoading && shinyTextStyles.shinyText)}>{label}:</span>
+      <span>{isLoading ? <StatusShimmer text={<>{label}:</>} /> : <>{label}:</>}</span>
       {displayName && (
         <span {...stylex.props(styles.chip)}>
           <SkillsIcon className={stylex.props(styles.skillIcon).className} size="1em" />

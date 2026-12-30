@@ -1,4 +1,5 @@
-import { ActionIcon, cssVar, cx, Divider, Flexbox, Highlighter, Text } from '@lobehub/ui';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { ActionIcon, cssVar, Divider, Flexbox, Highlighter, Text } from '@lobehub/ui';
 import { WrapText } from 'lucide-react';
 import { parse } from 'partial-json';
 import type { ReactNode } from 'react';
@@ -8,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 import type { DescriptionItem } from '@/components/Descriptions';
 import Descriptions from '@/components/Descriptions';
 import { useYamlArguments } from '@/hooks/useYamlArguments';
-import { shinyTextStyles } from '@/styles';
 
 import type { ConnectorAccountScope } from '../useConnectorAccountNames';
 import { useConnectorAccountNames } from '../useConnectorAccountNames';
@@ -66,7 +66,7 @@ const Arguments = memo<ArgumentsProps>(
       const items: DescriptionItem[] = Object.entries(displayArgs).map(([key, value]) => ({
         copyable: true,
         key,
-        label: key,
+        label: loading ? <StatusShimmer text={key} /> : key,
         value: accountNames[key] ?? formatValue(value),
       }));
 
@@ -79,9 +79,6 @@ const Arguments = memo<ArgumentsProps>(
             labelWidth={140}
             maxItemWidth={'100%'}
             wrap={wrap}
-            classNames={{
-              label: cx(loading && shinyTextStyles.shinyText),
-            }}
             styles={{
               label: loading
                 ? { color: `color-mix(in srgb, ${cssVar.colorText} 33%, transparent)` }

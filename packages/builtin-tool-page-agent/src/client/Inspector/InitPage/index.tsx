@@ -1,6 +1,7 @@
 'use client';
 
 import type { InitDocumentArgs } from '@lobechat/editor-runtime';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { Icon, Text } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
@@ -9,7 +10,7 @@ import { Plus } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { oneLineEllipsis, shinyTextStyles } from '@/styles';
+import { oneLineEllipsis } from '@/styles';
 
 import type { InitDocumentState } from '../../../types';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
@@ -34,8 +35,8 @@ export const InitPageInspector = memo<BuiltinInspectorProps<InitDocumentArgs, In
       if (!hasContent)
         return (
           <div className={oneLineEllipsis}>
-            <span className={shinyTextStyles.shinyText}>
-              {t('builtins.lobe-page-agent.apiName.initPage')}
+            <span>
+              <StatusShimmer text={<>{t('builtins.lobe-page-agent.apiName.initPage')}</>} />
             </span>
           </div>
         );
@@ -43,8 +44,8 @@ export const InitPageInspector = memo<BuiltinInspectorProps<InitDocumentArgs, In
       // During streaming with content, show "creating" title with shiny effect
       return (
         <div className={oneLineEllipsis}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-page-agent.apiName.initPage.creating')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-page-agent.apiName.initPage.creating')}</>} />
           </span>
           {displayLines > 0 && (
             <Text code as={'span'} color={cssVar.colorSuccess} fontSize={12}>

@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { RemoveDocumentArgs, RemoveDocumentState } from '../../../types';
 import { formatDocumentId } from '../_styles';
@@ -39,11 +39,12 @@ export const RemoveDocumentInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 4 }}>
-      <span
-        className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}
-        style={{ color: cssVar.colorError }}
-      >
-        {t('builtins.lobe-agent-documents.apiName.removeDocument')}
+      <span style={{ color: cssVar.colorError }}>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-agent-documents.apiName.removeDocument')}</>} />
+        ) : (
+          <>{t('builtins.lobe-agent-documents.apiName.removeDocument')}</>
+        )}
       </span>
       {id && <span {...stylex.props(styles.removeChip)}>{formatDocumentId(id)}</span>}
     </div>

@@ -1,11 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cssVar, cx, Text } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { SearchMemoryParams, SearchUserMemoryState } from '../../../types';
 
@@ -23,8 +24,8 @@ export const SearchUserMemoryInspector = memo<
   if (isArgumentsStreaming && !query) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-user-memory.apiName.searchUserMemory')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-user-memory.apiName.searchUserMemory')}</>} />
         </span>
       </div>
     );
@@ -44,8 +45,12 @@ export const SearchUserMemoryInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-user-memory.apiName.searchUserMemory')}:{' '}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-user-memory.apiName.searchUserMemory')}: </>} />
+        ) : (
+          <>{t('builtins.lobe-user-memory.apiName.searchUserMemory')}: </>
+        )}
       </span>
       {query && <span className={highlightTextStyles.primary}>{query}</span>}
       {!isLoading &&

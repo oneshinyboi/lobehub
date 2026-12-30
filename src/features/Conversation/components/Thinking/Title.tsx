@@ -1,10 +1,9 @@
-import { cx, Flexbox, Text } from '@lobehub/ui';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { Flexbox, Text } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { shinyTextStyles } from '@/styles';
 
 import StatusIndicator from './StatusIndicator';
 
@@ -38,8 +37,8 @@ const ThinkingTitle = memo<ThinkingTitleProps>(({ showDetail, thinking, duration
     <Flexbox horizontal align={'center'} className={stylex.props(styles.root).className} gap={6}>
       <StatusIndicator showDetail={showDetail} thinking={thinking} />
       {thinking ? (
-        <span className={cx(shinyTextStyles.shinyText, stylex.props(styles.status).className)}>
-          {t('Thinking.thinking')}
+        <span className={stylex.props(styles.status).className}>
+          <StatusShimmer text={<>{t('Thinking.thinking')}</>} />
         </span>
       ) : (
         <Text type={'secondary'}>

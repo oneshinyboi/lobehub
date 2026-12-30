@@ -1,12 +1,12 @@
 'use client';
 
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilePathDisplay } from '../../components/FilePathDisplay';
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 
 interface ListFilesArgs {
   directoryPath?: string;
@@ -25,14 +25,16 @@ export const createListLocalFilesInspector = (translationKey: string) => {
         if (!dirPath)
           return (
             <div className={inspectorTextStyles.root}>
-              <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}</span>
+              <span>
+                <StatusShimmer text={t(translationKey as any)} />
+              </span>
             </div>
           );
 
         return (
           <div className={inspectorTextStyles.root}>
-            <span className={shinyTextStyles.shinyText} style={{ marginInlineEnd: 6 }}>
-              {t(translationKey as any)}:
+            <span style={{ marginInlineEnd: 6 }}>
+              <StatusShimmer text={<>{t(translationKey as any)}:</>} />
             </span>
             <FilePathDisplay isDirectory filePath={dirPath} />
           </div>
@@ -41,11 +43,12 @@ export const createListLocalFilesInspector = (translationKey: string) => {
 
       return (
         <div className={inspectorTextStyles.root}>
-          <span
-            className={cx(isLoading && shinyTextStyles.shinyText)}
-            style={{ marginInlineEnd: 6 }}
-          >
-            {t(translationKey as any)}:
+          <span style={{ marginInlineEnd: 6 }}>
+            {isLoading ? (
+              <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+            ) : (
+              <>{t(translationKey as any)}:</>
+            )}
           </span>
           <FilePathDisplay isDirectory filePath={dirPath} />
           {!isLoading && resultCount > 0 && (

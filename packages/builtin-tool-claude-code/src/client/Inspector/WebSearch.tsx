@@ -1,12 +1,8 @@
 'use client';
 
-import {
-  highlightTextStyles,
-  inspectorTextStyles,
-  shinyTextStyles,
-} from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { highlightTextStyles, inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,14 +15,18 @@ export const WebSearchInspector = memo<BuiltinInspectorProps<WebSearchArgs>>(
     const query = (args?.query || partialArgs?.query || '').trim();
 
     if (isArgumentsStreaming && !query) {
-      return <div className={cx(inspectorTextStyles.root, shinyTextStyles.shinyText)}>{label}</div>;
+      return (
+        <div className={inspectorTextStyles.root}>
+          <StatusShimmer text={label} />
+        </div>
+      );
     }
 
     const isShiny = isArgumentsStreaming || isLoading;
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(isShiny && shinyTextStyles.shinyText)}>{label}</span>
+        <span>{isShiny ? <StatusShimmer text={label} /> : <>{label}</>}</span>
         {query && (
           <>
             <span>: </span>

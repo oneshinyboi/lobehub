@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { ReadKnowledgeArgs, ReadKnowledgeState } from '../../..';
 
@@ -31,16 +31,16 @@ export const ReadKnowledgeInspector = memo<
     if (fileCount === 0)
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-knowledge-base.apiName.readKnowledge')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-knowledge-base.apiName.readKnowledge')}</>} />
           </span>
         </div>
       );
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-knowledge-base.apiName.readKnowledge')}:{' '}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-knowledge-base.apiName.readKnowledge')}: </>} />
         </span>
         <span className={highlightTextStyles.gold}>
           {fileCount} {fileCount === 1 ? 'file' : 'files'}
@@ -78,8 +78,14 @@ export const ReadKnowledgeInspector = memo<
   return (
     <div className={inspectorTextStyles.root}>
       <span style={{ marginInlineStart: 2 }}>
-        <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-knowledge-base.apiName.readKnowledge')}:{' '}
+        <span>
+          {isLoading ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-knowledge-base.apiName.readKnowledge')}: </>}
+            />
+          ) : (
+            <>{t('builtins.lobe-knowledge-base.apiName.readKnowledge')}: </>
+          )}
         </span>
         {renderFileInfo()}
       </span>

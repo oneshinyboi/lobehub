@@ -1,14 +1,14 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { AgentGroupMember, BuiltinInspectorProps } from '@lobechat/types';
-import { Avatar, createStaticStyles, cx, Flexbox, useTheme } from '@lobehub/ui';
+import { Avatar, createStaticStyles, Flexbox, useTheme } from '@lobehub/ui';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AgentAvatar, { isGeneratedAgentAvatar } from '@/components/AgentAvatar';
 import { useAgentGroupStore } from '@/store/agentGroup';
 import { agentGroupSelectors } from '@/store/agentGroup/selectors';
-import { shinyTextStyles } from '@/styles';
 
 import type { BroadcastParams } from '../../../types';
 
@@ -67,8 +67,8 @@ export const BroadcastInspector = memo<BuiltinInspectorProps<BroadcastParams>>(
     if (isArgumentsStreaming && agents.length === 0) {
       return (
         <div className={styles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-group-management.apiName.broadcast')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-group-management.apiName.broadcast')}</>} />
           </span>
         </div>
       );
@@ -76,8 +76,14 @@ export const BroadcastInspector = memo<BuiltinInspectorProps<BroadcastParams>>(
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-group-management.inspector.broadcast.title')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-group-management.inspector.broadcast.title')}</>}
+            />
+          ) : (
+            <>{t('builtins.lobe-group-management.inspector.broadcast.title')}</>
+          )}
         </span>
         {avatarItems.length > 0 && <Avatar.Group items={avatarItems} shape={'circle'} size={24} />}
       </Flexbox>

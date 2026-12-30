@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Flexbox } from '@lobehub/ui';
-import { createStaticStyles, cx } from '@lobehub/ui';
+import { createStaticStyles, Flexbox } from '@lobehub/ui';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles } from '@/styles';
 
 import type { SearchAgentParams, SearchAgentSource } from '../../../types';
 
@@ -50,8 +50,8 @@ export const SearchAgentInspector = memo<BuiltinInspectorProps<SearchAgentParams
     if (isArgumentsStreaming && !keyword) {
       return (
         <div className={styles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-agent-management.apiName.searchAgent')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-agent-management.apiName.searchAgent')}</>} />
           </span>
         </div>
       );
@@ -59,8 +59,8 @@ export const SearchAgentInspector = memo<BuiltinInspectorProps<SearchAgentParams
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t(titleKey)}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? <StatusShimmer text={<>{t(titleKey)}</>} /> : <>{t(titleKey)}</>}
         </span>
         {keyword && <span className={highlightTextStyles.primary}>{keyword}</span>}
       </Flexbox>

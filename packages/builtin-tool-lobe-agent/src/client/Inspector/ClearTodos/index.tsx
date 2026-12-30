@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ClearTodosParams, ClearTodosState } from '../../../types';
 
@@ -29,8 +29,8 @@ export const ClearTodosInspector = memo<BuiltinInspectorProps<ClearTodosParams, 
     if (isArgumentsStreaming && !mode) {
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-agent.apiName.clearTodos')}
+          <span>
+            <StatusShimmer text={t('builtins.lobe-agent.apiName.clearTodos')} />
           </span>
         </div>
       );
@@ -41,16 +41,18 @@ export const ClearTodosInspector = memo<BuiltinInspectorProps<ClearTodosParams, 
         ? t('builtins.lobe-agent.apiName.clearTodos.modeAll')
         : t('builtins.lobe-agent.apiName.clearTodos.modeCompleted');
 
+    const content = (
+      <Trans
+        components={{ mode: <span {...stylex.props(styles.mode)} /> }}
+        i18nKey="builtins.lobe-agent.apiName.clearTodos.result"
+        ns="plugin"
+        values={{ mode: modeLabel }}
+      />
+    );
+
     return (
-      <div
-        className={cx(inspectorTextStyles.root, isArgumentsStreaming && shinyTextStyles.shinyText)}
-      >
-        <Trans
-          components={{ mode: <span {...stylex.props(styles.mode)} /> }}
-          i18nKey="builtins.lobe-agent.apiName.clearTodos.result"
-          ns="plugin"
-          values={{ mode: modeLabel }}
-        />
+      <div className={inspectorTextStyles.root}>
+        {isArgumentsStreaming ? <StatusShimmer text={content} /> : content}
       </div>
     );
   },

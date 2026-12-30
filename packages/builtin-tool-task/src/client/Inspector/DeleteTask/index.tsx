@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { DeleteTaskParams, DeleteTaskState } from '../../../types';
 
@@ -38,11 +38,12 @@ export const DeleteTaskInspector = memo<BuiltinInspectorProps<DeleteTaskParams, 
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span
-          className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}
-          style={{ color: cssVar.colorError }}
-        >
-          {t('builtins.lobe-task.apiName.deleteTask')}
+        <span style={{ color: cssVar.colorError }}>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{t('builtins.lobe-task.apiName.deleteTask')}</>} />
+          ) : (
+            <>{t('builtins.lobe-task.apiName.deleteTask')}</>
+          )}
         </span>
         {identifier && <span {...stylex.props(styles.identifierChip)}>{identifier}</span>}
       </div>

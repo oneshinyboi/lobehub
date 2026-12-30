@@ -3,14 +3,14 @@
 import { ICON_SIZE } from '@lobechat/const/iconSize';
 import type { RunCommandState } from '@lobechat/tool-runtime';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check, SquareChevronRight, X } from 'lucide-react';
 import { type ComponentType, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 import { getRunCommandDisplayCommand } from '../../utils/runCommand';
 
 const styles = stylex.create({
@@ -92,14 +92,18 @@ export const RunCommandInspector = memo<RunCommandInspectorProps>(
         return (
           <div className={inspectorTextStyles.root}>
             {leading}
-            <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}</span>
+            <span>
+              <StatusShimmer text={t(translationKey as any)} />
+            </span>
           </div>
         );
 
       return (
         <div className={inspectorTextStyles.root}>
           {leading}
-          <span className={shinyTextStyles.shinyText}>{t(translationKey as any)}:</span>
+          <span>
+            <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+          </span>
           <span {...stylex.props(styles.chip)}>
             {chipIcon}
             <span {...stylex.props(styles.command)}>{description}</span>
@@ -113,8 +117,12 @@ export const RunCommandInspector = memo<RunCommandInspectorProps>(
     return (
       <div className={inspectorTextStyles.root}>
         {leading}
-        <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-          {t(translationKey as any)}:
+        <span>
+          {isLoading ? (
+            <StatusShimmer text={<>{t(translationKey as any)}:</>} />
+          ) : (
+            <>{t(translationKey as any)}:</>
+          )}
         </span>
         {description && (
           <span {...stylex.props(styles.chip)}>

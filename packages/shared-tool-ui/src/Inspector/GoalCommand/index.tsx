@@ -2,14 +2,14 @@
 
 import type { RunCommandState } from '@lobechat/tool-runtime';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Target, X } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 import { type GoalCommand, isGoalCommandFailed } from '../../utils/goalCommand';
 
 const styles = stylex.create({
@@ -56,8 +56,14 @@ export const GoalCommandInspector = memo<GoalCommandInspectorProps>(
     return (
       <div className={inspectorTextStyles.root}>
         <Target className={stylex.props(styles.icon).className} size="1em" />
-        <span className={cx(inFlight && shinyTextStyles.shinyText)}>
-          {t(`builtins.goalCommand.${goalCommand.kind}.${status}` as any)}
+        <span>
+          {inFlight ? (
+            <StatusShimmer
+              text={<>{t(`builtins.goalCommand.${goalCommand.kind}.${status}` as any)}</>}
+            />
+          ) : (
+            <>{t(`builtins.goalCommand.${goalCommand.kind}.${status}` as any)}</>
+          )}
         </span>
         {title && <span {...stylex.props(styles.chip)}>{title}</span>}
         {failed && (

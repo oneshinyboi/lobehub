@@ -1,12 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspector, BuiltinInspectorProps } from '@lobechat/types';
-import { cssVar, cx, Text } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useConnectorDisplay } from '@/features/Connectors/useConnectorDisplay';
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import {
   type ListEventTypesState,
@@ -65,8 +66,8 @@ const McpEventsInspector = memo<BuiltinInspectorProps<InspectorArgs, InspectorSt
           ? pluginState?.subscriptions?.length
           : undefined;
 
-    return (
-      <div className={cx(inspectorTextStyles.root, pending && shinyTextStyles.shinyText)}>
+    const content = (
+      <>
         <span>{title}</span>
         {subject && <span className={highlightTextStyles.primary}>{subject}</span>}
         {typeof count === 'number' && !failed && (
@@ -90,6 +91,12 @@ const McpEventsInspector = memo<BuiltinInspectorProps<InspectorArgs, InspectorSt
             {t('builtins.lobe-mcp-events.inspector.failed')}
           </Text>
         )}
+      </>
+    );
+
+    return (
+      <div className={inspectorTextStyles.root}>
+        {pending ? <StatusShimmer text={content} /> : content}
       </div>
     );
   },

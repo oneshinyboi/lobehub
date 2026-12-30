@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { ExpertiseEnforcement } from '@lobechat/types';
 import {
   ActionIcon,
@@ -49,7 +50,6 @@ import {
   type RuleGroup,
 } from '@/services/expertise';
 import { useFileStore } from '@/store/file';
-import { shinyTextStyles } from '@/styles';
 import { densityVars } from '@/styles/densityVars';
 
 import { composeStyles } from './GroupModal';
@@ -506,7 +506,9 @@ const DistillContent = ({ canOpenGroup, groups, onDone }: DistillContentProps) =
               <Text weight={500}>{source?.name}</Text>
               <Flexbox horizontal align={'center'} gap={8}>
                 <Spin size={'small'} variant={'network'} />
-                <span className={shinyTextStyles.shinyText}>{t('rules.distill.reading')}</span>
+                <span>
+                  <StatusShimmer text={t('rules.distill.reading')} />
+                </span>
               </Flexbox>
             </Flexbox>
           </GeneratingBorder>

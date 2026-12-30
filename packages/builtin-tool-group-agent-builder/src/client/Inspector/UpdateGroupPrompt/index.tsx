@@ -1,13 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Flexbox } from '@lobehub/ui';
-import { Text } from '@lobehub/ui';
-import { createStaticStyles, cssVar, cx } from '@lobehub/ui';
+import { createStaticStyles, cssVar, Flexbox, Text } from '@lobehub/ui';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { UpdateGroupPromptParams, UpdateGroupPromptState } from '../../../types';
 
@@ -54,8 +53,10 @@ export const UpdateGroupPromptInspector = memo<
   if (isArgumentsStreaming && !prompt) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-group-agent-builder.apiName.updateGroupPrompt')}
+        <span>
+          <StatusShimmer
+            text={<>{t('builtins.lobe-group-agent-builder.apiName.updateGroupPrompt')}</>}
+          />
         </span>
       </div>
     );
@@ -65,13 +66,14 @@ export const UpdateGroupPromptInspector = memo<
 
   return (
     <Flexbox horizontal align="center" className={styles.root} gap={6}>
-      <span
-        className={cx(
-          styles.label,
-          (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
+      <span className={styles.label}>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-group-agent-builder.apiName.updateGroupPrompt')}</>}
+          />
+        ) : (
+          <>{t('builtins.lobe-group-agent-builder.apiName.updateGroupPrompt')}</>
         )}
-      >
-        {t('builtins.lobe-group-agent-builder.apiName.updateGroupPrompt')}
       </span>
       {/* Show length diff when completed */}
       {!isLoading && !isArgumentsStreaming && lengthDiff !== null && (

@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspector, BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type {
   AddWidgetToDashboardState,
@@ -121,12 +121,12 @@ const createInspector = (apiName: DashboardApiNameType) => {
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span
-          className={cx(
-            (props.isArgumentsStreaming || props.isLoading) && shinyTextStyles.shinyText,
+        <span>
+          {props.isArgumentsStreaming || props.isLoading ? (
+            <StatusShimmer text={<>{t(`builtins.${DashboardIdentifier}.apiName.${apiName}`)}</>} />
+          ) : (
+            <>{t(`builtins.${DashboardIdentifier}.apiName.${apiName}`)}</>
           )}
-        >
-          {t(`builtins.${DashboardIdentifier}.apiName.${apiName}`)}
         </span>
         {chip &&
           (typeof chip === 'string' ? <span {...stylex.props(styles.chip)}>{chip}</span> : chip)}

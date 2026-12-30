@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ActivateDeviceParams, ActivateDeviceState } from '../../../types';
 
@@ -40,8 +40,12 @@ export const ActivateDeviceInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-remote-device.apiName.activateDevice')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-remote-device.apiName.activateDevice')}</>} />
+        ) : (
+          <>{t('builtins.lobe-remote-device.apiName.activateDevice')}</>
+        )}
       </span>
       {deviceLabel && <span {...stylex.props(styles.device)}>{deviceLabel}</span>}
     </div>

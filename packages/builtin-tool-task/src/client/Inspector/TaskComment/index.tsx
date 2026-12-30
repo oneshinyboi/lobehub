@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type {
   AddTaskCommentParams,
@@ -94,8 +94,12 @@ export const TaskCommentInspector = memo<TaskCommentInspectorProps>(
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {t(selectLabelKey(apiName))}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{t(selectLabelKey(apiName))}</>} />
+          ) : (
+            <>{t(selectLabelKey(apiName))}</>
+          )}
         </span>
         {identifier && <span {...stylex.props(styles.chip)}>{identifier}</span>}
         {commentId && <span {...stylex.props(styles.chip)}>{commentId}</span>}

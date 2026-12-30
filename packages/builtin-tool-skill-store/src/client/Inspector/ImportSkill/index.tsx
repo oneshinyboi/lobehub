@@ -1,14 +1,14 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check, X } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { ImportSkillParams, ImportSkillState } from '../../../types';
 
@@ -25,8 +25,8 @@ export const ImportSkillInspector = memo<
   if (isArgumentsStreaming && !url) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-skill-store.apiName.importSkill')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-skill-store.apiName.importSkill')}</>} />
         </span>
       </div>
     );
@@ -37,8 +37,12 @@ export const ImportSkillInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-skill-store.apiName.importSkill')}:{' '}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-skill-store.apiName.importSkill')}: </>} />
+        ) : (
+          <>{t('builtins.lobe-skill-store.apiName.importSkill')}: </>
+        )}
       </span>
       {displayName && <span className={highlightTextStyles.primary}>{displayName}</span>}
       {!isLoading &&

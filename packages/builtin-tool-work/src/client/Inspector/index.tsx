@@ -1,10 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspector, BuiltinInspectorProps } from '@lobechat/types';
-import { cssVar, cx, Text } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import {
   type CreateWorkArgs,
@@ -42,8 +43,8 @@ const WorkInspector = ({
   const failed = !pending && (!!pluginState?.error || !!result?.error);
   const imageCount = pending ? undefined : pluginState?.work?.imageCount;
 
-  return (
-    <div className={cx(inspectorTextStyles.root, pending && shinyTextStyles.shinyText)}>
+  const content = (
+    <>
       <span>{t(`builtins.lobe-work.apiName.${apiName}` as any)}</span>
       {subject && <span className={highlightTextStyles.primary}>{subject}</span>}
       {typeof imageCount === 'number' && !failed && (
@@ -61,6 +62,12 @@ const WorkInspector = ({
           {t('builtins.lobe-work.inspector.failed')}
         </Text>
       )}
+    </>
+  );
+
+  return (
+    <div className={inspectorTextStyles.root}>
+      {pending ? <StatusShimmer text={content} /> : content}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { type ChatToolPayloadWithResult } from '@lobechat/types';
 import { Accordion, ActionIcon, cssVar, Flexbox, Icon, Spin, Text } from '@lobehub/ui';
 import { Check, HandIcon, Maximize2, Minimize2, X } from 'lucide-react';
@@ -9,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import { useAutoScroll } from '@/hooks/useAutoScroll';
 import { useChatStore } from '@/store/chat';
 import { operationSelectors } from '@/store/chat/slices/operation/selectors';
-import { shinyTextStyles } from '@/styles';
 import { useDensity } from '@/styles/density';
 
 import StepStatusBox from '../../../components/StepStatusBox';
@@ -505,7 +505,6 @@ const WorkflowCollapse = memo<WorkflowCollapseProps>(
                   }}
                 >
                   <span
-                    className={pendingInterventionPresent ? undefined : shinyTextStyles.shinyText}
                     style={{
                       color: pendingInterventionPresent ? cssVar.colorInfo : undefined,
                       overflow: 'hidden',
@@ -514,8 +513,11 @@ const WorkflowCollapse = memo<WorkflowCollapseProps>(
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {streamingHeadline ||
-                      (pendingInterventionPresent ? pendingInterventionLabel : workingLabel)}
+                    {pendingInterventionPresent ? (
+                      streamingHeadline || pendingInterventionLabel
+                    ) : (
+                      <StatusShimmer text={streamingHeadline || workingLabel} />
+                    )}
                   </span>
                 </motion.div>
               </AnimatePresence>

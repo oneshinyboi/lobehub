@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Flexbox } from '@lobehub/ui';
-import { createStaticStyles, cx } from '@lobehub/ui';
+import { createStaticStyles, Flexbox } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles } from '@/styles';
 
 import type { DuplicateAgentParams } from '../../../types';
 
@@ -34,8 +34,10 @@ export const DuplicateAgentInspector = memo<BuiltinInspectorProps<DuplicateAgent
     if (isArgumentsStreaming && !agentId) {
       return (
         <div className={styles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-agent-management.apiName.duplicateAgent')}
+          <span>
+            <StatusShimmer
+              text={<>{t('builtins.lobe-agent-management.apiName.duplicateAgent')}</>}
+            />
           </span>
         </div>
       );
@@ -43,8 +45,14 @@ export const DuplicateAgentInspector = memo<BuiltinInspectorProps<DuplicateAgent
 
     return (
       <Flexbox horizontal align={'center'} className={styles.root} gap={8}>
-        <span className={cx(styles.title, isArgumentsStreaming && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-agent-management.inspector.duplicateAgent.title')}
+        <span className={styles.title}>
+          {isArgumentsStreaming ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-agent-management.inspector.duplicateAgent.title')}</>}
+            />
+          ) : (
+            <>{t('builtins.lobe-agent-management.inspector.duplicateAgent.title')}</>
+          )}
         </span>
         <span className={highlightTextStyles.primary}>{newTitle || agentId}</span>
       </Flexbox>

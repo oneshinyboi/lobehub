@@ -1,9 +1,9 @@
 'use client';
 
-import { FilePathDisplay } from '@lobechat/shared-tool-ui/components';
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { FilePathDisplay, StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cssVar, cx, Icon } from '@lobehub/ui';
+import { cssVar, Icon } from '@lobehub/ui';
 import { Check, X } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +23,12 @@ export const ExportFileInspector = memo<BuiltinInspectorProps<ExportFileArgs, Ex
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(showShiny && shinyTextStyles.shinyText)} style={{ marginInlineEnd: 6 }}>
-          {t('builtins.lobe-cloud-sandbox.apiName.exportFile')}:
+        <span style={{ marginInlineEnd: 6 }}>
+          {showShiny ? (
+            <StatusShimmer text={<>{t('builtins.lobe-cloud-sandbox.apiName.exportFile')}:</>} />
+          ) : (
+            <>{t('builtins.lobe-cloud-sandbox.apiName.exportFile')}:</>
+          )}
         </span>
         {filePath && <FilePathDisplay filePath={filePath} />}
         {!isLoading && pluginState !== undefined && (

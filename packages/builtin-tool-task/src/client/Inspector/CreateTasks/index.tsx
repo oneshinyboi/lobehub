@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { CreateTasksParams, CreateTasksState } from '../../../types';
 
@@ -58,8 +58,8 @@ export const CreateTasksInspector = memo<
   if (isArgumentsStreaming && count === 0) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-task.apiName.createTasks')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-task.apiName.createTasks')}</>} />
         </span>
       </div>
     );
@@ -67,8 +67,12 @@ export const CreateTasksInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 6 }}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-task.apiName.createTasks')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-task.apiName.createTasks')}</>} />
+        ) : (
+          <>{t('builtins.lobe-task.apiName.createTasks')}</>
+        )}
       </span>
       {count > 0 && (
         <span {...stylex.props(styles.countBadge)}>

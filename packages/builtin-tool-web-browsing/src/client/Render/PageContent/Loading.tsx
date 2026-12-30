@@ -1,12 +1,9 @@
 'use client';
 
-import { CopyButton, Flexbox } from '@lobehub/ui';
-import { Skeleton } from '@lobehub/ui';
-import { createStaticStyles, cx } from '@lobehub/ui';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { CopyButton, createStaticStyles, Flexbox, Skeleton } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { lineEllipsis, shinyTextStyles } from '@/styles';
 
 const styles = createStaticStyles(({ css, cssVar }) => {
   return {
@@ -34,7 +31,6 @@ const styles = createStaticStyles(({ css, cssVar }) => {
 
       background-color: ${cssVar.colorFillQuaternary};
     `,
-    text: cx(lineEllipsis(2), shinyTextStyles.shinyText),
   };
 });
 
@@ -45,7 +41,9 @@ const LoadingCard = memo<{ url: string }>(({ url }) => {
     <Flexbox className={styles.container}>
       <Flexbox horizontal className={styles.cardBody} justify={'space-between'}>
         <a href={url} rel={'nofollow'} target={'_blank'}>
-          <div className={styles.text}>{url}</div>
+          <div>
+            <StatusShimmer lineClamp={2} text={url} />
+          </div>
         </a>
         <CopyButton content={url} size={'small'} />
       </Flexbox>

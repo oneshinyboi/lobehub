@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import {
   createEditLocalFileInspector,
   createGlobLocalFilesInspector,
@@ -9,15 +10,9 @@ import {
   createWriteLocalFileInspector,
 } from '@lobechat/shared-tool-ui/inspectors';
 import { RunCommandRender } from '@lobechat/shared-tool-ui/renders';
-import {
-  highlightTextStyles,
-  inspectorTextStyles,
-  shinyTextStyles,
-} from '@lobechat/shared-tool-ui/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspector, BuiltinInspectorProps, BuiltinRenderProps } from '@lobechat/types';
-import { CodeDiff, Highlighter, Markdown } from '@lobehub/ui';
-import { Skeleton } from '@lobehub/ui';
-import { cx } from '@lobehub/ui';
+import { CodeDiff, Highlighter, Markdown, Skeleton } from '@lobehub/ui';
 import path from 'path-browserify-esm';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -76,8 +71,8 @@ const KimiLabelInspector = memo<KimiLabelInspectorProps>(
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {label}
+        <span>
+          {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>{label}</>} /> : <>{label}</>}
         </span>
         {value && (
           <>

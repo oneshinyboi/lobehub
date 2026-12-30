@@ -1,8 +1,7 @@
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-
-import { shinyTextStyles } from '@/styles';
 
 const styles = stylex.create({
   hint: {
@@ -20,9 +19,7 @@ const DeviceWakeHint = () => {
 
   return (
     <span {...stylex.props(styles.hint)}>
-      <span className={shinyTextStyles.shinyText}>
-        {t('platformAgent.deviceGuard.waking.title')}
-      </span>
+      <StatusShimmer text={t('platformAgent.deviceGuard.waking.title')} />
     </span>
   );
 };

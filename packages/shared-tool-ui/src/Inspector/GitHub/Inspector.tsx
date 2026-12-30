@@ -7,7 +7,8 @@ import * as stylex from '@stylexjs/stylex';
 import { GitBranch, Hash } from 'lucide-react';
 import { memo } from 'react';
 
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 import { parseGitHubToolName, staticGitHubLabelFor } from './labels';
 
 const styles = stylex.create({
@@ -208,13 +209,8 @@ const GitHubInspectorImpl = memo<BuiltinInspectorProps<Record<string, unknown>>>
     return (
       <div className={cx(inspectorTextStyles.root, stylex.props(styles.root).className)}>
         <GitHubMark />
-        <span
-          className={cx(
-            stylex.props(styles.productPrefix).className,
-            (isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText,
-          )}
-        >
-          GitHub
+        <span className={stylex.props(styles.productPrefix).className}>
+          {isArgumentsStreaming || isLoading ? <StatusShimmer text={<>GitHub</>} /> : <>GitHub</>}
         </span>
         <span {...stylex.props(styles.chip)}>
           <span {...stylex.props(styles.chipAction)}>{label}</span>

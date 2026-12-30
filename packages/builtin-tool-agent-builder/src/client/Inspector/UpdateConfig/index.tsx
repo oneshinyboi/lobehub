@@ -1,14 +1,14 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Check } from 'lucide-react';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { UpdateAgentConfigParams, UpdateConfigState } from '../../../types';
 
@@ -59,8 +59,8 @@ export const UpdateConfigInspector = memo<
   if (isArgumentsStreaming && !displayText) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-builder.apiName.updateConfig')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent-builder.apiName.updateConfig')}</>} />
         </span>
       </div>
     );
@@ -70,8 +70,12 @@ export const UpdateConfigInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent-builder.apiName.updateConfig')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-agent-builder.apiName.updateConfig')}</>} />
+        ) : (
+          <>{t('builtins.lobe-agent-builder.apiName.updateConfig')}</>
+        )}
       </span>
       {displayText && (
         <>

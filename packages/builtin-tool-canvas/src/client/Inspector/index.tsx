@@ -1,13 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspector, BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { CanvasApiNameType, CanvasSaveState } from '../../types';
 import { CanvasApiName, CanvasIdentifier } from '../../types';
@@ -46,8 +46,12 @@ const createInspector = (apiName: CanvasApiNameType) => {
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx(busy && shinyTextStyles.shinyText)}>
-          {t(`builtins.${CanvasIdentifier}.apiName.${apiName}`)}
+        <span>
+          {busy ? (
+            <StatusShimmer text={<>{t(`builtins.${CanvasIdentifier}.apiName.${apiName}`)}</>} />
+          ) : (
+            <>{t(`builtins.${CanvasIdentifier}.apiName.${apiName}`)}</>
+          )}
         </span>
         {chip && <span {...stylex.props(styles.chip)}>{chip}</span>}
         {issueCount > 0 && <span {...stylex.props(styles.chip, styles.failed)}>{issueCount}</span>}

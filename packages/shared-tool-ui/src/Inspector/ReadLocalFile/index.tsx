@@ -2,12 +2,12 @@
 
 import type { ReadFileState } from '@lobechat/tool-runtime';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilePathDisplay, getFilePathDisplayInfo } from '../../components/FilePathDisplay';
-import { inspectorTextStyles, shinyTextStyles } from '../../styles';
+import { StatusShimmer } from '../../components/StatusShimmer';
+import { inspectorTextStyles } from '../../styles';
 import { formatReadLineRange } from './formatLineRange';
 
 interface ReadFileArgs {
@@ -55,14 +55,16 @@ export const createReadLocalFileInspector = (
         if (!filePath)
           return (
             <div className={inspectorTextStyles.root}>
-              <span className={shinyTextStyles.shinyText}>{t(label as any)}</span>
+              <span>
+                <StatusShimmer text={t(label as any)} />
+              </span>
             </div>
           );
 
         return (
           <div className={inspectorTextStyles.root}>
-            <span className={shinyTextStyles.shinyText} style={{ marginInlineEnd: 6 }}>
-              {t(label as any)}:
+            <span style={{ marginInlineEnd: 6 }}>
+              <StatusShimmer text={<>{t(label as any)}:</>} />
             </span>
             <FilePathDisplay filePath={filePath} />
           </div>
@@ -71,11 +73,8 @@ export const createReadLocalFileInspector = (
 
       return (
         <div className={inspectorTextStyles.root}>
-          <span
-            className={cx(isLoading && shinyTextStyles.shinyText)}
-            style={{ marginInlineEnd: 6 }}
-          >
-            {t(label as any)}:
+          <span style={{ marginInlineEnd: 6 }}>
+            {isLoading ? <StatusShimmer text={<>{t(label as any)}:</>} /> : <>{t(label as any)}:</>}
           </span>
           <FilePathDisplay filePath={filePath} />
           {lineRange && <span style={{ marginInlineStart: 4 }}>({lineRange})</span>}

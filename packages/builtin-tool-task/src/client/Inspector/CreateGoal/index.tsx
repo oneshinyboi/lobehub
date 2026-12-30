@@ -1,11 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { CreateGoalParams, CreateGoalState } from '../../../types';
 
@@ -16,8 +16,12 @@ const CreateGoalInspector = memo<BuiltinInspectorProps<CreateGoalParams, CreateG
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {t('builtins.builtin-goal.apiName.createGoal')}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer text={<>{t('builtins.builtin-goal.apiName.createGoal')}</>} />
+          ) : (
+            <>{t('builtins.builtin-goal.apiName.createGoal')}</>
+          )}
         </span>
         {name && <span> · {name}</span>}
       </div>

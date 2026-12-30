@@ -1,10 +1,10 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { CompressionGroupMetadata, UIChatMessage } from '@lobechat/types';
 import {
   ActionIcon,
   confirmModal,
-  cx,
   Divider,
   Flexbox,
   Icon,
@@ -23,7 +23,6 @@ import StreamingMarkdown from '@/components/StreamingMarkdown';
 import { useChatStore } from '@/store/chat';
 import { operationSelectors } from '@/store/chat/selectors';
 import { densityTokens } from '@/styles/density.stylex';
-import { shinyTextStyles } from '@/styles/loading';
 
 import { dataSelectors, useConversationStore, useConversationStoreApi } from '../../store';
 import { getScrollViewStore } from '../../store/slices/virtuaList/scrollViewStore';
@@ -181,9 +180,15 @@ const CompressedGroupMessage = memo<CompressedGroupMessageProps>(({ id }) => {
       <Flexbox className={stylex.props(styles.container).className}>
         <div {...stylex.props(styles.statusRow)}>
           <Icon icon={CompactIcon} />
-          <span className={cx(shinyTextStyles.shinyText)}>
-            {t('compression.compacting')}
-            {isSlow && ` · ${t('compression.compactingSlow')}`}
+          <span>
+            <StatusShimmer
+              text={
+                <>
+                  {t('compression.compacting')}
+                  {isSlow && ` · ${t('compression.compactingSlow')}`}
+                </>
+              }
+            />
           </span>
         </div>
       </Flexbox>
@@ -194,7 +199,9 @@ const CompressedGroupMessage = memo<CompressedGroupMessageProps>(({ id }) => {
     return (
       <Flexbox className={stylex.props(styles.container).className} gap={8}>
         <Flexbox horizontal>
-          <span className={cx(shinyTextStyles.shinyText)}>{t('compressedHistory')}</span>
+          <span>
+            <StatusShimmer text={t('compressedHistory')} />
+          </span>
         </Flexbox>
         <StreamingMarkdown>{content}</StreamingMarkdown>
       </Flexbox>

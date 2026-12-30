@@ -1,12 +1,13 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { createStaticStyles, cx } from '@lobehub/ui';
 import { GroupBotIcon } from '@lobehub/ui/icons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { CallSubAgentParams, CallSubAgentState } from '../../../types';
 import { SubAgentStats } from '../../components/SubAgentStats';
@@ -76,8 +77,12 @@ export const CallSubAgentInspector = memo<
   return (
     <div className={cx(inspectorTextStyles.root, styles.root)}>
       <GroupBotIcon className={styles.icon} size="1em" />
-      <span className={cx(styles.label, isShiny && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent.apiName.callSubAgent')}
+      <span className={styles.label}>
+        {isShiny ? (
+          <StatusShimmer text={<>{t('builtins.lobe-agent.apiName.callSubAgent')}</>} />
+        ) : (
+          <>{t('builtins.lobe-agent.apiName.callSubAgent')}</>
+        )}
       </span>
       {description && <span className={styles.chip}>{description}</span>}
       {runningInBackground && (

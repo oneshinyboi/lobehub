@@ -1,11 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ModifyDocumentNodesArgs, ModifyDocumentNodesState } from '../../../types';
 import { formatDocumentId, inspectorChipStyles } from '../_styles';
@@ -25,8 +25,8 @@ export const ModifyNodesInspector = memo<
   if (isArgumentsStreaming && !id) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-agent-documents.apiName.modifyNodes')}
+        <span>
+          <StatusShimmer text={<>{t('builtins.lobe-agent-documents.apiName.modifyNodes')}</>} />
         </span>
       </div>
     );
@@ -34,8 +34,12 @@ export const ModifyNodesInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root} style={{ flexWrap: 'wrap', gap: 4 }}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-agent-documents.apiName.modifyNodes')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer text={<>{t('builtins.lobe-agent-documents.apiName.modifyNodes')}</>} />
+        ) : (
+          <>{t('builtins.lobe-agent-documents.apiName.modifyNodes')}</>
+        )}
       </span>
       {id && <span className={styles.idChip}>{formatDocumentId(id)}</span>}
       {(typeof totalCount === 'number' || opCount > 0) && (

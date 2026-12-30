@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps, SearchQuery, UniformSearchResponse } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 export const SearchInspector = memo<BuiltinInspectorProps<SearchQuery, UniformSearchResponse>>(
   ({ args, partialArgs, isArgumentsStreaming, isLoading, pluginState }) => {
@@ -22,8 +22,8 @@ export const SearchInspector = memo<BuiltinInspectorProps<SearchQuery, UniformSe
     if (isArgumentsStreaming && !query) {
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-web-browsing.apiName.search')}
+          <span>
+            <StatusShimmer text={<>{t('builtins.lobe-web-browsing.apiName.search')}</>} />
           </span>
         </div>
       );
@@ -31,8 +31,20 @@ export const SearchInspector = memo<BuiltinInspectorProps<SearchQuery, UniformSe
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-web-browsing.apiName.search')}:{'\u00A0'}
+        <span>
+          {isArgumentsStreaming || isLoading ? (
+            <StatusShimmer
+              text={
+                <>
+                  {t('builtins.lobe-web-browsing.apiName.search')}:{'\u00A0'}
+                </>
+              }
+            />
+          ) : (
+            <>
+              {t('builtins.lobe-web-browsing.apiName.search')}:{'\u00A0'}
+            </>
+          )}
         </span>
         {query && <span className={highlightTextStyles.primary}>{query}</span>}
         {!isLoading &&

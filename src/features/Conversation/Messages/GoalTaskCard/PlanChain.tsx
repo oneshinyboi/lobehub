@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import { Flexbox, Icon, Text } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
@@ -11,7 +12,6 @@ import { TASK_STATUS_VISUALS } from '@/components/ExecutionStatus';
 import { ICON_SIZE } from '@/const/iconSize';
 import { TASK_HOLD_VISUALS } from '@/features/AgentGoals/ProcessControl/taskHold';
 import RunningGlyph from '@/features/Home/components/RunningGlyph';
-import { shinyTextStyles } from '@/styles';
 
 import type { GoalCardModel, PlanStep, PlanStepState } from './goalCardModel';
 
@@ -173,8 +173,8 @@ const PlanChain = memo<{
         className={stylex.props(styles.placeholder).className}
         style={{ alignSelf: 'flex-start' }}
       >
-        <Text className={shinyTextStyles.shinyText} fontSize={12}>
-          {t('goalTask.plan.drafting')}
+        <Text fontSize={12}>
+          <StatusShimmer text={<>{t('goalTask.plan.drafting')}</>} />
         </Text>
       </Flexbox>
     );

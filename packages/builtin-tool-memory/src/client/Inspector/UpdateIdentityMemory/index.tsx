@@ -1,11 +1,11 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { UpdateIdentityMemoryParams, UpdateIdentityMemoryState } from '../../../types';
 
@@ -20,8 +20,10 @@ export const UpdateIdentityMemoryInspector = memo<
   if (isArgumentsStreaming && !id) {
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-user-memory.apiName.updateIdentityMemory')}
+        <span>
+          <StatusShimmer
+            text={<>{t('builtins.lobe-user-memory.apiName.updateIdentityMemory')}</>}
+          />
         </span>
       </div>
     );
@@ -29,8 +31,14 @@ export const UpdateIdentityMemoryInspector = memo<
 
   return (
     <div className={inspectorTextStyles.root}>
-      <span className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-user-memory.apiName.updateIdentityMemory')}
+      <span>
+        {isArgumentsStreaming || isLoading ? (
+          <StatusShimmer
+            text={<>{t('builtins.lobe-user-memory.apiName.updateIdentityMemory')}</>}
+          />
+        ) : (
+          <>{t('builtins.lobe-user-memory.apiName.updateIdentityMemory')}</>
+        )}
       </span>
     </div>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
 import { cx, Icon } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
@@ -8,7 +9,7 @@ import { MonitorIcon } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { inspectorTextStyles } from '@/styles';
 
 import type { ListOnlineDevicesState } from '../../../types';
 
@@ -35,8 +36,12 @@ export const ListOnlineDevicesInspector = memo<
   return (
     <div className={cx(stylex.props(styles.root).className, inspectorTextStyles.root)}>
       <Icon className={stylex.props(styles.icon).className} icon={MonitorIcon} />
-      <span className={cx(isPending && shinyTextStyles.shinyText)}>
-        {t('builtins.lobe-remote-device.apiName.listOnlineDevices')}
+      <span>
+        {isPending ? (
+          <StatusShimmer text={<>{t('builtins.lobe-remote-device.apiName.listOnlineDevices')}</>} />
+        ) : (
+          <>{t('builtins.lobe-remote-device.apiName.listOnlineDevices')}</>
+        )}
       </span>
       {!isPending && deviceCount !== undefined && (
         <span {...stylex.props(styles.count)}>

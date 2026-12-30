@@ -1,8 +1,8 @@
 'use client';
 
-import { inspectorTextStyles, shinyTextStyles } from '@lobechat/shared-tool-ui/styles';
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
+import { inspectorTextStyles } from '@lobechat/shared-tool-ui/styles';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { cx } from '@lobehub/ui';
 import { cssVar } from '@lobehub/ui/stylex/cssVar.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { memo, useMemo } from 'react';
@@ -184,11 +184,8 @@ export const TaskInspector = memo<BuiltinInspectorProps<TaskInspectorArgs, TaskP
               {stats.completed}/{stats.total}
             </span>
           )}
-          <span
-            className={cx(inFlight && shinyTextStyles.shinyText)}
-            style={{ marginInlineStart: 6 }}
-          >
-            {text}
+          <span style={{ marginInlineStart: 6 }}>
+            {inFlight ? <StatusShimmer text={<>{text}</>} /> : <>{text}</>}
           </span>
         </div>
       );
@@ -230,11 +227,12 @@ export const TaskInspector = memo<BuiltinInspectorProps<TaskInspectorArgs, TaskP
                 {stats.completed}/{stats.total}
               </span>
             )}
-            <span
-              className={cx((isArgumentsStreaming || isLoading) && shinyTextStyles.shinyText)}
-              style={{ marginInlineStart: stats.total > 0 ? 6 : 0 }}
-            >
-              {subject ? `${verb}: ${subject}` : verb}
+            <span style={{ marginInlineStart: stats.total > 0 ? 6 : 0 }}>
+              {isArgumentsStreaming || isLoading ? (
+                <StatusShimmer text={<>{subject ? `${verb}: ${subject}` : verb}</>} />
+              ) : (
+                <>{subject ? `${verb}: ${subject}` : verb}</>
+              )}
             </span>
           </div>
         );
@@ -264,11 +262,12 @@ export const TaskInspector = memo<BuiltinInspectorProps<TaskInspectorArgs, TaskP
                 {stats.completed}/{stats.total}
               </span>
             )}
-            <span
-              className={cx(inFlight && shinyTextStyles.shinyText)}
-              style={{ marginInlineStart: stats.total > 0 ? 6 : 0 }}
-            >
-              {`${verb}: ${subject}`}
+            <span style={{ marginInlineStart: stats.total > 0 ? 6 : 0 }}>
+              {inFlight ? (
+                <StatusShimmer text={<>{`${verb}: ${subject}`}</>} />
+              ) : (
+                <>{`${verb}: ${subject}`}</>
+              )}
             </span>
           </div>
         );
@@ -299,8 +298,8 @@ export const TaskInspector = memo<BuiltinInspectorProps<TaskInspectorArgs, TaskP
         );
       })();
       return (
-        <div className={cx(inspectorTextStyles.root, inFlight && shinyTextStyles.shinyText)}>
-          {fallback}
+        <div className={inspectorTextStyles.root}>
+          {inFlight ? <StatusShimmer text={<>{fallback}</>} /> : <>{fallback}</>}
         </div>
       );
     }
@@ -320,7 +319,7 @@ export const TaskInspector = memo<BuiltinInspectorProps<TaskInspectorArgs, TaskP
     return (
       <div className={inspectorTextStyles.root}>
         <ProgressRing stats={stats} />
-        <span className={cx(isLoading && shinyTextStyles.shinyText)}>{label}</span>
+        <span>{isLoading ? <StatusShimmer text={label} /> : <>{label}</>}</span>
         {detail && (
           <>
             <span>:</span>

@@ -8,6 +8,7 @@ export {
 } from './FileChangeStats';
 export { FilePathDisplay, getFilePathDisplayInfo } from './FilePathDisplay';
 export { OptionCard, type OptionCardProps } from './OptionCard';
+export { StatusShimmer, type StatusShimmerProps, statusShimmerStyles } from './StatusShimmer';
 export {
   TodoInspectorSummary,
   TodoPanelHeader,

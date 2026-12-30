@@ -1,12 +1,12 @@
 'use client';
 
+import { StatusShimmer } from '@lobechat/shared-tool-ui/components';
 import type { BuiltinInspectorProps } from '@lobechat/types';
-import { Text } from '@lobehub/ui';
-import { cssVar, cx } from '@lobehub/ui';
+import { cssVar, Text } from '@lobehub/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { highlightTextStyles, inspectorTextStyles, shinyTextStyles } from '@/styles';
+import { highlightTextStyles, inspectorTextStyles } from '@/styles';
 
 import type { SearchKnowledgeBaseArgs, SearchKnowledgeBaseState } from '../../..';
 
@@ -30,16 +30,20 @@ export const SearchKnowledgeBaseInspector = memo<
     if (!query)
       return (
         <div className={inspectorTextStyles.root}>
-          <span className={shinyTextStyles.shinyText}>
-            {t('builtins.lobe-knowledge-base.apiName.searchKnowledgeBase')}
+          <span>
+            <StatusShimmer
+              text={<>{t('builtins.lobe-knowledge-base.apiName.searchKnowledgeBase')}</>}
+            />
           </span>
         </div>
       );
 
     return (
       <div className={inspectorTextStyles.root}>
-        <span className={shinyTextStyles.shinyText}>
-          {t('builtins.lobe-knowledge-base.apiName.searchKnowledgeBase')}:{' '}
+        <span>
+          <StatusShimmer
+            text={<>{t('builtins.lobe-knowledge-base.apiName.searchKnowledgeBase')}: </>}
+          />
         </span>
         <span className={highlightTextStyles.gold}>{query}</span>
       </div>
@@ -49,8 +53,14 @@ export const SearchKnowledgeBaseInspector = memo<
   return (
     <div className={inspectorTextStyles.root}>
       <span style={{ marginInlineStart: 2 }}>
-        <span className={cx(isLoading && shinyTextStyles.shinyText)}>
-          {t('builtins.lobe-knowledge-base.apiName.searchKnowledgeBase')}:{' '}
+        <span>
+          {isLoading ? (
+            <StatusShimmer
+              text={<>{t('builtins.lobe-knowledge-base.apiName.searchKnowledgeBase')}: </>}
+            />
+          ) : (
+            <>{t('builtins.lobe-knowledge-base.apiName.searchKnowledgeBase')}: </>
+          )}
         </span>
         {query && <span className={highlightTextStyles.gold}>{query}</span>}
         {!isLoading &&
