@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "feature": "F-039",
+  "attempt": 1,
+  "attemptId": "F-039-a1",
+  "base": "763dadd7cdcad50125ee5932cedd7d4848585d59",
+  "head": "586345c6f918968f9052d0574af7b25b86065301",
+  "branch": "feature/F-039-a1",
+  "contractHash": "8f78b6c2dc307973e73f8a25c3e13471e86221cd7d35ff58b684a915533ba42f",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/Conversation/ChatList/components/AutoScroll/followScroll.test.ts",
+    "src/features/Conversation/ChatList/components/AutoScroll/followScroll.ts",
+    "src/features/Conversation/ChatList/components/AutoScroll/index.tsx",
+    "src/features/Conversation/ChatList/hooks/useAgentSignalReceipts.ts",
+    "src/features/Conversation/ChatList/index.tsx",
+    "src/features/Conversation/store/slices/data/action.ts",
+    "src/features/Conversation/store/slices/data/streamingSync.test.ts",
+    "src/store/chat/slices/message/actions/internals.ts",
+    "src/store/chat/slices/message/streamingSignal.test.ts",
+    "src/store/chat/slices/message/streamingSignal.ts",
+    "src/store/chat/slices/message/transcript/index.ts",
+    "src/store/chat/slices/message/transcript/lens.streaming.test.ts",
+    "src/store/chat/slices/message/transcript/lens.ts"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/components/AutoScroll/followScroll.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/components/AutoScroll/followScroll.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/components/AutoScroll/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/hooks/useAgentSignalReceipts.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/store/slices/data/action.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/store/slices/data/streamingSync.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/store/chat/slices/message/actions/internals.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/store/chat/slices/message/streamingSignal.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/store/chat/slices/message/streamingSignal.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/store/chat/slices/message/transcript/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/store/chat/slices/message/transcript/lens.streaming.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/store/chat/slices/message/transcript/lens.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-30T00:27:33.171Z"
+}

@@ -2287,8 +2287,8 @@
       "id": "F-039",
       "title": "Streaming: cut per-chunk re-render, markdown parse and auto-scroll work",
       "description": "F-033 evaluator (post-F-033, measured candidate): streaming untouched — each delta re-renders the streaming message (markdown re-parse of the growing content) and AutoScroll.followRowGrowth calls scrollToBottom(false) per growth, which runs a programmatic scroll + full handleScroll (findItemIndex x3, activeIndex, keep window) + layout of the growing row per growth. Gateway transport already coalesces deltas at 300 ms (gatewayEventBuffer); the direct client stream path and the message/markdown render per chunk are unmeasured. Target: rAF-coalesce deltas and the scroll-to-bottom, incremental/throttled markdown, memoize the streaming row so neighbours do not re-render. Verify with a new streaming scenario in the desktop perf harness (desktopPerf) + CDP trace.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-039.json",
       "branch": "feature/F-039-a1",
@@ -2296,7 +2296,44 @@
         "stampedAt": "2026-12-29T19:45:17.344Z",
         "topicId": "tpc_bWQaVbsloqnM",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-039-a1",
+          "number": 1,
+          "base": "763dadd7cdcad50125ee5932cedd7d4848585d59",
+          "branch": "feature/F-039-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-039-a1",
+          "contractHash": "8f78b6c2dc307973e73f8a25c3e13471e86221cd7d35ff58b684a915533ba42f",
+          "state": "landed",
+          "createdAt": "2026-12-29T21:38:35.773Z",
+          "implementTaskId": "task_3qErNjnXBB2a",
+          "implementTaskIdentifier": "T-140",
+          "head": "586345c6f918968f9052d0574af7b25b86065301",
+          "candidate": ".loop/candidates/F-039-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_xRFnCsLFBPS4",
+              "taskIdentifier": "T-141",
+              "sha": "586345c6f918968f9052d0574af7b25b86065301",
+              "at": "2026-12-30T00:27:35.969Z"
+            }
+          ],
+          "evaluatorTaskId": "task_xRFnCsLFBPS4",
+          "evaluatorTaskIdentifier": "T-141",
+          "verificationRound": 1,
+          "mergeSha": "586345c6f918968f9052d0574af7b25b86065301",
+          "receipt": ".loop/evaluations/F-039-a1-586345c6f918.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-039 a1: PASS at 586345c6f918968f9052d0574af7b25b86065301. F-039 passes: streaming perf 216.9 ms/s (75.7% below base 893.4), longest task 0, p95 5.9 ms, 12.4 layouts/s, --check PASS; trace script+style+layout 68% below base, layouts 12.75/s < 25/s chunk rate; progressive text, follow/detach/resume and exact final content verified on the candidate app; only allowed paths changed, 4 new test files, no test weakened.\n\n# F-039 evaluation notes (evaluator a1, round 1)\n\nCandidate: 586345c6f918968f9052d0574af7b25b86065301 (base main 763dadd7cdcad50125ee5932cedd7d4848585d59)\nContract hash: 8f78b6c2dc307973e73f8a25c3e13471e86221cd7d35ff58b684a915533ba42f\n\n## Setup (process safety followed)\n\n- Fresh detached eval worktrees at base and candidate; node_modules reflink-copied via\n  `.loop/link-deps.sh` (plus the 9 hoisted packages missing from main's stale tree,\n  e.g. `@vanilla-extract/vite-plugin`, copied from the attempt worktree — main's\n  node_modules predates apps/desktop's devDeps).\n- Built production renderer in both: `cd apps/desktop && bun run build:renderer`\n  (base and candidate, both exit 0), repacked into a copy of the installed app's\n  `core.asar` (`dist/renderer` replaced, SHA256 integrity recomputed for new files).\n- App copies launched detached with `setsid nohup ... --no-sandbox --ozone-platform-hint=auto`\n  with isolated `--user-data-dir` and their own CDP ports (base 9411, candidate 9412;\n  never the user's 9222/9333). PIDs recorded; stopped only via CDP `Browser.close`\n  and verified gone. The user's running LobeHub (PID 2981451) was never signalled and is\n  still running.\n- Same window 1266x1382, visible + focused (`document.hasFocus()` true) for both;\n  Loop Planner conversation open (`agent/agt_K53pT283AoL6/tpc_bWQaVbsloqnM`),\n  bundle ids differ (base main-DIxfAWdF.js, candidate main-BAdrleK6.js), 121 raw rows /\n  29 rendered rows (virtualized list dataSource length 29), no running operation,\n  scrolled to bottom.\n\n## Perf: desktopPerf --scenario streaming --seconds 5\n\nBase (two runs):  task 903.9 / 882.8 ms/s; layouts 43.8 / 43.6 per s; recalcs 43.8 / 43.6 per s;\n                  longest task 69.4 / 0 ms; p95 gap 22.3 / 22.2 ms\nCandidate (two runs): task 228.8 / 204.9 ms/s; layouts 12.4 / 12.4 per s; recalcs 12.4 / 12.4 per s;\n                  longest task 0 / 0 ms; p95 gap 6.1 / 5.7 ms\nCandidate median: task 216.85 (<=400, 75.7% below base median 893.35), longest 0 (<=60),\n                  p95 5.9 (<=25), layouts/s 12.4 (<=20), recalcs/s 12.4 (not worse than base 43.7).\nCandidate `--check --scenario streaming --seconds 5`: PASS streaming, exit 0.\nAfter each run (base and candidate): 121 raw rows / 29 rendered rows, 0 `perf-*` in\ndbMessagesMap, messagesMap, or DOM; no running ops.\n\n## Trace (~4 s, Tracing categories devtools.timeline,blink, same inline stream at 25 chunks/s)\n\nBase (89 chunks, 4 s): FunctionCall 1177.9 ms, UpdateLayoutTree 1094.5 ms, Layout 18.2 ms,\n  Script 0 (category emits no Script event), total fn+style+layout 2290.6 ms;\n  UpdateLayoutTree count 179 (44.75/s); per-chunk fn+style ~25.5 ms; max fn 12.4, max style 12.3;\n  GC background mark max 25.8.\nCandidate (97 chunks, 4 s): FunctionCall 415.5 ms, UpdateLayoutTree 303.8 ms, Layout 5.5 ms,\n  total 724.8 ms = 68.4% below base; UpdateLayoutTree count 51 (12.75/s, below the 25/s chunk rate);\n  per-chunk fn+style ~7.4 ms; max fn 12.7, max style 11.6; no >=20 ms script/layout event.\nRaw events: /tmp/F-039-eval-trace-base.json, /tmp/F-039-eval-trace-cand.json;\nsummaries /tmp/F-039-eval-{base,cand}-trace-summary.txt.\n\n## Behaviour (candidate app, Loop Planner conversation, real CDP input)\n\nProbe: /tmp/F-039-eval-behavior.mjs, log /tmp/F-039-eval-behavior.log (1.9 MB of chunks? no: 159 chunks).\n- Started an `execAgentRuntime` operation for the open context so the app is \"generating\";\n  created a temp assistant message and streamed `**Chunk N** lorem ipsum...` every 40 ms (25/s).\n- Progressive publication while streaming: DOM `.lobe-markdown` text grew 0 -> 143 -> 287 ->\n  397 -> 545 ... -> 1692 chars across samples ~120 ms apart (updates every ~160-240 ms,\n  6-8/s, far below the 25/s chunk rate) — not frozen, not only at end.\n- At bottom: scrollTop followed scrollHeight each flush, dist to bottom 0 (occasionally 48 for\n  one sample) across 16 samples; scrollTop 9508 -> 10813 while scrollHeight 10659 -> 12012.\n- Scroll up mid-stream (2 real CDP mouseWheel -900): scrollTop moved to 9061 and stayed 9061\n  while chunks 53 -> 76 kept arriving (scrollHeight grew 12218 -> 12846, dist 2006 -> 2634) —\n  no jump-back; detach held.\n- Scroll back to bottom (30 wheel +900): at chunk 137 scrollTop 13477 / dist 0; subsequent\n  samples kept following (scrollTop -> 14182, dist 0/48) — follow resumed.\n- Stop: content = 159 chunks; rendered DOM text normalized == concatenation of all chunks\n  (`true`), 159 <strong>, 159 <p>, innerHTML shows real markdown; chat store content length\n  matched (6729 chars).\n- Finished look: streamed row class, markdown classes\n  (`lobe-markdown lobe-typography lobe-markdown-chat lobe-markdown-latex lobe-markdown-gfm`),\n  font size/line-height/color identical to a finished assistant message row.\n- Cleanup: deleteMessage + completeOperation -> raw 121 / rows 29, 0 perf in store/DOM,\n  0 running ops.\n- `--scenario all --seconds 3`: exit 0; table idle 1.1 / scroll 24.4 / streaming 242.3 /\n  click 607.7 / working 96.3; afterwards 121 raw / 29 rows, no perf message in store or DOM,\n  no running op (the harness's working scenario leaves one completed `op_perf_*` record in the\n  store, as the harness does by design — harness untouched).\n- Screenshot after probes: conversation renders normally, no perf message left.\n\n## Diff / contract hygiene\n\n- 13 files changed, all inside the allowed prefixes:\n  src/features/Conversation/ChatList/... (AutoScroll/followScroll.ts + test, AutoScroll/index.tsx,\n  hooks/useAgentSignalReceipts.ts, ChatList/index.tsx),\n  src/features/Conversation/store/slices/data/action.ts + streamingSync.test.ts,\n  src/store/chat/slices/message/{actions/internals.ts,streamingSignal.ts,streamingSignal.test.ts,\n  transcript/index.ts,transcript/lens.ts,transcript/lens.streaming.test.ts}.\n- 9 modified source files, 4 added test files; no existing test file modified, no test deleted,\n  no `.skip`/`.only`. No harness/budget/README, no package.json/lockfile, no config changes.\n- New tests cover the batching/throttling/scroll coalescing (followScroll, streamingSignal,\n  lens patch, conversation mirror cadence).\n- Not re-run by the evaluator (left to the verdict's acceptance rerun): the listed vitest\n  command, including MessageContent.streaming.test.tsx / useChatMarkdown.test.tsx, and gates.sh.\n\n## Limitations\n\n- Fade-in streaming (`animated`/`enableStream`) could not be observed live because this\n  profile's `transitionMode` is \"smooth\" (animated requires `fadeIn`); those files are not\n  touched by the candidate and the two existing tests are part of the acceptance rerun.\n- `--scenario hidden` was not measured (not part of the manual checks); `idle/scroll/working`\n  were only measured once on candidate (all at/under committed budgets).\n- The trace categories do not emit `Script`/`RunTask` events; used FunctionCall/UpdateLayoutTree/\n  Layout as the script/style/layout measures, consistent between base and candidate.\n Landed as 586345c6f918968f9052d0574af7b25b86065301.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "8f78b6c2dc307973e73f8a25c3e13471e86221cd7d35ff58b684a915533ba42f",
+      "currentAttempt": 1
     },
     {
       "id": "F-040",

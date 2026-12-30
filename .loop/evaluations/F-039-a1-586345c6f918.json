@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-039",
+  "attempt": 1,
+  "attemptId": "F-039-a1",
+  "round": 1,
+  "sha": "586345c6f918968f9052d0574af7b25b86065301",
+  "base": "763dadd7cdcad50125ee5932cedd7d4848585d59",
+  "contractHash": "8f78b6c2dc307973e73f8a25c3e13471e86221cd7d35ff58b684a915533ba42f",
+  "changedFiles": "A\tsrc/features/Conversation/ChatList/components/AutoScroll/followScroll.test.ts\nA\tsrc/features/Conversation/ChatList/components/AutoScroll/followScroll.ts\nM\tsrc/features/Conversation/ChatList/components/AutoScroll/index.tsx\nM\tsrc/features/Conversation/ChatList/hooks/useAgentSignalReceipts.ts\nM\tsrc/features/Conversation/ChatList/index.tsx\nM\tsrc/features/Conversation/store/slices/data/action.ts\nA\tsrc/features/Conversation/store/slices/data/streamingSync.test.ts\nM\tsrc/store/chat/slices/message/actions/internals.ts\nA\tsrc/store/chat/slices/message/streamingSignal.test.ts\nA\tsrc/store/chat/slices/message/streamingSignal.ts\nM\tsrc/store/chat/slices/message/transcript/index.ts\nA\tsrc/store/chat/slices/message/transcript/lens.streaming.test.ts\nM\tsrc/store/chat/slices/message/transcript/lens.ts",
+  "createdAt": "2026-12-30T00:43:11.053Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; BASE=\"$(git merge-base HEAD main)\"; EXTRA=\"$(git diff --name-only --diff-filter=ACMR \"$BASE\" HEAD | grep -E '\\.test\\.tsx?$' | tr '\\n' ' ' || true)\"; rm -f /tmp/F-039.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-039.json --maxWorkers=4 src/store/chat/agents/StreamingHandler.test.ts src/store/chat/slices/message/reducer.test.ts src/store/chat/slices/message/actions/transcript.sync.test.ts src/features/Conversation/Messages/AssistantGroup/components/MessageContent.streaming.test.tsx src/features/Conversation/Messages/AssistantGroup/components/MessageContent.test.tsx src/features/Conversation/Messages/useChatMarkdown.test.tsx src/features/Conversation/ChatList/utils/followRowGrowth.test.ts src/features/Conversation/ChatList/utils/autoScrollFollow.test.ts src/features/Conversation/ChatList/components/AutoScroll/useReplySettling.test.ts src/features/Conversation/store/slices/data/action.test.ts src/features/Conversation/store/slices/data/reducer.test.ts src/features/Conversation/store/slices/data/stabilizeReferences.test.ts src/store/chat/slices/message/actions/internals.topicPreview.test.ts $EXTRA && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-039.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-039.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/store/chat/agents/StreamingHandler.test.ts src/store/chat/slices/message/reducer.test.ts src/store/chat/slices/message/actions/transcript.sync.test.ts src/features/Conversation/Messages/AssistantGroup/components/MessageContent.streaming.test.tsx src/features/Conversation/Messages/AssistantGroup/components/MessageContent.test.tsx src/features/Conversation/Messages/useChatMarkdown.test.tsx src/features/Conversation/ChatList/utils/followRowGrowth.test.ts src/features/Conversation/ChatList/utils/autoScrollFollow.test.ts src/features/Conversation/ChatList/components/AutoScroll/useReplySettling.test.ts src/features/Conversation/store/slices/data/action.test.ts src/features/Conversation/store/slices/data/reducer.test.ts src/features/Conversation/store/slices/data/stabilizeReferences.test.ts src/store/chat/slices/message/actions/internals.topicPreview.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-039 - '(src/store/chat/(agents|slices/message)/|src/features/Conversation/(Messages|Markdown|ChatList|store)/|src/features/Conversation/StoreUpdater|src/services/chat/)' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-039-a1-586345c6f918.log"
+}
