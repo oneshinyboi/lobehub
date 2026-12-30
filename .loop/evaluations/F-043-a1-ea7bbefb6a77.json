@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "F-043",
+  "attempt": 1,
+  "attemptId": "F-043-a1",
+  "round": 1,
+  "sha": "ea7bbefb6a77b12cd232b2655df410b843426b3f",
+  "base": "e686db53769b48a83dd203d22c07f9f4da4a8104",
+  "contractHash": "fee56820513e261bf05896f349f28edfce6a1206746354ca2ccbfdd8614a744b",
+  "changedFiles": "M\tsrc/features/Conversation/ChatList/components/AutoScroll/DebugInspector.tsx\nM\tsrc/features/Conversation/ChatList/components/AutoScroll/index.tsx\nM\tsrc/features/Conversation/ChatList/components/VirtualizedList.tsx\nA\tsrc/features/Conversation/ChatList/components/VirtualizedListBody.tsx\nA\tsrc/features/Conversation/ChatList/components/VirtualizedVList.tsx\nM\tsrc/features/Conversation/ChatList/constants.ts\nM\tsrc/features/Conversation/ChatList/hooks/useConversationScroll.ts\nM\tsrc/features/Conversation/ChatList/hooks/useEarlierHistoryTrigger.ts\nM\tsrc/features/Conversation/ChatList/hooks/useLaterHistoryTrigger.ts\nM\tsrc/features/Conversation/ChatList/hooks/useReadingAnchor.test.ts\nM\tsrc/features/Conversation/ChatList/hooks/useReadingAnchor.ts\nM\tsrc/features/Conversation/ChatList/hooks/useTopicScrollPersist.test.ts\nM\tsrc/features/Conversation/ChatList/hooks/useTopicScrollPersist.ts\nA\tsrc/features/Conversation/ChatList/utils/scrollFrameCoalescer.test.ts\nA\tsrc/features/Conversation/ChatList/utils/scrollFrameCoalescer.ts\nA\tsrc/features/Conversation/ChatList/utils/scrollIndexLookup.test.ts\nA\tsrc/features/Conversation/ChatList/utils/scrollIndexLookup.ts\nM\tsrc/features/Conversation/ChatList/utils/virtualListKeepWindow.test.ts\nM\tsrc/features/Conversation/ChatList/utils/virtualListKeepWindow.ts\nM\tsrc/features/Conversation/Messages/CompressedGroup/index.tsx\nM\tsrc/features/Conversation/store/slices/virtuaList/action.ts\nM\tsrc/features/Conversation/store/slices/virtuaList/initialState.ts\nM\tsrc/features/Conversation/store/slices/virtuaList/scrollState.test.ts\nA\tsrc/features/Conversation/store/slices/virtuaList/scrollViewStore.test.ts\nA\tsrc/features/Conversation/store/slices/virtuaList/scrollViewStore.ts",
+  "createdAt": "2026-12-30T17:20:08.472Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "D=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ ! -d node_modules ]; then sh \"$D/.loop/link-deps.sh\" \"$D\" \"$PWD\"; fi; BASE=\"$(git merge-base HEAD main)\"; EXTRA=\"$(git diff --name-only --diff-filter=ACMR \"$BASE\" HEAD | grep -E '\\.test\\.tsx?$' | tr '\\n' ' ' || true)\"; rm -f /tmp/F-043.json; bunx vitest run --silent='passed-only' --reporter=json --outputFile=/tmp/F-043.json --maxWorkers=4 src/features/Conversation/ChatList/hooks/useConversationScroll.test.ts src/features/Conversation/ChatList/hooks/useTopicScrollPersist.test.ts src/features/Conversation/ChatList/hooks/useReadingAnchor.test.ts src/features/Conversation/ChatList/utils/settleScrollTarget.test.ts src/features/Conversation/ChatList/utils/virtualListKeepWindow.test.ts src/features/Conversation/ChatList/utils/scrollSnapshotStore.test.ts src/features/Conversation/ChatList/utils/keepRowInPlace.test.ts src/features/Conversation/store/slices/virtuaList/action.test.ts src/features/Conversation/store/slices/virtuaList/scrollState.test.ts $EXTRA && node -e \"const fs=require('fs');if(!fs.existsSync('/tmp/F-043.json')){console.error('vitest wrote no report');process.exit(1)}const r=JSON.parse(fs.readFileSync('/tmp/F-043.json','utf8'));if(!r.success){console.error('vitest reported a failure');process.exit(1)}const need=process.argv.slice(1);let bad=0;for(const n of need){const t=r.testResults.find(x=>x.name.endsWith('/'+n));if(!t||t.assertionResults.length===0||t.status!=='passed'){console.error('did not run/pass with tests: '+n);bad=1}else console.log('ran '+n+' ('+t.assertionResults.length+' tests)')}if(bad)process.exit(1)\" src/features/Conversation/ChatList/hooks/useConversationScroll.test.ts src/features/Conversation/ChatList/hooks/useTopicScrollPersist.test.ts src/features/Conversation/ChatList/hooks/useReadingAnchor.test.ts src/features/Conversation/ChatList/utils/settleScrollTarget.test.ts src/features/Conversation/ChatList/utils/virtualListKeepWindow.test.ts src/features/Conversation/ChatList/utils/scrollSnapshotStore.test.ts src/features/Conversation/ChatList/utils/keepRowInPlace.test.ts src/features/Conversation/store/slices/virtuaList/action.test.ts src/features/Conversation/store/slices/virtuaList/scrollState.test.ts",
+      "exit": 0
+    },
+    {
+      "command": "\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"/.loop/gates.sh F-043 - 'src/(features/Conversation/(ChatList|Messages|store/slices/virtuaList|ChatItem)|components/CollapsibleContent)' $(git diff --name-only --diff-filter=ACMR \"$(git merge-base HEAD main)\" HEAD)",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-043-a1-ea7bbefb6a77.log"
+}

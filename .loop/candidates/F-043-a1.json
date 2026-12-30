@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "feature": "F-043",
+  "attempt": 1,
+  "attemptId": "F-043-a1",
+  "base": "e686db53769b48a83dd203d22c07f9f4da4a8104",
+  "head": "0cb6b011d1a79d04a9a518b87666895932b61e80",
+  "branch": "feature/F-043-a1",
+  "contractHash": "fee56820513e261bf05896f349f28edfce6a1206746354ca2ccbfdd8614a744b",
+  "tree": "clean",
+  "changedFiles": [
+    "src/features/Conversation/ChatList/components/AutoScroll/DebugInspector.tsx",
+    "src/features/Conversation/ChatList/components/AutoScroll/index.tsx",
+    "src/features/Conversation/ChatList/components/VirtualizedList.tsx",
+    "src/features/Conversation/ChatList/components/VirtualizedListBody.tsx",
+    "src/features/Conversation/ChatList/components/VirtualizedVList.tsx",
+    "src/features/Conversation/ChatList/constants.ts",
+    "src/features/Conversation/ChatList/hooks/useConversationScroll.ts",
+    "src/features/Conversation/ChatList/hooks/useEarlierHistoryTrigger.ts",
+    "src/features/Conversation/ChatList/hooks/useLaterHistoryTrigger.ts",
+    "src/features/Conversation/ChatList/hooks/useReadingAnchor.test.ts",
+    "src/features/Conversation/ChatList/hooks/useReadingAnchor.ts",
+    "src/features/Conversation/ChatList/hooks/useTopicScrollPersist.test.ts",
+    "src/features/Conversation/ChatList/hooks/useTopicScrollPersist.ts",
+    "src/features/Conversation/ChatList/utils/scrollFrameCoalescer.test.ts",
+    "src/features/Conversation/ChatList/utils/scrollFrameCoalescer.ts",
+    "src/features/Conversation/ChatList/utils/scrollIndexLookup.test.ts",
+    "src/features/Conversation/ChatList/utils/scrollIndexLookup.ts",
+    "src/features/Conversation/ChatList/utils/virtualListKeepWindow.test.ts",
+    "src/features/Conversation/ChatList/utils/virtualListKeepWindow.ts",
+    "src/features/Conversation/Messages/CompressedGroup/index.tsx",
+    "src/features/Conversation/store/slices/virtuaList/action.ts",
+    "src/features/Conversation/store/slices/virtuaList/initialState.ts",
+    "src/features/Conversation/store/slices/virtuaList/scrollState.test.ts",
+    "src/features/Conversation/store/slices/virtuaList/scrollViewStore.test.ts",
+    "src/features/Conversation/store/slices/virtuaList/scrollViewStore.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/components/AutoScroll/DebugInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/components/AutoScroll/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/components/VirtualizedList.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/components/VirtualizedListBody.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/components/VirtualizedVList.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/constants.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/hooks/useConversationScroll.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/hooks/useEarlierHistoryTrigger.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/hooks/useLaterHistoryTrigger.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/hooks/useReadingAnchor.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/hooks/useReadingAnchor.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/hooks/useTopicScrollPersist.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/hooks/useTopicScrollPersist.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/utils/scrollFrameCoalescer.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/utils/scrollFrameCoalescer.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/utils/scrollIndexLookup.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/ChatList/utils/scrollIndexLookup.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/utils/virtualListKeepWindow.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatList/utils/virtualListKeepWindow.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/CompressedGroup/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/store/slices/virtuaList/action.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/store/slices/virtuaList/initialState.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/store/slices/virtuaList/scrollState.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/store/slices/virtuaList/scrollViewStore.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "src/features/Conversation/store/slices/virtuaList/scrollViewStore.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-30T17:36:32.119Z"
+}
