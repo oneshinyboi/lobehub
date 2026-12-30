@@ -244,4 +244,17 @@ describe('useReadingAnchor', () => {
 
     expect(loadReadingAnchor(KEY)?.messageId).toBe('msg_25');
   });
+
+  it('reuses the shared row lookup instead of searching again', () => {
+    const { handle, result, unmount } = renderAnchor({ dataSource: ids(10) });
+    handle.findItemIndex.mockClear();
+    handle.getItemOffset.mockClear();
+
+    act(() => result.current.onScroll(true, 430, { row: 4, rowOffset: 400 }));
+    unmount();
+
+    expect(handle.findItemIndex).not.toHaveBeenCalled();
+    expect(handle.getItemOffset).not.toHaveBeenCalled();
+    expect(loadReadingAnchor(KEY)).toMatchObject({ messageId: 'msg_3', offset: 30 });
+  });
 });

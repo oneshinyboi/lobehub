@@ -1,3 +1,5 @@
+import type { ScrollViewStore } from './scrollViewStore';
+
 /**
  * Scroll methods exposed by VList, stored as callable functions.
  *
@@ -78,6 +80,11 @@ export interface VirtuaListState {
    * Whether the list is currently scrolling
    */
   isScrolling: boolean;
+
+  /**
+   * Per-store scroll view state, created by the virtuaList slice.
+   */
+  scrollViewStore?: ScrollViewStore;
 
   /**
    * Scroll methods from VList instance

@@ -4,14 +4,21 @@ import isEqual from 'fast-deep-equal';
 import type {
   KeyboardEvent,
   PointerEvent,
-  ReactElement,
   ReactNode,
   TouchEvent,
-  WheelEvent,
+  WheelEvent as ReactWheelEvent,
 } from 'react';
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  memo,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import type { VListHandle } from 'virtua';
-import { VList } from 'virtua';
 import { useShallow } from 'zustand/react/shallow';
 
 import { useDevDockMounted } from '@/hooks/useDevDockMounted';
@@ -23,15 +30,21 @@ import {
   dataSelectors,
   inputSelectors,
   messageStateSelectors,
+  type State,
   useConversationStore,
   useConversationStoreApi,
-  virtuaListSelectors,
 } from '../../store';
-import { VLIST_CLASS_NAME } from '../constants';
 import {
-  CONVERSATION_SPACER_TRANSITION_MS,
-  useConversationScroll,
-} from '../hooks/useConversationScroll';
+  getScrollViewStore,
+  useScrollViewField,
+} from '../../store/slices/virtuaList/scrollViewStore';
+import {
+  CONVERSATION_FOOTER_ID,
+  CONVERSATION_HEADER_ID,
+  LEADING_ROWS,
+  VLIST_CLASS_NAME,
+} from '../constants';
+import { useConversationScroll } from '../hooks/useConversationScroll';
 import { useEarlierHistoryTrigger } from '../hooks/useEarlierHistoryTrigger';
 import { useLaterHistoryTrigger } from '../hooks/useLaterHistoryTrigger';
 import { useReadingAnchor } from '../hooks/useReadingAnchor';
@@ -39,36 +52,65 @@ import { useSelectionMessageIds } from '../hooks/useSelectionMessageIds';
 import { type InitialScrollPosition, useTopicScrollPersist } from '../hooks/useTopicScrollPersist';
 import { resolveAutoScrollDetached } from '../utils/autoScrollFollow';
 import type { ResolvedMessageDeepLink } from '../utils/messageDeepLink';
+import { createFrameCoalescer, type FrameCoalescer } from '../utils/scrollFrameCoalescer';
 import {
-  type KeepWindow,
+  createScrollIndexLookup,
+  getScrollDirection,
+  type ScrollAnchorLookup,
+} from '../utils/scrollIndexLookup';
+import {
+  buildKeepMountedIndices,
+  getKeepWindowOffsets,
+  keepWindowFromRows,
   keepWindowMaxRows,
+  type KeepWindowSnapshot,
   nextKeepWindow,
-  resolveKeepWindow,
-  type ScrollDirection,
+  writeKeepMountedIndices,
 } from '../utils/virtualListKeepWindow';
-import AutoScroll from './AutoScroll';
 import { AT_BOTTOM_THRESHOLD } from './AutoScroll/const';
 import { useAutoScrollEnabled } from './AutoScroll/useAutoScrollEnabled';
 import BackBottom from './BackBottom';
-import HistoryPageError from './HistoryPageError';
-import HistoryPageSkeleton from './HistoryPageSkeleton';
 import PrintTranscript from './PrintTranscript';
+import { VirtualizedListBody } from './VirtualizedListBody';
 
 const DebugInspector = lazy(() => import('./AutoScroll/DebugInspector'));
 
-const CONVERSATION_FOOTER_ID = '__conversation_footer__';
-const CONVERSATION_HEADER_ID = '__conversation_header__';
-// One synthetic leading row always precedes the messages: it holds the
-// header slot and, while a page of pre-window history is in flight, the
-// conversation skeleton. Keeping it permanent matters because virtua keys
-// rows by index — inserting a row on load start would shift every index
-// and remount each message, dropping local UI state such as an expanded
-// workflow fold. All index-based APIs exposed to the store (and the hooks
-// that talk to virtua directly) work in MESSAGE index space; this offset
-// translates at the virtua boundary.
-const LEADING_ROWS = 1;
 const USER_SCROLL_INTENT_TTL_MS = 500;
+const SCROLL_END_DEBOUNCE_MS = 150;
 const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp', ' ']);
+const EMPTY_SELECTION_IDS: ReadonlySet<string> = new Set();
+
+interface BackBottomSectionProps {
+  bottomOffset: number;
+}
+
+const BackBottomSection = memo<BackBottomSectionProps>(({ bottomOffset }) => {
+  const storeApi = useConversationStoreApi();
+  const atBottom = useScrollViewField(storeApi, 'atBottom');
+  const hasLaterMessages = useConversationStore(dataSelectors.hasLaterMessages);
+  const scrollToBottom = useConversationStore((s) => s.scrollToBottom);
+
+  // BackBottom is an explicit request to follow again. While streaming, a
+  // smooth scroll aims at the bottom measured at click time and lands short
+  // once the reply has grown, so jump instead and let auto-scroll take over.
+  const handleBackBottom = useCallback(() => {
+    storeApi.getState().updateScrollViewState({ autoScrollDetached: false });
+    scrollToBottom(!messageStateSelectors.isAIGenerating(storeApi.getState()));
+  }, [scrollToBottom, storeApi]);
+
+  return (
+    <WideScreenContainer style={{ position: 'relative' }}>
+      <BackBottom
+        atBottom={atBottom}
+        bottomOffset={bottomOffset}
+        visible={!atBottom && !hasLaterMessages}
+        onScrollToBottom={handleBackBottom}
+      />
+    </WideScreenContainer>
+  );
+});
+
+BackBottomSection.displayName = 'ConversationBackBottomSection';
 
 interface VirtualizedListProps {
   dataSource: string[];
@@ -105,6 +147,7 @@ const VirtualizedList = memo<VirtualizedListProps>(
     resolveMessageRow,
   }) => {
     const isForward = paging === 'forward';
+    const storeApi = useConversationStoreApi();
     const virtuaRef = useRef<VListHandle>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -120,11 +163,23 @@ const VirtualizedList = memo<VirtualizedListProps>(
     // Rows kept mounted after virtua's own render range moves past them. Virtua
     // buffers only on the side the scroll heads toward, so a direction reversal
     // otherwise unmounts and remounts the same heavy rows (and re-runs style
-    // recalc for the whole list). Keyed by the first row id: appending rows
-    // leaves indices intact, prepending a history page shifts them.
-    const [keepWindow, setKeepWindow] = useState<{
+    // recalc for the whole list). The window lives in a ref, and the mounted
+    // array is rewritten in place: a scroll tick updates the next VList render
+    // without scheduling a React render for the outer list or its siblings.
+    const keepWindowRef = useRef<KeepWindowSnapshot | null>(null);
+    const keepMountedArrayRef = useRef<number[]>([]);
+    const keepMountedBaseRef = useRef<{
       firstRowId: string | undefined;
-      window: KeepWindow;
+      isForward: boolean;
+      keepMountedIndices: number[];
+    }>({ firstRowId: dataSource[0], isForward, keepMountedIndices: [] });
+    // Only the minimap reads activeIndex. Skip a write that lands on the same
+    // user-message indicator so row changes inside one turn don't notify every
+    // conversation subscriber twice per tick.
+    const publishedActiveIndexRef = useRef<number | null>(storeApi.getState().activeIndex);
+    const minimapUserIndicesRef = useRef<{
+      indices: number[];
+      messages: State['displayMessages'];
     } | null>(null);
 
     // Per-topic scroll restoration. Provider does not remount on topic switch,
@@ -177,14 +232,39 @@ const VirtualizedList = memo<VirtualizedListProps>(
     const isSelectionMode = useConversationStore(messageStateSelectors.isSelectionMode);
 
     // Store actions
-    const storeApi = useConversationStoreApi();
     const loadEarlierMessages = useConversationStore((s) => s.loadEarlierMessages);
     const loadLaterMessages = useConversationStore((s) => s.loadLaterMessages);
     const registerVirtuaScrollMethods = useConversationStore((s) => s.registerVirtuaScrollMethods);
-    const setScrollState = useConversationStore((s) => s.setScrollState);
-    const scrollToBottom = useConversationStore((s) => s.scrollToBottom);
     const resetVisibleItems = useConversationStore((s) => s.resetVisibleItems);
     const setActiveIndex = useConversationStore((s) => s.setActiveIndex);
+
+    useLayoutEffect(() => {
+      publishedActiveIndexRef.current = null;
+      storeApi.getState().syncScrollViewContext(contextKey);
+    }, [contextKey, storeApi]);
+
+    const resolveMinimapIndicator = useCallback(
+      (index: null | number): null | number => {
+        if (index === null) return null;
+        const messages = storeApi.getState().displayMessages;
+        let cache = minimapUserIndicesRef.current;
+        if (!cache || cache.messages !== messages) {
+          const indices: number[] = [];
+          for (let i = 0; i < messages.length; i += 1) {
+            if (messages[i]?.role === 'user') indices.push(i);
+          }
+          cache = { indices, messages };
+          minimapUserIndicesRef.current = cache;
+        }
+        let position: null | number = null;
+        for (let i = 0; i < cache.indices.length; i += 1) {
+          if (cache.indices[i] <= index) position = i;
+          else break;
+        }
+        return position;
+      },
+      [storeApi],
+    );
 
     const earlierHistory = useEarlierHistoryTrigger({ loadEarlierMessages, virtuaRef });
     const laterHistory = useLaterHistoryTrigger({
@@ -215,14 +295,25 @@ const VirtualizedList = memo<VirtualizedListProps>(
     const markUserScrolling = useCallback(() => {
       // Every wheel/pointer move and every scroll event inside the intent
       // window reports scrolling; only the first transition needs a write.
-      if (!storeApi.getState().isScrolling) {
-        setScrollState({ isScrolling: true });
+      if (!getScrollViewStore(storeApi).getSnapshot().isScrolling) {
+        storeApi.getState().updateScrollViewState({ isScrolling: true });
       }
-      if (scrollEndTimerRef.current) clearTimeout(scrollEndTimerRef.current);
-      scrollEndTimerRef.current = setTimeout(() => {
-        setScrollState({ isScrolling: false });
-      }, 150);
-    }, [setScrollState, storeApi]);
+      if (scrollEndTimerRef.current) return;
+      const checkScrollEnd = () => {
+        scrollEndTimerRef.current = null;
+        const lastInputAt = Math.max(
+          lastUserScrollIntentAtRef.current,
+          lastActiveScrollInputAtRef.current,
+        );
+        const remaining = SCROLL_END_DEBOUNCE_MS - (Date.now() - lastInputAt);
+        if (remaining > 0) {
+          scrollEndTimerRef.current = setTimeout(checkScrollEnd, remaining);
+          return;
+        }
+        storeApi.getState().updateScrollViewState({ isScrolling: false });
+      };
+      scrollEndTimerRef.current = setTimeout(checkScrollEnd, SCROLL_END_DEBOUNCE_MS);
+    }, [storeApi]);
 
     const markActiveScrollInput = useCallback(() => {
       const now = Date.now();
@@ -267,13 +358,19 @@ const VirtualizedList = memo<VirtualizedListProps>(
       [historyTrigger, markActiveScrollInput],
     );
 
-    const handleWheel = useCallback(
-      (event: WheelEvent<HTMLDivElement>) => {
+    // Keep the high-frequency wheel listener native so the browser doesn't pay
+    // React's synthetic event dispatch for every tick; the callback still only
+    // marks intent and lets the coalesced scroll tick do the work.
+    useEffect(() => {
+      const node = containerRef.current;
+      if (!node) return;
+      const onWheel = (event: globalThis.WheelEvent) => {
         markActiveScrollInput();
-        historyTrigger.onWheel(event);
-      },
-      [historyTrigger, markActiveScrollInput],
-    );
+        historyTrigger.onWheel(event as unknown as ReactWheelEvent<HTMLElement>);
+      };
+      node.addEventListener('wheel', onWheel, { capture: true, passive: true });
+      return () => node.removeEventListener('wheel', onWheel, { capture: true });
+    }, [historyTrigger, markActiveScrollInput]);
 
     const handleTouchMove = useCallback(
       (event: TouchEvent<HTMLDivElement>) => {
@@ -283,60 +380,72 @@ const VirtualizedList = memo<VirtualizedListProps>(
       [historyTrigger, markActiveScrollInput],
     );
 
-    const getDistanceToBottom = useCallback(() => {
+    // Handle scroll events: coalesce every scroll notification in a frame and
+    // resolve the shared metrics/index pass once, then fan the result out to
+    // keep-window, active index, reading anchor and scroll persistence.
+    const processScrollTick = useCallback((): void => {
       const ref = virtuaRef.current;
-      if (!ref) return Infinity;
+      const now = Date.now();
+      const hasUserScrollIntent =
+        now - lastUserScrollIntentAtRef.current <= USER_SCROLL_INTENT_TTL_MS;
 
-      return ref.scrollSize - ref.scrollOffset - ref.viewportSize;
-    }, []);
+      if (!ref) {
+        if (hasUserScrollIntent) markUserScrolling();
+        if (publishedActiveIndexRef.current !== null) {
+          publishedActiveIndexRef.current = null;
+          storeApi.getState().updateScrollViewState({ activeIndex: null, atBottom: false });
+        } else {
+          storeApi.getState().updateScrollViewState({ atBottom: false });
+        }
+        return;
+      }
 
-    // Keep the rows around the viewport mounted while the list moves. Runs in
-    // the scroll handler before virtua re-renders with its new range, so the
-    // rows its direction switch drops stay mounted instead of unmounting and
-    // remounting on the next direction reversal.
-    const updateKeepWindow = useCallback(() => {
-      const ref = virtuaRef.current;
-      if (!ref) return;
-      const { viewportSize } = ref;
-      const totalRows = totalRowsRef.current;
-      if (!(viewportSize > 0) || totalRows <= 0) return;
-
-      const offset = ref.scrollOffset;
+      const lookup = createScrollIndexLookup(ref);
+      const { scrollOffset, scrollSize, viewportSize } = lookup.metrics;
       const previousOffset = lastScrollOffsetRef.current;
-      if (previousOffset !== null && previousOffset === offset) return;
-      const direction: ScrollDirection =
-        previousOffset === null
-          ? offset > 0
-            ? 'down'
-            : 'none'
-          : offset < previousOffset
-            ? 'up'
-            : 'down';
-      const desired = resolveKeepWindow((candidate) => ref.findItemIndex(candidate), {
-        bufferSize: typeof window !== 'undefined' ? window.innerHeight : 0,
-        direction,
-        scrollOffset: offset,
-        totalRows,
-        viewportSize,
-      });
-      const maxRows = keepWindowMaxRows(desired);
-      const firstRowId = keepWindowDataSourceRef.current[0];
 
-      setKeepWindow((previous) => {
-        const current = previous && previous.firstRowId === firstRowId ? previous.window : null;
+      // Keep the rows around the viewport mounted while the list moves. Runs
+      // before virtua re-renders with its new range so rows dropped on a
+      // direction switch stay mounted.
+      if (
+        viewportSize > 0 &&
+        totalRowsRef.current > 0 &&
+        (previousOffset === null || previousOffset !== scrollOffset)
+      ) {
+        const direction = getScrollDirection(previousOffset, scrollOffset);
+        const { bottomOffset, topOffset } = getKeepWindowOffsets({
+          bufferSize: typeof window !== 'undefined' ? window.innerHeight : 0,
+          direction,
+          scrollOffset,
+          viewportSize,
+        });
+        const desired = keepWindowFromRows(
+          lookup.rowAt(topOffset),
+          lookup.rowAt(bottomOffset),
+          totalRowsRef.current,
+        );
+        const maxRows = keepWindowMaxRows(desired);
+        const firstRowId = keepWindowDataSourceRef.current[0];
+        const previousSnapshot = keepWindowRef.current;
+        const current =
+          previousSnapshot && previousSnapshot.firstRowId === firstRowId
+            ? previousSnapshot.window
+            : null;
         const next = nextKeepWindow(current, desired, maxRows);
-        if (current && next === current) return previous;
-        return { firstRowId, window: next };
-      });
-    }, []);
+        if (next !== current) {
+          const snapshot: KeepWindowSnapshot = { firstRowId, window: next };
+          keepWindowRef.current = snapshot;
+          writeKeepMountedIndices(keepMountedArrayRef.current, {
+            ...keepMountedBaseRef.current,
+            totalRows: totalRowsRef.current,
+            window: snapshot,
+          });
+        }
+      }
 
-    // Handle scroll events
-    const handleScroll = useCallback(() => {
-      updateKeepWindow();
-      const refForActive = virtuaRef.current;
       const activeFromFindRaw =
-        refForActive && typeof refForActive.findItemIndex === 'function'
-          ? refForActive.findItemIndex(refForActive.scrollOffset + refForActive.viewportSize * 0.25)
+        typeof ref.findItemIndex === 'function'
+          ? lookup.rowAt(scrollOffset + viewportSize * 0.25)
           : null;
       // findItemIndex returns a virtua row index — translate to message space
       // (the header row clamps to the first message).
@@ -345,56 +454,72 @@ const VirtualizedList = memo<VirtualizedListProps>(
           ? Math.max(0, activeFromFindRaw - LEADING_ROWS)
           : null;
 
-      // Not a render subscription: the list never displays activeIndex, and
-      // subscribing re-rendered the whole list each time scrolling or the mount
-      // seed moved it. The action ignores unchanged values.
-      setActiveIndex(activeFromFind);
+      // One top-row lookup and one item offset serve both the reading anchor
+      // and scroll persistence.
+      const topRow = lookup.rowAt(scrollOffset);
+      const anchorLookup: ScrollAnchorLookup = {
+        row: topRow,
+        rowOffset: lookup.itemOffset(topRow),
+      };
 
-      const hasUserScrollIntent =
-        Date.now() - lastUserScrollIntentAtRef.current <= USER_SCROLL_INTENT_TTL_MS;
       if (hasUserScrollIntent) markUserScrolling();
 
-      const distanceToBottom = getDistanceToBottom();
+      const distanceToBottom = scrollSize - scrollOffset - viewportSize;
       const isAtBottom = distanceToBottom <= AT_BOTTOM_THRESHOLD;
 
       // Shrink spacer on scroll up when not streaming
-      const ref = virtuaRef.current;
-      if (ref) {
-        onScrollOffset(ref.scrollOffset, hasUserScrollIntent);
+      onScrollOffset(scrollOffset, hasUserScrollIntent);
 
-        // Programmatic mount/restore scrolls carry no intent and never fetch.
-        if (hasUserScrollIntent) historyTrigger.onUserScroll();
-        recordReadingAnchor(hasUserScrollIntent);
+      // Programmatic mount/restore scrolls carry no intent and never fetch.
+      if (hasUserScrollIntent) historyTrigger.onUserScroll(lookup.metrics);
+      recordReadingAnchor(hasUserScrollIntent, scrollOffset, anchorLookup);
 
-        const autoScrollDetached = resolveAutoScrollDetached({
-          detached: storeApi.getState().autoScrollDetached,
-          distanceToBottom,
-          hasActiveScrollInput:
-            Date.now() - lastActiveScrollInputAtRef.current <= USER_SCROLL_INTENT_TTL_MS,
-          offset: ref.scrollOffset,
-          prevOffset: lastScrollOffsetRef.current,
-        });
-        lastScrollOffsetRef.current = ref.scrollOffset;
-        setScrollState({ atBottom: isAtBottom, autoScrollDetached });
-      } else {
-        setScrollState({ atBottom: isAtBottom });
+      const autoScrollDetached = resolveAutoScrollDetached({
+        detached: getScrollViewStore(storeApi).getSnapshot().autoScrollDetached,
+        distanceToBottom,
+        hasActiveScrollInput: now - lastActiveScrollInputAtRef.current <= USER_SCROLL_INTENT_TTL_MS,
+        offset: scrollOffset,
+        prevOffset: previousOffset,
+      });
+      lastScrollOffsetRef.current = scrollOffset;
+      const lastPublishedActiveIndex = publishedActiveIndexRef.current;
+      const minimapIndicatorChanged =
+        activeFromFind !== lastPublishedActiveIndex &&
+        (activeFromFind === null ||
+          lastPublishedActiveIndex === null ||
+          resolveMinimapIndicator(activeFromFind) !==
+            resolveMinimapIndicator(lastPublishedActiveIndex));
+      let publishedActiveIndex: null | number | undefined;
+      if (minimapIndicatorChanged) {
+        publishedActiveIndex = activeFromFind;
+        publishedActiveIndexRef.current = activeFromFind;
       }
-
-      if (ref) {
-        recordScroll(ref.scrollOffset, isAtBottom);
-      }
+      storeApi.getState().updateScrollViewState({
+        ...(publishedActiveIndex !== undefined ? { activeIndex: publishedActiveIndex } : {}),
+        atBottom: isAtBottom,
+        autoScrollDetached,
+      });
+      recordScroll(scrollOffset, isAtBottom, anchorLookup);
     }, [
-      getDistanceToBottom,
       historyTrigger,
       markUserScrolling,
       onScrollOffset,
       recordReadingAnchor,
       recordScroll,
-      setActiveIndex,
-      setScrollState,
+      resolveMinimapIndicator,
       storeApi,
-      updateKeepWindow,
     ]);
+
+    const processScrollTickRef = useRef(processScrollTick);
+    processScrollTickRef.current = processScrollTick;
+    const scrollCoalescerRef = useRef<FrameCoalescer | null>(null);
+    if (!scrollCoalescerRef.current) {
+      scrollCoalescerRef.current = createFrameCoalescer(() => processScrollTickRef.current());
+    }
+
+    const handleScroll = useCallback(() => {
+      scrollCoalescerRef.current?.schedule();
+    }, []);
 
     // Sending a message is an explicit request to follow the new reply, so it
     // re-attaches auto-scroll even if the user had scrolled away earlier.
@@ -406,21 +531,14 @@ const VirtualizedList = memo<VirtualizedListProps>(
       const lastChanged = lastMessageId !== prevLastMessageIdRef.current;
       prevLastMessageIdRef.current = lastMessageId;
       if (lastChanged && isSecondLastMessageFromUser) {
-        setScrollState({ autoScrollDetached: false });
+        storeApi.getState().updateScrollViewState({ autoScrollDetached: false });
       }
-    }, [isSecondLastMessageFromUser, lastMessageId, setScrollState]);
-
-    // BackBottom is an explicit request to follow again. While streaming, a
-    // smooth scroll aims at the bottom measured at click time and lands short
-    // once the reply has grown, so jump instead and let auto-scroll take over.
-    const handleBackBottom = useCallback(() => {
-      setScrollState({ autoScrollDetached: false });
-      scrollToBottom(!messageStateSelectors.isAIGenerating(storeApi.getState()));
-    }, [scrollToBottom, setScrollState, storeApi]);
+    }, [isSecondLastMessageFromUser, lastMessageId, storeApi]);
 
     const handleScrollEnd = useCallback(() => {
-      setScrollState({ isScrolling: false });
-    }, [setScrollState]);
+      scrollCoalescerRef.current?.flush();
+      storeApi.getState().updateScrollViewState({ isScrolling: false });
+    }, [storeApi]);
 
     // Read by the scroll methods registered once on mount.
     const resolveMessageRowRef = useRef(resolveMessageRow);
@@ -464,6 +582,7 @@ const VirtualizedList = memo<VirtualizedListProps>(
             ? Math.max(0, initialActiveRaw - LEADING_ROWS)
             : null;
         setActiveIndex(initialActive);
+        publishedActiveIndexRef.current = initialActive;
       }
 
       return () => {
@@ -474,6 +593,7 @@ const VirtualizedList = memo<VirtualizedListProps>(
     // Cleanup on unmount
     useEffect(() => {
       return () => {
+        scrollCoalescerRef.current?.cancel();
         resetVisibleItems();
         if (scrollEndTimerRef.current) {
           clearTimeout(scrollEndTimerRef.current);
@@ -483,23 +603,49 @@ const VirtualizedList = memo<VirtualizedListProps>(
 
     // Keep currently-streaming items mounted so vlist recycling never triggers
     // Markdown animation replay when the user scrolls them back into view.
-    const streamingIndices = useConversationStore(
-      useShallow((s) => {
-        const indices: number[] = [];
-        for (let i = 0; i < dataSource.length; i++) {
-          const id = dataSource[i];
-          if (!id) continue;
-          if (messageStateSelectors.isRowGenerating(id)(s)) indices.push(i);
-        }
-        return indices;
-      }),
-    );
+    // Recomputing this scans the whole conversation, so cache it on the inputs
+    // that can change which row is generating; activeIndex/atBottom scroll
+    // writes leave all three references unchanged.
+    const streamingCacheRef = useRef<{
+      dataSource: string[];
+      displayMessages: State['displayMessages'];
+      indices: number[];
+      operationState: State['operationState'];
+    } | null>(null);
+    const streamingIndices = useConversationStore((s) => {
+      const cached = streamingCacheRef.current;
+      if (
+        cached &&
+        cached.dataSource === dataSource &&
+        cached.displayMessages === s.displayMessages &&
+        cached.operationState === s.operationState
+      ) {
+        return cached.indices;
+      }
+
+      const indices: number[] = [];
+      for (let i = 0; i < dataSource.length; i++) {
+        const id = dataSource[i];
+        if (!id) continue;
+        if (messageStateSelectors.isRowGenerating(id)(s)) indices.push(i);
+      }
+      streamingCacheRef.current = {
+        dataSource,
+        displayMessages: s.displayMessages,
+        indices,
+        operationState: s.operationState,
+      };
+      return indices;
+    });
 
     // Also keep items that host the active text selection — unmounting a node
     // containing a Selection endpoint would silently drop the user's highlight.
     const selectedNodeIds = useSelectionMessageIds();
     const selectionMessageIds = useConversationStore(
-      useShallow((s) => new Set([...selectedNodeIds].map((id) => dataSelectors.hostRowOf(id)(s)))),
+      useShallow((s) => {
+        if (selectedNodeIds.size === 0) return EMPTY_SELECTION_IDS;
+        return new Set([...selectedNodeIds].map((id) => dataSelectors.hostRowOf(id)(s)));
+      }),
     );
 
     const keepMountedIndices = useMemo(() => {
@@ -512,11 +658,6 @@ const VirtualizedList = memo<VirtualizedListProps>(
       if (merged.size === streamingIndices.length) return streamingIndices;
       return [...merged].sort((a, b) => a - b);
     }, [dataSource, streamingIndices, selectionMessageIds]);
-
-    const atBottom = useConversationStore(virtuaListSelectors.atBottom);
-    // The bottom of a forward transcript with rounds still to load is not the
-    // conversation's end.
-    const hasLaterMessages = useConversationStore(dataSelectors.hasLaterMessages);
 
     // The ChatInput's floating overlay (TodoProgress + QueueTray) covers the
     // bottom of this scroll viewport like a layer. Extend VList's internal
@@ -556,30 +697,24 @@ const VirtualizedList = memo<VirtualizedListProps>(
     });
 
     totalRowsRef.current = dataWithSlots.length;
-
-    // Row indices for the pre-emptive keep window, in virtua's own row space
-    // (the leading slot row is row 0). Stale once the first row id changes —
-    // that is a prepend or a topic switch, which shifts every index.
-    const keepWindowIndices = useMemo(() => {
-      if (!keepWindow || keepWindow.firstRowId !== dataSource[0]) return [];
-      const maxRow = dataWithSlots.length - 1;
-      const start = Math.max(LEADING_ROWS, Math.min(keepWindow.window.start, maxRow));
-      const end = Math.min(keepWindow.window.end, maxRow);
-      if (start > end) return [];
-
-      return Array.from({ length: end - start + 1 }, (_, index) => start + index);
-    }, [dataSource, dataWithSlots.length, keepWindow]);
-
-    // The leading row is pinned: it is zero-height while idle, and virtua
-    // excludes a zero-height row at the top from its render range, so it
-    // would never mount to show the skeleton it hosts.
-    const keepMountedIndicesWithSlots = useMemo(() => {
-      const mounted = new Set<number>([0, ...keepWindowIndices]);
-      for (const index of keepMountedIndices) mounted.add(index + LEADING_ROWS);
-      if (isForward && dataWithSlots.length > 0) mounted.add(dataWithSlots.length - 1);
-
-      return [...mounted].sort((a, b) => a - b);
-    }, [dataWithSlots.length, isForward, keepMountedIndices, keepWindowIndices]);
+    keepMountedBaseRef.current = {
+      firstRowId: dataSource[0],
+      isForward,
+      keepMountedIndices,
+    };
+    const keepMountedIndicesWithSlots = useMemo(
+      () =>
+        buildKeepMountedIndices({
+          ...keepMountedBaseRef.current,
+          totalRows: dataWithSlots.length,
+          window: keepWindowRef.current,
+        }),
+      // The kept window is mutable through the tick; rebuild here only when the
+      // surrounding rows change.
+      // oxlint-disable-next-line react-hooks/exhaustive-deps
+      [dataSource, dataWithSlots.length, isForward, keepMountedIndices],
+    );
+    keepMountedArrayRef.current = keepMountedIndicesWithSlots;
 
     // Mirror the latest data length into a ref so the scroll-methods registered
     // once on mount can read the current total count (including spacer/footer,
@@ -598,7 +733,6 @@ const VirtualizedList = memo<VirtualizedListProps>(
         onPointerMoveCapture={handlePointerMove}
         onTouchMoveCapture={handleTouchMove}
         onTouchStartCapture={historyTrigger.onTouchStart}
-        onWheelCapture={handleWheel}
       >
         {/* Pinned to the list viewport top; only renders while multi-selecting */}
         <MessageForwardSelectToHere />
@@ -611,108 +745,30 @@ const VirtualizedList = memo<VirtualizedListProps>(
         {/* Without a hint virtua sizes unmeasured rows at 40px, so the first frame
             of a topic mounts every row that fits viewport + buffer at 40px —
             ~20 rows of long replies, each a full markdown parse, for 1–2 visible. */}
-        <VList
-          bufferSize={typeof window !== 'undefined' ? window.innerHeight : 0}
-          className={VLIST_CLASS_NAME}
+        <VirtualizedListBody
           data={dataWithSlots}
-          itemSize={300}
+          dataSourceLength={dataSource.length}
+          firstMessageId={firstMessageId}
+          footerSlot={footerSlot}
+          headerSlot={headerSlot}
+          isAutoScrollEnabled={isAutoScrollEnabled}
+          isForward={isForward}
+          isScrollShrinking={isScrollShrinking}
+          isSelectionMode={isSelectionMode}
+          isSpacerMessage={isSpacerMessage}
+          itemContent={itemContent}
           keepMounted={keepMountedIndicesWithSlots}
-          ref={virtuaRef}
+          paddingBottom={paddingBottom}
+          registerSpacerNode={registerSpacerNode}
           shift={shift}
-          style={{ height: '100%', overflowAnchor: 'none', paddingBottom }}
+          spacerActive={spacerActive}
+          spacerHeight={spacerHeight}
+          virtuaRef={virtuaRef}
           onScroll={handleScroll}
           onScrollEnd={handleScrollEnd}
-        >
-          {(messageId, index): ReactElement => {
-            if (messageId === CONVERSATION_HEADER_ID) {
-              // `shift` makes virtua unshift unmeasured sizes at index 0, so this
-              // pinned row inherits the 300px estimate. While idle it stays
-              // zero-height and its ResizeObserver never fires again, leaving
-              // that much blank above the oldest message once the reader
-              // reaches the top. Re-keying it per first message remounts the
-              // row, and virtua measures a newly mounted row.
-              return (
-                <WideScreenContainer
-                  key={`${messageId}:${firstMessageId}`}
-                  style={{ position: 'relative' }}
-                >
-                  {headerSlot}
-                  <HistoryPageSkeleton side={'earlier'} />
-                  <HistoryPageError side={'earlier'} />
-                </WideScreenContainer>
-              );
-            }
-            if (messageId === CONVERSATION_FOOTER_ID) {
-              return (
-                <WideScreenContainer key={messageId} style={{ position: 'relative' }}>
-                  {isForward && <HistoryPageSkeleton side={'later'} />}
-                  {isForward && <HistoryPageError side={'later'} />}
-                  {footerSlot}
-                </WideScreenContainer>
-              );
-            }
-            if (isSpacerMessage(messageId)) {
-              // Only animate the collapse-to-zero (unmount). Any non-zero height
-              // change (initial mount, shrink as assistant grows) is applied
-              // instantly so virtua's scrollSize updates in a single frame and
-              // scrollToIndex can reach the user message without trailing behind
-              // a 200ms transition.
-              const shouldAnimate = !isScrollShrinking && spacerHeight === 0;
-              return (
-                <WideScreenContainer key={messageId} style={{ position: 'relative' }}>
-                  <div
-                    aria-hidden
-                    ref={registerSpacerNode}
-                    style={{
-                      height: spacerHeight,
-                      pointerEvents: 'none',
-                      transition: shouldAnimate
-                        ? `height ${CONVERSATION_SPACER_TRANSITION_MS}ms ease`
-                        : 'none',
-                      width: '100%',
-                    }}
-                  />
-                </WideScreenContainer>
-              );
-            }
-
-            const isAgentCouncil = messageId.includes('agentCouncil');
-            const messageIndex = index - LEADING_ROWS;
-            const isLastItem = messageIndex === dataSource.length - 1;
-            const content = itemContent(messageIndex, messageId);
-
-            if (isAgentCouncil) {
-              // AgentCouncil needs full width for horizontal scroll
-              return (
-                <div key={messageId} style={{ position: 'relative', width: '100%' }}>
-                  {content}
-                  {/* AutoScroll is placed inside the last Item so it only triggers when the last Item is visible */}
-                  {isLastItem && isAutoScrollEnabled && !spacerActive && <AutoScroll />}
-                </div>
-              );
-            }
-
-            return (
-              <WideScreenContainer
-                fullWidth={isSelectionMode}
-                key={messageId}
-                style={{ position: 'relative' }}
-              >
-                {content}
-                {isLastItem && isAutoScrollEnabled && !spacerActive && <AutoScroll />}
-              </WideScreenContainer>
-            );
-          }}
-        </VList>
+        />
         {/* BackBottom is placed outside VList so it remains visible regardless of scroll position */}
-        <WideScreenContainer style={{ position: 'relative' }}>
-          <BackBottom
-            atBottom={atBottom}
-            bottomOffset={overlayHeight}
-            visible={!atBottom && !hasLaterMessages}
-            onScrollToBottom={handleBackBottom}
-          />
-        </WideScreenContainer>
+        <BackBottomSection bottomOffset={overlayHeight} />
         {printable && <PrintTranscript dataSource={dataSource} itemContent={itemContent} />}
       </div>
     );

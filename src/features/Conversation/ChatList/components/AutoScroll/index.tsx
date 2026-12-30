@@ -7,8 +7,11 @@ import {
   messageStateSelectors,
   useConversationStore,
   useConversationStoreApi,
-  virtuaListSelectors,
 } from '../../../store';
+import {
+  getScrollViewStore,
+  useScrollViewSelector,
+} from '../../../store/slices/virtuaList/scrollViewStore';
 import { followRowGrowth } from '../../utils/followRowGrowth';
 import { createFollowScroll } from './followScroll';
 import { useReplySettling } from './useReplySettling';
@@ -21,14 +24,15 @@ import { useReplySettling } from './useReplySettling';
  * Debug UI and BackBottom button are rendered separately outside VList.
  */
 const AutoScroll = memo(() => {
-  const atBottom = useConversationStore(virtuaListSelectors.atBottom);
-  const autoScrollDetached = useConversationStore(virtuaListSelectors.autoScrollDetached);
-  const isScrolling = useConversationStore(virtuaListSelectors.isScrolling);
-  const isGenerating = useConversationStore(messageStateSelectors.isAIGenerating);
   const storeApi = useConversationStoreApi();
+  const scrollAllowsFollow = useScrollViewSelector(
+    storeApi,
+    (state) => state.atBottom && !state.autoScrollDetached && !state.isScrolling,
+  );
+  const isGenerating = useConversationStore(messageStateSelectors.isAIGenerating);
   const dbMessages = useConversationStore(dataSelectors.dbMessages);
 
-  const shouldAutoScroll = atBottom && !autoScrollDetached && isGenerating && !isScrolling;
+  const shouldAutoScroll = scrollAllowsFollow && isGenerating;
 
   // Get the content length of the last message to monitor streaming output
   const lastMessage = dbMessages.at(-1);
@@ -44,7 +48,7 @@ const AutoScroll = memo(() => {
         getScroller: () => storeApi.getState().virtuaScrollMethods?.getScrollElement?.() ?? null,
         scrollToBottom: (animated) => storeApi.getState().scrollToBottom(animated),
         shouldFollow: () => {
-          const { autoScrollDetached, isScrolling } = storeApi.getState();
+          const { autoScrollDetached, isScrolling } = getScrollViewStore(storeApi).getSnapshot();
           return !autoScrollDetached && !isScrolling;
         },
       }),
@@ -65,8 +69,7 @@ const AutoScroll = memo(() => {
   // the rows until they stay still.
   const { settle, settling } = useReplySettling(isGenerating);
 
-  const shouldFollowGrowth =
-    atBottom && !autoScrollDetached && !isScrolling && (isGenerating || settling);
+  const shouldFollowGrowth = scrollAllowsFollow && (isGenerating || settling);
 
   // Rows also grow outside the content-length change above (e.g. markdown
   // rendering a chunk in a later commit), and virtua only resizes the list

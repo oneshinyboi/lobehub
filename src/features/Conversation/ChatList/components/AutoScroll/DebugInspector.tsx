@@ -6,7 +6,12 @@ import { createPortal } from 'react-dom';
 import { useDevDockStore } from '@/features/DevDock/store';
 import { useDevDockMounted } from '@/hooks/useDevDockMounted';
 
-import { messageStateSelectors, useConversationStore, virtuaListSelectors } from '../../../store';
+import {
+  messageStateSelectors,
+  useConversationStore,
+  useConversationStoreApi,
+} from '../../../store';
+import { useScrollViewSnapshot } from '../../../store/slices/virtuaList/scrollViewStore';
 import { AT_BOTTOM_THRESHOLD } from './const';
 
 export const ScrollDebugThresholdOverlay = memo<{ atBottom: boolean }>(({ atBottom }) => {
@@ -63,9 +68,8 @@ ScrollDebugThresholdOverlay.displayName = 'ScrollDebugThresholdOverlay';
 const DebugInspector = memo(() => {
   const mounted = useDevDockMounted();
   const enabled = useDevDockStore((s) => s.scrollDebug);
-  const atBottom = useConversationStore(virtuaListSelectors.atBottom);
-  const autoScrollDetached = useConversationStore(virtuaListSelectors.autoScrollDetached);
-  const isScrolling = useConversationStore(virtuaListSelectors.isScrolling);
+  const storeApi = useConversationStoreApi();
+  const { atBottom, autoScrollDetached, isScrolling } = useScrollViewSnapshot(storeApi);
   const isGenerating = useConversationStore(messageStateSelectors.isAIGenerating);
   const virtuaScrollMethods = useConversationStore((s) => s.virtuaScrollMethods);
 

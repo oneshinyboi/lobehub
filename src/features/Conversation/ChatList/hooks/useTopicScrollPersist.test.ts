@@ -623,6 +623,31 @@ describe('useTopicScrollPersist', () => {
   });
 
   describe('recordScroll suppression during restore', () => {
+    it('reuses the shared top-row lookup when recording a scroll tick', async () => {
+      const findItemIndex = vi.fn((offset: number) => Math.floor(offset / ROW_HEIGHT));
+      const getItemOffset = vi.fn((index: number) => index * ROW_HEIGHT);
+      const handle = createFakeVList({ findItemIndex, getItemOffset, scrollSize: 6000 });
+
+      const { result } = renderHook(() => useTopicScrollFixture(handle));
+      await advanceFrames(10);
+      await vi.advanceTimersByTimeAsync(300);
+
+      findItemIndex.mockClear();
+      getItemOffset.mockClear();
+      act(() => {
+        result.current.recordScroll(650, false, { row: 3, rowOffset: 600 });
+      });
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(findItemIndex).not.toHaveBeenCalled();
+      expect(getItemOffset).not.toHaveBeenCalled();
+      expect(loadScrollSnapshot('main_agt_1_tpc_a')).toMatchObject({
+        anchorId: 'm3',
+        anchorOffset: 50,
+        offset: 650,
+      });
+    });
+
     it('drops recordScroll calls fired before the restore lands', async () => {
       const startingSnapshot = {
         atBottom: false,

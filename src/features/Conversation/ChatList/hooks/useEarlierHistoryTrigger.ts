@@ -2,6 +2,8 @@ import type { KeyboardEvent, RefObject, TouchEvent, WheelEvent } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
 import type { VListHandle } from 'virtua';
 
+import type { ScrollMetrics } from '../utils/scrollIndexLookup';
+
 /**
  * Distance from the very top (px) under which an upward gesture fetches one
  * round-aligned page of history older than the server's newest-first window.
@@ -31,11 +33,16 @@ export const useEarlierHistoryTrigger = ({
 }: UseEarlierHistoryTriggerOptions) => {
   const touchStartYRef = useRef<number | null>(null);
 
-  const requestIfNearTop = useCallback(() => {
-    const ref = virtuaRef.current;
-    if (!ref || ref.scrollOffset >= EARLIER_HISTORY_TRIGGER_PX) return;
-    void loadEarlierMessages();
-  }, [loadEarlierMessages, virtuaRef]);
+  const requestIfNearTop = useCallback(
+    (metrics?: ScrollMetrics) => {
+      const ref = virtuaRef.current;
+      if (!ref) return;
+      const scrollOffset = metrics?.scrollOffset ?? ref.scrollOffset;
+      if (scrollOffset >= EARLIER_HISTORY_TRIGGER_PX) return;
+      void loadEarlierMessages();
+    },
+    [loadEarlierMessages, virtuaRef],
+  );
 
   /** A scroll event that carries real user intent (programmatic mount/restore scrolls do not). */
   const onUserScroll = requestIfNearTop;

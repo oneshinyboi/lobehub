@@ -48,6 +48,32 @@ describe('setScrollState', () => {
     unsubscribe();
   });
 
+  it('publishes activeIndex together with scroll state in one notification', () => {
+    const store = createTestStore();
+    const listener = vi.fn();
+    const unsubscribe = store.subscribe(listener);
+
+    store.getState().setScrollState({
+      activeIndex: 4,
+      atBottom: false,
+      autoScrollDetached: true,
+    });
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(store.getState().activeIndex).toBe(4);
+    expect(store.getState().atBottom).toBe(false);
+    expect(store.getState().autoScrollDetached).toBe(true);
+
+    // Re-reporting the same combined tick is a no-op.
+    store.getState().setScrollState({
+      activeIndex: 4,
+      atBottom: false,
+      autoScrollDetached: true,
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
   it('does not re-issue an identical update on repeated scroll input', () => {
     // Wheel/pointer input calls markUserScrolling on every event while the list
     // is already scrolling; only the first one may write to the store.

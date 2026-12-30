@@ -2,6 +2,8 @@ import type { KeyboardEvent, RefObject, TouchEvent, WheelEvent } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
 import type { VListHandle } from 'virtua';
 
+import type { ScrollMetrics } from '../utils/scrollIndexLookup';
+
 /**
  * Distance from the end of the loaded rows (px) under which a downward gesture
  * appends the next rounds of a forward transcript. `loadLaterMessages`
@@ -31,12 +33,19 @@ export const useLaterHistoryTrigger = ({
 }: UseLaterHistoryTriggerOptions) => {
   const touchStartYRef = useRef<number | null>(null);
 
-  const requestIfNearEnd = useCallback(() => {
-    const ref = virtuaRef.current;
-    if (!enabled || !ref) return;
-    if (ref.scrollSize - ref.scrollOffset - ref.viewportSize >= LATER_HISTORY_TRIGGER_PX) return;
-    void loadLaterMessages();
-  }, [enabled, loadLaterMessages, virtuaRef]);
+  const requestIfNearEnd = useCallback(
+    (metrics?: ScrollMetrics) => {
+      if (!enabled) return;
+      const ref = virtuaRef.current;
+      if (!ref) return;
+      const scrollOffset = metrics?.scrollOffset ?? ref.scrollOffset;
+      const scrollSize = metrics?.scrollSize ?? ref.scrollSize;
+      const viewportSize = metrics?.viewportSize ?? ref.viewportSize;
+      if (scrollSize - scrollOffset - viewportSize >= LATER_HISTORY_TRIGGER_PX) return;
+      void loadLaterMessages();
+    },
+    [enabled, loadLaterMessages, virtuaRef],
+  );
 
   const onUserScroll = requestIfNearEnd;
 

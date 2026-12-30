@@ -4,6 +4,7 @@ import type { VListHandle } from 'virtua';
 
 import { AT_BOTTOM_THRESHOLD } from '../components/AutoScroll/const';
 import type { ResolvedMessageDeepLink } from '../utils/messageDeepLink';
+import type { ScrollAnchorLookup } from '../utils/scrollIndexLookup';
 import {
   isDraftPromotionKey,
   loadScrollSnapshot,
@@ -153,18 +154,19 @@ export const useTopicScrollPersist = ({
   const restoreSequenceRef = useRef(0);
 
   const resolvePosition = useCallback(
-    (offset: number, atBottom: boolean): ScrollPosition => {
+    (offset: number, atBottom: boolean, anchorLookup?: ScrollAnchorLookup): ScrollPosition => {
       const ref = virtuaRef.current;
       const messages = dataSourceRef.current;
       if (!ref || messages.length === 0) return { atBottom, offset };
 
-      const messageIndex = Math.min(
-        Math.max(ref.findItemIndex(offset) - headerOffset, 0),
-        messages.length - 1,
-      );
+      const rawRow = anchorLookup?.row ?? ref.findItemIndex(offset);
+      const messageIndex = Math.min(Math.max(rawRow - headerOffset, 0), messages.length - 1);
+      const row = headerOffset + messageIndex;
+      const rowOffset =
+        anchorLookup && anchorLookup.row === row ? anchorLookup.rowOffset : ref.getItemOffset(row);
       return {
         anchorId: messages[messageIndex],
-        anchorOffset: offset - ref.getItemOffset(headerOffset + messageIndex),
+        anchorOffset: offset - rowOffset,
         atBottom,
         offset,
       };
@@ -185,9 +187,9 @@ export const useTopicScrollPersist = ({
   }, []);
 
   const recordScroll = useCallback(
-    (offset: number, atBottom: boolean) => {
+    (offset: number, atBottom: boolean, anchorLookup?: ScrollAnchorLookup) => {
       if (restoringRef.current) return;
-      const position = resolvePosition(offset, atBottom);
+      const position = resolvePosition(offset, atBottom, anchorLookup);
       lastKnownRef.current = position;
       pendingWriteRef.current = { ...position, key: contextKey };
       if (flushTimerRef.current) return;

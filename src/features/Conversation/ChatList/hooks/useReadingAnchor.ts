@@ -9,6 +9,7 @@ import {
   type ReadingAnchor,
   saveReadingAnchor,
 } from '../utils/readingAnchorStore';
+import type { ScrollAnchorLookup } from '../utils/scrollIndexLookup';
 import { useDeepLinkHistoryBackfill } from './useDeepLinkHistoryBackfill';
 
 const FLUSH_THROTTLE_MS = 200;
@@ -147,31 +148,36 @@ export const useReadingAnchor = ({
   }, []);
 
   /** Queues the viewport's top message, or a clear when it is on the header. */
-  const recordPosition = useCallback(() => {
-    const ref = virtuaRef.current;
-    if (!ref) return;
+  const recordPosition = useCallback(
+    (scrollOffset?: number, anchorLookup?: ScrollAnchorLookup) => {
+      const ref = virtuaRef.current;
+      if (!ref) return;
 
-    const row = ref.findItemIndex(ref.scrollOffset);
-    const messageIndex = row - headerOffset;
-    const messages = dataSourceRef.current;
-    let anchor: ReadingAnchor | null;
-    if (messageIndex < 0) {
-      anchor = null;
-    } else if (messageIndex < messages.length) {
-      anchor = {
-        messageId: messages[messageIndex],
-        offset: Math.max(0, ref.scrollOffset - ref.getItemOffset(row)),
-        savedAt: Date.now(),
-      };
-    } else {
-      // Footer and spacer rows carry no message to come back to.
-      return;
-    }
+      const offset = scrollOffset ?? ref.scrollOffset;
+      const row = anchorLookup?.row ?? ref.findItemIndex(offset);
+      const rowOffset = anchorLookup?.rowOffset ?? ref.getItemOffset(row);
+      const messageIndex = row - headerOffset;
+      const messages = dataSourceRef.current;
+      let anchor: ReadingAnchor | null;
+      if (messageIndex < 0) {
+        anchor = null;
+      } else if (messageIndex < messages.length) {
+        anchor = {
+          messageId: messages[messageIndex],
+          offset: Math.max(0, offset - rowOffset),
+          savedAt: Date.now(),
+        };
+      } else {
+        // Footer and spacer rows carry no message to come back to.
+        return;
+      }
 
-    pendingWriteRef.current = { anchor, key: contextKeyRef.current };
-    if (flushTimerRef.current) return;
-    flushTimerRef.current = setTimeout(flush, FLUSH_THROTTLE_MS);
-  }, [flush, headerOffset, virtuaRef]);
+      pendingWriteRef.current = { anchor, key: contextKeyRef.current };
+      if (flushTimerRef.current) return;
+      flushTimerRef.current = setTimeout(flush, FLUSH_THROTTLE_MS);
+    },
+    [flush, headerOffset, virtuaRef],
+  );
 
   /**
    * Call on every scroll event. Records the landing position of smooth-scroll
@@ -179,14 +185,14 @@ export const useReadingAnchor = ({
    * Scrolls without input do not record while a restore is pending or running.
    */
   const onScroll = useCallback(
-    (fromUserInput: boolean) => {
+    (fromUserInput: boolean, scrollOffset?: number, anchorLookup?: ScrollAnchorLookup) => {
       if (!enabled) return;
       if (fromUserInput) {
         if (pendingRef.current) setPending(null);
       } else if (pendingRef.current || restoringRef.current) {
         return;
       }
-      recordPosition();
+      recordPosition(scrollOffset, anchorLookup);
     },
     [enabled, recordPosition],
   );

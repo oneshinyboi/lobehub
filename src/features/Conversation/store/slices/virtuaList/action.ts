@@ -2,6 +2,7 @@ import { type StateCreator } from 'zustand';
 
 import { type State } from '../../initialState';
 import { type VirtuaScrollMethods, type VisibleItemMetrics } from './initialState';
+import { createScrollViewStore, type ScrollViewStore } from './scrollViewStore';
 
 export interface VirtuaListAction {
   /**
@@ -13,6 +14,11 @@ export interface VirtuaListAction {
    * Remove visible item and recalculate active index
    */
   removeVisibleItem: (index: number) => void;
+
+  /**
+   * Reset the scroll-transient view state on context switch.
+   */
+  resetScrollViewState: () => void;
 
   /**
    * Reset all visible items (on unmount)
@@ -46,9 +52,27 @@ export interface VirtuaListAction {
   setActiveIndex: (index: number | null) => void;
 
   /**
-   * Update scroll state (atBottom, autoScrollDetached, isScrolling)
+   * Update scroll state (activeIndex, atBottom, autoScrollDetached, isScrolling)
    */
   setScrollState: (state: {
+    activeIndex?: number | null;
+    atBottom?: boolean;
+    autoScrollDetached?: boolean;
+    isScrolling?: boolean;
+  }) => void;
+
+  /**
+   * Reset the scroll-transient view state when the conversation context changes.
+   */
+  syncScrollViewContext: (contextKey: string) => void;
+
+  /**
+   * Update scroll-transient view state, plus activeIndex in the conversation
+   * store when it changed. Keeps scroll ticks off the main store when only
+   * atBottom / autoScrollDetached / isScrolling changed.
+   */
+  updateScrollViewState: (state: {
+    activeIndex?: number | null;
     atBottom?: boolean;
     autoScrollDetached?: boolean;
     isScrolling?: boolean;
@@ -86,104 +110,137 @@ const calculateActiveIndex = (visibleItems: Map<number, VisibleItemMetrics>): nu
   return candidate;
 };
 
-export const virtuaListSlice: StateCreator<State & VirtuaListAction, [], [], VirtuaListAction> = (
-  set,
-  get,
-) => ({
-  registerVirtuaScrollMethods: (methods) => {
-    set({ virtuaScrollMethods: methods });
-  },
+export const virtuaListSlice: StateCreator<
+  State & VirtuaListAction,
+  [],
+  [],
+  VirtuaListAction & { scrollViewStore: ScrollViewStore }
+> = (set, get) => {
+  const scrollViewStore = createScrollViewStore();
 
-  removeVisibleItem: (index) => {
-    const { visibleItems } = get();
-    if (!visibleItems.has(index)) return;
+  return {
+    scrollViewStore,
+    registerVirtuaScrollMethods: (methods) => {
+      set({ virtuaScrollMethods: methods });
+    },
 
-    const newVisibleItems = new Map(visibleItems);
-    newVisibleItems.delete(index);
+    removeVisibleItem: (index) => {
+      const { visibleItems } = get();
+      if (!visibleItems.has(index)) return;
 
-    const activeIndex = calculateActiveIndex(newVisibleItems);
-    set({ activeIndex, visibleItems: newVisibleItems });
-  },
+      const newVisibleItems = new Map(visibleItems);
+      newVisibleItems.delete(index);
 
-  resetVisibleItems: () => {
-    set({ activeIndex: null, visibleItems: new Map() });
-  },
+      const activeIndex = calculateActiveIndex(newVisibleItems);
+      set({ activeIndex, visibleItems: newVisibleItems });
+    },
 
-  scrollToBottom: (smooth = true) => {
-    const { displayMessages, virtuaScrollMethods } = get();
-    if (displayMessages.length === 0) return;
-    if (!virtuaScrollMethods) return;
+    resetVisibleItems: () => {
+      set({ activeIndex: null, visibleItems: new Map() });
+    },
 
-    if (!smooth) {
-      virtuaScrollMethods.scrollToEnd();
-      return;
-    }
+    resetScrollViewState: () => {
+      scrollViewStore.reset();
+    },
 
-    // Target the true last item rather than the last message — VList may
-    // append trailing items (spacer, SubAgent footer hint) that would
-    // otherwise be left below the viewport and keep atBottom = false.
-    const totalCount = virtuaScrollMethods.getTotalCount();
-    const targetIndex = Math.max(totalCount - 1, displayMessages.length - 1);
+    syncScrollViewContext: (contextKey) => {
+      scrollViewStore.syncContext(contextKey);
+    },
 
-    virtuaScrollMethods.scrollToIndex(targetIndex, {
-      align: 'end',
-      smooth,
-    });
-  },
+    updateScrollViewState: (state) => {
+      const { activeIndex, ...viewState } = state;
+      scrollViewStore.update(viewState);
+      if (activeIndex !== undefined && get().activeIndex !== activeIndex) {
+        set({ activeIndex });
+      }
+    },
 
-  scrollToIndex: (index, options) => {
-    const { virtuaScrollMethods } = get();
-    virtuaScrollMethods?.scrollToIndex(index, options);
-  },
+    scrollToBottom: (smooth = true) => {
+      const { displayMessages, virtuaScrollMethods } = get();
+      if (displayMessages.length === 0) return;
+      if (!virtuaScrollMethods) return;
 
-  scrollToMessage: (messageId, options) => {
-    get().virtuaScrollMethods?.scrollToMessage(messageId, options);
-  },
+      if (!smooth) {
+        virtuaScrollMethods.scrollToEnd();
+        return;
+      }
 
-  setActiveIndex: (index) => {
-    // Scroll handlers call this on every scroll event; skipping equal values
-    // keeps activeIndex subscribers (minimap) from waking up for nothing.
-    if (get().activeIndex === index) return;
-    set({ activeIndex: index });
-  },
+      // Target the true last item rather than the last message — VList may
+      // append trailing items (spacer, SubAgent footer hint) that would
+      // otherwise be left below the viewport and keep atBottom = false.
+      const totalCount = virtuaScrollMethods.getTotalCount();
+      const targetIndex = Math.max(totalCount - 1, displayMessages.length - 1);
 
-  setScrollState: (state) => {
-    const current = get();
-    const next: typeof state = {};
+      virtuaScrollMethods.scrollToIndex(targetIndex, {
+        align: 'end',
+        smooth,
+      });
+    },
 
-    // Scroll handlers report these on every scroll event. Publish only the
-    // fields that actually changed so an equal report wakes no subscriber (and
-    // schedules no render).
-    if (state.atBottom !== undefined && state.atBottom !== current.atBottom) {
-      next.atBottom = state.atBottom;
-    }
-    if (
-      state.autoScrollDetached !== undefined &&
-      state.autoScrollDetached !== current.autoScrollDetached
-    ) {
-      next.autoScrollDetached = state.autoScrollDetached;
-    }
-    if (state.isScrolling !== undefined && state.isScrolling !== current.isScrolling) {
-      next.isScrolling = state.isScrolling;
-    }
+    scrollToIndex: (index, options) => {
+      const { virtuaScrollMethods } = get();
+      virtuaScrollMethods?.scrollToIndex(index, options);
+    },
 
-    if (
-      next.atBottom === undefined &&
-      next.autoScrollDetached === undefined &&
-      next.isScrolling === undefined
-    ) {
-      return;
-    }
+    scrollToMessage: (messageId, options) => {
+      get().virtuaScrollMethods?.scrollToMessage(messageId, options);
+    },
 
-    set(next);
-  },
+    setActiveIndex: (index) => {
+      // Scroll handlers call this on every scroll event; skipping equal values
+      // keeps activeIndex subscribers (minimap) from waking up for nothing.
+      if (get().activeIndex === index) return;
+      set({ activeIndex: index });
+    },
 
-  upsertVisibleItem: (index, metrics) => {
-    const { visibleItems } = get();
-    const newVisibleItems = new Map(visibleItems);
-    newVisibleItems.set(index, metrics);
+    setScrollState: (state) => {
+      const current = get();
+      const next: typeof state = {};
 
-    const activeIndex = calculateActiveIndex(newVisibleItems);
-    set({ activeIndex, visibleItems: newVisibleItems });
-  },
-});
+      if (state.activeIndex !== undefined && state.activeIndex !== current.activeIndex) {
+        next.activeIndex = state.activeIndex;
+      }
+      if (state.atBottom !== undefined && state.atBottom !== current.atBottom) {
+        next.atBottom = state.atBottom;
+      }
+      if (
+        state.autoScrollDetached !== undefined &&
+        state.autoScrollDetached !== current.autoScrollDetached
+      ) {
+        next.autoScrollDetached = state.autoScrollDetached;
+      }
+      if (state.isScrolling !== undefined && state.isScrolling !== current.isScrolling) {
+        next.isScrolling = state.isScrolling;
+      }
+
+      // Keep the legacy/main-store view fields in step for consumers that read
+      // the conversation store snapshot, while runtime scroll ticks use the
+      // lightweight scroll view store instead.
+      scrollViewStore.update({
+        atBottom: state.atBottom,
+        autoScrollDetached: state.autoScrollDetached,
+        isScrolling: state.isScrolling,
+      });
+
+      if (
+        next.activeIndex === undefined &&
+        next.atBottom === undefined &&
+        next.autoScrollDetached === undefined &&
+        next.isScrolling === undefined
+      ) {
+        return;
+      }
+
+      set(next);
+    },
+
+    upsertVisibleItem: (index, metrics) => {
+      const { visibleItems } = get();
+      const newVisibleItems = new Map(visibleItems);
+      newVisibleItems.set(index, metrics);
+
+      const activeIndex = calculateActiveIndex(newVisibleItems);
+      set({ activeIndex, visibleItems: newVisibleItems });
+    },
+  };
+};

@@ -18,6 +18,8 @@ const log = debug('lobe:conversation:scroll');
 export const CONVERSATION_SPACER_ID = '__conversation_spacer__';
 export const CONVERSATION_SPACER_TRANSITION_MS = 200;
 
+const isSpacerMessage = (id: string) => id === CONVERSATION_SPACER_ID;
+
 const SCROLL_SHRINK_END_DELAY_MS = 150;
 
 // The send scroll fires before the spacer row exists, so virtua clamps it and
@@ -675,7 +677,7 @@ export const useConversationScroll = ({
 
   return {
     isScrollShrinking,
-    isSpacerMessage: (id: string) => id === CONVERSATION_SPACER_ID,
+    isSpacerMessage,
     listData,
     onScrollOffset,
     registerSpacerNode,

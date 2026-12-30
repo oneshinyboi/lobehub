@@ -26,6 +26,7 @@ import { densityTokens } from '@/styles/density.stylex';
 import { shinyTextStyles } from '@/styles/loading';
 
 import { dataSelectors, useConversationStore, useConversationStoreApi } from '../../store';
+import { getScrollViewStore } from '../../store/slices/virtuaList/scrollViewStore';
 import { useCompressedHistoryInline } from '../Contexts/CompressedHistoryInlineContext';
 import { CompactIcon } from './CompactIcon';
 import CompressedMessageItem from './CompressedMessageItem';
@@ -131,7 +132,11 @@ const CompressedGroupMessage = memo<CompressedGroupMessageProps>(({ id }) => {
   const isGeneratingSummary = isCompressionSummaryGenerating(runningOp?.type);
 
   const storeApi = useConversationStoreApi();
-  useFollowCompressingRow(isGeneratingSummary && historyInline, storeApi.getState);
+  const getScrollState = useCallback(() => {
+    const { atBottom, autoScrollDetached } = getScrollViewStore(storeApi).getSnapshot();
+    return { atBottom, autoScrollDetached, scrollToBottom: storeApi.getState().scrollToBottom };
+  }, [storeApi]);
+  useFollowCompressingRow(isGeneratingSummary && historyInline, getScrollState);
   const isSlow = useIsSlow(isGeneratingSummary);
 
   const showPanelContent = shouldShowCompressedGroupPanel({
