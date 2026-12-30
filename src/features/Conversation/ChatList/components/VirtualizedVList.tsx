@@ -96,7 +96,6 @@ interface RenderedSnapshot {
   hides: boolean[];
   indices: number[];
   isNegative: boolean;
-  isScrolling: boolean;
   keepMounted: number[];
   offsets: number[];
   rangeEnd: number;
@@ -151,7 +150,6 @@ export const VirtualizedVList = ({
     keepMountedRef.current = keepMounted;
   }, [bufferSize, keepMounted, onScroll, onScrollEnd]);
 
-  const isScrolling = store.$isScrolling();
   const totalSize = store.$getTotalSize();
   const isNegative = scroller.$isNegative();
   const [rangeStart, rangeEnd] = store.$getRange(bufferSize);
@@ -185,7 +183,6 @@ export const VirtualizedVList = ({
     hides,
     indices: mountedIndices,
     isNegative,
-    isScrolling,
     keepMounted: keepMounted ? [...keepMounted] : [],
     offsets,
     rangeEnd,
@@ -198,14 +195,9 @@ export const VirtualizedVList = ({
       const previous = renderedSnapshotRef.current;
       if (!previous) return true;
 
-      const nextIsScrolling = store.$isScrolling();
       const nextTotalSize = store.$getTotalSize();
       const nextIsNegative = scroller.$isNegative();
-      if (
-        previous.isScrolling !== nextIsScrolling ||
-        previous.totalSize !== nextTotalSize ||
-        previous.isNegative !== nextIsNegative
-      ) {
+      if (previous.totalSize !== nextTotalSize || previous.isNegative !== nextIsNegative) {
         return true;
       }
 
@@ -307,12 +299,15 @@ export const VirtualizedVList = ({
     >
       <div
         ref={containerRef}
+        // Deliberately no `pointerEvents: none` while scrolling. That style is
+        // inherited, so toggling it invalidates every mounted message node and
+        // makes hit-testing walk the whole virtualized subtree; keeping content
+        // pointer-interactive keeps scroll hit-tests at the content node.
         style={{
           contain: 'size style',
           flex: 'none',
           height: totalSize,
           overflowAnchor: 'none',
-          pointerEvents: isScrolling ? 'none' : undefined,
           position: 'relative',
           width: '100%',
         }}
