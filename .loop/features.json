@@ -3582,7 +3582,7 @@
       "title": "Catalogs: model-bank and builtin tool manifests as embedded JSON",
       "description": "Decision 030 section 2; design .loop/design/native-foundation.md section 3. scripts/native generator (Bun; needs repo node_modules) dumps packages/model-bank (aiModels + modelProviders via its exports) and the manifest of every packages/builtin-tool-* package (46 packages) to embedded JSON assets in apps/desktop-mygo (go:embed), with a Go drift test against source fingerprints (like F-054/F-055). Locale catalogs are not here: they come with the i18n feature.",
       "passes": false,
-      "state": "open",
+      "state": "contract_defect",
       "evidence": null,
       "contract": ".loop/contracts/F-057.json",
       "branch": "feature/F-057-a1",
@@ -3590,7 +3590,28 @@
         "stampedAt": "2026-12-31T08:37:36.731Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-057-a1",
+          "number": 1,
+          "base": "090a2fcbe6ccd90c1c9ae68c9fb96008e224070d",
+          "branch": "feature/F-057-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-057-a1",
+          "contractHash": "bfac316b054c516d21c5f4e1aa10f4e704659b67b5e0dbb233d783d455e3ebe9",
+          "state": "contract_defect",
+          "createdAt": "2026-12-31T09:06:59.362Z",
+          "implementTaskId": "task_79bDSYoDg9P9",
+          "implementTaskIdentifier": "T-175",
+          "error": "The contract's core manifest claim is false for 1 of the 44 tracked packages. At base 090a2fc there are indeed 44 tracked packages/builtin-tool-* directories, but only 43 export any BuiltinToolManifest: importing every module of all 44 packages through Bun (packages/builtin-tool-*/src, non-test .ts) finds 47 BuiltinToolManifest objects across 43 packages (agent-signal 4, goal 3, webhook 2, skills 2 — manifest.ts and manifest.desktop.ts both identifier 'builtin-skills' — and 1 each for the other 39), 46 unique identifiers. packages/builtin-tool-claude-code has NO manifest module and NO BuiltinToolManifest object anywhere: its tracked files are package.json, src/index.ts (re-exports types), src/types.ts (only ClaudeCodeIdentifier = 'claude-code', the ClaudeCodeApiName enum of wire tool names, and arg interfaces) and React client renderers; no meta/systemRole/api/parameters exists for it in the repo (it is an adapter-backed heterogeneous-agent tool, not in packages/builtin-tools' manifest lists). Therefore the contract's claim 'the manifest of every tracked packages/builtin-tool-* package (44 packages ... importing each package's manifest module(s))' and its required test 'one manifest entry per tracked packages/builtin-tool-* package (44), each with a non-empty identifier and api list' cannot be satisfied from the sources: a 44-entry test would force either fabricating a manifest/api list for claude-code that does not exist in its exports or dropping claude-code from the 44 count. Please revise the contract: either require one manifest entry per manifest-bearing package (43 packages, 47 manifest objects, 46 identifiers) and handle claude-code explicitly (e.g. record its identifier with an empty manifest and a note, or exempt it), or specify exactly what claude-code's entry should contain. Model-bank side checks out: LOBE_DEFAULT_MODEL_LIST = 2040 cards, getDefaultModelProviderList() = 91 provider cards through Bun.",
+          "outcome": {
+            "kind": "contract_defect",
+            "comment": "F-057 a1: CONTRACT_DEFECT (implementer) at base 090a2fcbe6cc. The contract's core manifest claim is false for 1 of the 44 tracked packages. At base 090a2fc there are indeed 44 tracked packages/builtin-tool-* directories, but only 43 export any BuiltinToolManifest: importing every module of all 44 packages through Bun (packages/builtin-tool-*/src, non-test .ts) finds 47 BuiltinToolManifest objects across 43 packages (agent-signal 4, goal 3, webhook 2, skills 2 — manifest.ts and manifest.desktop.ts both identifier 'builtin-skills' — and 1 each for the other 39), 46 unique identifiers. packages/builtin-tool-claude-code has NO manifest module and NO BuiltinToolManifest object anywhere: its tracked files are package.json, src/index.ts (re-exports types), src/types.ts (only ClaudeCodeIdentifier = 'claude-code', the ClaudeCodeApiName enum of wire tool names, and arg interfaces) and React client renderers; no meta/systemRole/api/parameters exists for it in the repo (it is an adapter-backed heterogeneous-agent tool, not in packages/builtin-tools' manifest lists). Therefore the contract's claim 'the manifest of every tracked packages/builtin-tool-* package (44 packages ... importing each package's manifest module(s))' and its required test 'one manifest entry per tracked packages/builtin-tool-* package (44), each with a non-empty identifier and api list' cannot be satisfied from the sources: a 44-entry test would force either fabricating a manifest/api list for claude-code that does not exist in its exports or dropping claude-code from the 44 count. Please revise the contract: either require one manifest entry per manifest-bearing package (43 packages, 47 manifest objects, 46 identifiers) and handle claude-code explicitly (e.g. record its identifier with an empty manifest and a note, or exempt it), or specify exactly what claude-code's entry should contain. Model-bank side checks out: LOBE_DEFAULT_MODEL_LIST = 2040 cards, getDefaultModelProviderList() = 91 provider cards through Bun. Planner intervention required."
+          }
+        }
+      ],
+      "contractHash": "bfac316b054c516d21c5f4e1aa10f4e704659b67b5e0dbb233d783d455e3ebe9",
+      "currentAttempt": 1
     }
   ]
 }
