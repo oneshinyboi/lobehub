@@ -155,3 +155,100 @@ func TestSendStreamErrorKeepsReasoningReceivedSoFar(t *testing.T) {
 		t.Errorf("reasoning deltas before the error = %q, want %q", reasoning, want)
 	}
 }
+
+// TestSendStreamLobeSSEReasoningAndTextEvents checks the chat route's own
+// LobeHub SSE protocol: event: reasoning JSON-string data lands in the
+// reasoning callback and event: text JSON-string data in the answer
+// callback, in order and never mixed; a reasoning payload object with a
+// string content or text field is accepted too, unknown events and fields
+// stay ignored, and the stream ends cleanly at its stop event without
+// [DONE].
+func TestSendStreamLobeSSEReasoningAndTextEvents(t *testing.T) {
+	f := newFixture(t, streamSSE(
+		"id: m1\nevent: data\ndata: {\"id\":\"m1\",\"role\":\"assistant\",\"type\":\"message\"}",
+		"id: m1\nevent: reasoning\ndata: \"Let me \"",
+		"id: m1\nevent: text\ndata: \"Hel\"",
+		"id: m1\nevent: usage\ndata: {\"totalTokens\":5}",
+		"id: m1\nevent: reasoning\ndata: \"think.\"",
+		"id: m1\nevent: reasoning\ndata: {\"content\":\" (object content)\",\"duration\":12}",
+		"id: m1\nevent: reasoning\ndata: {\"text\":\" (object text)\",\"other\":\"ignored\"}",
+		"id: m1\nevent: reasoning\ndata: {\"content\":42}",
+		"id: m1\nevent: text\ndata: \"lo\"",
+		"id: m1\nevent: stop\ndata: \"message_stop\"",
+	))
+	var text, reasoning []string
+	err := New(f.svc).SendStream(context.Background(), testAgent(), nil, "Hi",
+		func(delta string) { text = append(text, delta) },
+		func(delta string) { reasoning = append(reasoning, delta) },
+	)
+	if err != nil {
+		t.Fatalf("SendStream: %v", err)
+	}
+	if want := []string{"Hel", "lo"}; !slices.Equal(text, want) {
+		t.Errorf("content deltas = %q, want %q", text, want)
+	}
+	if want := []string{"Let me ", "think.", " (object content)", " (object text)"}; !slices.Equal(reasoning, want) {
+		t.Errorf("reasoning deltas = %q, want %q", reasoning, want)
+	}
+	if got := strings.Join(text, ""); got != "Hello" {
+		t.Errorf("answer buffer = %q, want Hello (not polluted by the reasoning)", got)
+	}
+	if got := strings.Join(reasoning, ""); got != "Let me think. (object content) (object text)" {
+		t.Errorf("reasoning buffer = %q", got)
+	}
+}
+
+// TestSendStreamLobeSSEReasoningOnly checks a LobeHub stream that carries
+// only event: reasoning chunks: the reasoning callback receives them all and
+// the answer callback gets nothing.
+func TestSendStreamLobeSSEReasoningOnly(t *testing.T) {
+	f := newFixture(t, streamSSE(
+		"id: m1\nevent: reasoning\ndata: \"Step one. \"",
+		"id: m1\nevent: reasoning\ndata: \"Step two.\"",
+		"id: m1\nevent: stop\ndata: \"message_stop\"",
+	))
+	var text, reasoning []string
+	err := New(f.svc).SendStream(context.Background(), testAgent(), nil, "Hi",
+		func(delta string) { text = append(text, delta) },
+		func(delta string) { reasoning = append(reasoning, delta) },
+	)
+	if err != nil {
+		t.Fatalf("SendStream: %v", err)
+	}
+	if len(text) != 0 {
+		t.Errorf("content deltas = %q, want none for a reasoning-only stream", text)
+	}
+	if want := []string{"Step one. ", "Step two."}; !slices.Equal(reasoning, want) {
+		t.Errorf("reasoning deltas = %q, want %q", reasoning, want)
+	}
+}
+
+// TestSendStreamLobeSSEErrorKeepsReasoningAndPartialAnswer checks that an
+// event: error on the LobeHub stream ends the call with the error after
+// delivering the reasoning and partial answer received up to then to their
+// callbacks.
+func TestSendStreamLobeSSEErrorKeepsReasoningAndPartialAnswer(t *testing.T) {
+	f := newFixture(t, streamSSE(
+		"id: m1\nevent: reasoning\ndata: \"Half a thought\"",
+		"id: m1\nevent: text\ndata: \"Partial answer\"",
+		"id: m1\nevent: reasoning\ndata: \", then\"",
+		"id: m1\nevent: error\ndata: {\"message\":\"upstream exploded\",\"type\":\"ProviderBizError\"}",
+	))
+	var text, reasoning []string
+	err := New(f.svc).SendStream(context.Background(), testAgent(), nil, "Hi",
+		func(delta string) { text = append(text, delta) },
+		func(delta string) { reasoning = append(reasoning, delta) },
+	)
+	if err == nil {
+		t.Fatal("SendStream error = nil, want the stream error")
+	}
+	if !strings.Contains(err.Error(), "upstream exploded") {
+		t.Errorf("error = %q, want it to contain upstream exploded", err)
+	}
+	if want := []string{"Partial answer"}; !slices.Equal(text, want) {
+		t.Errorf("content deltas before the error = %q, want %q", text, want)
+	}
+	if want := []string{"Half a thought", ", then"}; !slices.Equal(reasoning, want) {
+		t.Errorf("reasoning deltas before the error = %q, want %q", reasoning, want)
+	}
+}

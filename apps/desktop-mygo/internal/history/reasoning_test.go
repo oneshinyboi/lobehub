@@ -7,19 +7,32 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
-// TestManagerReadsMessageReasoning checks that message.getMessages rows
-// carrying a non-empty reasoning field keep it beside the content answer,
-// while rows without one (or with an empty one) leave it empty.
+// TestManagerReadsMessageReasoning checks that message.getMessages rows keep
+// the reasoning text beside the content answer for the server's real
+// ModelReasoning object shape ({"content":"...","duration":...}) and for a
+// plain JSON string (the compatibility shape), while rows without reasoning
+// or with an empty content leave it empty.
 func TestManagerReadsMessageReasoning(t *testing.T) {
-	reasoning := "Let me think it through."
-	empty := ""
-	answer := "The answer"
+	const objectReasoning = "Let me think it through."
+	const stringReasoning = "Legacy plain-string reasoning."
+	const answer = "The answer"
+	const empty = ""
 	stub := sessiontest.New()
 	t.Cleanup(stub.Close)
 	stub.SetMessages("t-1",
-		sessiontest.Message{Id: "m-1", Role: "assistant", Content: &answer, Reasoning: &reasoning},
+		sessiontest.Message{
+			Id: "m-1", Role: "assistant", Content: strptr(answer),
+			Reasoning: &sessiontest.ModelReasoning{Content: objectReasoning, Duration: 1200},
+		},
 		sessiontest.Message{Id: "m-2", Role: "user", Content: strptr("Question")},
-		sessiontest.Message{Id: "m-3", Role: "assistant", Content: &answer, Reasoning: &empty},
+		sessiontest.Message{
+			Id: "m-3", Role: "assistant", Content: strptr(answer),
+			ReasoningText: strptr(stringReasoning),
+		},
+		sessiontest.Message{
+			Id: "m-4", Role: "assistant", Content: strptr(answer),
+			Reasoning: &sessiontest.ModelReasoning{Content: empty, Duration: 10},
+		},
 	)
 	svc := newSignedIn(t, stub)
 	m := history.New(svc)
@@ -30,16 +43,19 @@ func TestManagerReadsMessageReasoning(t *testing.T) {
 		return m.State().MessagesStatus == history.Ready
 	})
 	ms := m.State().Messages
-	if len(ms) != 3 {
-		t.Fatalf("messages = %d, want 3", len(ms))
+	if len(ms) != 4 {
+		t.Fatalf("messages = %d, want 4", len(ms))
 	}
-	if ms[0].Reasoning != reasoning || ms[0].Content != answer {
-		t.Errorf("assistant message = %+v, want content %q with reasoning %q", ms[0], answer, reasoning)
+	if ms[0].Reasoning != objectReasoning || ms[0].Content != answer {
+		t.Errorf("ModelReasoning object message = %+v, want content %q with reasoning %q", ms[0], answer, objectReasoning)
 	}
 	if ms[1].Reasoning != "" {
 		t.Errorf("user message reasoning = %q, want empty", ms[1].Reasoning)
 	}
-	if ms[2].Reasoning != "" || ms[2].Content != answer {
-		t.Errorf("assistant message without reasoning = %+v, want content %q and empty reasoning", ms[2], answer)
+	if ms[2].Reasoning != stringReasoning || ms[2].Content != answer {
+		t.Errorf("plain-string reasoning message = %+v, want content %q with reasoning %q", ms[2], answer, stringReasoning)
+	}
+	if ms[3].Reasoning != "" || ms[3].Content != answer {
+		t.Errorf("empty reasoning message = %+v, want content %q and empty reasoning", ms[3], answer)
 	}
 }

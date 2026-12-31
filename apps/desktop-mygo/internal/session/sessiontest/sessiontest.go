@@ -52,22 +52,42 @@ type Topic struct {
 	Title *string
 }
 
-// Message is a message message.getMessages answers with; a nil Content or
-// Reasoning sends null.
-type Message struct {
-	Id        string
-	Role      string
-	Content   *string
-	Reasoning *string
+// ModelReasoning is the server's ModelReasoning object in a message's
+// reasoning field: the reasoning text and the time it took in milliseconds.
+type ModelReasoning struct {
+	Content  string
+	Duration int
 }
 
-// ChatDelta is one delta the chat route streams in a choices[0].delta
-// chunk: Content is the answer text and Reasoning is the reasoning_content;
-// either may be empty.
+// Message is a message message.getMessages answers with; a nil Content sends
+// null. Reasoning sends the server's ModelReasoning object
+// ({"content":"...","duration":...}); when it is nil, ReasoningText, when
+// non-nil, sends a plain JSON string in the reasoning field instead (the
+// legacy shape).
+type Message struct {
+	Id            string
+	Role          string
+	Content       *string
+	Reasoning     *ModelReasoning
+	ReasoningText *string
+}
+
+// ChatDelta is one delta of the chat route's reply: Content is an answer
+// chunk and Reasoning is a reasoning chunk; either may be empty.
 type ChatDelta struct {
 	Content   string
 	Reasoning string
 }
+
+// chatShape is the wire shape the chat route streams: the raw OpenAI-style
+// choices-delta chunks of the walking skeleton, or LobeHub's own SSE
+// protocol with event: reasoning / event: text JSON-string events.
+type chatShape int
+
+const (
+	chatShapeChoices chatShape = iota
+	chatShapeLobe
+)
 
 // Request is one API request the server received.
 type Request struct {
@@ -161,13 +181,14 @@ type Server struct {
 
 	// chatStatus, when non-zero, makes the chat route answer it with
 	// chatErrorBody instead of streaming chunks; chatDeltas are the deltas
-	// streamed as SSE followed by [DONE]; chatStreamError, when non-empty,
-	// ends the stream with an error event carrying it instead of [DONE];
-	// chatGate, when non-nil, holds the chat answer after its first chunk
-	// until ReleaseChat.
+	// streamed in chatShape's wire shape; chatStreamError, when non-empty,
+	// ends the stream with an error event carrying it instead of the final
+	// stop; chatGate, when non-nil, holds the chat answer after its first
+	// delta until ReleaseChat.
 	chatStatus      int
 	chatErrorBody   string
 	chatDeltas      []ChatDelta
+	chatShape       chatShape
 	chatStreamError string
 	chatGate        chan struct{}
 	chatDelay       time.Duration
@@ -382,8 +403,9 @@ func (s *Server) ChatRequests() []ChatRequest {
 	return out
 }
 
-// SetChatChunks sets the text deltas the chat route streams, as SSE
-// choices[0].delta.content chunks followed by data: [DONE].
+// SetChatChunks sets the text deltas the chat route streams in the raw
+// OpenAI-style choices format, as SSE choices[0].delta.content chunks
+// followed by data: [DONE].
 func (s *Server) SetChatChunks(chunks ...string) {
 	deltas := make([]ChatDelta, 0, len(chunks))
 	for _, chunk := range chunks {
@@ -391,22 +413,36 @@ func (s *Server) SetChatChunks(chunks ...string) {
 	}
 	s.mu.Lock()
 	s.chatDeltas = deltas
+	s.chatShape = chatShapeChoices
 	s.chatStatus, s.chatErrorBody, s.chatStreamError = 0, "", ""
 	s.mu.Unlock()
 }
 
-// SetChatDeltas sets the deltas the chat route streams, in order: each
-// carries an answer content chunk, a reasoning_content chunk or both,
-// followed by data: [DONE].
+// SetChatDeltas sets the deltas the chat route streams in the raw
+// OpenAI-style choices format, in order: each carries an answer content
+// chunk, a reasoning_content chunk or both, followed by data: [DONE].
 func (s *Server) SetChatDeltas(deltas ...ChatDelta) {
 	s.mu.Lock()
 	s.chatDeltas = append([]ChatDelta(nil), deltas...)
+	s.chatShape = chatShapeChoices
+	s.chatStatus, s.chatErrorBody, s.chatStreamError = 0, "", ""
+	s.mu.Unlock()
+}
+
+// SetLobeChatDeltas sets the deltas the chat route streams in LobeHub's own
+// SSE protocol, in order: each delta's Reasoning is an event: reasoning
+// JSON-string chunk and its Content an event: text JSON-string chunk, between
+// the stream's message data event and its stop event.
+func (s *Server) SetLobeChatDeltas(deltas ...ChatDelta) {
+	s.mu.Lock()
+	s.chatDeltas = append([]ChatDelta(nil), deltas...)
+	s.chatShape = chatShapeLobe
 	s.chatStatus, s.chatErrorBody, s.chatStreamError = 0, "", ""
 	s.mu.Unlock()
 }
 
 // FailChatStream makes the chat route stream its configured deltas and then
-// end with an error event carrying message instead of data: [DONE], so a
+// end with an error event carrying message instead of a normal finish, so a
 // test can see what arrived before the stream failed.
 func (s *Server) FailChatStream(message string) {
 	s.mu.Lock()
@@ -603,8 +639,14 @@ func (s *Server) serveMessages(w http.ResponseWriter, topicId string) {
 			content = *message.Content
 		}
 		reasoning := any(nil)
-		if message.Reasoning != nil {
-			reasoning = *message.Reasoning
+		switch {
+		case message.Reasoning != nil:
+			reasoning = map[string]any{
+				"content":  message.Reasoning.Content,
+				"duration": message.Reasoning.Duration,
+			}
+		case message.ReasoningText != nil:
+			reasoning = *message.ReasoningText
 		}
 		items = append(items, map[string]any{
 			"id":        message.Id,
@@ -684,6 +726,7 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 	}
 	status, errBody := s.chatStatus, s.chatErrorBody
 	deltas := append([]ChatDelta(nil), s.chatDeltas...)
+	shape := s.chatShape
 	streamError := s.chatStreamError
 	gate := s.chatGate
 	delay := s.chatDelay
@@ -707,6 +750,10 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 		if fl, ok := w.(http.Flusher); ok {
 			fl.Flush()
 		}
+	}
+	if shape == chatShapeLobe {
+		writeLobeChat(w, deltas, streamError, gate, delay, flush)
+		return
 	}
 	for i, d := range deltas {
 		delta := map[string]any{}
@@ -737,6 +784,43 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 	}
 	_, _ = io.WriteString(w, "data: [DONE]\n\n")
 	flush()
+}
+
+// writeLobeChat streams the chat route's reply in LobeHub's own SSE
+// protocol: an opening message data event, then an id/event/data event for
+// each reasoning and text chunk in order, and finally the stop event (or the
+// error event when the stream is set to fail).
+func writeLobeChat(w io.Writer, deltas []ChatDelta, streamError string, gate chan struct{}, delay time.Duration, flush func()) {
+	writeLobeEvent(w, "data", map[string]any{"id": "chat-1", "role": "assistant", "type": "message"})
+	for i, d := range deltas {
+		if d.Reasoning != "" {
+			writeLobeEvent(w, "reasoning", d.Reasoning)
+		}
+		if d.Content != "" {
+			writeLobeEvent(w, "text", d.Content)
+		}
+		flush()
+		if i == 0 && gate != nil {
+			<-gate
+		}
+		if delay > 0 && i < len(deltas)-1 {
+			time.Sleep(delay)
+		}
+	}
+	if streamError != "" {
+		writeLobeEvent(w, "error", map[string]any{"message": streamError, "type": "ProviderBizError"})
+		flush()
+		return
+	}
+	writeLobeEvent(w, "stop", "message_stop")
+	flush()
+}
+
+// writeLobeEvent writes one LobeHub SSE event: the id, event and JSON data
+// lines the server's sseEncoderStage emits.
+func writeLobeEvent(w io.Writer, event string, data any) {
+	payload, _ := json.Marshal(data)
+	_, _ = fmt.Fprintf(w, "id: chat-1\nevent: %s\ndata: %s\n\n", event, payload)
 }
 
 func (s *Server) serveHandoff(w http.ResponseWriter, r *http.Request) {

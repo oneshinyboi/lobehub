@@ -553,10 +553,7 @@ func parseMessages(value any) ([]Message, error) {
 			}
 		}
 		if len(item.Reasoning) > 0 {
-			var reasoning string
-			if json.Unmarshal(item.Reasoning, &reasoning) == nil {
-				message.Reasoning = reasoning
-			}
+			message.Reasoning = parseReasoning(item.Reasoning)
 		}
 		if item.CreatedAt != nil {
 			message.CreatedAt = *item.CreatedAt
@@ -564,4 +561,25 @@ func parseMessages(value any) ([]Message, error) {
 		messages = append(messages, message)
 	}
 	return messages, nil
+}
+
+// parseReasoning reads the reasoning field of a message.getMessages row: the
+// server stores it as a ModelReasoning object ({"content":"...","duration":
+// ...}) whose content is the reasoning text, and older payloads carry a plain
+// JSON string; both shapes yield the reasoning text.
+func parseReasoning(raw json.RawMessage) string {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	var object struct {
+		Content json.RawMessage `json:"content"`
+	}
+	if json.Unmarshal(raw, &object) != nil || len(object.Content) == 0 {
+		return ""
+	}
+	if json.Unmarshal(object.Content, &text) != nil {
+		return ""
+	}
+	return text
 }

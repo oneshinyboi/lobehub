@@ -10,18 +10,18 @@ import (
 )
 
 // readStream reads a text/event-stream body incrementally and calls onText
-// for every answer delta in it and onReasoning for every reasoning delta,
-// in order.
+// for every answer chunk in it and onReasoning for every reasoning chunk,
+// in order, so the two buffers never mix.
 //
-// The walking skeleton's stream is a sequence of `data: {...}` JSON lines
-// whose `choices[0].delta.content` is the next piece of the assistant's
-// answer and whose `choices[0].delta.reasoning_content` is the next piece of
-// its reasoning; the two are delivered to their own callbacks, so one never
-// pollutes the other. The stream ends at `data: [DONE]`; unknown fields and
-// empty deltas are ignored. The server's own chat route speaks LobeHub's SSE
-// protocol as well, where `event: text` carries a JSON string of the delta,
-// and errors arrive as `event: error`; those are read too, and a stream that
-// ends without [DONE] finishes cleanly at its end.
+// Two stream shapes arrive: the LobeHub chat route's own SSE protocol, where
+// `event: text` carries a JSON string answer chunk and `event: reasoning`
+// carries a JSON string reasoning chunk (an object with a string content or
+// text field is accepted too), and the walking skeleton's raw OpenAI-style
+// `data: {...}` lines whose `choices[0].delta.content` is the next piece of
+// the answer and `choices[0].delta.reasoning_content` the next piece of its
+// reasoning. The stream ends at `data: [DONE]` or at the end of the body;
+// unknown events, unknown fields and empty deltas are ignored, and errors
+// arrive as an `event: error` or an in-chunk error.
 func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(string)) error {
 	if onText == nil {
 		onText = func(string) {}
@@ -112,10 +112,12 @@ func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(strin
 }
 
 // handleEvent handles one SSE event: [DONE] stops the stream; an error
-// event or a chunk with an error is a stream error; a text event carries a
-// JSON string delta and a JSON object carries choices[0].delta.content and
-// choices[0].delta.reasoning_content, each to its own callback. Empty
-// deltas and events and fields it does not know are ignored.
+// event or a chunk with an error is a stream error; an event: text payload
+// (a JSON string, or an object with a string content or text field) is an
+// answer chunk; an event: reasoning payload is a reasoning chunk; and a raw
+// JSON object carries choices[0].delta.content and
+// choices[0].delta.reasoning_content. Empty deltas and events and fields it
+// does not know are ignored.
 func handleEvent(event, payload string, onText, onReasoning func(string)) (stop bool, err error) {
 	payload = strings.TrimSpace(payload)
 	if payload == "" {
@@ -133,12 +135,30 @@ func handleEvent(event, payload string, onText, onReasoning func(string)) (stop 
 	}
 	switch v := value.(type) {
 	case string:
-		if event == "text" && v != "" {
+		if v == "" {
+			return false, nil
+		}
+		switch event {
+		case "text":
 			onText(v)
+		case "reasoning":
+			onReasoning(v)
 		}
 	case map[string]any:
 		if e, ok := v["error"]; ok && e != nil {
 			return false, streamErrorValue(e)
+		}
+		switch event {
+		case "text":
+			if chunk := eventField(v); chunk != "" {
+				onText(chunk)
+			}
+			return false, nil
+		case "reasoning":
+			if chunk := eventField(v); chunk != "" {
+				onReasoning(chunk)
+			}
+			return false, nil
 		}
 		if choices, ok := v["choices"].([]any); ok && len(choices) > 0 {
 			if first, ok := choices[0].(map[string]any); ok {
@@ -154,6 +174,18 @@ func handleEvent(event, payload string, onText, onReasoning func(string)) (stop 
 		}
 	}
 	return false, nil
+}
+
+// eventField returns the chunk an event payload object carries in its
+// content or text field, when either is a non-empty string.
+func eventField(v map[string]any) string {
+	if s, ok := v["content"].(string); ok && s != "" {
+		return s
+	}
+	if s, ok := v["text"].(string); ok && s != "" {
+		return s
+	}
+	return ""
 }
 
 // streamError reads the server's stream error payload (LobeHub's error

@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -19,19 +20,29 @@ func thinkingButton(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 	return b
 }
 
+// thinkingButtons returns the accessible info of every Thinking toggle row,
+// top to bottom.
+func thinkingButtons(tt *ui.Tester) []ui.AccessInfo {
+	rows := buttonsNamed(tt, "Thinking")
+	slices.SortFunc(rows, byPosition)
+	return rows
+}
+
 // TestShellChatThinkingStreamsThenCollapsesAndToggles checks the Thinking
-// block of a streamed reply: while the reasoning streams the block is
-// expanded and shows the reasoning text live; when the stream completes it
-// collapses to a single muted "Thinking" row above the answer (still
-// rendered as native Markdown); clicking the row or pressing Enter/Space on
-// it toggles the reasoning text; Copy copies the answer content only.
+// block of a streamed reply over the real LobeHub SSE protocol (event:
+// reasoning / event: text JSON-string events): while the reasoning streams
+// the block is expanded and shows the reasoning text live; when the stream
+// completes it collapses to a single muted "Thinking" row above the answer
+// (still rendered as native Markdown); clicking the row or pressing
+// Enter/Space on it toggles the reasoning text; Copy copies the answer
+// content only.
 func TestShellChatThinkingStreamsThenCollapsesAndToggles(t *testing.T) {
 	const reasoningText = "First thought, second thought."
 	const answerRaw = "The **answer**."
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", "You are helpful."))
-		s.SetChatDeltas(
+		s.SetLobeChatDeltas(
 			sessiontest.ChatDelta{Reasoning: "First thought, "},
 			sessiontest.ChatDelta{Content: "The "},
 			sessiontest.ChatDelta{Reasoning: "second thought."},
@@ -140,7 +151,7 @@ func TestShellChatNoThinkingWithoutReasoning(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
-		s.SetChatChunks("Plain **reply**")
+		s.SetLobeChatDeltas(sessiontest.ChatDelta{Content: "Plain **reply**"})
 		s.HoldChat()
 	})
 	t.Cleanup(f.stub.ReleaseChat)
@@ -172,22 +183,33 @@ func TestShellChatNoThinkingWithoutReasoning(t *testing.T) {
 	}
 }
 
-// TestShellChatHistoryReasoningCollapsedAndToggleable checks that a history
-// message whose server message carries a non-empty reasoning field shows the
-// same Thinking block, collapsed initially and toggleable, with its content
-// as the answer; a message without reasoning shows no block, read-only
-// history keeps Copy only, and Copy copies the answer content only.
+// TestShellChatHistoryReasoningCollapsedAndToggleable checks that history
+// messages whose server message carries a non-empty reasoning field — the
+// real ModelReasoning object ({"content":"...","duration":...}) and the
+// plain-string compatibility shape — show the same Thinking block, collapsed
+// initially and toggleable, with their content as the answer; a message
+// without reasoning shows no block, read-only history keeps Copy only, and
+// Copy copies the answer content only.
 func TestShellChatHistoryReasoningCollapsedAndToggleable(t *testing.T) {
 	const reasoning = "Saved reasoning about the answer."
+	const legacyReasoning = "Legacy reasoning stored as a plain string."
 	const answer = "Saved **answer**"
+	const legacyAnswer = "Legacy **answer**"
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
 		s.SetTopics("agt-1", sessiontest.Topic{Id: "t-1", Title: strptr("First chat")})
 		s.SetMessages("t-1",
 			sessiontest.Message{Id: "m-1", Role: "user", Content: strptr("Saved **question**")},
-			sessiontest.Message{Id: "m-2", Role: "assistant", Content: strptr(answer), Reasoning: strptr(reasoning)},
-			sessiontest.Message{Id: "m-3", Role: "assistant", Content: strptr("No reasoning reply")},
+			sessiontest.Message{
+				Id: "m-2", Role: "assistant", Content: strptr(answer),
+				Reasoning: &sessiontest.ModelReasoning{Content: reasoning, Duration: 1200},
+			},
+			sessiontest.Message{
+				Id: "m-3", Role: "assistant", Content: strptr(legacyAnswer),
+				ReasoningText: strptr(legacyReasoning),
+			},
+			sessiontest.Message{Id: "m-4", Role: "assistant", Content: strptr("No reasoning reply")},
 		)
 	})
 	openChat(t, f, "Researcher")
@@ -196,45 +218,57 @@ func TestShellChatHistoryReasoningCollapsedAndToggleable(t *testing.T) {
 		t.Fatalf("click First chat: %v", err)
 	}
 	eventually(t, f.tt, "the saved messages", func() bool {
-		return f.tt.HasText("answer") && f.tt.HasText("No reasoning reply")
+		return f.tt.HasText("Saved answer") && f.tt.HasText("Legacy answer") && f.tt.HasText("No reasoning reply")
 	})
 
-	// Only the message with reasoning shows a Thinking row, collapsed.
-	if got := buttonsNamed(f.tt, "Thinking"); len(got) != 1 {
-		t.Fatalf("Thinking rows in history = %d, want 1 (only the message with reasoning); texts %q", len(got), f.tt.Texts())
+	// Both reasoning messages (the object shape and the plain string) show a
+	// Thinking row, collapsed; the message without reasoning shows none.
+	rows := thinkingButtons(f.tt)
+	if len(rows) != 2 {
+		t.Fatalf("Thinking rows in history = %d, want 2 (one per message with reasoning); texts %q", len(rows), f.tt.Texts())
 	}
-	row := thinkingButton(t, f.tt)
-	if row.Expanded {
-		t.Errorf("history Thinking row = %+v, want collapsed initially", row)
+	if rows[0].Expanded || rows[1].Expanded {
+		t.Errorf("history Thinking rows = %+v, want both collapsed initially", rows)
 	}
-	if f.tt.HasText(reasoning) {
-		t.Errorf("collapsed history Thinking block shows reasoning; texts %q", f.tt.Texts())
+	if f.tt.HasText(reasoning) || f.tt.HasText(legacyReasoning) {
+		t.Errorf("collapsed history Thinking blocks show reasoning; texts %q", f.tt.Texts())
 	}
 	if !f.tt.HasExactText("Thinking") {
 		t.Errorf("history Thinking row missing; texts %q", f.tt.Texts())
 	}
 
-	// Clicking the row expands the saved reasoning; Enter collapses it and
-	// Space expands it again.
+	// Clicking the first row expands the ModelReasoning content only;
+	// clicking the second expands the plain-string reasoning too.
 	clickButtonNamed(t, f.tt, "Thinking", 0)
-	eventually(t, f.tt, "the expanded history Thinking block", func() bool {
-		return f.tt.HasText(reasoning)
+	eventually(t, f.tt, "the expanded ModelReasoning Thinking block", func() bool {
+		return f.tt.HasText(reasoning) && !f.tt.HasText(legacyReasoning)
 	})
-	if b := thinkingButton(t, f.tt); !b.Expanded {
-		t.Errorf("history Thinking row after click = %+v, want expanded", b)
+	rows = thinkingButtons(f.tt)
+	if !rows[0].Expanded || rows[1].Expanded {
+		t.Errorf("history Thinking rows after the first click = %+v, want only the first expanded", rows)
 	}
+	clickButtonNamed(t, f.tt, "Thinking", 1)
+	eventually(t, f.tt, "the expanded plain-string Thinking block", func() bool {
+		return f.tt.HasText(legacyReasoning)
+	})
+	rows = thinkingButtons(f.tt)
+	if !rows[0].Expanded || !rows[1].Expanded {
+		t.Errorf("history Thinking rows after the second click = %+v, want both expanded", rows)
+	}
+
+	// Enter on the first focused row collapses it and Space expands it again.
 	if err := f.tt.Focus("Thinking"); err != nil {
 		t.Fatalf("focus the history Thinking row: %v", err)
 	}
 	f.tt.Key(0, ui.KeyEnter)
-	eventually(t, f.tt, "the history Thinking block collapsed by Enter", func() bool {
+	eventually(t, f.tt, "the first history Thinking block collapsed by Enter", func() bool {
 		return !f.tt.HasText(reasoning)
 	})
-	if b := thinkingButton(t, f.tt); b.Expanded {
-		t.Errorf("history Thinking row after Enter = %+v, want collapsed", b)
+	if rows := thinkingButtons(f.tt); rows[0].Expanded {
+		t.Errorf("history Thinking row 0 after Enter = %+v, want collapsed", rows[0])
 	}
 	f.tt.Key(0, ui.KeySpace)
-	eventually(t, f.tt, "the history Thinking block expanded by Space", func() bool {
+	eventually(t, f.tt, "the first history Thinking block expanded by Space", func() bool {
 		return f.tt.HasText(reasoning)
 	})
 
@@ -249,14 +283,18 @@ func TestShellChatHistoryReasoningCollapsedAndToggleable(t *testing.T) {
 		t.Errorf("Delete buttons in read-only history = %d, want 0", got)
 	}
 
-	// Copy on the assistant message copies its answer content, not its
+	// Copy on the reasoning messages copies their answer content, not the
 	// reasoning.
 	eventually(t, f.tt, "the history Copy buttons", func() bool {
-		return len(buttonsNamed(f.tt, "Copy")) == 3
+		return len(buttonsNamed(f.tt, "Copy")) == 4
 	})
 	clickCopy(t, f.tt, 1)
 	if got := f.tt.Clipboard(); got != answer {
-		t.Errorf("clipboard after the history assistant Copy = %q, want the answer content only %q", got, answer)
+		t.Errorf("clipboard after the ModelReasoning message's Copy = %q, want the answer content only %q", got, answer)
+	}
+	clickCopy(t, f.tt, 2)
+	if got := f.tt.Clipboard(); got != legacyAnswer {
+		t.Errorf("clipboard after the plain-string message's Copy = %q, want the answer content only %q", got, legacyAnswer)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -311,7 +349,7 @@ func TestShellChatReasoningFollowsMessageActions(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", "You are helpful."))
-		s.SetChatDeltas(
+		s.SetLobeChatDeltas(
 			sessiontest.ChatDelta{Reasoning: "First reasoning"},
 			sessiontest.ChatDelta{Content: "First answer"},
 		)
@@ -328,7 +366,7 @@ func TestShellChatReasoningFollowsMessageActions(t *testing.T) {
 	}
 
 	// Regenerate replaces the whole reply, including its reasoning.
-	f.stub.SetChatDeltas(
+	f.stub.SetLobeChatDeltas(
 		sessiontest.ChatDelta{Reasoning: "Second reasoning"},
 		sessiontest.ChatDelta{Content: "Second answer"},
 	)
@@ -363,7 +401,7 @@ func TestShellChatReasoningFollowsMessageActions(t *testing.T) {
 
 	// Edit on a user message drops that message and the reply after it,
 	// reasoning included.
-	f.stub.SetChatDeltas(
+	f.stub.SetLobeChatDeltas(
 		sessiontest.ChatDelta{Reasoning: "Third reasoning"},
 		sessiontest.ChatDelta{Content: "Third answer"},
 	)
