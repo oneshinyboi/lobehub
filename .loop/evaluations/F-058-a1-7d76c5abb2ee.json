@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-058",
+  "attempt": 1,
+  "attemptId": "F-058-a1",
+  "round": 1,
+  "sha": "7d76c5abb2ee2524b95a68eca808e6bfe77abc79",
+  "base": "109b40cb91e7093fec32d1b2b959296c8afaeafa",
+  "contractHash": "d3a1924f4b02b5193d88617a69636fe3aef56b80ec176da9d4871e3a119e606e",
+  "changedFiles": "M\tapps/desktop-mygo/internal/app/app.go\nA\tapps/desktop-mygo/internal/app/history_test.go\nA\tapps/desktop-mygo/internal/history/history.go\nA\tapps/desktop-mygo/internal/history/history_test.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nA\tapps/desktop-mygo/internal/shell/chat_history_test.go\nM\tapps/desktop-mygo/internal/shell/chat_test.go\nM\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/trpc/client.go\nA\tapps/desktop-mygo/internal/trpc/token_test.go",
+  "createdAt": "2026-12-31T12:09:15.124Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'topic.getTopics' apps/desktop-mygo/internal",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'message.getMessages' apps/desktop-mygo/internal",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-058-a1-7d76c5abb2ee.log"
+}

@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "feature": "F-058",
+  "attempt": 1,
+  "attemptId": "F-058-a1",
+  "base": "109b40cb91e7093fec32d1b2b959296c8afaeafa",
+  "head": "7d76c5abb2ee2524b95a68eca808e6bfe77abc79",
+  "branch": "feature/F-058-a1",
+  "contractHash": "d3a1924f4b02b5193d88617a69636fe3aef56b80ec176da9d4871e3a119e606e",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/app/app.go",
+    "apps/desktop-mygo/internal/app/history_test.go",
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/history/history_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_history_test.go",
+    "apps/desktop-mygo/internal/shell/chat_test.go",
+    "apps/desktop-mygo/internal/shell/session_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/trpc/client.go",
+    "apps/desktop-mygo/internal/trpc/token_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/app.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/app/history_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/history_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_history_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/session_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/client.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/token_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T12:03:06.700Z"
+}

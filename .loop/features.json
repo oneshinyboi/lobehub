@@ -3867,8 +3867,8 @@
       "id": "F-058",
       "title": "Chat history: topic list and a topic's messages from the server",
       "description": "P1 chat core first slice: when an agent's chat is open, load the agent's topics (topic.getTopics) into a conversation list with loading/empty/error+Retry; selecting a topic loads its messages (message.getMessages) read-only into the message list (user plain, assistant markdown); New chat returns to the F-052 composer; tRPC over the existing client with Bearer auth and 401 refresh+retry; hermetic tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-058.json",
       "branch": "feature/F-058-a1",
@@ -3876,7 +3876,44 @@
         "stampedAt": "2026-12-31T11:49:06.118Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-058-a1",
+          "number": 1,
+          "base": "109b40cb91e7093fec32d1b2b959296c8afaeafa",
+          "branch": "feature/F-058-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-058-a1",
+          "contractHash": "d3a1924f4b02b5193d88617a69636fe3aef56b80ec176da9d4871e3a119e606e",
+          "state": "landed",
+          "createdAt": "2026-12-31T11:49:31.004Z",
+          "implementTaskId": "task_OWn93xEz8hIX",
+          "implementTaskIdentifier": "T-205",
+          "head": "7d76c5abb2ee2524b95a68eca808e6bfe77abc79",
+          "candidate": ".loop/candidates/F-058-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_W9zVOPBsEjsX",
+              "taskIdentifier": "T-208",
+              "sha": "7d76c5abb2ee2524b95a68eca808e6bfe77abc79",
+              "at": "2026-12-31T12:03:10.484Z"
+            }
+          ],
+          "evaluatorTaskId": "task_W9zVOPBsEjsX",
+          "evaluatorTaskIdentifier": "T-208",
+          "verificationRound": 1,
+          "mergeSha": "7d76c5abb2ee2524b95a68eca808e6bfe77abc79",
+          "receipt": ".loop/evaluations/F-058-a1-7d76c5abb2ee.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-058 a1: PASS at 7d76c5abb2ee2524b95a68eca808e6bfe77abc79. Chat history works on the built native app: opening an agent loads its conversations from the server, selecting one shows its user/assistant messages with markdown, and New chat restores the F-052 composer; 401 refresh/retry, error+Retry, empty/loading, and sign-out clearing verified.\n\n# F-058 evaluation notes — candidate 7d76c5abb2ee2524b95a68eca808e6bfe77abc79\n\n## Verdict: pass\n\nExercised the built candidate (`apps/desktop-mygo`, `GOPROXY=off go build`) inside a private\nheadless niri desk (`f058eval`, 2560x1440) against a local fake LobeHub server\n(127.0.0.1:18058) implementing OIDC handoff/token, `/api/v1/workspaces`, `/api/v1/agents`,\n`/trpc/lambda/topic.getTopics`, `/trpc/lambda/message.getMessages` (superjson results/errors)\nand `/webapi/chat/openai` SSE; a private gnome-keyring Secret Service on the desk's own session\nbus kept the tokens. Driven with `mygo-automation` (snapshots, press, fill, wait, screenshots).\nThe live test server `https://chat.veryshiny.net` confirmed both lambda procedures exist and\nanswer 401 with the same tRPC error envelope the client parses.\n\n## Observations (real product)\n\n1. **Sign-in / shell** — Settings → Server URL `http://127.0.0.1:18058` → Sign in → \"Signed in to\n   http://127.0.0.1:18058\"; workspace \"Eval Workspace\" in the sidebar; tokens in keyring\n   (`access-1`/`refresh-1`), `config.json` holds only `{\"serverUrl\": ...}`, no token string in\n   config/data/cache/home/logs/auth-url/snapshots.\n2. **Open agent → conversations load automatically** — Agents → Researcher: header\n   \"Researcher\", `chat-topics` column shows \"Conversations\"; with `topic.getTopics` held the\n   column shows **\"Loading conversations…\"** and the composer is present (`Message`, `Context`,\n   `Send` disabled). Request observed: `GET /trpc/lambda/topic.getTopics`, superjson input\n   `{\"agentId\":\"agt-1\",\"pageSize\":50}`, `Authorization: Bearer access-1`.\n3. **Conversations list** — after release: `Planning the launch`, `Notes`, `Untitled` in that\n   server order (not alphabetical), row y positions 141/174/207; column x=264 width 227, left of\n   the `Messages` list at x=520. Keys `chat-topic-t-plan`, `chat-topic-t-notes`,\n   `chat-topic-t-untitled`. Re-seeded empty string, null and whitespace-only titles all show\n   \"Untitled\" in server order.\n4. **Empty state** — Empty Agent: \"Conversations\" + \"No conversations yet\", no Retry, composer\n   intact.\n5. **Error + Retry** — Failing Agent (fake server 500 \"the topic store is down\"): error line\n   \"Could not load conversations: trpc error INTERNAL_SERVER_ERROR (HTTP 500) topic.getTopics:\n   the topic store is down\" + Retry (`chat-topics-retry`). Cleared the failure, pressed Retry →\n   \"After retry\" listed; `topic.getTopics` count for that agent went 1 → 2.\n6. **Select a conversation → messages** — selected \"Planning the launch\": header becomes\n   \"Planning the launch\"; `GET /trpc/lambda/message.getMessages` with superjson input\n   `{\"agentId\":\"agt-1\",\"topicId\":\"t-plan\"}` and Bearer `access-1`; Messages list 3 items in\n   server order: user `**plain user** text` shown plain (asterisks visible in the user bubble),\n   assistant markdown rendered as \"Answer with **bold** text and a [link]\" (bold text + link\n   element with description https://example.com), next assistant \"Second *line* of the answer\"\n   (italic); the seeded `tool` message was not shown. Composer (Message/Context/Send) replaced\n   by \"Read-only history — start a new chat to write\" (`chat-readonly`) and New chat\n   (`new-chat`). Selecting \"Untitled\" → header \"Untitled\", only its assistant message,\n   emphasis rendered. Selecting \"Notes\" → `# Heading` becomes a native heading, bullets render\n   as list items.\n7. **New chat** — New chat returns header \"Researcher\", empty Messages list, the F-052 composer\n   (`Message` text field, `Context`, `Send` disabled), conversations still listed; read-only\n   note/New chat button gone. Typed \"Hello new chat\" → Send → `POST /webapi/chat/openai`\n   Bearer access-1 body `{model:\"gpt-4o\",provider:\"openai\",messages:[system,user],temperature:1,\n   stream:true}` → SSE reply rendered as markdown (\"New chat **reply** works\" → bold \"reply\").\n8. **401 → refresh → retry** — Refresh Agent required `Bearer access-2`: server log showed\n   `GET topic.getTopics Bearer access-1` (401) → one `POST /oidc/token`\n   `grant_type=refresh_token&refresh_token=refresh-1` → retry `GET topic.getTopics Bearer\n   access-2` (200) → \"Refreshed conversation\" listed; keyring updated to\n   `access-2`/`refresh-2`. Same for `message.getMessages`: Notes required access-2 → Bearer\n   access-1 (401) → one refresh → Bearer access-2 (200) → messages shown.\n9. **Messages loading state** — held `message.getMessages`: \"Loading messages…\" + read-only\n   note/New chat; released → message appears.\n10. **Sign out clears** — Settings → Sign out: keyring keys removed (all three lookups rc=1);\n    Agents shows \"Agents placeholder\", no Conversations/read-only/messages. Sign in again →\n    Agents → Researcher → fresh new chat: header \"Researcher\", empty Messages list, F-052\n    composer, conversations reloaded from the server; no stale selected topic, no stale\n    messages, no read-only note.\n11. **Still true** — Chats/Pages/Library placeholders, Browser section chrome + webview, Settings\n    panel switch normally; returning to Agents keeps the open chat and its loaded history;\n    composer send/stream (F-052) works; workspace/agents (F-051) load; sign-in (F-050) works.\n    Candidate diff (109b40..7d76c5) only under `apps/desktop-mygo`; `go.mod`/`go.sum` unchanged;\n    no deletions; no `t.Skip`/`.Only` added; the two modified existing tests only strengthen a\n    wait and add `sh.Close` cleanup.\n\n## Limitations\n\n- The remote `https://chat.veryshiny.net` account sign-in was not completed (the stored test\n  credentials are not readable from this self-connected device, same as F-050/F-052/F-053\n  evaluations); the full OIDC + tRPC flow ran against a local server implementing the same\n  wire contract, and the live server confirmed both procedures' 401 envelope. Linux only.\n- Acceptance commands were not re-run here; the `agent-loop verdict` command reruns them in a\n  fresh detached worktree at this SHA.\n- Cleanup: app/serve/keyring PIDs and the desk stopped; user's LobeHub (299156) untouched.\n Landed as 7d76c5abb2ee2524b95a68eca808e6bfe77abc79.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "d3a1924f4b02b5193d88617a69636fe3aef56b80ec176da9d4871e3a119e606e",
+      "currentAttempt": 1
     }
   ]
 }
