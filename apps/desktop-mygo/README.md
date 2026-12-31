@@ -27,3 +27,21 @@ go test ./...
 ```
 
 The shell's tests drive the view headlessly through `ui.Tester`.
+
+## Sign in
+
+The **Settings** section signs in to a configurable LobeHub server with the
+same OIDC flow as the Electron app (`AuthCtr`): PKCE S256 and a random state,
+the system browser opening `<server>/oidc/auth`, polling
+`<server>/oidc/handoff` every 3 s for up to 2 minutes, then the code exchange
+at `<server>/oidc/token`. The access and refresh tokens live only in the OS
+credential store through `mygo.Secrets`; `config.json` in
+`mygo.App.Path(mygo.PathUserData)` keeps the normalized server URL (default
+`https://app.lobehub.com`). Stored tokens mean signed in on start, the access
+token is refreshed with `grant_type=refresh_token` when it is within ten
+minutes of expiry, and Sign out deletes the tokens and keeps the server URL.
+
+For dev launchers and tests, setting `LOBEHUB_DESKTOP_AUTH_URL_FILE` makes the
+app write the authorization URL to that file (mode 0600, atomically renamed)
+instead of opening the browser, as the Electron app's
+`LOBE_DESKTOP_AUTH_URL_FILE` does.

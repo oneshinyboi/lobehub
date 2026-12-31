@@ -8,6 +8,8 @@ package shell
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
 )
 
 // Brand is the product name shown at the top of the sidebar.
@@ -77,12 +79,21 @@ var (
 	)
 )
 
-// Shell is the desktop shell's state: the selected section.
+// Shell is the desktop shell's state: the selected section and, when the app
+// has one, the sign-in area's view of the auth service.
 type Shell struct {
 	selected *ui.Signal[string]
+
+	// authSvc is the sign-in service; nil leaves the shell without the
+	// sign-in area.
+	authSvc     *auth.Service
+	phase       *ui.Signal[auth.Phase]
+	serverURL   *ui.Signal[string]
+	authError   *ui.Signal[string]
+	serverInput *ui.Signal[string]
 }
 
-// New returns a shell with the Chats section selected.
+// New returns a shell with the Chats section selected and no sign-in area.
 func New() *Shell {
 	return &Shell{selected: ui.NewSignal(DefaultID)}
 }
@@ -102,6 +113,9 @@ func (sh *Shell) current() Section {
 // View builds the shell's elements. It runs once, as the window opens, and
 // the bindings read the selected section again as the sidebar changes it.
 func (sh *Shell) View() {
+	if sh.authSvc != nil {
+		sh.bindAuth()
+	}
 	ui.Row().Style(layout).Children(func() {
 		ui.Sidebar(sh.selected, func() {
 			ui.Text(Brand).Style(brand)
@@ -112,7 +126,15 @@ func (sh *Shell) View() {
 		ui.Column().Style(content).Children(func() {
 			ui.Text(func() string { return sh.current().Label }).Role(ui.RoleHeading).Level(1).Style(header)
 			ui.Divider()
-			ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+			if sh.authSvc == nil {
+				ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+				return
+			}
+			ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
+				sh.authPanel()
+			}, func() {
+				ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+			})
 		})
 	})
 }

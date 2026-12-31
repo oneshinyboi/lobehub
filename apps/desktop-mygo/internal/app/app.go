@@ -1,11 +1,15 @@
-// Package app assembles the LobeHub native desktop app: its main window and
-// the shell it shows.
+// Package app assembles the LobeHub native desktop app: its sign-in service,
+// its main window and the shell it shows.
 package app
 
 import (
+	"context"
+	"path/filepath"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/shell"
 )
 
@@ -18,10 +22,55 @@ const (
 	MinHeight     = 600
 )
 
+// App is the app's state: the sign-in service and the shell showing it.
+type App struct {
+	Auth  *auth.Service
+	Shell *shell.Shell
+
+	cancel context.CancelFunc
+}
+
+// New returns the app as a user starts it: the sign-in service reads
+// config.json from the LobeHub user data directory and the stored session
+// tokens from the OS credential store (stored tokens mean signed in), and the
+// shell shows that state.
+func New() *App {
+	return NewWith(auth.Options{})
+}
+
+// NewWith returns the app with the given sign-in options (for tests). A
+// ConfigPath left empty is config.json under mygo.App.Path(PathUserData).
+func NewWith(opts auth.Options) *App {
+	if opts.ConfigPath == "" {
+		if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
+			opts.ConfigPath = filepath.Join(dir, auth.ConfigFileName)
+		}
+	}
+	svc := auth.New(opts)
+	svc.Load()
+	return &App{Auth: svc, Shell: shell.NewWithAuth(svc)}
+}
+
+// Start begins the app's background work: refreshing the access token when
+// it is near expiry, and checking it while the app runs.
+func (a *App) Start() {
+	ctx, cancel := context.WithCancel(context.Background())
+	a.cancel = cancel
+	a.Auth.Start(ctx)
+}
+
+// Stop ends the app's background work.
+func (a *App) Stop() {
+	if a.cancel != nil {
+		a.cancel()
+	}
+	a.Auth.Close()
+}
+
 // MainWindow returns the options of the LobeHub main window, showing a new
-// shell.
+// app.
 func MainWindow() mygo.WindowOptions {
-	return WindowOptions(shell.New())
+	return WindowOptions(New().Shell)
 }
 
 // WindowOptions returns the options of the main window showing sh: one
