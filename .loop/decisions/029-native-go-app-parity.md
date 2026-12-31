@@ -33,6 +33,32 @@ CLI for agents, and phone targets. lobe-mygo gives the Lobe UI design language (
 components; its own TODO still lacks Table/ProTable, Tree, CodeEditor, CodeDiff,
 HtmlPreview, Mermaid/LaTeX — fill gaps in lobe-mygo, not with webviews).
 
+### Framework choice (2026-12-30 — field opened to any native framework; Qt ruled out by the user)
+
+Criterion: balance of **most complete experience · easiest to port · best performance**.
+Surveyed state as of 2026-12: Flutter 3.47 (Dart), Compose Multiplatform 1.13 (Kotlin/JVM),
+Avalonia 12 (.NET), MyGo 1.0-beta (Go), Rust (gpui 0.3, iced 0.14, Slint).
+
+| Stack | Complete experience | Easiest to port | Performance |
+| --- | --- | --- | --- |
+| **MyGo + lobe-mygo (Go)** | 95 `ui` component docs — rich-text editor, code editor, diff viewer, streaming markdown, table, tree, chart, command palette, drag-drop…; plugins: sqlite, terminal (libghostty), screencapture (portal/PipeWire), automation, updater, preferences, websocket, fetch; tray/menus/shortcuts/notifications/deep links/IME/accessibility; `ui.WebView` with `Page` API (Eval, CapturePage) | **lobe-mygo is the Lobe UI design language already** (tokens from `@lobehub/ui`, 70+ components, Lucide icons) — the largest single multiplier across ~200 screens; the plugin set mirrors the Electron main process one-to-one; 95 component docs + agent skills + `mygo-automation` harness | 34.1 MB at rest (GPUI 33.7), ~9–10 MB example binary, 0.02 % CPU idle, Vulkan/Metal/D3D11 |
+| Flutter 3.47 (Dart) | largest ecosystem; Impeller default on desktop since 3.47; **no Lobe kit**; Linux webview fragmented across community WPE/WebKitGTK packages (no first-party); Oct 2026 Linux Impeller jank issue on AMD/Mesa Wayland | widgets ≈ components, but `lobe_flutter` (70+ components, tokens) must be built first; tray/notification/sqlite/terminal from community plugins | ~80–130 MB; Impeller |
+| Compose Multiplatform 1.13 (Kotlin/JVM) | stable desktop; Window/Tray/Notification built in; KCEF (Chromium) for webview | closest model to React (composable ≈ component, `remember` ≈ hook); still no Lobe kit; smaller desktop ecosystem | JVM; AppCDS/AOT startup; ~90–130 MB |
+| Avalonia 12 (.NET) | mature XAML toolkit; WebView open-sourced in 12 (WPE on Linux) | XAML/MVVM is not React-like; no Lobe kit | good; .NET runtime |
+| Rust (gpui 0.3 / iced 0.14) | gpui still has no built-in text input; no editor/markdown/table ecosystem | slowest port | best raw |
+
+**Pick: MyGo + lobe-mygo (Go).** It is the only stack where the Lobe design system already
+exists, the plugin set covers the Electron main process's hard parts, `ui.WebView` + `Page`
+API fits the web-page leaf boundary, and the measured footprint is best-in-class. What we
+accept: the framework is weeks old (1.0-beta; lobe-mygo pins v0.10.0) → **pin the version**;
+lobe-mygo's TODO gaps (Table/ProTable, Tree, CodeEditor, CodeDiff, HtmlPreview) are wrappers
+over `ui` components that already exist (table, tree, code-editor, diff-viewer) — a styling
+job on our critical path, not a from-scratch build.
+
+Runner-up if the maturity risk is judged too high: **Flutter 3.47** — mature and complete,
+but loses lobe-mygo, the plugin correspondence and half the memory story, and has no
+first-party Linux webview.
+
 ## Decision
 
 Build a **new Go/MyGo native desktop app** in this repo (`apps/desktop-mygo`, its own Go
