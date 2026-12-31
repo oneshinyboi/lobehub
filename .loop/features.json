@@ -3919,8 +3919,8 @@
       "id": "F-059",
       "title": "Chat message actions: copy a message and regenerate the last reply",
       "description": "P1 chat core: message actions slice 1. Copy on every user and assistant message (MyGo clipboard, raw text); Regenerate on the last assistant message of a new (in-memory F-052) chat: drops that reply and re-sends the preceding user message through the F-052 SSE path, disabled while streaming; no Regenerate in read-only topic history (F-058); ui.Tester + httptest tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-059.json",
       "branch": "feature/F-059-a1",
@@ -3928,7 +3928,44 @@
         "stampedAt": "2026-12-31T18:40:17.050Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-059-a1",
+          "number": 1,
+          "base": "0473e5fd6ea38485e38b18da7be95d6abf0bcd1b",
+          "branch": "feature/F-059-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-059-a1",
+          "contractHash": "c118abcacfd57cc4909e30714bd16d5d84f13c4f22bf3217d46db71dbb55189b",
+          "state": "landed",
+          "createdAt": "2026-12-31T18:46:51.462Z",
+          "implementTaskId": "task_HLb5esMCnBbU",
+          "implementTaskIdentifier": "T-214",
+          "head": "b3ce59919a0a9eb6c53a50f1dece180d2a641f46",
+          "candidate": ".loop/candidates/F-059-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_uBbff3jiMHwC",
+              "taskIdentifier": "T-217",
+              "sha": "b3ce59919a0a9eb6c53a50f1dece180d2a641f46",
+              "at": "2026-12-31T18:54:10.119Z"
+            }
+          ],
+          "evaluatorTaskId": "task_uBbff3jiMHwC",
+          "evaluatorTaskIdentifier": "T-217",
+          "verificationRound": 1,
+          "mergeSha": "b3ce59919a0a9eb6c53a50f1dece180d2a641f46",
+          "receipt": ".loop/evaluations/F-059-a1-b3ce59919a0a.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-059 a1: PASS at b3ce59919a0a9eb6c53a50f1dece180d2a641f46. Copy on every user/assistant message copies raw text to the real clipboard with no network; Regenerate replaces the last new-chat reply via the F-052 path (disabled while streaming, absent otherwise); saved history stays read-only — observed on the built MyGo app in a private headless desk.\n\n# F-059 evaluation notes — candidate b3ce59919a0a9eb6c53a50f1dece180d2a641f46\n\n## Verdict: pass\n\nBuilt the candidate from its worktree (`apps/desktop-mygo`, `GOPROXY=off go build -o\n/tmp/f059-eval/lobehub-desktop ./cmd/lobehub-desktop`) and drove the real app inside a private\nheadless niri desk (`f059eval`, 2560x1440) against a local fake LobeHub server\n(`127.0.0.1:18059`: OIDC handoff/token, `/api/v1/workspaces`, `/api/v1/agents`,\n`/trpc/lambda/topic.getTopics`, `/trpc/lambda/message.getMessages` with superjson,\n`/webapi/chat/openai` SSE; every request logged). A private gnome-keyring Secret Service on the\ndesk's own session bus held the tokens; the app was driven with `mygo-automation`\n(snapshots/fill/press/wait/screenshot); the system clipboard was read with `wl-paste` in the\ndesk's Wayland session. The user's LobeHub app and host keyring were never touched.\n\n## Observed on the real product (goal + contract)\n\n1. **Sign in / open agent / history load (still true)** — Settings → Server URL\n   `http://127.0.0.1:18059` → Sign in → \"Signed in to http://127.0.0.1:18059\"; workspace \"Eval\n   Workspace\"; Agents lists Researcher + No Model Agent; opening Researcher loads\n   `topic.getTopics` and shows \"Planning the launch\" and \"History pair\".\n2. **First new-chat turn** — typed \"First question\" → Send: `POST /webapi/chat/openai` body\n   `{model:\"gpt-4o\",provider:\"openai\",messages:[system \"You are a test agent.\", user \"First\n   question\"],temperature:1,stream:true}`. Messages list: item 1 `First question` with Copy\n   (`key=copy-1`, accessible name `Copy`); item 2 `First reply` (bold rendered) with Copy\n   (`key=copy-2`) and Regenerate (`key=regenerate-2`, enabled). User row has Copy only.\n3. **Copy (new chat)** — pressed copy-1 → `wl-paste` = `First question`; pressed copy-2 →\n   `wl-paste` = `First **reply**` (raw markdown source, not rendered text). Server log line\n   count unchanged before/after (7 → 7): no network request from Copy.\n4. **Second turn / only last reply regenerates** — sent \"Second question\": 4 rows, 4 Copy\n   buttons (`copy-1..4`); exactly one Regenerate, moved to the last assistant row\n   (`regenerate-4`), the first assistant row now `First reply Copy` (no Regenerate). Request\n   body 2 carried `[system, user First question, assistant \"First **reply**\", user Second\n   question]` (raw markdown assistant content).\n5. **Regenerate (held stream, mid-flight)** — chunks `[\"Regenerated \", \"**answer**\"]` with the\n   server holding after the first delta; pressed regenerate-4: old `Second reply` row gone; a\n   fresh assistant row (`key=5`) streams `Regenerated`; all 4 Copy buttons remain\n   (`copy-1,2,3,5`); Regenerate is present and `disabled` (`key=regenerate-5 disabled`);\n   pressing the disabled button added no request (chat request count stayed 3). Request body 3\n   = `[system, user First question, assistant \"First **reply**\", user Second question]` —\n   the old reply dropped, conversation through the last user message, same F-052 body rules.\n   After release: `Regenerated answer` rendered, old reply absent, Regenerate enabled again,\n   4 rows, 4 Copy buttons.\n6. **Failed regenerate follows F-052 error rules** — `POST /webapi/chat/openai` returning HTTP\n   500 `{\"errorType\":\"internal_error\",\"error\":{\"message\":\"upstream refused the request\"}}`:\n   error line `Could not send the message: HTTP 500 Internal Server Error: internal_error:\n   upstream refused the request` (`key=chat-error`); the old reply was removed and no empty\n   assistant row was left (3 rows); user message \"Second question\" kept; 3 Copy buttons;\n   no Regenerate because the last item is a user message (absent-when-user-last check).\n7. **Saved conversation read-only — \"History pair\"** (user \"History question\", assistant\n   \"History **raw** answer\"): read-only note + New chat, composer gone; each row has Copy\n   (`copy-7`, `copy-8`), there is **no Regenerate** even though the last item is an assistant\n   reply preceded by a user message. Copy user → `History question`; Copy assistant →\n   `History **raw** answer` (raw markdown). List unchanged, no chat request (count stayed 4).\n8. **Saved conversation read-only — \"Planning the launch\"** (user `**plain user** text` shown\n   plain, tool message excluded, assistant markdown + second assistant): 3 rows, 3 Copy\n   buttons (`copy-9..11`), no Regenerate, read-only note. Raw copies: `**plain user** text`,\n   `Answer with **bold** text and a [link](https://example.com)`, `Second *line* of the\n   answer` — the assistant raw markdown source, the user's literal text.\n9. **New chat after history** — New chat clears the list and restores the composer (no Copy /\n   Regenerate). Sent \"Screenshot question\": body only `[system, user \"Screenshot question\"]`\n   (no history leaked); reply row Copy + Regenerate. Regenerating that first reply sent\n   `[system, user \"Screenshot question\"]` (no assistant, matches \"up to and including the\n   preceding user message\") and replaced the reply with `Second shot`.\n10. **Visual** — `shots/newchat-actions.png`: each message has a small icon-only Copy button\n    (lucide copy glyph, no text) beneath it; the last assistant row also shows a `Regenerate`\n    text button; user bubble copy icon is right-aligned under the bubble.\n11. **No Model Agent** — composer shows \"No model configured\", Send disabled, empty list and no\n    message actions. (An agent without a model cannot produce an assistant reply in the real\n    app, so the \"agent without model shows no Regenerate\" guard itself is only reachable in the\n    unit tests; recorded as a limitation, not a failure.)\n12. **Still true / invariants** — shell sections switch (Settings shows \"Signed in to ...\",\n    returning to Agents keeps the open chat); `grep` for `access-1|refresh-1|access-2|refresh-2`\n    over config/, data/, cache/, home/, logs, auth-url found nothing, config.json only holds\n    `{\"serverUrl\":\"http://127.0.0.1:18059\"}`; keyring returns `access-1`; app log only radv\n    warnings. `git diff --name-status base..candidate` = `M internal/shell/chat.go`,\n    `A internal/shell/chat_actions_test.go` only (no deletions, no go.mod/go.sum, no\n    `t.Skip`/`.Only` added). F-052 send/stream and F-058 topic list/messages still work (above).\n\n## Limitations\n\n- Exercised against a local server implementing the same OIDC/REST/tRPC/SSE wire contract, not\n  the remote chat.veryshiny.net instance (the stored test-account credentials are not readable\n  from this self-connected device); Linux only.\n- \"Agent without model shows no Regenerate\" cannot be constructed through the real UI (Send is\n  disabled without a model); unit tests cover it.\n- Acceptance commands were not re-run here — the `agent-loop verdict` command reruns every\n  acceptance command in a fresh detached worktree at this SHA.\n- Cleanup: app, fake server and keyring PIDs stopped by exact PID; desk `f059eval` stopped;\n  `niri-computer-use desk list` empty; user's LobeHub instance untouched.\n Landed as b3ce59919a0a9eb6c53a50f1dece180d2a641f46.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "c118abcacfd57cc4909e30714bd16d5d84f13c4f22bf3217d46db71dbb55189b",
+      "currentAttempt": 1
     },
     {
       "id": "F-060",

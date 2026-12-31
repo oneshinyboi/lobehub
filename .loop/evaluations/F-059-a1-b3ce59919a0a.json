@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-059",
+  "attempt": 1,
+  "attemptId": "F-059-a1",
+  "round": 1,
+  "sha": "b3ce59919a0a9eb6c53a50f1dece180d2a641f46",
+  "base": "0473e5fd6ea38485e38b18da7be95d6abf0bcd1b",
+  "contractHash": "c118abcacfd57cc4909e30714bd16d5d84f13c4f22bf3217d46db71dbb55189b",
+  "changedFiles": "M\tapps/desktop-mygo/internal/shell/chat.go\nA\tapps/desktop-mygo/internal/shell/chat_actions_test.go",
+  "createdAt": "2026-12-31T19:01:16.724Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'Regenerate' apps/desktop-mygo/internal",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'Clipboard' apps/desktop-mygo/internal",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-059-a1-b3ce59919a0a.log"
+}
