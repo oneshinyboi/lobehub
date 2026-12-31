@@ -1,6 +1,7 @@
 # 028 — A native LobeHub app: a MyGo shell over the existing SPA, not a lobe-mygo UI rewrite
 
-Status: proposed
+Status: superseded by 029 (2026-12-30) — the direction below was rejected in the same session:
+native UI is wanted for everything except surfaces that render a web page.
 Date: 2026-12-30
 
 ## Context

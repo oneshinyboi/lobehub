@@ -1,0 +1,119 @@
+# 029 — Native LobeHub desktop in Go/MyGo: native UI everywhere, the system webview only for web pages
+
+Status: proposed
+Date: 2026-12-30
+Supersedes: 028
+
+## Context
+
+Definition settled with the user (2026-12-30): *"native means WebKitGTK for the agent
+browser and anything that needs to render a webpage, native for everything else."*
+So: a Go desktop app drawn with MyGo native UI and lobe-mygo components, where a system
+web view (`ui.WebView`: WebKitGTK on Linux, WKWebView on macOS, WebView2 on Windows) is
+a **leaf** used only when the content is a web page.
+
+What has to be reproduced, measured on this checkout (2026-12-30):
+
+| Surface | Count |
+| --- | --- |
+| Distinct route paths in `src/spa/router/*` | ≈ 200 |
+| Files under `src/routes` | 981 (411 `page.tsx` / `index.tsx`) |
+| Feature directories under `src/features` | 216 |
+| Settings sections (`src/features/Settings/*`) | 37 |
+| Client service modules (`src/services/*.ts`) | 141 |
+| Server routers (`apps/server/src/routers/lambda`) | 156 files; tRPC + superjson at `/trpc/lambda`, `/trpc/async`, `/trpc/tools`, `/trpc/mobile`; public REST in `packages/openapi/openapi.yml`, 322 paths |
+| Desktop main process to rebuild locally in Go | ~49.5k lines, ~60 controllers, **306 `@IpcMethod`** endpoints, 5 native Node modules (`node-pty`, `node-screenshots`, `get-windows`, `font-list`, `node-datachannel`) |
+| Web-page surfaces (the webview budget) | in-app/agent browser (`BrowserSidebarCtr` 708 + `BrowserControlCtr` 718 + `BrowserWindowsCtr`, renderer `browserWebviewRegistry.ts` — Electron `<webview>` guests with partition, `capturePage`, `sendInputEvent`), HTML artifact/document preview (`src/components/HtmlPreview` → `HtmlDocumentFrame`, 32 `iframe` uses), MCP-App UI (`InlineMcpAppView`), OAuth/connector login window (`ConnectorOAuthCtr`) |
+
+MyGo v0.10 gives the substrate: native `ui` components (rich-text editor, code editor, diff
+viewer, streaming markdown, charts, data tables), plugins (sqlite, terminal, screencapture,
+automation, updater, permissionflow, lottie), `ui.WebView` embedded web views inside native
+windows, typed Go↔TS binding for web content, an automation socket + `mygo-automation`
+CLI for agents, and phone targets. lobe-mygo gives the Lobe UI design language (70+
+components; its own TODO still lacks Table/ProTable, Tree, CodeEditor, CodeDiff,
+HtmlPreview, Mermaid/LaTeX — fill gaps in lobe-mygo, not with webviews).
+
+## Decision
+
+Build a **new Go/MyGo native desktop app** in this repo (`apps/desktop-mygo`, its own Go
+module; `apps/desktop` Electron stays the reference until parity closes), on five rules:
+
+1. **Native UI first.** Every app screen is Go + lobe-mygo. The screen tree mirrors
+   `src/spa/router`, so the parity ledger maps 1:1. The webview is never used to "get a
+   screen working".
+2. **Webview is a leaf.** `ui.WebView` is used only for web-page content: agent-browser
+   tabs, HTML artifacts and document previews, MCP-App UI, OAuth/connector login pages —
+   third-party pages loaded `Untrusted`. Each is a native pane with a native toolbar.
+3. **Same server, same data.** The app is a client of the existing LobeHub server (cloud
+   or self-hosted), same auth, same API. The data layer is **generated, not copied**:
+   - REST → Go from `packages/openapi/openapi.yml` (oapi-codegen);
+   - app-internal calls → a Go tRPC client (superjson) whose procedure contracts are
+     generated from `apps/server/src/routers` (zod → JSON Schema → Go structs);
+   - catalogs → `go:embed` assets generated from the TS sources of truth: `locales/*`
+     JSON, model-bank, builtin-tool manifests, agent templates, emoji/icons. CI fails on
+     drift.
+4. **Local capabilities in Go.** Re-express the 306 IPC endpoints' behaviour in Go
+   services + MyGo plugins: local files and working directories, SQLite
+   (`plugins/sqlite`), terminal (`plugins/terminal`), MCP stdio servers, CLI agents
+   (Claude Code / Codex), browser control driving the webview panes, gateway client,
+   device streaming (Go WebRTC), screen capture (`plugins/screencapture`), updater,
+   tray/menus/shortcuts, notifications, deep links, OAuth callback.
+5. **Parity is a generated ledger, checked against the Electron oracle.** Ledger items
+   come from the app's own sources: ≈200 routes, 37 settings sections, 13
+   `src/features/Electron/*` dirs, 306 IPC endpoints — each `todo | in-progress |
+   verified | dropped(agreed)`. The Electron app runs the same account; a harness walks
+   the ledger routes in both apps (Playwright/CDP for Electron, `MYGO_AUTOMATION` socket +
+   `mygo-automation` CLI for the native app) and compares screenshots and visible text /
+   accessibility tree. Parity at a pinned upstream commit = every item verified.
+
+Sequence: a **walking skeleton first** — S1: sign in → workspace → agent list → open a
+chat → send a message → streamed reply in native markdown → one browser tab in
+`ui.WebView`. Then vertical slices per domain until the ledger closes.
+
+## Consequences
+
+Easier: a native, single Go binary; no Electron, Node or Chromium; UI and local services in
+one language; catalogs and API types come from the repo's own sources; the same Go code can
+later target MyGo's iOS/Android hosts; parity has a number that can be driven to zero
+remaining items.
+
+Harder — and the honest scale:
+
+- This is a **rewrite of a ~897k-line React product's behaviour** (216 feature dirs), not
+  a shell: every screen, state, chart, editor, markdown feature (Mermaid/LaTeX), canvas
+  and artboard has to be authored in Go; client state/logic (the 141 service modules and
+  the Zustand stores) moves to Go; a tRPC + superjson client is written from scratch; the
+  ~49.5k-line main process is rebuilt too. It is a multi-quarter programme run slice by
+  slice against the ledger, not a big-bang port.
+- **Web-page surfaces run in WebKitGTK on Linux**, not Chromium: HTML artifacts and the
+  agent browser will look and behave differently from the Electron app, and the agent
+  browser automation surface is MyGo's Page API (`Eval`, `CapturePage`, input) — not CDP:
+  device emulation, network interception, Chrome cookie import and guest-viewport tricks
+  must be re-created against the webview.
+- The parity target **moves upstream** (canary ships daily); parity is only meaningful as
+  "against a pinned commit".
+- Two desktop apps to maintain while the port is in flight (Electron upstream + the native
+  fork app); Electron stays the reference oracle.
+- lobe-mygo's own TODO gaps (Table/ProTable, Tree, CodeEditor, CodeDiff, Mermaid/LaTeX)
+  are on this programme's critical path for the first data-heavy slices.
+
+## Alternatives
+
+- **028 — MyGo shell over the existing SPA** — rejected by the user the same day (native
+  UI wanted for everything except web pages).
+- **lobe-mygo-only rewrite without generated contracts/catalogs or a parity oracle** —
+  rejected: hand-copied catalogs and an undefined "100 %" means parity can never be
+  checked and drifts silently from upstream.
+- **Keep Electron (do nothing)** — the only zero-work 100 %-parity option; rejected because
+  native is the goal.
+- **Hybrid chrome (native sidebar/titlebar + SPA content webview)** — rejected by the same
+  definition.
+
+## Revisit if
+
+- the S1 walking skeleton shows lobe-mygo / MyGo native UI cannot render the core chat
+  surfaces (streaming markdown, code, tool cards, composer) at acceptable quality on
+  Fedora, or
+- the webview-backed agent browser cannot reproduce the Electron browser tool's required
+  operations through MyGo's Page API, or
+- upstream splits a cross-platform core out of the React app (making the port smaller).
