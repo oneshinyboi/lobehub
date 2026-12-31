@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "feature": "F-067",
+  "attempt": 1,
+  "attemptId": "F-067-a1",
+  "base": "7f81a03df13287240a3d617900346c47fc9223a1",
+  "head": "1a20df022b8a454f149ed0ac7513b89405b28b55",
+  "branch": "feature/F-067-a1",
+  "contractHash": "4ffd6a04c9da877efcd1365d34c1508276fbac93208df1d869ce540c43434ec3",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/chat/chat.go",
+    "apps/desktop-mygo/internal/chat/sse.go",
+    "apps/desktop-mygo/internal/chat/tool_calls_test.go",
+    "apps/desktop-mygo/internal/chat/toolcalls.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/stats.go",
+    "apps/desktop-mygo/internal/session/sessiontest/toolcalls.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_tool_calls_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/chat/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/chat/sse.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/chat/tool_calls_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/chat/toolcalls.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/stats.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/toolcalls.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tool_calls_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T21:34:40.978Z"
+}

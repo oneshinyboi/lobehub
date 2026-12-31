@@ -4389,13 +4389,65 @@
       "id": "F-067",
       "title": "Chat message rendering: tool-call cards",
       "description": "P1 chat core message rendering: parse LobeHub SSE event tool_calls (array of StreamToolCallChunkData {type, index, id?, function:{name?, arguments?}}) accumulating per index; render a card per tool call in the assistant message (name + streamed arguments, live while streaming) between the answer and the action row; malformed ignored; Copy excludes them; regenerate/delete carry them; tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-067.json",
       "branch": "feature/F-067-a1",
       "origin": {
         "stampedAt": "2026-12-31T21:21:02.448Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-067-a1",
+          "number": 1,
+          "base": "7f81a03df13287240a3d617900346c47fc9223a1",
+          "branch": "feature/F-067-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-067-a1",
+          "contractHash": "4ffd6a04c9da877efcd1365d34c1508276fbac93208df1d869ce540c43434ec3",
+          "state": "landed",
+          "createdAt": "2026-12-31T21:21:04.308Z",
+          "implementTaskId": "task_BCWV6Iv5ad9m",
+          "implementTaskIdentifier": "T-246",
+          "head": "1a20df022b8a454f149ed0ac7513b89405b28b55",
+          "candidate": ".loop/candidates/F-067-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_6zONrV0d3B0C",
+              "taskIdentifier": "T-249",
+              "sha": "1a20df022b8a454f149ed0ac7513b89405b28b55",
+              "at": "2026-12-31T21:34:45.794Z"
+            }
+          ],
+          "evaluatorTaskId": "task_6zONrV0d3B0C",
+          "evaluatorTaskIdentifier": "T-249",
+          "verificationRound": 1,
+          "mergeSha": "1a20df022b8a454f149ed0ac7513b89405b28b55",
+          "receipt": ".loop/evaluations/F-067-a1-1a20df022b8a.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-067 a1: PASS at 1a20df022b8a454f149ed0ac7513b89405b28b55. Tool-call cards render per call (name + live streamed arguments) under the answer in the real MyGo app, stay after completion, and replies without tool calls are unchanged; Copy/Regenerate/Edit/Delete/Stop/Retry/history behave per contract.\n\n# F-067 candidate 1a20df022b8a454f149ed0ac7513b89405b28b55 — manual product check\n\nReal MyGo desktop app built from the candidate worktree (`/tmp/f067/lobehub-desktop`), run inside the headless desk `f067` (1600x1000) with an isolated profile/config and isolated keyring, driven with `mygo-automation` (snapshot / screenshot / press / fill); clipboard read with `wl-paste`.\nBackend: a local fake LobeHub server on 127.0.0.1:18767 implementing `/api/v1/workspaces`, `/api/v1/agents`, `/oidc/*`, `/trpc/lambda/topic.getTopics` + `message.getMessages`, and `/webapi/chat/openai` in the repository's SSE wire format (`id/event/data`, `event: text`, `event: tool_calls` with `data` = JSON array of `StreamToolCallChunkData`, `event: usage/speed/stop/error`). Signed in through the app's own OIDC flow (`LOBEHUB_DESKTOP_AUTH_URL_FILE`), then opened the agent \"Researcher\" and sent messages.\n\n## What I observed\n\n1. **Tool call streams live, card stays after** (`tool-live weather`):\n   - Mid-stream (server held before the last arguments chunk): the assistant message showed the answer `Let me check the weather.`, below it a muted boxed card (theme surface, 1px border, radius 8, padding) with header `Tool call  get_weather` (name in monospace) and the partial arguments `{\"city\":` in monospace; below the card the Copy/Regenerate/Delete row (Regenerate/Delete disabled while streaming); Send replaced by Stop. Screenshot: `/tmp/f067/card-midstream.png`.\n   - After release: the partial arguments text updated in place to `{\"city\":\"Paris\"}` (no `{\"city\":` left), the card stayed, action row under the card, and the F-066 stats line `42 tokens · 12.5 tok/s · TTFT 0.32s` under the actions. Y order: answer 197.4 < card 230.5..267 < actions 277.2 < stats 300.6. Screenshot: `/tmp/f067/card-after.png`.\n\n2. **Two interleaved calls by index** (`tool-two parallel`): reply `Working on both.` then two cards in first-appearance order — card 1 `get_weather` / `{\"city\":\"Paris\"}` (y≈566..605), card 2 `search_docs` / `{\"query\":\"lobehub\"}` (y≈625..665); answer y≈534 above them, action row y≈672 below. Screenshot: `/tmp/f067/two-cards.png`.\n\n3. **Name missing + malformed elements** (`tool-noname test`): a `tool_calls` event carrying only `function.arguments` showed the card header as just `Tool call` (no name) with `{\"q\":`; a following event mixing an unknown `type`, an element without `index`, an element with a string `index` and a non-object element was ignored (no extra card, no bogus names in snapshot). A later event set the name and the rest of the arguments: card became `Tool call late_tool` / `{\"q\":\"lobehub\"}`, still one card.\n\n4. **Reply without tool calls looks as before** (`plain hello`): `Just a plain reply.` with Copy/Regenerate/Delete only; no card, no `Tool call` text in that message's list item; layout unchanged.\n\n5. **Copy copies the answer only**: pressing the assistant Copy button put exactly `Let me check the weather.` on the Wayland clipboard (`wl-paste --no-newline`); no `Tool call`, function name or arguments.\n\n6. **Stop keeps cards received so far** (`tool-stop weather`): pressed Stop while `get_weather` / `{\"city\":\"Rome` was streaming: streaming ended (Send back), no error line, card stayed with the partial arguments, actions enabled.\n\n7. **Regenerate drops/replaces the old cards** (`regen test`): first reply `First answer with a tool.` + card `old_tool` `{\"step\":1}`; pressing Regenerate replaced it with `Regenerated answer without tools.` and the old card disappeared (0 occurrences of `old_tool`).\n\n8. **Edit drops the reply with its cards** (`edit me` → `Edit me.` + card `edit_tool` `{\"edited\":false}`): pressing Edit removed the user message and the reply with its card (composer got `edit me`); re-sent as `edit edited` → `Edited answer.` with no card, `edit_tool` gone.\n\n9. **Delete removes the message with its card** (`delete this` → `Delete me.` + card `del_tool` `{\"del\":true}`): pressing Delete on the assistant message removed both (item count 14→13; `Delete me.`/`del_tool` gone).\n\n10. **Retry discards cards with the partial reply** (`fail now`): stream delivered `Partial` + card `flaky_tool` `{\"x\":` then `event: error`; UI showed the partial reply with its card and `Could not send the message: upstream exploded` + Retry. Pressing Retry removed the partial reply with its card and showed `Recovered answer.` with no card, error line gone.\n\n11. **Read-only history keeps none**: opened a saved topic (`Saved chat`) served by `message.getMessages` (History question / Hello from history.); read-only note + New chat showed, zero `Tool call` cards.\n\n12. **Scope/static observations**: diff touches only `apps/desktop-mygo/internal/{chat,shell,session}` (plus `internal/session/sessiontest` helper); `go.mod` untouched; new tests contain no `t.Skip`/`Only`; no deleted files.\n\n## Result\n\nEvery goal/contract behaviour above was exercised on the real app and matched. Acceptance commands were NOT re-run by me (agent-loop verdict reruns them at the exact SHA).\n Landed as 1a20df022b8a454f149ed0ac7513b89405b28b55.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "4ffd6a04c9da877efcd1365d34c1508276fbac93208df1d869ce540c43434ec3",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-068",
+      "title": "Chat persistence: save new-chat messages on the server",
+      "description": "P1 chat core persist sends: first send of a new chat creates a topic (topic.createTopic {title first-50-runes, agentId, model, provider}) + user message (message.createMessage role user), saves the assistant message on completion/Stop (message.createMessage role assistant) and reloads the Conversations list; later sends reuse the topic; save failures show an error line without losing the reply; Bearer + 401 refresh+retry; tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-068.json",
+      "branch": "feature/F-068-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T21:47:42.501Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "F-068",
+  "title": "Chat persistence: save new-chat messages on the server",
+  "goal": "After this ships, sending messages in a new chat saves them on the server — the conversation appears in the Conversations list under a title from the first message and loads when reopened — and a failed save tells the user without losing the reply on screen.",
+  "goalRef": ".loop/spec.md",
+  "description": "P1 chat core, persistence slice (spec P1: topics and history — saving new chats). Wire truth from the router sources (apps/server/src/routers/lambda/topic/create.ts, message.ts; packages/types/src/message/ui/params.ts): topic.createTopic is a mutation with input an object {title: string (required), agentId?: string, id?, messages?: string[], model?, provider?, ...} returning the created topic (read its id from the response in the router source); message.createMessage is a mutation with input CreateNewMessageParamsSchema {role, content, id?, agentId?, topicId?, model?, provider?, parentId?, ...}; message.update (input {id, value: {content, ...}}) exists for later slices. Flow for the new (in-memory) chat of an agent: on the first send (agent has a Provider and Model as today) create the conversation on the server before streaming: topic.createTopic with title = the user text trimmed to its first 50 runes (whitespace collapsed; 'Untitled' when empty), agentId, model, provider — remember the returned topic id for this chat — then message.createMessage {role: 'user', content: the sent text, agentId, topicId, model, provider}. When the assistant reply completes (stream done, or Stop after partial content) call message.createMessage {role: 'assistant', content: the reply's content text (partial after Stop; skip when empty), agentId, topicId, model, provider} once per reply; Regenerate/Edit/Retry create their new user/assistant messages in the same topic the same way (the old server messages stay — local actions stay local, out of scope to sync). Later sends in the same chat reuse the chat's topic id (no second topic.createTopic). After the first topic is created the Conversations list reloads (topic.getTopics) so the new conversation appears with its title; the chat stays writable in-memory as today (selecting the topic in the list still shows the read-only history from the server). Auth as F-058: Bearer token, one 401 refresh + retry per call; sign-out clears. Failures: if a save call fails show an error line in the chat (e.g. 'Could not save the conversation: ...') without removing messages from the list or stopping the stream; when topic creation failed, that send saves nothing and the next send tries again. Tests: httptest tRPC tests for the call sequence and superjson inputs/paths (createTopic {title, agentId, model, provider}, createMessage user, createMessage assistant), second send reusing the topic (no second createTopic), Stop saving the partial assistant content, empty assistant skipped, 401 -> refresh -> retry, a failing save showing the error line with the reply intact, topic.getTopics reloaded after the first topic; ui.Tester tests for the error line and unchanged chat behaviour; existing tests stay green; no network in go test; no new module dependencies (GOPROXY=off clean worktree); everything under apps/desktop-mygo.",
+  "base": "1a20df022b8a454f149ed0ac7513b89405b28b55",
+  "branch": "feature/F-068-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The first send of a new chat shall create the conversation on the server (topic.createTopic with a title from the first 50 runes of the text, agentId, model, provider) and save the user message (message.createMessage role user) with the chat's topic id; later sends reuse that topic id.",
+    "When an assistant reply completes (done or Stop with content) the app shall save it with message.createMessage {role: assistant, content: the reply text}, once per reply, in the same topic; empty replies are not saved; regenerate/edit/retry save their new messages the same way.",
+    "After the first topic is created the Conversations list shall reload (topic.getTopics) and show the new conversation with its title; the chat stays writable in memory and selecting the topic still shows the read-only history.",
+    "Save calls use Bearer with one 401 refresh + retry; a failed save shows an error line in the chat without removing messages or stopping the stream; a failed topic creation skips that send's saves and the next send retries; sign-out clears; httptest and ui.Tester tests cover the sequence, inputs, retry, failure and reload."
+  ],
+  "invariants": [
+    "The F-047..F-067 shell, sign-in, workspace/agents, chat send/stream, browser tab, history, message actions, reasoning, stop/retry, rename/delete, model switch, reply stats, tool-call cards and drift tests keep passing; no new module dependency that does not resolve offline (GOPROXY=off, no node_modules).",
+    "All changes stay under apps/desktop-mygo; Electron, web, server, generated contracts, catalogs and parity ledger are untouched.",
+    "Tokens stay only in the OS credential store and in no UI, log or plain file.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'topic.createTopic' apps/desktop-mygo/internal",
+      "grep -rq 'message.createMessage' apps/desktop-mygo/internal"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go",
+      "apps/desktop-mygo/internal/session/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "syncing edit/delete/regenerate/retry to the server (server-side message updates/deletes)",
+    "saving reasoning, tool calls, stats or model override to the server messages",
+    "resuming a saved topic for writing (continuing a saved conversation) and topic switching UX",
+    "message.update (used later for streaming updates)",
+    "i18n/locales of the new labels",
+    "server, web app and Electron app changes"
+  ]
+}
