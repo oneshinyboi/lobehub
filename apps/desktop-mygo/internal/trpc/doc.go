@@ -10,10 +10,12 @@
 //
 // router_source.sha256 records the fingerprint of the router sources the
 // inventory was generated from: for every .ts file under
-// apps/server/src/routers/lambda and packages/trpc/src/lambda, sorted by its
-// repository-relative path, the hash receives the path bytes, a NUL byte, the
-// file bytes, and a NUL byte. The drift test in this package rewrites the same
-// hash from the repository root and fails when it differs from the record.
+// apps/server/src/routers/lambda, packages/trpc/src/lambda,
+// packages/business-server/src/lambda-routers and selfhosted/server/routers,
+// sorted by its repository-relative path, the hash receives the path bytes, a
+// NUL byte, the file bytes, and a NUL byte. The drift test in this package
+// rewrites the same hash from the repository root and fails when it differs
+// from the record.
 //
 // The client speaks tRPC's HTTP transport with the superjson transformer:
 // queries use GET with URL-encoded superjson input, mutations use POST with a

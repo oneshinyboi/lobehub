@@ -15,7 +15,8 @@
  * and converts each procedure's zod input parser to JSON Schema.
  *
  * It also records a sha256 fingerprint of the router sources: for every .ts
- * file under apps/server/src/routers/lambda and packages/trpc/src/lambda,
+ * file under apps/server/src/routers/lambda, packages/trpc/src/lambda,
+ * packages/business-server/src/lambda-routers and selfhosted/server/routers,
  * sorted by repository-relative path, the hash receives the path bytes, a NUL
  * byte, the file bytes, and a NUL byte.
  *
@@ -32,7 +33,12 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '../..');
 const trpcDir = path.join(repoRoot, 'apps/desktop-mygo/internal/trpc');
 
-const SOURCE_DIRS = ['apps/server/src/routers/lambda', 'packages/trpc/src/lambda'];
+const SOURCE_DIRS = [
+  'apps/server/src/routers/lambda',
+  'packages/trpc/src/lambda',
+  'packages/business-server/src/lambda-routers',
+  'selfhosted/server/routers',
+];
 
 // Must be set before the router module (and the server env it imports) loads.
 process.env.NODE_ENV = 'test';

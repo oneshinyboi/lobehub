@@ -7,7 +7,7 @@ import _ "embed"
 // RouterSourceFingerprint is the sha256 of the lambda router TypeScript sources
 // (apps/server/src/routers/lambda and packages/trpc/src/lambda) when the
 // inventory was generated.
-const RouterSourceFingerprint = "d9b7fd19ca81ff23bab3e200cf42c2d9b966108dc58900c319e5161214c12483"
+const RouterSourceFingerprint = "fcc466a35a6bda17aa4ca36cf3b4ae204cd9dac76292ba9ec3a60b1588d2c212"
 
 // Procedure counts of the generated inventory.
 const TotalProcedureCount = 1687

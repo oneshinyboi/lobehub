@@ -14,12 +14,24 @@ import (
 )
 
 const (
-	repoRootRelative      = "../../../.."
-	lambdaRouterSourceDir = "apps/server/src/routers/lambda"
-	trpcLambdaSourceDir   = "packages/trpc/src/lambda"
-	fingerprintRecordFile = "router_source.sha256"
-	regenerateCommand     = "NODE_ENV=test bun scripts/native/gen-trpc.ts"
+	repoRootRelative              = "../../../.."
+	lambdaRouterSourceDir         = "apps/server/src/routers/lambda"
+	trpcLambdaSourceDir           = "packages/trpc/src/lambda"
+	businessServerLambdaSourceDir = "packages/business-server/src/lambda-routers"
+	selfhostedRouterSourceDir     = "selfhosted/server/routers"
+	fingerprintRecordFile         = "router_source.sha256"
+	regenerateCommand             = "NODE_ENV=test bun scripts/native/gen-trpc.ts"
 )
+
+// lambdaRouterSourceDirs is the complete lambda-router source tree: routers
+// re-exported from the business server and selfhosted server are part of the
+// same tRPC lambda router, so their files must be fingerprinted too.
+var lambdaRouterSourceDirs = []string{
+	lambdaRouterSourceDir,
+	trpcLambdaSourceDir,
+	businessServerLambdaSourceDir,
+	selfhostedRouterSourceDir,
+}
 
 // readRouterSource reads a router source file through a path that is lexically
 // inside the Go module root (the package directory) but traverses up to the
@@ -46,7 +58,7 @@ func readRouterSource(t *testing.T, rel string) []byte {
 func computeRouterSourceFingerprint(t *testing.T, repoRoot string) (string, []string) {
 	t.Helper()
 	var files []string
-	for _, dir := range []string{lambdaRouterSourceDir, trpcLambdaSourceDir} {
+	for _, dir := range lambdaRouterSourceDirs {
 		root := filepath.Join(repoRoot, filepath.FromSlash(dir))
 		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
@@ -80,13 +92,15 @@ func computeRouterSourceFingerprint(t *testing.T, repoRoot string) (string, []st
 }
 
 // TestLambdaRouterSourceFingerprintIsCurrent fails when files under the lambda
-// router source trees change without the tRPC inventory being regenerated.
+// router source trees change (including a newly added file) without the tRPC
+// inventory being regenerated.
 func TestLambdaRouterSourceFingerprintIsCurrent(t *testing.T) {
 	got, files := computeRouterSourceFingerprint(t, repoRootRelative)
+	sourceDirs := strings.Join(lambdaRouterSourceDirs, ", ")
 
-	if len(files) < 2 {
-		t.Fatalf("only %d .ts files found under %s and %s; regenerate the tRPC inventory with: %s",
-			len(files), lambdaRouterSourceDir, trpcLambdaSourceDir, regenerateCommand)
+	if len(files) < len(lambdaRouterSourceDirs) {
+		t.Fatalf("only %d .ts files found under %s; regenerate the tRPC inventory with: %s",
+			len(files), sourceDirs, regenerateCommand)
 	}
 	seen := map[string]bool{}
 	for _, file := range files {
@@ -95,6 +109,8 @@ func TestLambdaRouterSourceFingerprintIsCurrent(t *testing.T) {
 	for _, required := range []string{
 		lambdaRouterSourceDir + "/index.ts",
 		trpcLambdaSourceDir + "/init.ts",
+		businessServerLambdaSourceDir + "/workspace.ts",
+		selfhostedRouterSourceDir + "/workspace.ts",
 	} {
 		if !seen[required] {
 			t.Fatalf("router source walk did not see %s; regenerate the tRPC inventory with: %s", required, regenerateCommand)
@@ -117,8 +133,8 @@ func TestLambdaRouterSourceFingerprintIsCurrent(t *testing.T) {
 	}
 
 	if got != recorded {
-		t.Fatalf("tRPC router source drift: the .ts files under %s and %s hash to %s (%d files), but %s records %s. Regenerate the tRPC inventory with: %s",
-			lambdaRouterSourceDir, trpcLambdaSourceDir, got, len(files), fingerprintRecordFile, recorded, regenerateCommand)
+		t.Fatalf("tRPC router source drift: the .ts files under %s hash to %s (%d files), but %s records %s. Regenerate the tRPC inventory with: %s",
+			sourceDirs, got, len(files), fingerprintRecordFile, recorded, regenerateCommand)
 	}
 	if trpc.RouterSourceFingerprint != got {
 		t.Fatalf("generated Go fingerprint %s does not match the router sources %s; regenerate the tRPC inventory with: %s",
