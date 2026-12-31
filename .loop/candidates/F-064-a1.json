@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "feature": "F-064",
+  "attempt": 1,
+  "attemptId": "F-064-a1",
+  "base": "c2081ec2f1158a7fb92b0b823a92684c0f8e4894",
+  "head": "1054efa1e9692e475d0ab2515f382399548473f4",
+  "branch": "feature/F-064-a1",
+  "contractHash": "64386046328e32fd7590679cfa7b79966f042d6563dffc7874f341afe2526e5a",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/history/topic_mutations_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/topics.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_actions_test.go",
+    "apps/desktop-mygo/internal/shell/chat_edit_delete_test.go",
+    "apps/desktop-mygo/internal/shell/chat_topic_actions_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/thinking_test.go",
+    "apps/desktop-mygo/internal/shell/topics.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/topic_mutations_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/topics.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_actions_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_edit_delete_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_topic_actions_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/thinking_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/topics.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T20:26:31.200Z"
+}

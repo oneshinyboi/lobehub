@@ -4233,13 +4233,65 @@
       "id": "F-064",
       "title": "Chat history: rename and delete a conversation",
       "description": "P1 chat core (history): per-conversation actions in the F-058 Conversations list — Rename (inline edit, Enter saves via tRPC topic.updateTopic {id, value:{title}}, Escape cancels, empty ignored) and Delete (two-step Confirm/Cancel, Confirm calls topic.removeTopic {id}, row removed, selected topic returns to new chat); Bearer + 401 refresh+retry; errors in the column; tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-064.json",
       "branch": "feature/F-064-a1",
       "origin": {
         "stampedAt": "2026-12-31T20:15:20.266Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-064-a1",
+          "number": 1,
+          "base": "c2081ec2f1158a7fb92b0b823a92684c0f8e4894",
+          "branch": "feature/F-064-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-064-a1",
+          "contractHash": "64386046328e32fd7590679cfa7b79966f042d6563dffc7874f341afe2526e5a",
+          "state": "landed",
+          "createdAt": "2026-12-31T20:15:22.112Z",
+          "implementTaskId": "task_0aeKaKqQxviP",
+          "implementTaskIdentifier": "T-233",
+          "head": "1054efa1e9692e475d0ab2515f382399548473f4",
+          "candidate": ".loop/candidates/F-064-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_Y4MVBSwQd7aY",
+              "taskIdentifier": "T-235",
+              "sha": "1054efa1e9692e475d0ab2515f382399548473f4",
+              "at": "2026-12-31T20:26:35.130Z"
+            }
+          ],
+          "evaluatorTaskId": "task_Y4MVBSwQd7aY",
+          "evaluatorTaskIdentifier": "T-235",
+          "verificationRound": 1,
+          "mergeSha": "1054efa1e9692e475d0ab2515f382399548473f4",
+          "receipt": ".loop/evaluations/F-064-a1-1054efa1e969.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-064 a1: PASS at 1054efa1e9692e475d0ab2515f382399548473f4. F-064 PASS: on the built native app an inline rename (Enter saves row+header, Escape/empty cancel, in-flight disabled, failure error line, 401 refresh+retry) and a confirmed delete (Cancel restores, selected -> new chat, last row -> 'No conversations yet', failure keeps row, 401 refresh+retry) work from the Conversations column; read-only history, New chat, empty state and sign-out clearing unchanged.\n\n# F-064 evaluation — candidate 1054efa1e9692e475d0ab2515f382399548473f4\n\n## Verdict: pass\n\nGoal achieved on the real built native app: a saved conversation can be renamed inline and\ndeleted with a confirmation from the Conversations column, and the list, header and\nnew-chat state follow the change. Read-only history, New chat, empty state and sign-out\nclearing still behave as before.\n\n## How this was verified (real product, not code review)\n\n- Candidate built offline from `.loop/worktrees/F-064-a1` at SHA 1054efa1:\n  `GOPROXY=off go build -o /tmp/f064-eval/lobehub-desktop ./cmd/lobehub-desktop`.\n- Private headless niri desk `f064` (2560x1440); no host display, user's LobeHub/Electron\n  untouched.\n- Local fake LobeHub server `/tmp/f064-eval/fake_server.py` on 127.0.0.1:18064: OIDC\n  handoff/token, `/api/v1/workspaces`, `/api/v1/agents`, `topic.getTopics`,\n  `message.getMessages`, and — matching the server source\n  (`apps/server/src/routers/lambda/topic/update.ts`, `remove.ts`) — the mutations\n  `POST /trpc/lambda/topic.updateTopic` `{id, value:{title}}` and\n  `POST /trpc/lambda/topic.removeTopic` `{id}`. It logs every request (method, path,\n  Authorization, superjson body), counts requests in `state.json`, applies changes to its\n  topic store, and can hold a mutation in flight, answer a failure status, or require a\n  specific Bearer token (401 -> refresh -> retry).\n- Sign-in through the app's own Settings UI (server URL `http://127.0.0.1:18064`), tokens in\n  a private gnome-keyring on the desk's own session bus.\n- UI driven through the app's automation socket with `mygo-automation`\n  (snapshot/fill/press/key/screenshot).\n- Evidence: `/tmp/f064-eval/snap-*.txt`, `/tmp/f064-eval/shots/after-whitespace-rename.png`,\n  `/tmp/f064-eval/server.log`, `/tmp/f064-eval/state.json`.\n\n## Observed on the delivered app\n\n1. **Actions on every row** — Researcher's Conversations column: `chat-topic-t-1`\n   \"Planning the launch\", `chat-topic-t-2` \"Notes\", `chat-topic-t-3` \"Untitled\" (null\n   title), each with a `button \"Rename\"` (key `chat-topic-rename-<id>`) and a\n   `button \"Delete\"` (key `chat-topic-delete-<id>`). Screenshot shows pencil + trash icons\n   on the row.\n2. **Rename (selected) → Enter saves** — selected \"Planning the launch\" (header showed it,\n   read-only messages), pressed Rename: the row's title became a single-line textField\n   `\"Conversation title\"` value=\"Planning the launch\" `focused`, selection=19,19 (caret at\n   end), not multiline, and the row's Rename/Delete were replaced by the editor. Filled\n   \"Launch plan v2\", pressed Enter:\n   - `POST /trpc/lambda/topic.updateTopic`, `Authorization: Bearer access-1`,\n     `Content-Type: application/json`, body\n     `{\"json\":{\"id\":\"t-1\",\"value\":{\"title\":\"Launch plan v2\"}}}` (superjson) — exactly 1\n     update request.\n   - Row shows \"Launch plan v2\"; the chat heading changed \"Planning the launch\" →\n     \"Launch plan v2\"; editor closed; other rows unchanged; Rename/Delete back.\n   - Renaming a non-selected row updated only that row — the selected header stayed put.\n3. **Escape cancels** — Renamed \"Notes\", filled \"Changed but escaped\", Escape: row restored\n   to \"Notes\", no request (update_requests unchanged), no error line.\n4. **Empty / whitespace title ignored** — Cleared the field and Enter: row restored to\n   \"Notes\", no request. Whitespace-only \"   \" + Enter on \"Alpha\": row restored to \"Alpha\",\n   no request, no error.\n5. **Trim** — \"  Notes trimmed  \" + Enter sent `value.title = \"Notes trimmed\"` (trimmed);\n   row shows \"Notes trimmed\".\n6. **Disabled in flight (rename)** — with the server holding updateTopic: field shows\n   `disabled`; every other row's Rename/Delete `disabled`; a second Enter sent no second\n   request (update_requests stayed 4). After release the row showed \"Held title\" and the\n   actions re-enabled.\n7. **Rename failure** — server 500 tRPC error \"the topic store is down\": error line\n   `Could not rename conversation: trpc error INTERNAL_SERVER_ERROR (HTTP 500) topic.updateTopic: the topic store is down`\n   (key `chat-topics-action-error`) in the column; the row kept its old title \"Notes\";\n   editor closed. Starting the next rename cleared the error line.\n8. **Rename 401 → refresh → retry** — with `require_update_token=access-2`: first POST with\n   Bearer access-1 answered 401, `POST /oidc/token` grant_type=refresh_token returned\n   access-2, retry POST with Bearer access-2 succeeded; row + header \"Launch plan v3\", no\n   error line (token_refreshes 0→1, update_requests +2).\n9. **Delete confirmation / Cancel** — Delete on \"Notes trimmed\": row shows `button \"Confirm\"`\n   (`chat-topic-confirm-t-2`) and `button \"Cancel\"` (`chat-topic-cancel-t-2`) instead of\n   Rename/Delete; other rows keep theirs. Cancel: row restored to \"Notes trimmed\" with\n   Rename/Delete; no remove request (remove_requests 0).\n10. **Delete failure** — server 500 \"cannot delete right now\": error line\n    `Could not delete conversation: trpc error INTERNAL_SERVER_ERROR (HTTP 500) topic.removeTopic: cannot delete right now`;\n    the row stayed, Confirm/Cancel closed back to Rename/Delete.\n11. **Delete in flight** — with removeTopic held: Confirm and Cancel `disabled`, all other\n    rows' Rename/Delete `disabled`, row still present; pressing Confirm again sent no\n    second request (remove_requests stayed 2). After release the row was gone.\n12. **Delete non-selected** — deleting \"Beta\" while \"Alpha\" was selected: Beta row removed\n    from the list; \"Alpha\" stayed selected — heading still \"Alpha\", its messages still\n    shown.\n13. **Delete selected → new-chat state** — deleting selected \"Launch plan v3\": row removed;\n    heading returned to \"Researcher\"; Messages list empty; composer (`Message`, `Context`,\n    `Send` disabled) shown; no read-only note. Request body\n    `{\"json\":{\"id\":\"t-1\"}}`, Bearer access-3.\n14. **Delete 401 → refresh → retry** — first POST with Bearer access-2 answered 401,\n    refresh returned access-3, retry succeeded (token_refreshes 1→2, remove_requests +2).\n15. **Last row → 'No conversations yet'** — deleting the last remaining row while selected\n    showed `text \"No conversations yet\"` (key `chat-topics-empty`) and the new-chat state\n    (heading \"Researcher\", empty Messages, composer). Re-checked on Solo Agent (one\n    conversation selected \"Only chat\" → read-only history → Confirm → \"No conversations\n    yet\" + composer).\n16. **Empty agent unchanged** — Empty Agent: \"No conversations yet\" + composer, no Retry.\n17. **Read-only history & New chat unchanged** — selecting a conversation still shows the\n    read-only note + New chat and Copy-only messages; New chat returned to the empty\n    composer with Send disabled; conversations stayed listed.\n18. **Sign out clears state** — Settings → Sign out: `Eval Workspace` gone, Settings shows\n    the Server URL/Sign in form, Agents shows only \"Agents placeholder\"; no stale\n    conversations or actions.\n19. **Scope/invariants** — changed files are all under `apps/desktop-mygo` (11 files, no\n    go.mod/go.sum, no `.loop` state); no `t.Skip`/`.Only`; the two changed existing-test\n    assertions scope \"Edit/Delete buttons\" to the Messages list because the Conversations\n    column now legitimately has its own Delete button (not a weakening).\n\n## Not re-run here\n\n- Acceptance commands (`go build/vet/test/gofmt`, greps) were NOT re-run by the evaluator;\n  `agent-loop verdict` reruns them in a fresh detached worktree at this SHA.\n- Exercised against a local server implementing the repository's wire formats, not the\n  remote `chat.veryshiny.net`; Linux only.\n\n## Cleanup\n\n- Stopped app pid 2061965, keyring daemon 2061660, fake server 2057772 (exact PIDs);\n  desk `f064` stopped (`niri-computer-use desk list` empty); no f064 process left; the\n  user's own keyring (1611) and LobeHub/Electron untouched.\n Landed as 1054efa1e9692e475d0ab2515f382399548473f4.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "64386046328e32fd7590679cfa7b79966f042d6563dffc7874f341afe2526e5a",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-065",
+      "title": "Chat model switch: choose the model for a new chat from the catalog",
+      "description": "P1 chat core model select: the new-chat header shows a Model control (current model name or 'No model configured'); clicking opens a searchable picker of enabled chat models from the embedded F-057 catalog (max 50 rows, query matches id/name/provider; 'N matches — type to narrow'); picking sets a per-agent in-memory model+provider override used by send/regenerate/retry (URL provider + body model), clears no-model and enables Send; disabled while streaming; no control in read-only history; tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-065.json",
+      "branch": "feature/F-065-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T20:37:50.032Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
