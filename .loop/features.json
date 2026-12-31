@@ -4018,6 +4018,21 @@
       ],
       "contractHash": "b8fa82e74b6f64c8ade804cbfc7ef1f2abafc6b2223652272eaa104027379e7e",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-061",
+      "title": "Chat message actions: edit and resend, delete",
+      "description": "P1 chat core, message actions slice 2. New chat: Edit on user messages (removes that message and everything after, puts its text in the composer and focuses it, nothing sent), Delete on user and assistant messages (removes the message, no request); both disabled while streaming; read-only saved history keeps only Copy; ui.Tester tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-061.json",
+      "branch": "feature/F-061-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T19:02:08.453Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
