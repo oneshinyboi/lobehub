@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-053",
+  "title": "Walking skeleton: one agent browser tab (ui.WebView) in the native shell",
+  "goal": "After this ships, the native app can show one agent web page in a browser tab inside the native window, loading a URL through the system webview.",
+  "goalRef": "",
+  "description": "The first web-page leaf: a browser tab view in the shell whose content is a ui.WebView (MyGo Page API) loading a URL, with address entry and back/forward/reload; native chrome around it. Page API capabilities and gaps per design/spikes-native-foundation.md and decision 033 (no trusted input injection; automation harness reach comes from the MyGo fork patch P1).",
+  "base": "45530c4bee0d550ac2b52137d09c913474e3b55f",
+  "branch": "feature/F-053-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

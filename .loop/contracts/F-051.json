@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-051",
+  "title": "Walking skeleton: workspace and agent list from the server",
+  "goal": "After this ships, a signed-in user sees their workspace and agents in the native app, read from the LobeHub server through the generated contract.",
+  "goalRef": "",
+  "description": "First server-backed read path in the native app: after sign-in, load the current workspace and the agents list from the server and render them in the shell sidebar/content; loading, empty and error states. Uses the generated contract (F-048) and the session from F-050; design native-foundation.md section 5.",
+  "base": "45530c4bee0d550ac2b52137d09c913474e3b55f",
+  "branch": "feature/F-051-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

@@ -177,3 +177,30 @@ desk, never on the host display. The harness setup recipe is in
   (`Browser.close`) or its exact PID from the process list.
 - Both worker role prompts carry this rule; the planner puts the desk-only recipe in every
   contract whose manual checks launch the app.
+
+## Native desktop (MyGo) app in a task (from 2026-12-31)
+
+- Private headless desk: `niri-computer-use desk start agent` (1920x1080). Endpoints in
+  `niri-computer-use desk list`: desk dir (e.g. `/run/user/1000/ncu-d/agent`), Wayland display
+  (`wayland-1`), session bus address. Stop it with `niri-computer-use desk stop agent`; never
+  leave a desk or an app copy running after the task.
+- Run a MyGo app inside the desk: build first, then launch the binary detached and record its
+  PID: `cd apps/desktop-mygo && go build -o /tmp/lobehub-desktop ./cmd/lobehub-desktop` then
+  `setsid nohup env XDG_RUNTIME_DIR=<desk dir> WAYLAND_DISPLAY=<wayland display> DBUS_SESSION_BUS_ADDRESS=<desk session bus> /tmp/lobehub-desktop >/tmp/app.log 2>&1 < /dev/null & echo "pid=$!"`.
+  Stop only that PID; never pkill / killall / pattern-kill (a pattern also hits the tool shell).
+- Observe: `niri-agent-desk` tools (`desktop_state`, `screenshot`), or `grim` with the desk's
+  Wayland display; AT-SPI via the MCP `elements` call. Driving via the desk MCP is read-only on
+  niri 26.12 (acquire_desktop -> read_only), so drive the app with its own automation socket:
+  `MYGO_AUTOMATION=/tmp/<name>.sock` (a MyGo app that imports
+  `github.com/egoist/mygo/plugins/automation` and is built without `mygo_noinspector`), CLI:
+  `go build -o /tmp/mygo-automation github.com/egoist/mygo/plugins/automation/cmd/mygo-automation`
+  then `/tmp/mygo-automation open --socket /tmp/<name>.sock` and `snapshot`, `press`, `fill`,
+  `key`, `type`, `wheel`, `screenshot`. Compositor keyboard: `wtype -k ...`.
+- Headless UI tests: `ui.Tester` (Go tests need no display). `go vet`/`go test` run offline:
+  Go 1.27.5 is on PATH and the module cache has MyGo v1.0.0-beta.19 and its deps
+  (`GOPROXY=off go build ./...` works). `ui` signals are main-thread only (writing one from a
+  goroutine logs a warning; use `ui.Current().Post`).
+- A `ui.WebView` inside native UI is an opaque `webview` element to the automation plugin: no
+  eval/snapshot/CapturePage through it yet (MyGo fork patch P1, decision 033). `Window.CapturePage`
+  and the automation screenshot show a hole where the webview draws; the desk (compositor)
+  screenshot shows the page.

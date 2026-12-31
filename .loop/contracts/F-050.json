@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-050",
+  "title": "Sign in with LobeHub: OIDC via the system browser, token in the OS keychain, server URL",
+  "goal": "After this ships, you can sign the native desktop app in to a LobeHub server through the system browser, and the app remembers the session without storing the token in plain files.",
+  "goalRef": "",
+  "description": "Design native-foundation.md section 4; decision 030 section 6 (AuthCtr: OIDC via the default browser plus polling, /oidc/auth with redirect_uri <server>/oidc/callback/desktop and state). Go: open the system browser, poll for completion, store the session in the OS keychain (or MyGo preferences), server URL and sign-out control. Acceptance against https://chat.veryshiny.net using the stored chat.veryshiny.net test credentials; any server URL stays configurable.",
+  "base": "45530c4bee0d550ac2b52137d09c913474e3b55f",
+  "branch": "feature/F-050-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

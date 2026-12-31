@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-052",
+  "title": "Walking skeleton: send a chat message and stream the reply as native markdown",
+  "goal": "After this ships, a signed-in user can open an agent and topic in the native app, send a message and watch the reply stream in as natively rendered Markdown.",
+  "goalRef": "",
+  "description": "The chat read/write path: open an agent and topic, composer (TextArea plus token field placeholder), send, stream the reply (POST /webapi/chat/<provider> SSE as in src/services/chat) and render it with ui/markdown streaming; message list with user and assistant messages. Design native-foundation.md section 5; spike 4 evidence for the composition (design/spikes-native-foundation.md).",
+  "base": "45530c4bee0d550ac2b52137d09c913474e3b55f",
+  "branch": "feature/F-052-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-048",
+  "title": "Generated server contract: Go REST client, tRPC types and superjson client, drift gate",
+  "goal": "After this ships, the native app can call LobeHub's REST v1 and tRPC endpoints through generated, typed Go code, and a gate fails when that generated code drifts from the OpenAPI spec and the lambda routers.",
+  "goalRef": "",
+  "description": "Decision 030 section 2; design native-foundation.md section 3; spike 3 evidence in design/spikes-native-foundation.md. Codegen under scripts/native, output under apps/desktop-mygo/internal/api: (1) Go REST v1 client from packages/openapi/openapi.yml with oapi-codegen v2.9.0, output split per tag; (2) tRPC procedure inventory and Go input types from the 156 lambda routers via a Bun enumerator with NODE_ENV=test (z.toJSONSchema; 1,510 of 1,553 inputs convert today, 54 need Date/custom handling); (3) Go tRPC client: superjson codec (json/meta with Date and undefined), GET query and batch=1 encoding, error envelope; (4) drift gate: regenerate and fail when committed output differs.",
+  "base": "45530c4bee0d550ac2b52137d09c913474e3b55f",
+  "branch": "feature/F-048-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

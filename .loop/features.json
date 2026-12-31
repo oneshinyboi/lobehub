@@ -3140,6 +3140,111 @@
       ],
       "contractHash": "e2cf84cb6e6271a4d3786b87c4fe9995a5b2f12b611220209af2fe4e5b53bf35",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-047",
+      "title": "Native desktop shell: apps/desktop-mygo opens the LobeHub window",
+      "description": "First feature of the native desktop programme (spec .loop/spec.md; decisions 030/032/033; design .loop/design/native-foundation.md §3-5). New Go module apps/desktop-mygo on MyGo v1.0.0-beta.19 with cmd/lobehub-desktop: one native window titled LobeHub (1280x800, min 960x600) showing the desktop shell drawn with MyGo ui — left sidebar (brand LobeHub; items Chats, Agents, Pages, Library, Settings), header naming the selected section, placeholder content per section that switches on selection; follows the system light/dark appearance. ui.Tester headless tests. No server, auth, webviews or lobe-mygo yet.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-047.json",
+      "branch": "feature/F-047-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:16:33.293Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-048",
+      "title": "Generated server contract: Go REST client, tRPC types and superjson client, drift gate",
+      "description": "Decision 030 section 2; design native-foundation.md section 3; spike 3 evidence in design/spikes-native-foundation.md. Codegen under scripts/native, output under apps/desktop-mygo/internal/api: (1) Go REST v1 client from packages/openapi/openapi.yml with oapi-codegen v2.9.0, output split per tag; (2) tRPC procedure inventory and Go input types from the 156 lambda routers via a Bun enumerator with NODE_ENV=test (z.toJSONSchema; 1,510 of 1,553 inputs convert today, 54 need Date/custom handling); (3) Go tRPC client: superjson codec (json/meta with Date and undefined), GET query and batch=1 encoding, error envelope; (4) drift gate: regenerate and fail when committed output differs.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-048.json",
+      "branch": "feature/F-048-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:18:04.625Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-049",
+      "title": "Catalogs and parity ledger: locales, model-bank, tool manifests, ledger generator and drift gate",
+      "description": "Design native-foundation.md sections 3 and 7. scripts/native/gen-catalog: 18 locale dirs to Go i18n catalogs; model-bank providers and models; 47 builtin-tool manifests. scripts/native/gen-ledger: route paths (~200), 37 settings sections, 306 IPC endpoints, 47 tool renderers, 13 desktop-only feature dirs into apps/desktop-mygo/parity/ledger.json with statuses todo/in-progress/verified/dropped; a gate regenerates and fails on drift.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-049.json",
+      "branch": "feature/F-049-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:18:04.919Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-050",
+      "title": "Sign in with LobeHub: OIDC via the system browser, token in the OS keychain, server URL",
+      "description": "Design native-foundation.md section 4; decision 030 section 6 (AuthCtr: OIDC via the default browser plus polling, /oidc/auth with redirect_uri <server>/oidc/callback/desktop and state). Go: open the system browser, poll for completion, store the session in the OS keychain (or MyGo preferences), server URL and sign-out control. Acceptance against https://chat.veryshiny.net using the stored chat.veryshiny.net test credentials; any server URL stays configurable.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-050.json",
+      "branch": "feature/F-050-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:18:05.212Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-051",
+      "title": "Walking skeleton: workspace and agent list from the server",
+      "description": "First server-backed read path in the native app: after sign-in, load the current workspace and the agents list from the server and render them in the shell sidebar/content; loading, empty and error states. Uses the generated contract (F-048) and the session from F-050; design native-foundation.md section 5.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-051.json",
+      "branch": "feature/F-051-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:18:05.503Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-052",
+      "title": "Walking skeleton: send a chat message and stream the reply as native markdown",
+      "description": "The chat read/write path: open an agent and topic, composer (TextArea plus token field placeholder), send, stream the reply (POST /webapi/chat/<provider> SSE as in src/services/chat) and render it with ui/markdown streaming; message list with user and assistant messages. Design native-foundation.md section 5; spike 4 evidence for the composition (design/spikes-native-foundation.md).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-052.json",
+      "branch": "feature/F-052-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:18:05.799Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-053",
+      "title": "Walking skeleton: one agent browser tab (ui.WebView) in the native shell",
+      "description": "The first web-page leaf: a browser tab view in the shell whose content is a ui.WebView (MyGo Page API) loading a URL, with address entry and back/forward/reload; native chrome around it. Page API capabilities and gaps per design/spikes-native-foundation.md and decision 033 (no trusted input injection; automation harness reach comes from the MyGo fork patch P1).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-053.json",
+      "branch": "feature/F-053-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:18:06.095Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
