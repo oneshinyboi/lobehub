@@ -4070,6 +4070,21 @@
       ],
       "contractHash": "1962ba459473992abd93de321aa9ba2667df4c262a6513aa3c2309ea0739f5b7",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-062",
+      "title": "Chat message rendering: reasoning (Thinking) block",
+      "description": "P1 chat core message rendering: collect choices[0].delta.reasoning_content from the F-052 SSE stream separately from content; render it as a collapsible Thinking block above the assistant answer (expanded and live while streaming, collapsed to a Thinking row when done, click/Enter/Space toggles); history messages with a non-empty reasoning field show it collapsed; replies without reasoning unchanged; tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-062.json",
+      "branch": "feature/F-062-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T19:17:33.032Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
