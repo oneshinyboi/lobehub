@@ -209,6 +209,9 @@ type Server struct {
 	// remove.go.
 	remove *removeControls
 
+	// fork holds the topic.forkTopic mutation's controls, in fork.go.
+	fork *forkControls
+
 	trpcRequests []TRPCRequest
 
 	// chatStatus, when non-zero, makes the chat route answer it with
@@ -644,13 +647,14 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	}
 	s.applySaveControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyRemoveControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applyForkControls(procedure, &require, &fail, &failMessage, &gate)
 	s.mu.Unlock()
 	if gate != nil {
 		<-gate
 	}
 	switch procedure {
 	case "topic.getTopics", "message.getMessages", "topic.updateTopic", "topic.removeTopic",
-		"topic.createTopic", "message.createMessage", "message.removeMessage":
+		"topic.createTopic", "message.createMessage", "message.removeMessage", "topic.forkTopic":
 	default:
 		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
 		return
@@ -675,6 +679,9 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.serveRemove(w, procedure, input) {
+		return
+	}
+	if s.serveFork(w, procedure, input) {
 		return
 	}
 	var in struct {

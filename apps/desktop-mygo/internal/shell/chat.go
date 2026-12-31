@@ -206,6 +206,9 @@ type chatMessage struct {
 	// save so a pending save neither stores it nor leaves a copy behind.
 	clientId string
 	serverId string
+	// saved reports whether the message has a server id, so its Branch
+	// action appears once a save stores the message.
+	saved *ui.Signal[bool]
 	// save coordinates the message's pending save with its removal: nil
 	// for a history message, which has no pending save.
 	save *messageSave
@@ -313,6 +316,9 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatModelQuery = ui.NewSignal("")
 	sh.chatSaveErr = ui.NewSignal("")
 	sh.chatSaveLive = &chatSaveLive{}
+	sh.chatBranching = ui.NewSignal(false)
+	sh.chatBranchErr = ui.NewSignal("")
+	sh.chatBranchSeq = 0
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 }
 
@@ -353,6 +359,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatMessagesErr.Set("")
 	sh.resetTopicActions()
 	sh.resetChatSave()
+	sh.resetChatBranch()
 	sh.chatModelOverride.Set(sh.chatModelChoices[a.Id])
 	sh.resetModelPicker()
 	sh.chatOpen.Set(true)
@@ -390,6 +397,7 @@ func (sh *Shell) closeChat() {
 	}
 	sh.resetTopicActions()
 	sh.resetChatSave()
+	sh.resetChatBranch()
 	if sh.chatModelOverride != nil {
 		sh.chatModelOverride.Set(modelChoice{})
 	}
@@ -441,6 +449,7 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.chatInput.Set("")
 		sh.chatTokens.Set(nil)
 		sh.resetChatSave()
+		sh.resetChatBranch()
 	}
 	if !slices.Equal(st.Messages, sh.chatHistoryMsgs) {
 		sh.setHistoryMessages(st.Messages)
@@ -465,6 +474,7 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 			mine:         m.Role == history.RoleUser,
 			fromHistory:  true,
 			serverId:     m.Id,
+			saved:        ui.NewSignal(m.Id != ""),
 			text:         ui.NewSignal(m.Content),
 			reasoning:    ui.NewSignal(m.Reasoning),
 			thinkingOpen: ui.NewSignal(false),
@@ -497,6 +507,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.chatMessagesStatus.Set(history.Loading)
 	sh.chatMessagesErr.Set("")
 	sh.resetChatSave()
+	sh.resetChatBranch()
 	sh.chatSaveTopicId = t.Id
 	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
 }
@@ -523,6 +534,7 @@ func (sh *Shell) newChat() {
 	sh.chatMessagesErr.Set("")
 	sh.chatTitle.Set(sh.chatAgentTitle)
 	sh.resetChatSave()
+	sh.resetChatBranch()
 }
 
 // retryTopics reloads the open agent's conversations: the Retry button after
@@ -669,6 +681,7 @@ func (sh *Shell) chatView() {
 				ui.Show(func() bool { return sh.chatSaveErr != nil && sh.chatSaveErr.Get() != "" }, func() {
 					ui.Text(func() string { return sh.chatSaveErr.Get() }).Key("chat-save-error").Style(alertText)
 				})
+				sh.branchErrorLine()
 				ui.Show(func() bool { return sh.chatTopicId.Get() != "" }, func() {
 					ui.Row().Style(chatRow).Children(func() {
 						ui.Spacer()
@@ -822,9 +835,11 @@ func (sh *Shell) chatThinkingBlock(m *chatMessage) {
 }
 
 // chatMessageActions is one message's action bar: the mini icon buttons
-// that copy the message's raw text through MyGo's clipboard and, for a new
-// chat, edit a user message or delete any message, and for the last
-// assistant reply of a new chat the Regenerate button.
+// that copy the message's raw text through MyGo's clipboard, branch the
+// conversation at a message that has a server id (Copy and Branch for a
+// loaded history message), and, for a new chat, edit a user message or
+// delete any message, and for the last assistant reply of a new chat the
+// Regenerate button.
 func (sh *Shell) chatMessageActions(m *chatMessage) {
 	ui.Row().Style(chatActions).Children(func() {
 		ui.ButtonBase().
@@ -835,6 +850,7 @@ func (sh *Shell) chatMessageActions(m *chatMessage) {
 			Children(func() {
 				ui.Icon(copyIcon).Style(s.Width(14), s.Height(14))
 			})
+		sh.branchButton(m)
 		if sh.canEdit(m) {
 			ui.ButtonBase().
 				Key("edit-" + strconv.Itoa(m.id)).
@@ -1014,6 +1030,7 @@ func (sh *Shell) chatSend() {
 		mine:     true,
 		clientId: history.NewMessageId(),
 		save:     &messageSave{},
+		saved:    ui.NewSignal(false),
 		text:     ui.NewSignal(text),
 		done:     ui.NewSignal(true),
 	}
@@ -1091,6 +1108,7 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 		role:         chat.RoleAssistant,
 		clientId:     history.NewMessageId(),
 		save:         &messageSave{},
+		saved:        ui.NewSignal(false),
 		text:         ui.NewSignal(""),
 		reasoning:    ui.NewSignal(""),
 		thinkingOpen: ui.NewSignal(true),

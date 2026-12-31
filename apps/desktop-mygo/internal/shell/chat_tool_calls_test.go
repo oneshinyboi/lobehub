@@ -194,14 +194,15 @@ func TestShellChatToolCallCardWithinMessageOrder(t *testing.T) {
 	openChat(t, f, "Researcher")
 	sendChatMessage(t, f, "Explain")
 	eventually(t, f.tt, "the reply with its card and stats line", func() bool {
-		return !f.sh.chatStreaming.Peek() && f.tt.HasExactText(`{"city":"Paris"}`) &&
+		return !f.sh.chatStreaming.Peek() && f.tt.HasExactText("The answer.") &&
+			f.tt.HasExactText(`{"city":"Paris"}`) &&
 			f.tt.HasExactText(statsLine)
 	})
 	thinking, ok := f.tt.AccessByRole(ui.RoleButton, "Thinking")
 	if !ok {
 		t.Fatalf("Thinking row missing; texts %q", f.tt.Texts())
 	}
-	answerBox, ok := f.tt.Find("The")
+	answerBox, ok := f.tt.Find("The answer.")
 	if !ok {
 		t.Fatalf("answer text not found; texts %q", f.tt.Texts())
 	}

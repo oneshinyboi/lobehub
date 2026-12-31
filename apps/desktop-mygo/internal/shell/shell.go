@@ -149,6 +149,15 @@ type Shell struct {
 	chatSaveErr     *ui.Signal[string]
 	chatSaveLive    *chatSaveLive
 
+	// chatBranching is whether a topic.forkTopic request for a message's
+	// Branch action is in flight: every Branch button shows disabled while
+	// it is. chatBranchErr is the error line a failed branch shows in the
+	// chat, and chatBranchSeq drops a branch answer the chat or the
+	// selected conversation changed under.
+	chatBranching *ui.Signal[bool]
+	chatBranchErr *ui.Signal[string]
+	chatBranchSeq int
+
 	// chatTopicEdit is the conversation whose title is edited inline in the
 	// Conversations column, "" for none, and chatTopicDraft is the editor's
 	// text. chatTopicConfirm is the conversation awaiting delete

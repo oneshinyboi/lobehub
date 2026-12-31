@@ -268,6 +268,9 @@ func (a *chatSaveAttempt) markSaved(m *chatMessage, id string) {
 			return
 		}
 		m.serverId = id
+		if m.saved != nil {
+			m.saved.Set(true)
+		}
 	})
 }
 
