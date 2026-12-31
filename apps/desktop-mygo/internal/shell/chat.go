@@ -104,6 +104,31 @@ var (
 		s.Padding(3, 8),
 		s.Radius(6),
 	)
+	thinkingBlock = s.Of(
+		s.Gap(4),
+		s.Align(s.Stretch),
+		s.PaddingBottom(4),
+	)
+	thinkingRow = s.Of(
+		s.Padding(2, 4),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Gap(6),
+	)
+	thinkingLabel = s.Of(
+		s.FontSize(13),
+		s.TextColor(s.Palette.TextMuted),
+	)
+	thinkingText = s.Of(
+		s.FontSize(13),
+		s.TextColor(s.Palette.TextMuted),
+		s.PaddingLeft(20),
+	)
+	thinkingChevron = s.Of(
+		s.Width(14),
+		s.Height(14),
+	)
 )
 
 // copyIcon is Lucide's copy icon, the glyph of each message's Copy button.
@@ -117,9 +142,18 @@ var pencilIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg"
 // button.
 var trashIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`))
 
+// chevronRightIcon and chevronDownIcon are Lucide's chevron-right and
+// chevron-down icons, the Thinking row's chevron when collapsed and when
+// expanded.
+var (
+	chevronRightIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`))
+	chevronDownIcon  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`))
+)
+
 // chatMessage is one message of the open chat: the user's shown plain, the
 // assistant's rendered as native Markdown that grows while the reply
-// streams.
+// streams, with its reasoning in a collapsible Thinking block above the
+// answer.
 type chatMessage struct {
 	id   int
 	role chat.Role
@@ -127,8 +161,16 @@ type chatMessage struct {
 	// fromHistory marks a message loaded from a saved topic: history is
 	// read-only and never regenerates.
 	fromHistory bool
-	text        *ui.Signal[string]
-	done        *ui.Signal[bool]
+	// text is the message's answer text.
+	text *ui.Signal[string]
+	// reasoning is the reasoning the model streamed with the message, in
+	// plain text; empty when the message has none.
+	reasoning *ui.Signal[string]
+	// thinkingOpen is whether the Thinking block shows the reasoning text:
+	// expanded while the reasoning streams, collapsed when the reply is
+	// done, and toggled by the row.
+	thinkingOpen *ui.Signal[bool]
+	done         *ui.Signal[bool]
 }
 
 // initChat sets up the chat service, the conversation history and the
@@ -258,7 +300,8 @@ func (sh *Shell) applyHistory(st history.State) {
 }
 
 // setHistoryMessages replaces the message list with the selected topic's
-// messages: the user's plain, the assistant's as Markdown, in server order.
+// messages: the user's plain, the assistant's as Markdown with its saved
+// reasoning in the Thinking block, in server order.
 func (sh *Shell) setHistoryMessages(messages []history.Message) {
 	sh.chatHistoryMsgs = append([]history.Message(nil), messages...)
 	if len(messages) == 0 {
@@ -269,12 +312,14 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 	for _, m := range messages {
 		sh.chatNext++
 		rendered = append(rendered, &chatMessage{
-			id:          sh.chatNext,
-			role:        chat.Role(m.Role),
-			mine:        m.Role == history.RoleUser,
-			fromHistory: true,
-			text:        ui.NewSignal(m.Content),
-			done:        ui.NewSignal(true),
+			id:           sh.chatNext,
+			role:         chat.Role(m.Role),
+			mine:         m.Role == history.RoleUser,
+			fromHistory:  true,
+			text:         ui.NewSignal(m.Content),
+			reasoning:    ui.NewSignal(m.Reasoning),
+			thinkingOpen: ui.NewSignal(false),
+			done:         ui.NewSignal(true),
 		})
 	}
 	sh.chatMessages.Set(rendered)
@@ -459,7 +504,8 @@ func (sh *Shell) chatComposerView(configured bool) {
 }
 
 // chatMessageRow renders one message: the user's plain in a bubble on the
-// right, the assistant's as Markdown with ui/markdown streaming, and the
+// right, the assistant's as Markdown with ui/markdown streaming, its
+// Thinking block above the answer when it carries reasoning, and the
 // message's action bar under it.
 func (sh *Shell) chatMessageRow(m *chatMessage) {
 	if m.mine {
@@ -470,8 +516,42 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 		return
 	}
 	ui.Column().Style(s.Grow(1), s.MaxWidth(760)).Children(func() {
+		sh.chatThinkingBlock(m)
 		markdown.Stream(m.text, m.done, &sh.chatMD)
 		sh.chatMessageActions(m)
+	})
+}
+
+// chatThinkingBlock renders the collapsible Thinking block of an assistant
+// message that carries reasoning: a muted row with a chevron and the
+// "Thinking" label, and while expanded the plain reasoning text above the
+// answer. The block is expanded while the reasoning streams and collapses
+// when the reply is done; clicking the row or pressing Enter or Space on it
+// toggles it. A message without reasoning renders nothing here.
+func (sh *Shell) chatThinkingBlock(m *chatMessage) {
+	if m == nil || m.reasoning == nil || m.thinkingOpen == nil {
+		return
+	}
+	ui.Show(func() bool { return strings.TrimSpace(m.reasoning.Get()) != "" }, func() {
+		ui.Column().Style(thinkingBlock).Children(func() {
+			ui.ButtonBase().
+				Key("thinking-" + strconv.Itoa(m.id)).
+				Label("Thinking").
+				Expanded(func() bool { return m.thinkingOpen.Get() }).
+				Style(thinkingRow).
+				OnClick(func() { m.thinkingOpen.Set(!m.thinkingOpen.Peek()) }).
+				Children(func() {
+					ui.Show(func() bool { return m.thinkingOpen.Get() }, func() {
+						ui.Icon(chevronDownIcon).Style(thinkingChevron)
+					}, func() {
+						ui.Icon(chevronRightIcon).Style(thinkingChevron)
+					})
+					ui.Text("Thinking").Style(thinkingLabel)
+				})
+			ui.Show(func() bool { return m.thinkingOpen.Get() }, func() {
+				ui.Text(m.reasoning).Style(thinkingText)
+			})
+		})
 	})
 }
 
@@ -685,10 +765,12 @@ func (sh *Shell) regenerateLastReply() {
 
 // startChatReply adds a fresh empty assistant message at the end of the
 // message list and streams the reply for history and userText through the
-// chat service: the shared send path of F-052 and Regenerate. Send and
+// chat service: the shared send path of F-052 and Regenerate. The answer
+// streams into the message's Markdown and its reasoning into an expanded
+// Thinking block, which collapses when the stream completes. Send and
 // Regenerate stay disabled while the reply streams; a failed request or
-// stream shows its error line and, when no text arrived, leaves no empty
-// assistant message, keeping the user message.
+// stream shows its error line and, when no text or reasoning arrived, leaves
+// no empty assistant message, keeping the user message.
 func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	agent := sh.chatAgent
 	c := sh.chatCtx
@@ -699,10 +781,12 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	sh.chatError.Set("")
 	sh.chatNext++
 	reply := &chatMessage{
-		id:   sh.chatNext,
-		role: chat.RoleAssistant,
-		text: ui.NewSignal(""),
-		done: ui.NewSignal(false),
+		id:           sh.chatNext,
+		role:         chat.RoleAssistant,
+		text:         ui.NewSignal(""),
+		reasoning:    ui.NewSignal(""),
+		thinkingOpen: ui.NewSignal(true),
+		done:         ui.NewSignal(false),
 	}
 	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, reply) })
 	sh.chatStreaming.Set(true)
@@ -717,18 +801,29 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 
 	go func() {
 		defer cancel()
-		var content strings.Builder
-		err := sh.chatSvc.Send(ctx, agent, history, userText, func(delta string) {
-			content.WriteString(delta)
-			full := content.String()
-			c.Post(func() {
-				if seq != sh.chatSeq {
-					return
-				}
-				reply.text.Set(full)
+		var content, reasoning strings.Builder
+		err := sh.chatSvc.SendStream(ctx, agent, history, userText,
+			func(delta string) {
+				content.WriteString(delta)
+				full := content.String()
+				c.Post(func() {
+					if seq != sh.chatSeq {
+						return
+					}
+					reply.text.Set(full)
+				})
+			},
+			func(delta string) {
+				reasoning.WriteString(delta)
+				full := reasoning.String()
+				c.Post(func() {
+					if seq != sh.chatSeq {
+						return
+					}
+					reply.reasoning.Set(full)
+				})
 			})
-		})
-		empty := content.Len() == 0
+		empty := content.Len() == 0 && reasoning.Len() == 0
 		c.Post(func() {
 			if seq != sh.chatSeq {
 				return
@@ -736,11 +831,13 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 			if err != nil && !errors.Is(err, context.Canceled) {
 				sh.chatError.Set(err.Error())
 				if empty {
-					// A request that failed before any text came leaves no
-					// empty assistant message in the conversation.
+					// A request that failed before any text or reasoning
+					// came leaves no empty assistant message in the
+					// conversation.
 					sh.removeChatMessage(reply)
 				}
 			}
+			reply.thinkingOpen.Set(false)
 			reply.done.Set(true)
 			sh.chatStreaming.Set(false)
 		})

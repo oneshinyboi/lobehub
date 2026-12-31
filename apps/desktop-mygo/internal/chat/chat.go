@@ -146,29 +146,40 @@ func New(svc *auth.Service) *Service {
 // Send posts the new user message to `<server>/webapi/chat/<provider>` with
 // the agent's Provider and Model, its SystemRole, the prior conversation and
 // the new message, and calls onText with every text delta of the reply as it
-// streams in. A 401 answer refreshes the access token once through the auth
-// service and retries the request.
+// streams in. Reasoning deltas are left out; SendStream reads both. A 401
+// answer refreshes the access token once through the auth service and
+// retries the request.
 func (s *Service) Send(ctx context.Context, agent Agent, history []Message, userText string, onText func(string)) error {
+	return s.SendStream(ctx, agent, history, userText, onText, nil)
+}
+
+// SendStream is Send with its own callback for the model's reasoning:
+// onText receives every `choices[0].delta.content` delta and onReasoning
+// every `choices[0].delta.reasoning_content` delta, each in order and
+// separate from the other. Either callback may be nil. A stream error ends
+// the call with the deltas already received delivered to the callbacks.
+func (s *Service) SendStream(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string)) error {
 	if !agent.Configured() {
 		return &Error{Message: "no model configured"}
 	}
 	if s == nil || s.auth == nil {
 		return auth.ErrSignedOut
 	}
-	err := s.attempt(ctx, agent, history, userText, onText)
+	err := s.attempt(ctx, agent, history, userText, onText, onReasoning)
 	var chatErr *Error
 	if err != nil && errors.As(err, &chatErr) && chatErr.Status == http.StatusUnauthorized && ctx.Err() == nil {
 		if rerr := s.auth.Refresh(ctx); rerr != nil {
 			return rerr
 		}
-		err = s.attempt(ctx, agent, history, userText, onText)
+		err = s.attempt(ctx, agent, history, userText, onText, onReasoning)
 	}
 	return err
 }
 
 // attempt gets a currently valid access token and requests the chat route
-// with it, streaming the reply to onText.
-func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, userText string, onText func(string)) error {
+// with it, streaming the reply's answer to onText and its reasoning to
+// onReasoning.
+func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string)) error {
 	token, err := s.auth.AccessToken(ctx)
 	if err != nil {
 		return err
@@ -200,7 +211,7 @@ func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, u
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return responseError(resp)
 	}
-	return readStream(ctx, resp.Body, onText)
+	return readStream(ctx, resp.Body, onText, onReasoning)
 }
 
 // responseError builds the error for a non-2xx answer: the HTTP status and

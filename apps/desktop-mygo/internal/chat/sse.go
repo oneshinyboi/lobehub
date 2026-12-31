@@ -10,25 +10,31 @@ import (
 )
 
 // readStream reads a text/event-stream body incrementally and calls onText
-// for every text delta in it, in order.
+// for every answer delta in it and onReasoning for every reasoning delta,
+// in order.
 //
 // The walking skeleton's stream is a sequence of `data: {...}` JSON lines
 // whose `choices[0].delta.content` is the next piece of the assistant's
-// message, ending at `data: [DONE]`; unknown fields and empty deltas are
-// ignored. The server's own chat route speaks LobeHub's SSE protocol as
-// well, where `event: text` carries a JSON string of the delta, and errors
-// arrive as `event: error`; those are read too, and a stream that ends without
-// [DONE] finishes cleanly at its end.
-func readStream(ctx context.Context, r io.Reader, onText func(string)) error {
+// answer and whose `choices[0].delta.reasoning_content` is the next piece of
+// its reasoning; the two are delivered to their own callbacks, so one never
+// pollutes the other. The stream ends at `data: [DONE]`; unknown fields and
+// empty deltas are ignored. The server's own chat route speaks LobeHub's SSE
+// protocol as well, where `event: text` carries a JSON string of the delta,
+// and errors arrive as `event: error`; those are read too, and a stream that
+// ends without [DONE] finishes cleanly at its end.
+func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(string)) error {
 	if onText == nil {
 		onText = func(string) {}
+	}
+	if onReasoning == nil {
+		onReasoning = func(string) {}
 	}
 	br := bufio.NewReader(r)
 	var event string
 	var data []string
 
 	dispatch := func(ev, payload string) (stop bool, err error) {
-		return handleEvent(ev, payload, onText)
+		return handleEvent(ev, payload, onText, onReasoning)
 	}
 
 	for {
@@ -107,9 +113,10 @@ func readStream(ctx context.Context, r io.Reader, onText func(string)) error {
 
 // handleEvent handles one SSE event: [DONE] stops the stream; an error
 // event or a chunk with an error is a stream error; a text event carries a
-// JSON string delta and a JSON object carries choices[0].delta.content.
-// Empty deltas and events and fields it does not know are ignored.
-func handleEvent(event, payload string, onText func(string)) (stop bool, err error) {
+// JSON string delta and a JSON object carries choices[0].delta.content and
+// choices[0].delta.reasoning_content, each to its own callback. Empty
+// deltas and events and fields it does not know are ignored.
+func handleEvent(event, payload string, onText, onReasoning func(string)) (stop bool, err error) {
 	payload = strings.TrimSpace(payload)
 	if payload == "" {
 		return false, nil
@@ -138,6 +145,9 @@ func handleEvent(event, payload string, onText func(string)) (stop bool, err err
 				if delta, ok := first["delta"].(map[string]any); ok {
 					if content, ok := delta["content"].(string); ok && content != "" {
 						onText(content)
+					}
+					if reasoning, ok := delta["reasoning_content"].(string); ok && reasoning != "" {
+						onReasoning(reasoning)
 					}
 				}
 			}

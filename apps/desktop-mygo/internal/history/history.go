@@ -84,6 +84,9 @@ type Message struct {
 	Role string
 	// Content is the message's text.
 	Content string
+	// Reasoning is the reasoning the model streamed beside the message,
+	// when the server stored one; empty when the message has none.
+	Reasoning string
 	// CreatedAt is when the message was created; the zero time when the
 	// server sent none.
 	CreatedAt time.Time
@@ -516,8 +519,8 @@ func parseTopics(value any) ([]Topic, error) {
 }
 
 // parseMessages decodes the superjson-decoded result of message.getMessages:
-// an array of messages with id, role, content and createdAt. Only user and
-// assistant messages are kept, in server order.
+// an array of messages with id, role, content, reasoning and createdAt. Only
+// user and assistant messages are kept, in server order.
 func parseMessages(value any) ([]Message, error) {
 	items, ok := value.([]any)
 	if !ok {
@@ -531,6 +534,7 @@ func parseMessages(value any) ([]Message, error) {
 		Id        string          `json:"id"`
 		Role      string          `json:"role"`
 		Content   json.RawMessage `json:"content"`
+		Reasoning json.RawMessage `json:"reasoning"`
 		CreatedAt *time.Time      `json:"createdAt"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil {
@@ -546,6 +550,12 @@ func parseMessages(value any) ([]Message, error) {
 			var content string
 			if json.Unmarshal(item.Content, &content) == nil {
 				message.Content = content
+			}
+		}
+		if len(item.Reasoning) > 0 {
+			var reasoning string
+			if json.Unmarshal(item.Reasoning, &reasoning) == nil {
+				message.Reasoning = reasoning
 			}
 		}
 		if item.CreatedAt != nil {

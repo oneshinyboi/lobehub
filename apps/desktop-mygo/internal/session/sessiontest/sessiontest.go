@@ -52,12 +52,21 @@ type Topic struct {
 	Title *string
 }
 
-// Message is a message message.getMessages answers with; a nil Content
-// sends null.
+// Message is a message message.getMessages answers with; a nil Content or
+// Reasoning sends null.
 type Message struct {
-	Id      string
-	Role    string
-	Content *string
+	Id        string
+	Role      string
+	Content   *string
+	Reasoning *string
+}
+
+// ChatDelta is one delta the chat route streams in a choices[0].delta
+// chunk: Content is the answer text and Reasoning is the reasoning_content;
+// either may be empty.
+type ChatDelta struct {
+	Content   string
+	Reasoning string
 }
 
 // Request is one API request the server received.
@@ -151,14 +160,17 @@ type Server struct {
 	trpcRequests []TRPCRequest
 
 	// chatStatus, when non-zero, makes the chat route answer it with
-	// chatErrorBody instead of streaming chunks; chatChunks are the text
-	// deltas streamed as SSE followed by [DONE]; chatGate, when non-nil,
-	// holds the chat answer after its first chunk until ReleaseChat.
-	chatStatus    int
-	chatErrorBody string
-	chatChunks    []string
-	chatGate      chan struct{}
-	chatDelay     time.Duration
+	// chatErrorBody instead of streaming chunks; chatDeltas are the deltas
+	// streamed as SSE followed by [DONE]; chatStreamError, when non-empty,
+	// ends the stream with an error event carrying it instead of [DONE];
+	// chatGate, when non-nil, holds the chat answer after its first chunk
+	// until ReleaseChat.
+	chatStatus      int
+	chatErrorBody   string
+	chatDeltas      []ChatDelta
+	chatStreamError string
+	chatGate        chan struct{}
+	chatDelay       time.Duration
 
 	requests     []Request
 	chatRequests []ChatRequest
@@ -373,8 +385,32 @@ func (s *Server) ChatRequests() []ChatRequest {
 // SetChatChunks sets the text deltas the chat route streams, as SSE
 // choices[0].delta.content chunks followed by data: [DONE].
 func (s *Server) SetChatChunks(chunks ...string) {
+	deltas := make([]ChatDelta, 0, len(chunks))
+	for _, chunk := range chunks {
+		deltas = append(deltas, ChatDelta{Content: chunk})
+	}
 	s.mu.Lock()
-	s.chatChunks = append([]string(nil), chunks...)
+	s.chatDeltas = deltas
+	s.chatStatus, s.chatErrorBody, s.chatStreamError = 0, "", ""
+	s.mu.Unlock()
+}
+
+// SetChatDeltas sets the deltas the chat route streams, in order: each
+// carries an answer content chunk, a reasoning_content chunk or both,
+// followed by data: [DONE].
+func (s *Server) SetChatDeltas(deltas ...ChatDelta) {
+	s.mu.Lock()
+	s.chatDeltas = append([]ChatDelta(nil), deltas...)
+	s.chatStatus, s.chatErrorBody, s.chatStreamError = 0, "", ""
+	s.mu.Unlock()
+}
+
+// FailChatStream makes the chat route stream its configured deltas and then
+// end with an error event carrying message instead of data: [DONE], so a
+// test can see what arrived before the stream failed.
+func (s *Server) FailChatStream(message string) {
+	s.mu.Lock()
+	s.chatStreamError = message
 	s.chatStatus, s.chatErrorBody = 0, ""
 	s.mu.Unlock()
 }
@@ -384,8 +420,9 @@ func (s *Server) SetChatChunks(chunks ...string) {
 func (s *Server) FailChat(status int, body string) {
 	s.mu.Lock()
 	s.chatStatus, s.chatErrorBody = status, body
+	s.chatStreamError = ""
 	if status != 0 {
-		s.chatChunks = nil
+		s.chatDeltas = nil
 	}
 	s.mu.Unlock()
 }
@@ -565,10 +602,15 @@ func (s *Server) serveMessages(w http.ResponseWriter, topicId string) {
 		if message.Content != nil {
 			content = *message.Content
 		}
+		reasoning := any(nil)
+		if message.Reasoning != nil {
+			reasoning = *message.Reasoning
+		}
 		items = append(items, map[string]any{
 			"id":        message.Id,
 			"role":      message.Role,
 			"content":   content,
+			"reasoning": reasoning,
 			"createdAt": stamp,
 			"updatedAt": stamp,
 		})
@@ -641,7 +683,8 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 		require = s.requireChatToken
 	}
 	status, errBody := s.chatStatus, s.chatErrorBody
-	chunks := append([]string(nil), s.chatChunks...)
+	deltas := append([]ChatDelta(nil), s.chatDeltas...)
+	streamError := s.chatStreamError
 	gate := s.chatGate
 	delay := s.chatDelay
 	s.mu.Unlock()
@@ -665,19 +708,32 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 			fl.Flush()
 		}
 	}
-	for i, chunk := range chunks {
+	for i, d := range deltas {
+		delta := map[string]any{}
+		if d.Content != "" || d.Reasoning == "" {
+			delta["content"] = d.Content
+		}
+		if d.Reasoning != "" {
+			delta["reasoning_content"] = d.Reasoning
+		}
 		payload, _ := json.Marshal(map[string]any{
 			"id":      "chat-1",
-			"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"content": chunk}}},
+			"choices": []any{map[string]any{"index": 0, "delta": delta}},
 		})
 		_, _ = fmt.Fprintf(w, "data: %s\n\n", payload)
 		flush()
 		if i == 0 && gate != nil {
 			<-gate
 		}
-		if delay > 0 && i < len(chunks)-1 {
+		if delay > 0 && i < len(deltas)-1 {
 			time.Sleep(delay)
 		}
+	}
+	if streamError != "" {
+		payload, _ := json.Marshal(map[string]any{"message": streamError, "type": "ProviderBizError"})
+		_, _ = fmt.Fprintf(w, "event: error\ndata: %s\n\n", payload)
+		flush()
+		return
 	}
 	_, _ = io.WriteString(w, "data: [DONE]\n\n")
 	flush()
