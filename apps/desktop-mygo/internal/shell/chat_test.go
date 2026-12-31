@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -357,14 +358,39 @@ func TestShellChatErrorLine(t *testing.T) {
 	if !f.tt.HasExactText("Hello") {
 		t.Errorf("user message missing on the error state; texts %q", f.tt.Texts())
 	}
+	// A request that failed before any text came leaves no empty assistant
+	// message in the conversation.
+	if ms := f.sh.chatMessages.Peek(); len(ms) != 1 {
+		t.Errorf("messages after the failed request = %d, want only the user's one", len(ms))
+	}
 
-	// Send is enabled again for the next message.
+	// Send is enabled again for the next message, and the request carries no
+	// empty assistant message from the failed turn.
 	if err := f.tt.Click("Message"); err != nil {
 		t.Fatalf("focus Message after the error: %v", err)
 	}
 	f.tt.Type("Try again")
 	if send, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); !ok || send.Disabled {
 		t.Errorf("Send disabled after the error with text typed: %+v", send)
+	}
+	f.stub.SetChatChunks("Recovered reply")
+	if err := f.tt.Click("Send"); err != nil {
+		t.Fatalf("click Send after the error: %v", err)
+	}
+	eventually(t, f.tt, "the recovered reply", func() bool {
+		return len(f.stub.ChatRequests()) == 2 && !f.sh.chatStreaming.Peek() && f.tt.HasText("Recovered reply")
+	})
+	if f.tt.HasText("ProviderBizError") {
+		t.Errorf("error line still shown after the next send; texts %q", f.tt.Texts())
+	}
+	bodies := sentBodies(t, f.stub)
+	want := []chat.Message{
+		{Role: chat.RoleSystem, Content: "You are helpful."},
+		{Role: chat.RoleUser, Content: "Hello"},
+		{Role: chat.RoleUser, Content: "Try again"},
+	}
+	if !slices.Equal(bodies[1].Messages, want) {
+		t.Errorf("second request messages = %+v, want %+v (no empty assistant from the failed turn)", bodies[1].Messages, want)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -554,5 +580,98 @@ func TestShellChat401RefreshesAndRetriesThroughShell(t *testing.T) {
 		if strings.Contains(text, sessiontest.AccessToken) || strings.Contains(text, sessiontest.NewAccessToken) {
 			t.Errorf("the window shows a token: %q", text)
 		}
+	}
+}
+
+// sendChatMessage focuses the composer, types text and clicks Send.
+func sendChatMessage(t *testing.T, f *sessionFixture, text string) {
+	t.Helper()
+	if err := f.tt.Click("Message"); err != nil {
+		t.Fatalf("focus Message: %v", err)
+	}
+	f.tt.Type(text)
+	if err := f.tt.Click("Send"); err != nil {
+		t.Fatalf("click Send: %v", err)
+	}
+}
+
+// visibleInMessagesList reports whether text sits inside the Messages list's
+// viewport in the last frame.
+func visibleInMessagesList(tt *ui.Tester, text string) (bool, string) {
+	list, ok := tt.AccessByRole(ui.RoleList, "Messages")
+	if !ok {
+		return false, "Messages list missing"
+	}
+	box, ok := tt.Find(text)
+	if !ok {
+		return false, fmt.Sprintf("text %q not found", text)
+	}
+	top, bottom := list.Bounds.Y, list.Bounds.Y+list.Bounds.H
+	if box.Y < top-0.5 || box.Y+box.H > bottom+0.5 {
+		return false, fmt.Sprintf("text y=%.1f..%.1f outside list y=%.1f..%.1f", box.Y, box.Y+box.H, top, bottom)
+	}
+	return true, ""
+}
+
+// TestShellChatFollowsLongSingleChunkReply checks that a reply longer than
+// the message list, arriving in one chunk, ends with its last line in view.
+func TestShellChatFollowsLongSingleChunkReply(t *testing.T) {
+	paragraphs := make([]string, 25)
+	for i := range paragraphs {
+		paragraphs[i] = fmt.Sprintf("Onechunk paragraph %02d with some words so the reply is tall.", i+1)
+	}
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+		s.SetChatChunks(strings.Join(paragraphs, "\n\n"))
+	})
+	openChat(t, f, "Researcher")
+	sendChatMessage(t, f, "single big chunk")
+	last := paragraphs[len(paragraphs)-1]
+	eventually(t, f.tt, "the reply to finish", func() bool {
+		return len(f.sh.chatMessages.Peek()) == 2 && !f.sh.chatStreaming.Peek() && f.tt.HasText(last)
+	})
+	for i := 0; i < 4; i++ {
+		f.tt.Frame()
+	}
+	if ok, detail := visibleInMessagesList(f.tt, last); !ok {
+		t.Errorf("the last line of the long reply is offscreen after completion: %s", detail)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatFollowsLongStreamedReply checks that a long reply streamed in
+// many chunks ends with its last line in view.
+func TestShellChatFollowsLongStreamedReply(t *testing.T) {
+	const count = 30
+	chunks := make([]string, count)
+	for i := range chunks {
+		chunks[i] = fmt.Sprintf("Clean paragraph %02d with some words.", i+1)
+		if i > 0 {
+			chunks[i] = "\n\n" + chunks[i]
+		}
+	}
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+		s.SetChatChunks(chunks...)
+		s.SetChatDelay(2 * time.Millisecond)
+	})
+	openChat(t, f, "Researcher")
+	sendChatMessage(t, f, "long stream")
+	last := fmt.Sprintf("Clean paragraph %02d with some words.", count)
+	eventually(t, f.tt, "the streamed reply to finish", func() bool {
+		return len(f.sh.chatMessages.Peek()) == 2 && !f.sh.chatStreaming.Peek() && f.tt.HasText(last)
+	})
+	for i := 0; i < 4; i++ {
+		f.tt.Frame()
+	}
+	if ok, detail := visibleInMessagesList(f.tt, last); !ok {
+		t.Errorf("the last line of the long streamed reply is offscreen after completion: %s", detail)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }

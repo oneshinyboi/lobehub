@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 )
 
 // The tokens the token endpoint answers with: a code exchange gives
@@ -107,6 +108,7 @@ type Server struct {
 	chatErrorBody string
 	chatChunks    []string
 	chatGate      chan struct{}
+	chatDelay     time.Duration
 
 	requests     []Request
 	chatRequests []ChatRequest
@@ -253,6 +255,14 @@ func (s *Server) FailChat(status int, body string) {
 	s.mu.Unlock()
 }
 
+// SetChatDelay makes the chat route wait d between streamed chunks, so a
+// test sees the reply grow over frames.
+func (s *Server) SetChatDelay(d time.Duration) {
+	s.mu.Lock()
+	s.chatDelay = d
+	s.mu.Unlock()
+}
+
 // HoldChat makes the chat route write its first chunk and then wait until
 // ReleaseChat before sending the rest, so a test can see a reply mid-stream.
 func (s *Server) HoldChat() {
@@ -329,6 +339,7 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 	status, errBody := s.chatStatus, s.chatErrorBody
 	chunks := append([]string(nil), s.chatChunks...)
 	gate := s.chatGate
+	delay := s.chatDelay
 	s.mu.Unlock()
 
 	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
@@ -359,6 +370,9 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 		flush()
 		if i == 0 && gate != nil {
 			<-gate
+		}
+		if delay > 0 && i < len(chunks)-1 {
+			time.Sleep(delay)
 		}
 	}
 	_, _ = io.WriteString(w, "data: [DONE]\n\n")

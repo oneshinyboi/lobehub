@@ -148,7 +148,7 @@ func (sh *Shell) chatView() {
 		ui.Column().Style(chatMessages).Children(func() {
 			sh.chatList = ui.List(sh.chatMessages, func(m *chatMessage) int { return m.id }, func(m *chatMessage, _ ui.ListRow) {
 				sh.chatMessageRow(m)
-			}).RowStyle(s.Padding(8, 4)).Style(s.Grow(1)).Label("Messages")
+			}).RowStyle(s.Padding(8, 4)).Style(s.Grow(1)).Label("Messages").FollowEnd()
 		})
 		ui.Show(func() bool { return sh.chatError.Get() != "" }, func() {
 			ui.Text(func() string { return sh.chatError.Get() }).Key("chat-error").Style(alertText)
@@ -193,6 +193,19 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 	}
 	ui.Column().Style(s.Grow(1), s.MaxWidth(760)).Children(func() {
 		markdown.Stream(m.text, m.done, &sh.chatMD)
+	})
+}
+
+// removeChatMessage takes target out of the message list.
+func (sh *Shell) removeChatMessage(target *chatMessage) {
+	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage {
+		out := make([]*chatMessage, 0, len(ms))
+		for _, m := range ms {
+			if m != target {
+				out = append(out, m)
+			}
+		}
+		return out
 	})
 }
 
@@ -269,33 +282,23 @@ func (sh *Shell) chatSend() {
 					return
 				}
 				reply.text.Set(full)
-				sh.followChat()
 			})
 		})
+		empty := content.Len() == 0
 		c.Post(func() {
 			if seq != sh.chatSeq {
 				return
 			}
 			if err != nil && !errors.Is(err, context.Canceled) {
 				sh.chatError.Set(err.Error())
+				if empty {
+					// A request that failed before any text came leaves no
+					// empty assistant message in the conversation.
+					sh.removeChatMessage(reply)
+				}
 			}
 			reply.done.Set(true)
 			sh.chatStreaming.Set(false)
-			sh.followChat()
 		})
 	}()
-}
-
-// followChat keeps the message list at its end while the last message shows.
-func (sh *Shell) followChat() {
-	if sh.chatList == nil || !sh.chatList.Valid() {
-		return
-	}
-	n := len(sh.chatMessages.Peek())
-	if n == 0 {
-		return
-	}
-	if _, last := sh.chatList.Visible(); last >= n-1 {
-		sh.chatList.ScrollToEnd()
-	}
 }
