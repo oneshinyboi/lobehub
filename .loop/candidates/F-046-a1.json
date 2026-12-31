@@ -1,0 +1,1313 @@
+{
+  "version": 1,
+  "feature": "F-046",
+  "attempt": 1,
+  "attemptId": "F-046-a1",
+  "base": "247f0bc43c67f360d9e360329d7429ed480fdac1",
+  "head": "4c3925884308ad280a7c14eda5b32a5a4b95b260",
+  "branch": "feature/F-046-a1",
+  "contractHash": "e2cf84cb6e6271a4d3786b87c4fe9995a5b2f12b611220209af2fe4e5b53bf35",
+  "tree": "clean",
+  "changedFiles": [
+    "packages/builtin-tool-a2ui/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-activator/src/client/Inspector/ActivateSkill/index.tsx",
+    "packages/builtin-tool-activator/src/client/Inspector/ActivateTools/index.tsx",
+    "packages/builtin-tool-agent-builder/src/client/Inspector/GetAvailableModels/index.tsx",
+    "packages/builtin-tool-agent-builder/src/client/Inspector/InstallPlugin/index.tsx",
+    "packages/builtin-tool-agent-builder/src/client/Inspector/SearchMarketTools/index.tsx",
+    "packages/builtin-tool-agent-builder/src/client/Inspector/UpdateConfig/index.tsx",
+    "packages/builtin-tool-agent-builder/src/client/Inspector/UpdatePrompt/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/CopyDocument/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/CreateDocument/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/CreateFolder/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/ListDocuments/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/ModifyNodes/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/MoveDocuments/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/ReadDocument/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/RemoveDocument/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/RenameDocument/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/ReplaceDocumentContent/index.tsx",
+    "packages/builtin-tool-agent-documents/src/client/Inspector/UpdateLoadRule/index.tsx",
+    "packages/builtin-tool-agent-management/src/client/Inspector/CallAgent/index.tsx",
+    "packages/builtin-tool-agent-management/src/client/Inspector/CreateAgent/index.tsx",
+    "packages/builtin-tool-agent-management/src/client/Inspector/DuplicateAgent/index.tsx",
+    "packages/builtin-tool-agent-management/src/client/Inspector/GetAgentDetail/index.tsx",
+    "packages/builtin-tool-agent-management/src/client/Inspector/InstallPlugin/index.tsx",
+    "packages/builtin-tool-agent-management/src/client/Inspector/SearchAgent/index.tsx",
+    "packages/builtin-tool-agent-management/src/client/Inspector/UpdateAgent/index.tsx",
+    "packages/builtin-tool-agent-management/src/client/Inspector/UpdatePrompt/index.tsx",
+    "packages/builtin-tool-artboard/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-browser/src/client/Inspector/Browser.tsx",
+    "packages/builtin-tool-canvas/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/Agent.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/AskUserQuestion.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/BrowserMcp.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/Monitor.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/ScheduleWakeup.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/SendMessage.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/Skill.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/Task.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/TaskGet.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/TaskOutput.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/TaskStop.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/TodoWrite.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/ToolSearch.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/WebFetch.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/WebSearch.tsx",
+    "packages/builtin-tool-claude-code/src/client/Inspector/Worktree.tsx",
+    "packages/builtin-tool-cloud-sandbox/src/client/Inspector/ExecuteCode/index.tsx",
+    "packages/builtin-tool-cloud-sandbox/src/client/Inspector/ExportFile/index.tsx",
+    "packages/builtin-tool-dashboard/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/BatchCreateAgents/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/CreateAgent/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/CreateGroup/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/GetAgentInfo/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/InviteAgent/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/RemoveAgent/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/SearchAgent/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/UpdateAgentPrompt/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/UpdateGroup/index.tsx",
+    "packages/builtin-tool-group-agent-builder/src/client/Inspector/UpdateGroupPrompt/index.tsx",
+    "packages/builtin-tool-group-management/src/client/Inspector/Broadcast/index.tsx",
+    "packages/builtin-tool-group-management/src/client/Inspector/ExecuteAgentTask/index.tsx",
+    "packages/builtin-tool-group-management/src/client/Inspector/ExecuteAgentTasks/index.tsx",
+    "packages/builtin-tool-group-management/src/client/Inspector/Speak/index.tsx",
+    "packages/builtin-tool-image-generation/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-knowledge-base/src/client/Inspector/ReadKnowledge/index.tsx",
+    "packages/builtin-tool-knowledge-base/src/client/Inspector/SearchKnowledgeBase/index.tsx",
+    "packages/builtin-tool-lobe-agent/src/client/Inspector/AnalyzeMedia/index.tsx",
+    "packages/builtin-tool-lobe-agent/src/client/Inspector/CallSubAgent/index.tsx",
+    "packages/builtin-tool-lobe-agent/src/client/Inspector/ClearTodos/index.tsx",
+    "packages/builtin-tool-lobe-agent/src/client/Inspector/CreatePlan/index.tsx",
+    "packages/builtin-tool-lobe-agent/src/client/Inspector/CreateTodos/index.tsx",
+    "packages/builtin-tool-lobe-agent/src/client/Inspector/UpdatePlan/index.tsx",
+    "packages/builtin-tool-lobe-agent/src/client/Inspector/UpdateTodos/index.tsx",
+    "packages/builtin-tool-lobe-agent/src/client/Inspector/Vent/index.tsx",
+    "packages/builtin-tool-local-system/src/client/Inspector/RenameLocalFile/index.tsx",
+    "packages/builtin-tool-local-system/src/client/Render/SearchFiles/SearchQuery/SearchView.tsx",
+    "packages/builtin-tool-mcp-events/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-memory/src/client/Inspector/AddActivityMemory/index.tsx",
+    "packages/builtin-tool-memory/src/client/Inspector/AddContextMemory/index.tsx",
+    "packages/builtin-tool-memory/src/client/Inspector/AddIdentityMemory/index.tsx",
+    "packages/builtin-tool-memory/src/client/Inspector/AddPreferenceMemory/index.tsx",
+    "packages/builtin-tool-memory/src/client/Inspector/QueryTaxonomyOptions/index.tsx",
+    "packages/builtin-tool-memory/src/client/Inspector/RemoveIdentityMemory/index.tsx",
+    "packages/builtin-tool-memory/src/client/Inspector/SearchUserMemory/index.tsx",
+    "packages/builtin-tool-memory/src/client/Inspector/UpdateIdentityMemory/index.tsx",
+    "packages/builtin-tool-page-agent/src/client/Inspector/EditTitle/index.tsx",
+    "packages/builtin-tool-page-agent/src/client/Inspector/GetPageContent/index.tsx",
+    "packages/builtin-tool-page-agent/src/client/Inspector/InitPage/index.tsx",
+    "packages/builtin-tool-page-agent/src/client/Inspector/ModifyNodes/index.tsx",
+    "packages/builtin-tool-page-agent/src/client/Inspector/ReplaceText/index.tsx",
+    "packages/builtin-tool-project/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-remote-device/src/client/Inspector/ActivateDevice/index.tsx",
+    "packages/builtin-tool-remote-device/src/client/Inspector/ListOnlineDevices/index.tsx",
+    "packages/builtin-tool-self-iteration/src/client/Inspector/DeclareSelfFeedbackIntent/index.tsx",
+    "packages/builtin-tool-skill-store/src/client/Inspector/ImportFromMarket/index.tsx",
+    "packages/builtin-tool-skill-store/src/client/Inspector/ImportSkill/index.tsx",
+    "packages/builtin-tool-skill-store/src/client/Inspector/SearchSkill/index.tsx",
+    "packages/builtin-tool-skills/src/client/Inspector/ExecScript/index.tsx",
+    "packages/builtin-tool-skills/src/client/Inspector/ReadReference/index.tsx",
+    "packages/builtin-tool-skills/src/client/Inspector/RunSkill/index.tsx",
+    "packages/builtin-tool-skills/src/client/Inspector/SkillAuthoring/SkillInspector.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/CreateGoal/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/CreateTask/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/CreateTasks/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/DeleteTask/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/EditTask/index.test.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/EditTask/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/ListTasks/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/ListWorkspaceMembers/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/RunTask/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/RunTasks/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/SetTaskSchedule/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/SetTaskVerify/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/TaskComment/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/UpdateTaskStatus/index.tsx",
+    "packages/builtin-tool-task/src/client/Inspector/ViewTask/index.tsx",
+    "packages/builtin-tool-user-interaction/src/client/Inspector/AskUserQuestion/index.test.tsx",
+    "packages/builtin-tool-user-interaction/src/client/Inspector/AskUserQuestion/index.tsx",
+    "packages/builtin-tool-video-generation/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-web-browsing/src/client/Inspector/CrawlMultiPages/index.tsx",
+    "packages/builtin-tool-web-browsing/src/client/Inspector/CrawlSinglePage/index.tsx",
+    "packages/builtin-tool-web-browsing/src/client/Inspector/Search/index.tsx",
+    "packages/builtin-tool-web-browsing/src/client/Placeholder/Search.tsx",
+    "packages/builtin-tool-web-browsing/src/client/Render/PageContent/Loading.tsx",
+    "packages/builtin-tool-web-browsing/src/client/Render/Search/SearchQuery/SearchView.tsx",
+    "packages/builtin-tool-webhook/src/client/Inspector/index.tsx",
+    "packages/builtin-tool-work/src/client/Inspector/index.tsx",
+    "packages/builtin-tools/src/codex/CollabToolInspector.tsx",
+    "packages/builtin-tools/src/codex/ErrorInspector.test.tsx",
+    "packages/builtin-tools/src/codex/ErrorInspector.tsx",
+    "packages/builtin-tools/src/codex/FileChangeInspector.tsx",
+    "packages/builtin-tools/src/codex/McpToolInspector.tsx",
+    "packages/builtin-tools/src/codex/ProposedPlanInspector.tsx",
+    "packages/builtin-tools/src/codex/WebSearchInspector.tsx",
+    "packages/builtin-tools/src/github/RunCommandInspector.tsx",
+    "packages/builtin-tools/src/kimiCode/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/EditLocalFile/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/GitHub/Inspector.tsx",
+    "packages/shared-tool-ui/src/Inspector/GlobLocalFiles/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/GoalCommand/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/GrepContent/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/Linear/Inspector.tsx",
+    "packages/shared-tool-ui/src/Inspector/ListLocalFiles/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/MoveLocalFiles/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/ReadLocalFile/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/RunCommand/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/SearchLocalFiles/index.tsx",
+    "packages/shared-tool-ui/src/Inspector/Twitter/Inspector.tsx",
+    "packages/shared-tool-ui/src/Inspector/WriteLocalFile/index.tsx",
+    "packages/shared-tool-ui/src/components/StatusShimmer/index.test.tsx",
+    "packages/shared-tool-ui/src/components/StatusShimmer/index.tsx",
+    "packages/shared-tool-ui/src/components/TodoProgress/index.tsx",
+    "packages/shared-tool-ui/src/components/index.ts",
+    "packages/shared-tool-ui/src/styles.ts",
+    "src/features/AgentGoals/CreateGoalModal/CreateGoalContent.tsx",
+    "src/features/AgentGoals/GoalDetailTitle.tsx",
+    "src/features/AgentGoals/ProcessControl/GoalResultHeader.tsx",
+    "src/features/AgentGoals/ProcessControl/Graph/GraphNode.tsx",
+    "src/features/AgentGoals/ProcessControl/ResultTrail.test.tsx",
+    "src/features/AgentGoals/ProcessControl/ResultTrail.tsx",
+    "src/features/AgentTasks/AgentTaskList/CreateTaskInlineEntry.project.test.tsx",
+    "src/features/AgentTasks/AgentTaskList/CreateTaskInlineEntry.tsx",
+    "src/features/AgentTopicManager/index.tsx",
+    "src/features/ChatInput/ControlBar/DeviceWakeHint.tsx",
+    "src/features/Conversation/ChatInput/OpStatusTray.tsx",
+    "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/Tool/Detail/Arguments/index.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/ToolTitle.test.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/ToolTitle.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.test.tsx",
+    "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx",
+    "src/features/Conversation/Messages/CompressedGroup/index.tsx",
+    "src/features/Conversation/Messages/GoalTaskCard/PlanChain.tsx",
+    "src/features/Conversation/Messages/Task/ClientTaskDetail/InitializingState.tsx",
+    "src/features/Conversation/Messages/Tasks/shared/InitializingState.tsx",
+    "src/features/Conversation/Messages/components/ContentLoading.tsx",
+    "src/features/Conversation/TodoProgress/index.tsx",
+    "src/features/Conversation/components/Thinking/Title.tsx",
+    "src/features/MemoryRules/ComposeModal.tsx",
+    "src/features/MemoryRules/DistillModal.tsx",
+    "src/features/MemoryRules/GroupModal.tsx",
+    "src/features/SelfLearning/CreateDomainPage.tsx",
+    "src/store/tool/builtinToolRegistry.test.ts",
+    "src/styles/index.ts",
+    "src/styles/loading.ts"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-a2ui/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-activator/src/client/Inspector/ActivateSkill/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-activator/src/client/Inspector/ActivateTools/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-builder/src/client/Inspector/GetAvailableModels/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-builder/src/client/Inspector/InstallPlugin/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-builder/src/client/Inspector/SearchMarketTools/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-builder/src/client/Inspector/UpdateConfig/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-builder/src/client/Inspector/UpdatePrompt/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/CopyDocument/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/CreateDocument/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/CreateFolder/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/ListDocuments/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/ModifyNodes/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/MoveDocuments/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/ReadDocument/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/RemoveDocument/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/RenameDocument/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/ReplaceDocumentContent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-documents/src/client/Inspector/UpdateLoadRule/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-management/src/client/Inspector/CallAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-management/src/client/Inspector/CreateAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-management/src/client/Inspector/DuplicateAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-management/src/client/Inspector/GetAgentDetail/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-management/src/client/Inspector/InstallPlugin/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-management/src/client/Inspector/SearchAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-management/src/client/Inspector/UpdateAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-agent-management/src/client/Inspector/UpdatePrompt/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-artboard/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-browser/src/client/Inspector/Browser.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-canvas/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/Agent.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/AskUserQuestion.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/BrowserMcp.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/Monitor.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/ScheduleWakeup.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/SendMessage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/Skill.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/Task.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/TaskGet.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/TaskOutput.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/TaskStop.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/TodoWrite.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/ToolSearch.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/WebFetch.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/WebSearch.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-claude-code/src/client/Inspector/Worktree.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-cloud-sandbox/src/client/Inspector/ExecuteCode/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-cloud-sandbox/src/client/Inspector/ExportFile/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-dashboard/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/BatchCreateAgents/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/CreateAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/CreateGroup/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/GetAgentInfo/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/InviteAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/RemoveAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/SearchAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/UpdateAgentPrompt/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/UpdateGroup/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-agent-builder/src/client/Inspector/UpdateGroupPrompt/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-management/src/client/Inspector/Broadcast/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-management/src/client/Inspector/ExecuteAgentTask/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-management/src/client/Inspector/ExecuteAgentTasks/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-group-management/src/client/Inspector/Speak/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-image-generation/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-knowledge-base/src/client/Inspector/ReadKnowledge/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-knowledge-base/src/client/Inspector/SearchKnowledgeBase/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-lobe-agent/src/client/Inspector/AnalyzeMedia/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-lobe-agent/src/client/Inspector/CallSubAgent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-lobe-agent/src/client/Inspector/ClearTodos/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-lobe-agent/src/client/Inspector/CreatePlan/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-lobe-agent/src/client/Inspector/CreateTodos/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-lobe-agent/src/client/Inspector/UpdatePlan/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-lobe-agent/src/client/Inspector/UpdateTodos/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-lobe-agent/src/client/Inspector/Vent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-local-system/src/client/Inspector/RenameLocalFile/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-local-system/src/client/Render/SearchFiles/SearchQuery/SearchView.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-mcp-events/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-memory/src/client/Inspector/AddActivityMemory/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-memory/src/client/Inspector/AddContextMemory/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-memory/src/client/Inspector/AddIdentityMemory/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-memory/src/client/Inspector/AddPreferenceMemory/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-memory/src/client/Inspector/QueryTaxonomyOptions/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-memory/src/client/Inspector/RemoveIdentityMemory/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-memory/src/client/Inspector/SearchUserMemory/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-memory/src/client/Inspector/UpdateIdentityMemory/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-page-agent/src/client/Inspector/EditTitle/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-page-agent/src/client/Inspector/GetPageContent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-page-agent/src/client/Inspector/InitPage/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-page-agent/src/client/Inspector/ModifyNodes/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-page-agent/src/client/Inspector/ReplaceText/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-project/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-remote-device/src/client/Inspector/ActivateDevice/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-remote-device/src/client/Inspector/ListOnlineDevices/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-self-iteration/src/client/Inspector/DeclareSelfFeedbackIntent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-skill-store/src/client/Inspector/ImportFromMarket/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-skill-store/src/client/Inspector/ImportSkill/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-skill-store/src/client/Inspector/SearchSkill/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-skills/src/client/Inspector/ExecScript/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-skills/src/client/Inspector/ReadReference/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-skills/src/client/Inspector/RunSkill/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-skills/src/client/Inspector/SkillAuthoring/SkillInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/CreateGoal/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/CreateTask/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/CreateTasks/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/DeleteTask/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/EditTask/index.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/EditTask/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/ListTasks/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/ListWorkspaceMembers/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/RunTask/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/RunTasks/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/SetTaskSchedule/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/SetTaskVerify/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/TaskComment/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/UpdateTaskStatus/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-task/src/client/Inspector/ViewTask/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-user-interaction/src/client/Inspector/AskUserQuestion/index.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-user-interaction/src/client/Inspector/AskUserQuestion/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-video-generation/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-web-browsing/src/client/Inspector/CrawlMultiPages/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-web-browsing/src/client/Inspector/CrawlSinglePage/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-web-browsing/src/client/Inspector/Search/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-web-browsing/src/client/Placeholder/Search.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-web-browsing/src/client/Render/PageContent/Loading.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-web-browsing/src/client/Render/Search/SearchQuery/SearchView.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-webhook/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tool-work/src/client/Inspector/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/codex/CollabToolInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/codex/ErrorInspector.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/codex/ErrorInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/codex/FileChangeInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/codex/McpToolInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/codex/ProposedPlanInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/codex/WebSearchInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/github/RunCommandInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/builtin-tools/src/kimiCode/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/EditLocalFile/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/GitHub/Inspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/GlobLocalFiles/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/GoalCommand/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/GrepContent/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/Linear/Inspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/ListLocalFiles/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/MoveLocalFiles/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/ReadLocalFile/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/RunCommand/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/SearchLocalFiles/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/Twitter/Inspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/Inspector/WriteLocalFile/index.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/shared-tool-ui/src/components/StatusShimmer/index.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "packages/shared-tool-ui/src/components/StatusShimmer/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/components/TodoProgress/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/components/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "packages/shared-tool-ui/src/styles.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentGoals/CreateGoalModal/CreateGoalContent.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentGoals/GoalDetailTitle.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentGoals/ProcessControl/GoalResultHeader.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentGoals/ProcessControl/Graph/GraphNode.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentGoals/ProcessControl/ResultTrail.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentGoals/ProcessControl/ResultTrail.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentTasks/AgentTaskList/CreateTaskInlineEntry.project.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentTasks/AgentTaskList/CreateTaskInlineEntry.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/AgentTopicManager/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/ChatInput/ControlBar/DeviceWakeHint.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatInput/OpStatusTray.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/Tool/Detail/Arguments/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/ToolTitle.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/ToolTitle.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/AssistantGroup/components/WorkflowCollapse.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/CompressedGroup/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/GoalTaskCard/PlanChain.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Task/ClientTaskDetail/InitializingState.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/Tasks/shared/InitializingState.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/Messages/components/ContentLoading.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/TodoProgress/index.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/Conversation/components/Thinking/Title.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/MemoryRules/ComposeModal.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/MemoryRules/DistillModal.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/MemoryRules/GroupModal.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/features/SelfLearning/CreateDomainPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/store/tool/builtinToolRegistry.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/styles/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "src/styles/loading.ts"
+      ]
+    }
+  ],
+  "replayedFrom": "d58a315cec505653824be5176158ab34091e73a8",
+  "replayedFromSha": "d58a315cec505653824be5176158ab34091e73a8",
+  "createdAt": "2026-12-31T00:35:02.651Z"
+}

@@ -3009,6 +3009,133 @@
       ],
       "contractHash": "d9ba76aa1d21608b6dcd468b84f893b62efc3e7f1f4135efcd9084628da2712a",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-046",
+      "title": "Roll out the composited StatusShimmer to the remaining shinyText usages",
+      "description": "F-042 landed the composited shimmer (StatusShimmer: two masked copies + plus-lighter band, ink parity 0.99–1.01) for the status phrase (OpStatusTray) and the TodoProgress banner. The old main-thread shimmer (shinyTextStyles.shinyText: background-clip:text gradient animated via background-position) is still used by 171 non-test source files: 21 in src/features (AgentGoals x5, AgentTasks, AgentTopicManager, ChatInput/DeviceWakeHint, Conversation Thinking/Title, WorkflowCollapse, Arguments, ToolTitle, ContentLoading, CompressedGroup, PlanChain, 2x task InitializingState, MemoryRules x3, SelfLearning), src/styles re-exports, 15 in packages/shared-tool-ui (Inspector/* incl ReadLocalFile, RunCommand, EditLocalFile, Glob/Grep/List/Move/Search, GitHub, Linear, Twitter, GoalCommand, TodoProgress, styles), and ~135 across 33 builtin-tool packages' client/Inspector components (claude-code 16, task 14, agent-documents 11, group-agent-builder 10, builtin-tools 8, memory 8, lobe-agent 8, agent-management 8, web-browsing 6, page-agent 5, ...). Tool inspector titles shimmer while arguments stream / the tool runs. Direction: move StatusShimmer + its CSS into packages/shared-tool-ui (exported from ./components) and replace every remaining call site in src/features and the 33 packages; keep container-bound width + ellipsis copies (F-042 round-2 fix) and 1.5s linear sweep/look parity; remove the old class once unused. Verify grep zero remaining shinyTextStyles.shinyText (non-test), look/motion parity on representative surfaces (tool inspector title while streaming, WorkflowCollapse, ContentLoading, GoalDetailTitle, TodoProgress, OpStatusTray), and desk --check working / --scenario all exit 0.",
+      "passes": true,
+      "state": "done",
+      "evidence": null,
+      "contract": ".loop/contracts/F-046.json",
+      "branch": "feature/F-046-a1",
+      "origin": {
+        "stampedAt": "2026-12-30T23:17:36.332Z",
+        "topicId": "tpc_bWQaVbsloqnM",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-046-a1",
+          "number": 1,
+          "base": "247f0bc43c67f360d9e360329d7429ed480fdac1",
+          "branch": "feature/F-046-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-046-a1",
+          "contractHash": "e2cf84cb6e6271a4d3786b87c4fe9995a5b2f12b611220209af2fe4e5b53bf35",
+          "state": "landed",
+          "createdAt": "2026-12-30T23:18:13.015Z",
+          "implementTaskId": "task_kHDzAXYZ0XYQ",
+          "implementTaskIdentifier": "T-154",
+          "outcomes": [
+            {
+              "kind": "contract_defect",
+              "comment": "F-046 a1: CONTRACT_DEFECT (implementer) at base e6b76990236a. Migration is implemented and committed (WIP commit 60da2afd7d on feature/F-046-a1), and all four acceptance commands pass. But testPolicy.allowedModifications is missing two existing test files that the required StatusShimmer migration necessarily breaks, so the invariant 'Existing tests pass without weakening' and 'modifyExisting: needs_approval' contradict each other.\n\nStatusShimmer (src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx) renders the label as three text copies (sizer + baseCopy + bandCopy); that structure is pinned by the existing src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx (itself not in allowedModifications, and delete is forbidden). Any call site using StatusShimmer therefore makes Testing Library getByText(label) match 3 elements. Two existing tests outside allowedModifications assert a single getByText on a label while shimmer is active and now fail:\n- src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/ToolTitle.test.tsx: 2 tests fail ('reads a running goal create as the goal being created, with its title' and 'reads a plan submission without a raw goal id') on getByText('loading') while isLoading; needs getAllByText / status-shimmer-band assertion.\n- src/features/AgentGoals/ProcessControl/ResultTrail.test.tsx: 1 test fails ('switches from the organizing state to the storyline as the report lands') on getByText('goalProcess.result.story.pending') while TrailPending renders shimmer; needs getAllByText / band assertion.\nI scanned all 268 nearby root tests and every affected package test suite: these two files are the only regressions caused by the migration (AskUserQuestion/ErrorInspector/WorkflowCollapse/CreateTaskInlineEntry/builtinToolRegistry are already allowlisted and updated).\n\nPlease revise testPolicy.allowedModifications to add:\n- src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/ToolTitle.test.tsx\n- src/features/AgentGoals/ProcessControl/ResultTrail.test.tsx\nand, if you want the implementation physically moved from src/features into packages/shared-tool-ui (current commit keeps the one implementation in src/features and re-exports it from @lobechat/shared-tool-ui/components so the existing test still passes), also allowlist src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx so its import/raw-source glob can follow the move. Planner intervention required.",
+              "recordedAt": "2026-12-30T23:56:21.758Z"
+            },
+            {
+              "kind": "contract_defect",
+              "comment": "F-046 a1: CONTRACT_DEFECT at d58a315cec505653824be5176158ab34091e73a8. Migration and look/motion parity pass on every exercised surface, and desk working --check passes; but the contract's desk claim that --check --scenario all --seconds 3 exits 0 is contradicted by the repository: the committed budget was calibrated on the 29-message Loop Planner conversation while the current profile has 118 messages, so base fails the same streaming budget (12 layouts/s, 12 recalcs/s > 5) as the candidate (6.3-12 recalcs/s > 5). Contract needs revision.\n\n# F-046 a1 evaluation — d58a315cec505653824be5176158ab34091e73a8 (base 6770c8dbb1)\n\n## Verdict: contract_defect\n\nThe delivered candidate satisfies the migration and look/motion goal on everything I could exercise. The contract's desk-sanity claim (`--check --scenario all --seconds 3` must exit 0) is contradicted by the repository's current state: the committed F-045 budget was calibrated on the 29-message Loop Planner conversation, while the current profile has 118 messages. **Base and candidate both fail the same streaming budget**, so no candidate can meet this manual check. Contract needs revision (e.g. desk sanity on `working` only, a reset/smaller conversation state, or a budget note).\n\n## Static / migration checks\n\n- 185 changed files; every file is inside the contract `paths` (all tests are in `testPolicy.allowedModifications` or the new `packages/shared-tool-ui/src/components/StatusShimmer/index.test.tsx`). No deleted tests, no `.skip`/`.only`.\n- `grep -rn --include='*.tsx' --include='*.ts' 'shinyTextStyles\\.shinyText' src packages | grep -v '\\.test\\.'` → **no matches**. Old `shinySweep`/`background-position` keyframes are gone; only the unrelated `background-position` uses remain.\n- One shimmer implementation remains: `src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx`. `packages/shared-tool-ui/src/components/StatusShimmer/index.tsx` re-exports it across the package boundary (`../../../../../src/features/...`) and `@lobechat/shared-tool-ui/components` exposes it; features and packages import it from there. OpStatusTray and TodoProgress both use it. NOTE: implementation physically remains in `src/features`, it was re-exported rather than moved into the package (contract literal \"exported from packages/shared-tool-ui\" satisfied; package self-containment not).\n- Built candidate renderer from the candidate worktree and base renderer from main; both apps launched inside headless desk `f046` (2560×1440, 1256×1408 viewport, hardware GPU) with isolated profile copies and CDP port 9451; user's LobeHub window untouched. All app copies/desk stopped; `ps` and `niri-computer-use desk list` empty.\n- Did not re-run the contract acceptance commands myself (per evaluator instructions); the verdict command reruns them in a fresh worktree.\n\n## Real-product exercise (base vs candidate, same desk/state)\n\nSeed: active Loop Planner conversation `agt_K53pT283AoL6/tpc_bWQaVbsloqnM`, injected client assistant messages via `window.__LOBE_STORES.chat().internal_dispatchMessage` (invalid JSON tool arguments → `isArgumentsStreaming`), running operation via `startOperation`, fixed clock (`Date.now` frozen at seed) for deterministic OpStatusTray phrase and ContentLoading; GoalDetailPage exercised via a seeded goalGraph replica row + CDP Fetch holding `goal.graph`/`aiChat.outputJSON`, with `autoRenameGoalTitle` setting `goalTitleRenamingIds`.\n\n### Look/motion parity\n\nPhase control via Web Animations API (`currentTime` 0/375/750/1125/1499 ms; all animations paused). Band center ratio on the visible box matched base on every surface (base exactly -0.5 → 1.498667; candidate -0.4999 → 1.4987; 1.5 s linear, `linear`, iterations infinite).\n\nInk ratios (candidate/base, sum of darkness over same clip; contract range 0.99–1.01) and layout:\n\n| Surface | normal phases (0/375/750/1125/1499 ms) | reduced motion |\n| --- | --- | --- |\n| WorkflowCollapse header (`3 tool calls`) | 0.9982 / 0.9988 / 0.9992 / 0.9979 / 0.9982 | 1.0010 |\n| ReadLocalFile title (`Read file content:`) | 0.9999 / 1.0035 / 1.0012 / 0.9983 / 0.9999 | 0.9999 |\n| EditTask title (`Edit task`) | 0.9999 / 0.9966 / 0.9953 / 0.9961 / 1.0000 | 0.9997 |\n| Bash title (`Bash:`) | 1.0005 / 0.9910 / 0.9964 / 0.9946 / 1.0000 | 0.9998 |\n| ContentLoading (`Preparing response...`) | 0.9999 / 0.9987 / 0.9978 / 1.0004 / 0.9996 | 1.0002 |\n| OpStatusTray (`Brewing brilliance...`) | 1.0000 all phases (pixel-identical) | 1.0000 |\n| TodoProgress banner (`7. F-046 ...`) | 1.0000 all phases (pixel-identical) | 1.0000 |\n| GoalDetailTitle (auto-rename) | 0.9999 / 1.0001 / 1.0001 / 0.9987 / 0.9999 | 1.0001 |\n\nLayout observations:\n- Tool rows match base rectangles exactly: Read 113.05×22.39 @ y 229.97; Edit 56.44×22.39 @ y 295.16; Bash 36.48×22.39 @ y 360.16. WorkflowCollapse outer span is 24px in base; candidate's StatusShimmer root is 22px inside the same 1px-padded span (same text baseline).\n- ContentLoading/OpStatusTray/TodoProgress rects identically match base (ContentLoading `[337,1107.97,132.72,22]`, OpStatusTray `[380,1222.16,107.5,18.84]`, TodoProgress `[380,1182.73,265.39,20.42]`).\n- GoalDetailTitle wraps the same 3 lines identically. Base shimmer on `.lobe-text-area` wrapper is `[337,114,494,101]`; candidate overlay StatusShimmer is `[337,115,494,99]`; the actual textarea is `[338,115,492,99]` in both. Pixel alignment search finds the candidate overlay text shifted **1px left/1px up** relative to the base textarea text (aligned mean diff 0.30, raw mean diff ~8). Visually indistinguishable, ink ratio in range, but a literal 1px layout coordinate difference.\n- Reduced motion: all candidate StatusShimmer components had 0 animations after emulation; single paint; ink ratios in range.\n\n### Behavior state spot checks\n\n- Tool inspector titles (ToolTitle compact + expanded ReadLocalFile/EditTask/Bash) rendered shimmer with invalid/streaming arguments, matching base condition; diff spot checks show `isLoading ?` / `isArgumentsStreaming || isLoading` guards preserved for the non-streaming path.\n- OpStatusTray was absent with no operations and rendered (the shared StatusShimmer band) once `execAgentRuntime` was running; Code path returns null without `startTime`.\n- ContentLoading rendered only with running op + empty assistant message; used `errorTextStyles` (not shimmer) for stream-retry label, matching base.\n- GoalDetailTitle overlay appeared only while `goalTitleRenamingIds` contained the goal (during auto-rename), not before; no change to normal editable state.\n- Spot-check of diff conditions for migrated components (ToolTitle, Arguments, WorkflowCollapse, CompressedGroup, GoalResultHeader, ResultTrail, InitializingState, PlanChain, ThinkingTitle, CreateTaskInlineEntry, MemoryRules, CreateGoalContent, CreateDomainPage, DeviceWakeHint, package inspectors) shows streaming/loading guards preserved; no bypass noticed.\n\n## Desk sanity\n\n- Candidate `desktopPerf --port 9451 --check --scenario working --seconds 5`: **exit 0**, PASS (`task ms/s 10.4, layouts/s 1.4, recalcs/s 18.6, longest 0, p95 22.8`). This is far below the base working numbers and the goal's cost reduction is visible.\n- Candidate `desktopPerf --port 9451 --check --scenario all --seconds 3`: **exit 1**.\n  - Run 1 (after prior working run): streaming `layouts/s 12 > 5`, `recalcs/s 12 > 5`; other scenarios PASS.\n  - Run 2 (fresh page, 0 ops, 118 messages): streaming `recalcs/s 6.3 > 5`; other scenarios PASS.\n- Base app (same desk, same 118-message Loop Planner conversation, same setup): `--check --scenario all --seconds 3` **also exit 1**: streaming `layouts/s 12 > 5`, `recalcs/s 12 > 5`; other scenarios PASS. Base `--scenario streaming --seconds 5` also shows `layouts/s 12.4`, `recalcs/s 12.4`.\n- Therefore the budget failure is baseline/environment drift: `apps/desktop/scripts/perf/README.md` calibrated streaming budget 5 on the 29-message Loop Planner conversation; the live profile now has 118 messages. The candidate does not cause the failure (candidate's fresh streaming recalcs are 6.3 vs base 12; layouts 0 vs base 12). But the contract's `provides`/manual desk-sanity check states exit 0 for `--scenario all --seconds 3`, which cannot pass on base or candidate in the current state. **This is the contract defect.**\n- No leftover perf message in either app; perf operations left behind in `operations` map were status `completed` (not running). No leftover running op, app copy or desk.\n Planner intervention required.",
+              "from": 1,
+              "receipt": ".loop/evaluations/F-046-a1-d58a315cec50.json",
+              "recordedAt": "2026-12-31T00:35:02.652Z"
+            }
+          ],
+          "contractRevisions": [
+            {
+              "at": "2026-12-30T23:56:21.758Z",
+              "from": "6fa04faa39bf4a3d6cb361c36a0932ee52a28dd4d089def01e3a04318ac37f80",
+              "to": "884aa818d478271ecb997222909e0ae63456584d51bbafb81e696d31b03c7047"
+            },
+            {
+              "at": "2026-12-31T00:35:02.652Z",
+              "from": "884aa818d478271ecb997222909e0ae63456584d51bbafb81e696d31b03c7047",
+              "to": "e2cf84cb6e6271a4d3786b87c4fe9995a5b2f12b611220209af2fe4e5b53bf35"
+            }
+          ],
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_0IVMuODxI64i",
+              "taskIdentifier": "T-155",
+              "sha": "d58a315cec505653824be5176158ab34091e73a8",
+              "at": "2026-12-30T23:59:31.887Z"
+            },
+            {
+              "at": "2026-12-31T00:35:02.652Z",
+              "contractHash": "e2cf84cb6e6271a4d3786b87c4fe9995a5b2f12b611220209af2fe4e5b53bf35",
+              "round": 2,
+              "sha": "4c3925884308ad280a7c14eda5b32a5a4b95b260",
+              "taskId": "task_0IVMuODxI64i",
+              "taskIdentifier": "T-155"
+            }
+          ],
+          "wakes": [
+            {
+              "at": "2026-12-30T23:56:21.758Z",
+              "contractHash": "884aa818d478271ecb997222909e0ae63456584d51bbafb81e696d31b03c7047",
+              "message": "F-046 contract revised (884aa818d478). This is the same attempt F-046-a1 — do not create a new task.\nRead the revised contract: .loop/contracts/F-046.json.\nBase: 6770c8dbb11ad31a431fbd0f4a41d41e588e5c7a. Worktree: /home/diamond/Projects/AI/lobehub/.loop/worktrees/F-046-a1.\nPlanner note: Contract revised (884aa818d478): testPolicy.allowedModifications now also allows src/features/Conversation/Messages/AssistantGroup/Tool/Inspector/ToolTitle.test.tsx, src/features/AgentGoals/ProcessControl/ResultTrail.test.tsx, and src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.test.tsx.\n\nPlease finish: update ToolTitle.test.tsx and ResultTrail.test.tsx for the three-copy shimmer DOM (getAllByText / band assertion), and if you move the implementation into packages/shared-tool-ui keep the @lobechat/shared-tool-ui/components export working and update StatusShimmer.test.tsx's import/glob (inline re-export from src is also fine if the shared package exports it). Then run the four acceptance commands and submit — fresh evaluator on submit.\nEnd command: `agent-loop submit --feature F-046 --base 6770c8dbb11ad31a431fbd0f4a41d41e588e5c7a --head <candidate-sha> --task task_kHDzAXYZ0XYQ`",
+              "operationId": "op_1798674983161_agt_adp46NawrCBP_tpc_ui7iFvLluAG4_mx6q7kCd",
+              "role": "implementer",
+              "taskId": "task_kHDzAXYZ0XYQ",
+              "topicId": "tpc_ui7iFvLluAG4",
+              "startedAt": "2026-12-30T23:56:24.059Z"
+            },
+            {
+              "at": "2026-12-31T00:35:02.652Z",
+              "contractHash": "e2cf84cb6e6271a4d3786b87c4fe9995a5b2f12b611220209af2fe4e5b53bf35",
+              "message": "F-046 contract revised (e2cf84cb6e62). This is the same attempt F-046-a1 — do not create a new task.\nRead the revised contract: .loop/contracts/F-046.json.\nCandidate SHA: 4c3925884308ad280a7c14eda5b32a5a4b95b260 (replayed onto the revised base; its product diff is unchanged).\nPlanner note: Contract revised (e2cf84cb6e62): desk sanity is now --check --scenario working --seconds 5 exit 0 plus --scenario all --seconds 3 (without --check) exit 0; --check --scenario all is no longer required (streaming budget drift: F-045 budget calibrated on 29-message conversation, current profile 118 messages; base fails streaming too). Candidate d58a315cec50 is replayed onto the revised base; please re-verify against the revised contract.\nEnd command: `agent-loop verdict --feature F-046 --sha 4c3925884308ad280a7c14eda5b32a5a4b95b260 --result pass|fail|contract_defect|error --summary \"...\" --task task_0IVMuODxI64i`",
+              "operationId": "op_1798677303939_agt_PUZi8klR0YGu_tpc_GLLHsPnl60h6_UHT4pdF0",
+              "role": "evaluator",
+              "taskId": "task_0IVMuODxI64i",
+              "topicId": "tpc_GLLHsPnl60h6",
+              "startedAt": "2026-12-31T00:35:04.787Z"
+            }
+          ],
+          "head": "4c3925884308ad280a7c14eda5b32a5a4b95b260",
+          "candidate": ".loop/candidates/F-046-a1.json",
+          "evaluatorTaskId": "task_0IVMuODxI64i",
+          "evaluatorTaskIdentifier": "T-155",
+          "previousCandidates": [
+            {
+              "archivedManifest": ".loop/candidates/F-046-a1.d58a315cec50.json",
+              "base": "6770c8dbb11ad31a431fbd0f4a41d41e588e5c7a",
+              "head": "d58a315cec505653824be5176158ab34091e73a8",
+              "manifest": ".loop/candidates/F-046-a1.json",
+              "at": "2026-12-31T00:35:02.652Z"
+            }
+          ],
+          "priorVerifications": [
+            {
+              "round": 1,
+              "taskId": "task_0IVMuODxI64i",
+              "taskIdentifier": "T-155",
+              "sha": "d58a315cec505653824be5176158ab34091e73a8",
+              "at": "2026-12-30T23:59:31.887Z",
+              "contractHash": "884aa818d478271ecb997222909e0ae63456584d51bbafb81e696d31b03c7047"
+            }
+          ],
+          "verificationRound": 2,
+          "mergeSha": "4c3925884308ad280a7c14eda5b32a5a4b95b260",
+          "receipt": ".loop/evaluations/F-046-a1-r2-4c3925884308.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-046 a1: PASS at 4c3925884308ad280a7c14eda5b32a5a4b95b260. Revised contract v3 verified: product tree is byte-identical to the round-1 candidate (only .loop contract files changed), so migration completeness and base-vs-candidate look/motion parity (ink 0.99–1.01 normal+reduced, identical 1.5 s sweep phase and layout) hold; desk candidate re-run passes --check --scenario working --seconds 5 (exit 0) and --scenario all --seconds 3 without --check (exit 0) with no leftover perf message or running op; app and desk cleaned up.\n\n# F-046 a1 re-verification — 4c3925884308ad280a7c14eda5b32a5a4b95b260 (revised contract v3, base 247f0bc43c)\n\n## Verdict: pass\n\n## What changed since round 1\n\n`git diff d58a315cec50 4c3925884308 -- . ':(exclude).loop'` is **empty**; the only differences between round-1 candidate and this replay are `.loop/contracts/F-046.{json,md}`. Base product diff (`6770c8dbb1` → `247f0bc43c`, excluding `.loop`) is also empty. So the product evaluated in round 1 is byte-identical to this candidate.\n\nRevised contract v3 changes only the desk-sanity requirement:\n- `desktopPerf --check --scenario working --seconds 5` → exit 0, no leftover.\n- `desktopPerf --scenario all --seconds 3` (**no** `--check`) → exit 0, no perf message / running op.\n- `--check --scenario all` is no longer required (F-045 streaming budget calibrated on 29-message conversation; current profile has 118/120 messages; base and candidate both show ~12 layouts/recalcs/s > 5).\n\n## Re-verified in this round (desk f046b, fresh desk + isolated clean profile DB, candidate app built from identical product tree)\n\n- Candidate launched inside headless desk `f046b` (2560×1440, viewport 1256×1408, focused, visible, hardware GPU), Loop Planner conversation `agt_K53pT283AoL6/tpc_bWQaVbsloqnM` loaded (120 messages after sync), sidebar Skills active, scrolled to bottom, 0 operations.\n- `desktopPerf --port 9451 --check --scenario working --seconds 5` → **exit 0**, PASS:\n  `working: task 9.8 ms/s, layouts 1.4/s, recalcs 18/s, longest 0 ms, p95 18.7 ms`.\n  After it: no `perf-stream` message; perf operation status `completed` (not running).\n- `desktopPerf --port 9451 --scenario all --seconds 3` (no `--check`) → **exit 0**:\n  `idle 0.7/0/0`, `scroll 27.5/1/2`, `streaming 135.6/0/6`, `click 333.6/66.3/133`, `working 13.9/3.3/15.3` (task/layouts/recalcs).\n  After it: no `perf-stream` message in state/DOM; both perf operations `completed`; 0 running ops.\n- Closed app through its own CDP `Browser.close`; `desk stop f046b`; `niri-computer-use desk list` → `[]`; no `lobe-eval/F-046/*` app process remains. User's LobeHub gateway window untouched.\n- Did not re-run acceptance commands myself; verdict command reruns them in a fresh worktree.\n\n## Reused round-1 product evidence (same product tree, verified identical)\n\n- 185 product files changed, all inside contract `paths`; allowed test modifications only; no test deletions/skips/only.\n- Zero non-test `.ts/.tsx` references to `shinyTextStyles.shinyText`; old `shinySweep`/`background-position` keyframes removed.\n- One shimmer implementation remains (`src/features/Conversation/ChatInput/OpStatusTray/StatusShimmer.tsx`), exported through `packages/shared-tool-ui/src/components/StatusShimmer/index.tsx` and imported by both features and packages; OpStatusTray/TodoProgress use it. (Implementation is re-exported from `src/features` rather than physically moved; contract literal \"exported from packages/shared-tool-ui\" satisfied; package self-containment not.)\n- Real-product look/motion audit (base vs candidate, same desk/state, Web Animations phase control 0/375/750/1125/1499 ms):\n  - Band phase matches base on every surface (candidate ~-0.4999 → 1.4987 vs base -0.5 → 1.498667; 1.5 s linear).\n  - Ink ratios within 0.99–1.01 normal and reduced motion: WorkflowCollapse header 0.9979–0.9992 (reduced 1.0010); ReadLocalFile 0.9983–1.0035 (0.9999); EditTask 0.9953–1.0 (0.9997); Bash 0.9910–1.0005 (0.9998); ContentLoading 0.9978–1.0004 (1.0002); OpStatusTray & TodoProgress pixel-identical 1.0000 (1.0000); GoalDetailTitle 0.9987–1.0001 (1.0001).\n  - Text/line breaks/rects match; reduced motion 0 animations (single paint).\n  - Minor: GoalDetailTitle overlay text is shifted 1 px left/up vs base textarea text (aligned mean diff 0.30); visibly indistinguishable, ink in range.\n- Migration condition spot checks preserve streaming/working-only guards (ToolTitle, Arguments, WorkflowCollapse, CompressedGroup, GoalResultHeader, ResultTrail, InitializingState, PlanChain, ThinkingTitle, CreateTaskInlineEntry, MemoryRules, CreateGoalContent, CreateDomainPage, DeviceWakeHint, package inspectors).\n Landed as 4c3925884308ad280a7c14eda5b32a5a4b95b260.",
+            "from": 2
+          }
+        }
+      ],
+      "contractHash": "e2cf84cb6e6271a4d3786b87c4fe9995a5b2f12b611220209af2fe4e5b53bf35",
+      "currentAttempt": 1
     }
   ]
 }
