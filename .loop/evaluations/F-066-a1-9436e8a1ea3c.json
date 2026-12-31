@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-066",
+  "attempt": 1,
+  "attemptId": "F-066-a1",
+  "round": 1,
+  "sha": "9436e8a1ea3cf71e65c57dd699835dd4e5f66f99",
+  "base": "bb483950806c633aaaa494996ef239746786ac1a",
+  "contractHash": "4a1d1ae5aafef40e61abef366c18f0844b62138709c17ef43e018aea31e164dc",
+  "changedFiles": "M\tapps/desktop-mygo/internal/chat/chat.go\nM\tapps/desktop-mygo/internal/chat/sse.go\nA\tapps/desktop-mygo/internal/chat/stats.go\nA\tapps/desktop-mygo/internal/chat/stats_test.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nA\tapps/desktop-mygo/internal/session/sessiontest/stats.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nA\tapps/desktop-mygo/internal/shell/chat_stats_test.go",
+  "createdAt": "2026-12-31T21:19:54.256Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq '\"usage\"' apps/desktop-mygo/internal",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'tok/s' apps/desktop-mygo/internal",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-066-a1-9436e8a1ea3c.log"
+}

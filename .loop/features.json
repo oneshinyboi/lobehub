@@ -4337,13 +4337,65 @@
       "id": "F-066",
       "title": "Chat reply stats: token usage and speed",
       "description": "P1 chat core message rendering: parse LobeHub SSE event usage (totalTokens/totalInputTokens/totalOutputTokens) and event speed (tps, ttft ms, duration, latency) per reply; after the reply completes show a muted stats line under the assistant message: '<totalTokens> tokens' / '<tps one decimal> tok/s' / 'TTFT <ttft/1000 two decimals>s' joined by ' · ' — only the parts present; none when neither event arrived; tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-066.json",
       "branch": "feature/F-066-a1",
       "origin": {
         "stampedAt": "2026-12-31T20:59:51.685Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-066-a1",
+          "number": 1,
+          "base": "bb483950806c633aaaa494996ef239746786ac1a",
+          "branch": "feature/F-066-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-066-a1",
+          "contractHash": "4a1d1ae5aafef40e61abef366c18f0844b62138709c17ef43e018aea31e164dc",
+          "state": "landed",
+          "createdAt": "2026-12-31T20:59:53.529Z",
+          "implementTaskId": "task_bR93A3R7rSKO",
+          "implementTaskIdentifier": "T-242",
+          "head": "9436e8a1ea3cf71e65c57dd699835dd4e5f66f99",
+          "candidate": ".loop/candidates/F-066-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_a40q6OWQMI0x",
+              "taskIdentifier": "T-244",
+              "sha": "9436e8a1ea3cf71e65c57dd699835dd4e5f66f99",
+              "at": "2026-12-31T21:09:26.697Z"
+            }
+          ],
+          "evaluatorTaskId": "task_a40q6OWQMI0x",
+          "evaluatorTaskIdentifier": "T-244",
+          "verificationRound": 1,
+          "mergeSha": "9436e8a1ea3cf71e65c57dd699835dd4e5f66f99",
+          "receipt": ".loop/evaluations/F-066-a1-9436e8a1ea3c.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-066 a1: PASS at 9436e8a1ea3cf71e65c57dd699835dd4e5f66f99. Streamed replies show a muted stats line (tokens, tok/s, TTFT) from usage/speed events; no line without stats, while streaming, in history, or after Stop/Regenerate/Edit/Retry handling; exercised on the built app in a headless desk\n\n# F-066 evaluation notes — candidate 9436e8a1ea3cf71e65c57dd699835dd4e5f66f99\n\n## Scope / invariants (observed)\n- `git diff --stat bb483950..9436e8a1` touches only the 8 files under `apps/desktop-mygo` (`internal/chat/*`, `internal/shell/chat.go`, `internal/shell/chat_stats_test.go`, `internal/session/sessiontest/*`); `go.mod`/`go.sum` unchanged (no new dependency); no Electron/web/server files.\n- Worktree `.loop/worktrees/F-066-a1` at 9436e8a1ea was clean.\n- Acceptance commands were NOT re-run by me (the verdict command does that).\n\n## Product exercise (real binary, private headless desk, no operator display)\nBuilt `/tmp/f066/lobehub-desktop` from the candidate; ran it inside the private headless desk `f066`\n(`niri-computer-use desk start --size 2560x1440 f066`) with isolated `XDG_CONFIG_HOME=/tmp/f066/xdgconf`,\n`XDG_DATA_HOME=/tmp/f066/xdgdata`, its own `MYGO_AUTOMATION=/tmp/f066/mygo.sock`, pointed at a local\nstub LobeHub server (the candidate's own `internal/session/sessiontest` server, run as a standalone\nprocess `/tmp/f066/f066stub`, SSE `event: usage` / `event: speed` payloads exactly LobeHub's\nModelUsage/ModelPerformance JSON). The desk's private session bus had no keyring, so a private\ngnome-keyring-daemon was started on the desk bus and seeded with the tokens the stub accepts\n(`service=LobeHub`, keys `auth.access_token/refresh_token/expires_at`); the app came up signed in\n(sidebar showed workspace \"Acme\", Agents list showed \"Researcher\"). Drove the window with\n`mygo-automation` (`snapshot`, `press`, `fill`, `screenshot`).\n\n### Observed behaviour (mygo-automation snapshots)\n1. **Reply with usage+speed events** — sent \"Hello\" against deltas `The **answer**.` with\n   usage `{totalTokens:120,totalInputTokens:70,totalOutputTokens:50}` and speed\n   `{tps:42.36,ttft:1250,duration:1400,latency:1500}`. The assistant row (dead tree) shows the action\n   row `Copy / Regenerate / Delete` and, under it, one muted text node:\n   `@e39 [text] \"120 tokens · 42.4 tok/s · TTFT 1.25s\" key=stats-2`, and the list item label reads\n   `\"The answer. Copy Regenerate Delete 120 tokens · 42.4 tok/s · TTFT 1.25s\"`. Screenshot\n   `/tmp/f066/shot-1-stats-line.png` shows the line in small grey (muted) text directly under the\n   actions row.\n2. **Reply without stats events** — deltas `Plain reply` with no usage/speed events: reply row shows\n   `Plain reply` + actions only, no stats text (unchanged rendering).\n3. **Hidden while streaming, shown on completion** — server wrote deltas `Streaming `/`reply.` then\n   usage `{totalTokens:77}` and speed `{tps:10.0,ttft:500}` and HELD before the `stop` event (no\n   `[DONE]`): while streaming the window showed `Streaming reply.`, the action row, `Stop`\n   (key=chat-stop) and NO stats line. After releasing the stream: `77 tokens · 10.0 tok/s · TTFT 0.50s`\n   appears under the actions (key=stats-6).\n4. **Stop keeps stats received so far** — same held-after-stats setup (120/42.36/1250), clicked Stop\n   while streaming: stopped reply `Partial answer.` kept the line\n   `120 tokens · 42.4 tok/s · TTFT 1.25s` (key=stats-8); Stop gone, Send back, no error line, server\n   logged the client abort.\n5. **Regenerate replaces the line** — Regenerate with new stream (250 tokens; tps 9.87; ttft 500):\n   old reply + `120 tokens · 42.4 tok/s · TTFT 1.25s` removed; new reply shows\n   `250 tokens · 9.9 tok/s · TTFT 0.50s` (key=stats-9).\n6. **Edit** — Edit on the user message removed the user message and its reply with its stats line;\n   Send with new stats (88 tokens; tps 9.87; ttft 500) rendered `88 tokens · 9.9 tok/s · TTFT 0.50s`.\n7. **Retry** — stub answered HTTP 500 → error line + Retry (no stats line); Retry after the stub\n   recovered streamed `Recovered reply` with `120 tokens · 42.4 tok/s · TTFT 1.25s`, error gone.\n8. **Read-only history keeps none** — saved topic \"Saved chat\" with user \"Saved question\" / assistant\n   \"Saved answer\": selecting it shows the messages with only Copy and the read-only note, no stats line.\n9. **Sum fallback** — usage only `{totalInputTokens:70,totalOutputTokens:50}` → single part `120 tokens`.\n10. **Malformed payloads ignored** — usage `{totalTokens:\"not-a-number\"}` + speed `{tps:\"fast\"}` →\n    reply rendered, no stats line.\n\n### Not exercised directly in the product (left to the candidate's tests, rerun by the verdict)\n- Repeated usage/speed events \"last value wins\" in one stream (the fake server emits one usage and one\n  speed event per stream; covered by `internal/chat/stats_test.go`).\n- \"tps only\" / \"ttft only\" partial lines and zero/negative omission (shared `Stats.Line()` formatting,\n  covered by ui.Tester tests).\n- Live chat.veryshiny.net server: the exercise used the candidate's own fake LobeHub SSE server rather\n  than the live server, so the wire shape is the contract's, not a live provider reply.\n\n## Cleanup\nClosed the automation session, killed only the PIDs started (app, stub, private keyring), stopped the\ndesk (`niri-computer-use desk stop f066`; `desk list` = []); the operator's LobeHub Electron app was\nnever touched.\n Landed as 9436e8a1ea3cf71e65c57dd699835dd4e5f66f99.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "4a1d1ae5aafef40e61abef366c18f0844b62138709c17ef43e018aea31e164dc",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-067",
+      "title": "Chat message rendering: tool-call cards",
+      "description": "P1 chat core message rendering: parse LobeHub SSE event tool_calls (array of StreamToolCallChunkData {type, index, id?, function:{name?, arguments?}}) accumulating per index; render a card per tool call in the assistant message (name + streamed arguments, live while streaming) between the answer and the action row; malformed ignored; Copy excludes them; regenerate/delete carry them; tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-067.json",
+      "branch": "feature/F-067-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T21:21:02.448Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
