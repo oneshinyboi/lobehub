@@ -27,21 +27,32 @@ import (
 // `event: speed` (a ModelPerformance object) carry the reply's stats: their
 // numeric fields are collected into stats, last value wins, a malformed
 // payload is ignored, and onStats (when not nil) is called with the stats
-// collected so far after each event that changed them. A raw choices-delta
-// stream without these events carries none.
-func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(string), stats *Stats, onStats func(Stats)) error {
+// collected so far after each event that changed them.
+//
+// The LobeHub protocol's `event: tool_calls` (a JSON array of
+// StreamToolCallChunkData objects) carries the tool calls the reply makes:
+// its chunks accumulate by index into calls, and onToolCalls (when not nil)
+// is called with the calls accumulated so far, in first-appearance order,
+// after each event that changed them. A malformed payload or element is
+// ignored. A raw choices-delta stream without these events carries no stats
+// and no tool calls.
+func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(string), stats *Stats, onStats func(Stats), onToolCalls func([]ToolCall)) error {
 	if onText == nil {
 		onText = func(string) {}
 	}
 	if onReasoning == nil {
 		onReasoning = func(string) {}
 	}
+	var calls *toolCalls
+	if onToolCalls != nil {
+		calls = &toolCalls{}
+	}
 	br := bufio.NewReader(r)
 	var event string
 	var data []string
 
 	dispatch := func(ev, payload string) (stop bool, err error) {
-		return handleEvent(ev, payload, onText, onReasoning, stats, onStats)
+		return handleEvent(ev, payload, onText, onReasoning, stats, onStats, calls, onToolCalls)
 	}
 
 	for {
@@ -124,10 +135,11 @@ func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(strin
 // answer chunk; an event: reasoning payload is a reasoning chunk; and a raw
 // JSON object carries choices[0].delta.content and
 // choices[0].delta.reasoning_content; an `event: usage` or `event: speed`
-// payload collects the reply's token usage and speed into stats (a
-// malformed payload is ignored). Empty deltas and events and fields it
-// does not know are ignored.
-func handleEvent(event, payload string, onText, onReasoning func(string), stats *Stats, onStats func(Stats)) (stop bool, err error) {
+// payload collects the reply's token usage and speed into stats; and an
+// `event: tool_calls` payload folds the tool call chunks it carries into
+// calls (a malformed payload or element is ignored). Empty deltas and
+// events and fields it does not know are ignored.
+func handleEvent(event, payload string, onText, onReasoning func(string), stats *Stats, onStats func(Stats), calls *toolCalls, onToolCalls func([]ToolCall)) (stop bool, err error) {
 	payload = strings.TrimSpace(payload)
 	if payload == "" {
 		return false, nil
@@ -149,6 +161,12 @@ func handleEvent(event, payload string, onText, onReasoning func(string), stats 
 			if changed && onStats != nil {
 				onStats(*stats)
 			}
+		}
+		return false, nil
+	}
+	if event == "tool_calls" {
+		if calls != nil && onToolCalls != nil && calls.apply(payload) {
+			onToolCalls(calls.list())
 		}
 		return false, nil
 	}

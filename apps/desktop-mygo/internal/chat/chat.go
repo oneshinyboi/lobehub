@@ -172,6 +172,21 @@ func (s *Service) SendStream(ctx context.Context, agent Agent, history []Message
 // stream without these events carries none. A 401 answer refreshes the
 // access token once through the auth service and retries the request.
 func (s *Service) SendStreamStats(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string), onStats func(Stats)) (Stats, error) {
+	return s.SendStreamTools(ctx, agent, history, userText, onText, onReasoning, onStats, nil)
+}
+
+// SendStreamTools is SendStreamStats that also reports the tool calls the
+// reply streams: the LobeHub stream's `tool_calls` events carry
+// StreamToolCallChunkData chunks whose index identifies one call, whose
+// function.name names the tool (sent once, first) and whose
+// function.arguments is a piece of the arguments string that appends to the
+// call's. onToolCalls (when not nil) is called with the calls accumulated so
+// far, in first-appearance order, after each event that changes them — the
+// call's name set and its arguments appended — and a malformed payload or
+// element is ignored. A raw choices-delta stream without the event carries
+// no calls. A 401 answer refreshes the access token once through the auth
+// service and retries the request.
+func (s *Service) SendStreamTools(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string), onStats func(Stats), onToolCalls func([]ToolCall)) (Stats, error) {
 	if !agent.Configured() {
 		return Stats{}, &Error{Message: "no model configured"}
 	}
@@ -179,22 +194,23 @@ func (s *Service) SendStreamStats(ctx context.Context, agent Agent, history []Me
 		return Stats{}, auth.ErrSignedOut
 	}
 	var stats Stats
-	err := s.attempt(ctx, agent, history, userText, onText, onReasoning, &stats, onStats)
+	err := s.attempt(ctx, agent, history, userText, onText, onReasoning, &stats, onStats, onToolCalls)
 	var chatErr *Error
 	if err != nil && errors.As(err, &chatErr) && chatErr.Status == http.StatusUnauthorized && ctx.Err() == nil {
 		if rerr := s.auth.Refresh(ctx); rerr != nil {
 			return stats, rerr
 		}
 		stats = Stats{}
-		err = s.attempt(ctx, agent, history, userText, onText, onReasoning, &stats, onStats)
+		err = s.attempt(ctx, agent, history, userText, onText, onReasoning, &stats, onStats, onToolCalls)
 	}
 	return stats, err
 }
 
 // attempt gets a currently valid access token and requests the chat route
 // with it, streaming the reply's answer to onText, its reasoning to
-// onReasoning and collecting its usage and speed into stats.
-func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string), stats *Stats, onStats func(Stats)) error {
+// onReasoning, its tool calls to onToolCalls and collecting its usage and
+// speed into stats.
+func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string), stats *Stats, onStats func(Stats), onToolCalls func([]ToolCall)) error {
 	token, err := s.auth.AccessToken(ctx)
 	if err != nil {
 		return err
@@ -226,7 +242,7 @@ func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, u
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return responseError(resp)
 	}
-	return readStream(ctx, resp.Body, onText, onReasoning, stats, onStats)
+	return readStream(ctx, resp.Body, onText, onReasoning, stats, onStats, onToolCalls)
 }
 
 // responseError builds the error for a non-2xx answer: the HTTP status and

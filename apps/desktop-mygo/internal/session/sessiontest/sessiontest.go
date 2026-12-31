@@ -206,22 +206,27 @@ type Server struct {
 	// streamed in chatShape's wire shape; chatStreamError, when non-empty,
 	// ends the stream with an error event carrying it instead of the final
 	// stop; chatGate, when non-nil, holds the chat answer after its first
-	// delta (before any delta when chatHoldBefore is set, or after the
-	// LobeHub stats events when chatHoldAfterStats is set) until ReleaseChat;
-	// chatStats are the usage and speed objects the LobeHub stream reports;
-	// chatAborts counts chat requests whose context the client cancelled
-	// while the stream was still being written.
-	chatStatus         int
-	chatErrorBody      string
-	chatDeltas         []ChatDelta
-	chatShape          chatShape
-	chatStreamError    string
-	chatGate           chan struct{}
-	chatHoldBefore     bool
-	chatHoldAfterStats bool
-	chatDelay          time.Duration
-	chatAborts         int
-	chatStats          ChatStats
+	// delta (before any delta when chatHoldBefore is set, after the
+	// LobeHub stats events when chatHoldAfterStats is set, or after the
+	// first chatHoldAfterToolCalls tool_calls events when it is non-zero)
+	// until ReleaseChat; chatStats are the usage and speed objects the
+	// LobeHub stream reports; chatToolCalls are the tool call chunks its
+	// tool_calls events carry; chatAborts counts chat requests whose
+	// context the client cancelled while the stream was still being
+	// written.
+	chatStatus             int
+	chatErrorBody          string
+	chatDeltas             []ChatDelta
+	chatShape              chatShape
+	chatStreamError        string
+	chatGate               chan struct{}
+	chatHoldBefore         bool
+	chatHoldAfterStats     bool
+	chatHoldAfterToolCalls int
+	chatDelay              time.Duration
+	chatAborts             int
+	chatStats              ChatStats
+	chatToolCalls          []ChatToolCall
 
 	requests     []Request
 	chatRequests []ChatRequest
@@ -508,6 +513,7 @@ func (s *Server) HoldChat() {
 	s.chatGate = make(chan struct{})
 	s.chatHoldBefore = false
 	s.chatHoldAfterStats = false
+	s.chatHoldAfterToolCalls = 0
 	s.mu.Unlock()
 }
 
@@ -518,6 +524,7 @@ func (s *Server) HoldChatBefore() {
 	s.chatGate = make(chan struct{})
 	s.chatHoldBefore = true
 	s.chatHoldAfterStats = false
+	s.chatHoldAfterToolCalls = 0
 	s.mu.Unlock()
 }
 
@@ -528,6 +535,7 @@ func (s *Server) ReleaseChat() {
 	s.chatGate = nil
 	s.chatHoldBefore = false
 	s.chatHoldAfterStats = false
+	s.chatHoldAfterToolCalls = 0
 	s.mu.Unlock()
 	if gate != nil {
 		close(gate)
@@ -806,8 +814,10 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 	gate := s.chatGate
 	holdBefore := s.chatHoldBefore
 	holdAfterStats := s.chatHoldAfterStats
+	holdAfterToolCalls := s.chatHoldAfterToolCalls
 	delay := s.chatDelay
 	stats := ChatStats{Usage: cloneObject(s.chatStats.Usage), Speed: cloneObject(s.chatStats.Speed)}
+	toolCalls := append([]ChatToolCall(nil), s.chatToolCalls...)
 	s.mu.Unlock()
 
 	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
@@ -832,7 +842,7 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 	flush()
 	var aborted bool
 	if shape == chatShapeLobe {
-		aborted = writeLobeChat(r.Context(), w, deltas, stats, streamError, gate, holdBefore, holdAfterStats, delay, flush)
+		aborted = writeLobeChat(r.Context(), w, deltas, stats, toolCalls, streamError, gate, holdBefore, holdAfterStats, holdAfterToolCalls, delay, flush)
 	} else {
 		aborted = writeChoicesChat(r.Context(), w, deltas, streamError, gate, holdBefore, delay, flush)
 	}
@@ -916,13 +926,16 @@ func writeChoicesChat(ctx context.Context, w io.Writer, deltas []ChatDelta, stre
 
 // writeLobeChat streams the chat route's reply in LobeHub's own SSE
 // protocol: an opening message data event, then an id/event/data event for
-// each reasoning and text chunk in order, the configured usage and speed
-// events, and finally the stop event (or the error event when the stream is
-// set to fail). It reports true when the client cancelled the request while
-// it was being written. With holdBefore the gate is waited on before any
-// delta, with holdAfterStats after the stats events, otherwise after the
-// first delta.
-func writeLobeChat(ctx context.Context, w io.Writer, deltas []ChatDelta, stats ChatStats, streamError string, gate chan struct{}, holdBefore, holdAfterStats bool, delay time.Duration, flush func()) bool {
+// each reasoning and text chunk in order, a `tool_calls` event for each
+// configured tool call chunk, the configured usage and speed events, and
+// finally the stop event (or the error event when the stream is set to
+// fail). It reports true when the client cancelled the request while it
+// was being written. With holdBefore the gate is waited on before any
+// delta, with holdAfterStats after the stats events, with
+// holdAfterToolCalls > 0 after that many tool_calls events, otherwise
+// after the first delta.
+func writeLobeChat(ctx context.Context, w io.Writer, deltas []ChatDelta, stats ChatStats, toolCalls []ChatToolCall, streamError string, gate chan struct{}, holdBefore, holdAfterStats bool, holdAfterToolCalls int, delay time.Duration, flush func()) bool {
+	held := holdBefore || holdAfterStats || holdAfterToolCalls > 0
 	if holdBefore && chatWait(ctx, gate, 0) {
 		return true
 	}
@@ -938,14 +951,30 @@ func writeLobeChat(ctx context.Context, w io.Writer, deltas []ChatDelta, stats C
 			writeLobeEvent(w, "text", d.Content)
 		}
 		flush()
-		if i == 0 && !holdBefore && !holdAfterStats && chatWait(ctx, gate, 0) {
+		if i == 0 && !held && chatWait(ctx, gate, 0) {
 			return true
 		}
 		if delay > 0 && i < len(deltas)-1 && chatWait(ctx, nil, delay) {
 			return true
 		}
 	}
-	if len(deltas) == 0 && !holdBefore && !holdAfterStats && chatWait(ctx, gate, 0) {
+	if len(deltas) == 0 && !held && chatWait(ctx, gate, 0) {
+		return true
+	}
+	for i, call := range toolCalls {
+		if ctx.Err() != nil {
+			return true
+		}
+		writeToolCallEvent(w, call)
+		flush()
+		if holdAfterToolCalls > 0 && i+1 == holdAfterToolCalls && chatWait(ctx, gate, 0) {
+			return true
+		}
+		if delay > 0 && i < len(toolCalls)-1 && chatWait(ctx, nil, delay) {
+			return true
+		}
+	}
+	if holdAfterToolCalls > len(toolCalls) && chatWait(ctx, gate, 0) {
 		return true
 	}
 	if ctx.Err() != nil {

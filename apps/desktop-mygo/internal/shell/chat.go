@@ -134,6 +134,39 @@ var (
 		s.FontSize(13),
 		s.TextColor(s.Palette.TextMuted),
 	)
+	toolCallsBlock = s.Of(
+		s.Gap(6),
+		s.Align(s.Stretch),
+		s.PaddingTop(4),
+	)
+	toolCallCard = s.Of(
+		s.Gap(4),
+		s.Align(s.Stretch),
+		s.Padding(6, 8),
+		s.Radius(8),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+		s.Background(s.Palette.Surface),
+	)
+	toolCallHeader = s.Of(
+		s.Direction(s.Horizontal),
+		s.Gap(6),
+		s.Align(s.Center),
+	)
+	toolCallLabel = s.Of(
+		s.FontSize(13),
+		s.TextColor(s.Palette.TextMuted),
+	)
+	toolCallName = s.Of(
+		s.FontSize(13),
+		s.Font("monospace"),
+		s.TextColor(s.Palette.Text),
+	)
+	toolCallArguments = s.Of(
+		s.FontSize(13),
+		s.Font("monospace"),
+		s.TextColor(s.Palette.Text),
+	)
 )
 
 // copyIcon is Lucide's copy icon, the glyph of each message's Copy button.
@@ -168,7 +201,8 @@ type chatFailedAttempt struct {
 // chatMessage is one message of the open chat: the user's shown plain, the
 // assistant's rendered as native Markdown that grows while the reply
 // streams, with its reasoning in a collapsible Thinking block above the
-// answer and, once the reply is done, its stats line under the actions.
+// answer, its tool calls as one card each between the answer and the
+// actions, and, once the reply is done, its stats line under the actions.
 type chatMessage struct {
 	id   int
 	role chat.Role
@@ -186,6 +220,14 @@ type chatMessage struct {
 	// done, and toggled by the row.
 	thinkingOpen *ui.Signal[bool]
 	done         *ui.Signal[bool]
+	// toolCalls are the tool calls the reply streamed, in the order they
+	// first appeared: its cards show each call's name and accumulated
+	// arguments. A history message keeps none.
+	toolCalls *ui.Signal[[]chat.ToolCall]
+	// toolCallsNow holds the latest tool calls snapshot the stream
+	// reported, shared with the streaming goroutine so Stop keeps the cards
+	// received before it.
+	toolCallsNow *chatToolCallsNow
 	// stats is the token usage and speed the server reported for the reply;
 	// its muted line shows under the actions once the reply is done. A
 	// history message keeps none.
@@ -193,6 +235,28 @@ type chatMessage struct {
 	// statsNow holds the latest stats snapshot the stream reported, shared
 	// with the streaming goroutine so Stop keeps what arrived before it.
 	statsNow *chatStatsNow
+}
+
+// chatToolCallsNow is the shared slot between a reply's streaming goroutine
+// and the UI thread: the goroutine records each tool calls snapshot as the
+// tool_calls events arrive, and Stop reads the latest one on the UI thread.
+type chatToolCallsNow struct {
+	mu    sync.Mutex
+	calls []chat.ToolCall
+}
+
+// set records calls as the latest tool calls snapshot.
+func (c *chatToolCallsNow) set(calls []chat.ToolCall) {
+	c.mu.Lock()
+	c.calls = append([]chat.ToolCall(nil), calls...)
+	c.mu.Unlock()
+}
+
+// get returns the latest tool calls snapshot.
+func (c *chatToolCallsNow) get() []chat.ToolCall {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]chat.ToolCall(nil), c.calls...)
 }
 
 // chatStatsNow is the shared slot between a reply's streaming goroutine and
@@ -467,10 +531,11 @@ func (sh *Shell) cancelChatStream() {
 }
 
 // stopChatStream stops the reply in flight: it cancels the request's context
-// and keeps the partial assistant message received so far (its answer and
-// reasoning) in the list with its normal actions, showing no error line. A
-// reply stopped before any delta leaves no empty assistant row, keeping the
-// user message. Stop is only offered while a reply streams.
+// and keeps the partial assistant message received so far (its answer,
+// reasoning and the tool call cards it streamed) in the list with its normal
+// actions, showing no error line. A reply stopped before any delta leaves no
+// empty assistant row, keeping the user message. Stop is only offered while
+// a reply streams.
 func (sh *Shell) stopChatStream() {
 	if sh.chatSvc == nil || sh.chatStreaming == nil || !sh.chatStreaming.Peek() {
 		return
@@ -494,6 +559,9 @@ func (sh *Shell) stopChatStream() {
 	if reply.stats != nil && reply.statsNow != nil {
 		reply.stats.Set(reply.statsNow.get())
 	}
+	if reply.toolCalls != nil && reply.toolCallsNow != nil {
+		reply.toolCalls.Set(reply.toolCallsNow.get())
+	}
 	if reply.done != nil {
 		reply.done.Set(true)
 	}
@@ -508,7 +576,11 @@ func (sh *Shell) stopChatStream() {
 	if reply.stats != nil {
 		statsLine = reply.stats.Peek().Line()
 	}
-	if text == "" && reasoning == "" && statsLine == "" {
+	toolCalls := 0
+	if reply.toolCalls != nil {
+		toolCalls = len(reply.toolCalls.Peek())
+	}
+	if text == "" && reasoning == "" && statsLine == "" && toolCalls == 0 {
 		// Stopped before any delta arrived: no empty assistant row stays.
 		sh.removeChatMessage(reply)
 	}
@@ -654,8 +726,9 @@ func (sh *Shell) chatComposerView() {
 
 // chatMessageRow renders one message: the user's plain in a bubble on the
 // right, the assistant's as Markdown with ui/markdown streaming, its
-// Thinking block above the answer when it carries reasoning, and the
-// message's action bar under it.
+// Thinking block above the answer when it carries reasoning, one tool-call
+// card per call it streamed between the answer and the action bar, and the
+// message's action bar under them.
 func (sh *Shell) chatMessageRow(m *chatMessage) {
 	if m.mine {
 		ui.Column().Style(s.Grow(1), s.Align(s.End), s.Gap(2)).Children(func() {
@@ -667,8 +740,47 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 	ui.Column().Style(s.Grow(1), s.MaxWidth(760)).Children(func() {
 		sh.chatThinkingBlock(m)
 		markdown.Stream(m.text, m.done, &sh.chatMD)
+		sh.chatToolCalls(m)
 		sh.chatMessageActions(m)
 		sh.chatReplyStats(m)
+	})
+}
+
+// chatToolCalls renders the tool calls an assistant message streamed, one
+// card each, in the order the calls first appeared, between the answer and
+// the action row: the cards stay after the reply completes, update as the
+// arguments stream in, and a message without tool calls (a history message
+// included) renders nothing here.
+func (sh *Shell) chatToolCalls(m *chatMessage) {
+	if m == nil || m.toolCalls == nil {
+		return
+	}
+	ui.Show(func() bool { return len(m.toolCalls.Get()) > 0 }, func() {
+		ui.Column().Style(toolCallsBlock).Children(func() {
+			ui.For(m.toolCalls, func(c chat.ToolCall) int { return c.Index }, func(c chat.ToolCall) {
+				sh.chatToolCallCard(c)
+			})
+		})
+	})
+}
+
+// chatToolCallCard renders one tool call's card: a muted boxed block (the
+// theme's surface with a border, radius and padding) whose header names the
+// tool — "Tool call" and, once a chunk carried it, the function name in
+// monospace; just "Tool call" while the name is missing — and whose body is
+// the call's accumulated arguments in wrapped monospace text, growing as the
+// arguments stream.
+func (sh *Shell) chatToolCallCard(c chat.ToolCall) {
+	ui.Column().Style(toolCallCard).Children(func() {
+		ui.Row().Style(toolCallHeader).Children(func() {
+			ui.Text("Tool call").Style(toolCallLabel)
+			if c.Name != "" {
+				ui.Text(c.Name).Style(toolCallName)
+			}
+		})
+		if c.Arguments != "" {
+			ui.Text(c.Arguments).Style(toolCallArguments)
+		}
 	})
 }
 
@@ -936,11 +1048,12 @@ func (sh *Shell) regenerateLastReply() {
 // startChatReply adds a fresh empty assistant message at the end of the
 // message list and streams the reply for history and userText through the
 // chat service: the shared send path of F-052 and Regenerate. The answer
-// streams into the message's Markdown and its reasoning into an expanded
-// Thinking block, which collapses when the stream completes. Send is replaced
-// by Stop while the reply streams and Regenerate stays disabled; a failed
-// request or stream shows its error line with Retry and, when no text or
-// reasoning arrived, leaves no empty assistant message, keeping the user
+// streams into the message's Markdown, its reasoning into an expanded
+// Thinking block, which collapses when the stream completes, and its tool
+// calls into one card each under the answer. Send is replaced by Stop while
+// the reply streams and Regenerate stays disabled; a failed request or
+// stream shows its error line with Retry and, when no text, reasoning or
+// tool call arrived, leaves no empty assistant message, keeping the user
 // message.
 func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	agent := sh.chatRequestAgent()
@@ -959,6 +1072,8 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 		reasoning:    ui.NewSignal(""),
 		thinkingOpen: ui.NewSignal(true),
 		done:         ui.NewSignal(false),
+		toolCalls:    ui.NewSignalFunc([]chat.ToolCall(nil), slices.Equal[[]chat.ToolCall]),
+		toolCallsNow: &chatToolCallsNow{},
 		stats:        ui.NewSignal(chat.Stats{}),
 		statsNow:     &chatStatsNow{},
 	}
@@ -976,7 +1091,7 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	go func() {
 		defer cancel()
 		var content, reasoning strings.Builder
-		finalStats, err := sh.chatSvc.SendStreamStats(ctx, agent, history, userText,
+		finalStats, err := sh.chatSvc.SendStreamTools(ctx, agent, history, userText,
 			func(delta string) {
 				content.WriteString(delta)
 				full := content.String()
@@ -999,8 +1114,17 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 			},
 			func(stats chat.Stats) {
 				reply.statsNow.set(stats)
+			},
+			func(calls []chat.ToolCall) {
+				reply.toolCallsNow.set(calls)
+				c.Post(func() {
+					if seq != sh.chatSeq {
+						return
+					}
+					reply.toolCalls.Set(calls)
+				})
 			})
-		empty := content.Len() == 0 && reasoning.Len() == 0
+		empty := content.Len() == 0 && reasoning.Len() == 0 && len(reply.toolCallsNow.get()) == 0
 		c.Post(func() {
 			if seq != sh.chatSeq {
 				return
@@ -1012,9 +1136,9 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 					userText: userText,
 				}
 				if empty {
-					// A request that failed before any text or reasoning
-					// came leaves no empty assistant message in the
-					// conversation.
+					// A request that failed before any text, reasoning
+					// or tool call came leaves no empty assistant
+					// message in the conversation.
 					sh.removeChatMessage(reply)
 				} else {
 					failed.partial = reply
@@ -1022,6 +1146,7 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 				sh.chatFailed = failed
 			}
 			reply.stats.Set(finalStats)
+			reply.toolCalls.Set(reply.toolCallsNow.get())
 			reply.thinkingOpen.Set(false)
 			reply.done.Set(true)
 			sh.chatStreaming.Set(false)

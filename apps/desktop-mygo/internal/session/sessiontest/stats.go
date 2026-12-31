@@ -29,6 +29,7 @@ func (s *Server) HoldChatAfterStats() {
 	s.chatGate = make(chan struct{})
 	s.chatHoldBefore = false
 	s.chatHoldAfterStats = true
+	s.chatHoldAfterToolCalls = 0
 	s.mu.Unlock()
 }
 
