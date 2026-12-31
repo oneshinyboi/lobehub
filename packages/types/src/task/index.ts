@@ -357,6 +357,15 @@ export interface TaskContext {
      * finalizes the task only after that operation has finished cleanly. */
     requestedByOperationId?: string;
   };
+  /** `config.autoContinue` bookkeeping: continuations started after a clean run
+   *  ended without a completion request (the turn ended early). */
+  continuation?: {
+    /** Continuations started so far. Only read when `maxAttempts` is set. */
+    attempts?: number;
+    /** Last run whose unrequested end triggered a continuation. */
+    lastOperationId?: string;
+    lastAt?: string;
+  };
   /** How the task's Channel delivery last went (`TaskDeliveryContext`). */
   delivery?: TaskDeliveryContext;
   lifecycle?: TaskLifecycleAudit;
@@ -383,6 +392,32 @@ export const TASK_RUN_SKIPPED_STATUS = 'skipped';
 export const readScheduleNotifyOnSuccess = (config: unknown): boolean =>
   (config as { schedule?: { notifyOnSuccess?: unknown } } | null | undefined)?.schedule
     ?.notifyOnSuccess !== false;
+
+/**
+ * `config.autoContinue`: when a one-shot task's run ends cleanly without a
+ * completion request (the agent stopped its turn early), continue the task in
+ * the same topic instead of pausing it for review. Missing or
+ * `{ enabled: false }` keeps the pause-for-review behaviour.
+ */
+export interface TaskAutoContinueConfig {
+  /** `false` disables; anything else (including the `true` shorthand) enables. */
+  enabled?: boolean;
+  /**
+   * Stop continuing after this many consecutive unrequested endings and pause
+   * the task instead. Omitted or null means unlimited.
+   */
+  maxAttempts?: number | null;
+  /** Message sent into the topic to continue the run. */
+  message?: string;
+}
+
+export const readTaskAutoContinue = (config: unknown): TaskAutoContinueConfig | undefined => {
+  const raw = (config as { autoContinue?: unknown } | null | undefined)?.autoContinue;
+  if (raw === true) return { enabled: true };
+  if (!raw || typeof raw !== 'object') return undefined;
+  const value = raw as TaskAutoContinueConfig;
+  return value.enabled === false ? undefined : value;
+};
 
 // ── Task list item (shared between router response and client) ──
 

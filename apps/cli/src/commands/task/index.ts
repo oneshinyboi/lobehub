@@ -19,6 +19,7 @@ import { resolveUrlBuilder, resourcePath, withUrl, withUrls } from '../resourceU
 import { registerArchiveCommands } from './archive';
 import { resolveAssigneeUserId } from './assignee';
 import { registerCheckpointCommands } from './checkpoint';
+import { parseTaskConfigOption } from './config';
 import { registerDepCommands } from './dep';
 import { registerDocCommands } from './doc';
 import { briefIcon, priorityLabel, statusBadge } from './helpers';
@@ -597,6 +598,7 @@ export function registerTaskCommand(program: Command) {
     )
     .option('--model <model>', "Model to run with (default: the assignee agent's model)")
     .option('--provider <provider>', 'Provider for --model (default: resolved from the agent)')
+    .option('--config <json>', 'Task config as a JSON object (deep-merged into config)')
     .option(
       '--origin-agent <id>',
       'Agent to notify when the task finishes (requires --origin-topic)',
@@ -612,6 +614,7 @@ export function registerTaskCommand(program: Command) {
     .action(
       async (options: {
         agent?: string;
+        config?: string;
         instruction: string;
         json?: string | boolean;
         label?: string[];
@@ -629,10 +632,12 @@ export function registerTaskCommand(program: Command) {
         visibility?: string;
       }) => {
         let origin: TaskOriginInput | undefined;
+        let taskConfig: Record<string, unknown> | undefined;
         let visibility: TaskVisibility | undefined;
         try {
           origin = toCreateOrigin(options);
           visibility = parseVisibility(options.visibility);
+          taskConfig = parseTaskConfigOption(options.config);
         } catch (error) {
           log.error((error as Error).message);
           process.exitCode = 1;
@@ -656,7 +661,8 @@ export function registerTaskCommand(program: Command) {
         if (options.parent) input.parentTaskId = options.parent;
         if (options.priority) input.priority = Number.parseInt(options.priority, 10);
         const modelConfig = toCreateModelConfig(options);
-        if (modelConfig) input.config = modelConfig;
+        const mergedConfig = { ...taskConfig, ...modelConfig };
+        if (Object.keys(mergedConfig).length > 0) input.config = mergedConfig;
         if (origin) input.context = { origin };
         if (visibility) input.visibility = visibility;
 
@@ -706,6 +712,7 @@ export function registerTaskCommand(program: Command) {
     .option('--description <text>', 'Task description')
     .option('--model <model>', 'Model to run with ("null" to follow the assignee agent again)')
     .option('--provider <provider>', 'Provider for the model (default: resolved from the agent)')
+    .option('--config <json>', 'Task config as a JSON object (deep-merged into config)')
     .option(
       '--status <status>',
       'Set status (backlog, running, paused, completed, failed, canceled)',
@@ -716,6 +723,7 @@ export function registerTaskCommand(program: Command) {
         id: string,
         options: {
           agent?: string;
+          config?: string;
           description?: string;
           heartbeatInterval?: string;
           heartbeatTimeout?: string;
@@ -733,8 +741,10 @@ export function registerTaskCommand(program: Command) {
           visibility?: string;
         },
       ) => {
+        let taskConfig: Record<string, unknown> | undefined;
         let visibility: TaskVisibility | undefined;
         try {
+          taskConfig = parseTaskConfigOption(options.config);
           visibility = parseVisibility(options.visibility);
         } catch (error) {
           log.error((error as Error).message);
@@ -767,8 +777,8 @@ export function registerTaskCommand(program: Command) {
           input.heartbeatTimeout = val === 0 ? null : val;
         }
         // Deep-merged into config, so checkpoint / review / execution keys survive.
-        const configPatch = toModelConfigPatch(options);
-        if (configPatch) input.configPatch = configPatch;
+        const configPatch = { ...taskConfig, ...toModelConfigPatch(options) };
+        if (Object.keys(configPatch).length > 0) input.configPatch = configPatch;
         const hasFieldEdits = Object.keys(input).length > 1;
 
         const validStatuses = ['backlog', 'running', 'paused', 'completed', 'failed', 'canceled'];

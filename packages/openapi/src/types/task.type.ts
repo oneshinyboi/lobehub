@@ -230,6 +230,15 @@ const TaskExecutionConfigSchema = z
  */
 export const TaskConfigSchema = z
   .object({
+    autoContinue: z
+      .object({
+        /** Continue a task whose clean run ended without a completion request. */
+        enabled: z.boolean().optional(),
+        maxAttempts: z.number().nullable().optional(),
+        message: z.string().optional(),
+      })
+      .strict()
+      .optional(),
     checkpoint: CheckpointConfigSchema.optional(),
     execution: TaskExecutionConfigSchema.optional(),
     /** Model every run uses instead of the assignee's own; set with `provider`. */
@@ -255,6 +264,14 @@ export const TaskContextSchema = z
       .object({
         /** The running operation that asked to complete its own task. */
         requestedByOperationId: z.string().optional(),
+      })
+      .strict()
+      .optional(),
+    continuation: z
+      .object({
+        attempts: z.number().optional(),
+        lastAt: z.string().optional(),
+        lastOperationId: z.string().optional(),
       })
       .strict()
       .optional(),

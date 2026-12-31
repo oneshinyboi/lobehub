@@ -12073,6 +12073,18 @@ components:
     TaskConfig:
       type: object
       properties:
+        autoContinue:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            maxAttempts:
+              type:
+                - number
+                - "null"
+            message:
+              type: string
+          additionalProperties: false
         checkpoint:
           type: object
           properties:
@@ -12238,6 +12250,16 @@ components:
           type: object
           properties:
             requestedByOperationId:
+              type: string
+          additionalProperties: false
+        continuation:
+          type: object
+          properties:
+            attempts:
+              type: number
+            lastAt:
+              type: string
+            lastOperationId:
               type: string
           additionalProperties: false
         delivery:

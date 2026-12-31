@@ -3882,6 +3882,11 @@ export type TaskListItem = {
 };
 
 export type TaskConfig = {
+    autoContinue?: {
+        enabled?: boolean;
+        maxAttempts?: number | null;
+        message?: string;
+    };
     checkpoint?: {
         onAgentRequest?: boolean;
         tasks?: {
@@ -3956,6 +3961,11 @@ export type TaskContext = {
     };
     completion?: {
         requestedByOperationId?: string;
+    };
+    continuation?: {
+        attempts?: number;
+        lastAt?: string;
+        lastOperationId?: string;
     };
     /**
      * How the task's Channel delivery last went; `lastError` is set when the Channel refused a run's post.

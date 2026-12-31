@@ -57,6 +57,7 @@ import { postTaskRunToChannel } from '@/server/services/task/channelDelivery';
 import { TaskResultBridgeService } from '@/server/services/taskResultBridge';
 import { createTaskSchedulerModule } from '@/server/services/taskScheduler';
 
+import { autoContinueUnfinishedTask } from './autoContinue';
 import { cancelOnOwnRunEnd, hasRequest } from './ownRunRequests';
 import { resolveAutomationPauseCause } from './pauseCause';
 import { RUN_REPORT_LOOKBACK, selectEarlierRunReport } from './runReport';
@@ -180,6 +181,7 @@ export class TaskLifecycleService {
     // verify settle path (driveTaskFromVerify) so the creator never consumes an
     // output before verify has accepted it.
     let verifyBound = false;
+    let autoContinued = false;
 
     if (reason === 'done') {
       // An automation tick whose agent reported it had nothing to do settles as
@@ -366,7 +368,14 @@ export class TaskLifecycleService {
             await this.completeTask(currentTask);
           }
         } else if (!verifyBound && this.taskModel.shouldPauseOnTopicComplete(currentTask)) {
-          await this.taskModel.updateStatus(taskId, 'paused', { error: null });
+          // `config.autoContinue`: continue in the same topic instead of pausing for review.
+          autoContinued = await autoContinueUnfinishedTask(
+            this as any,
+            currentTask,
+            params.operationId,
+            topicId,
+          );
+          if (!autoContinued) await this.taskModel.updateStatus(taskId, 'paused', { error: null });
         }
       }
 
@@ -431,7 +440,7 @@ export class TaskLifecycleService {
       //    A verify-bound run posts only once Verify accepts it (driveTaskFromVerify), so the
       //    Channel never reads an output a later verdict rejects. A skipped tick
       //    has no answer to post.
-      if (currentTask && !verifyBound && !skipped)
+      if (currentTask && !verifyBound && !skipped && !autoContinued)
         await postTaskRunToChannel(this.db, {
           operationId: params.operationId,
           scope: { userId: this.userId, workspaceId: this.workspaceId },
@@ -632,7 +641,7 @@ export class TaskLifecycleService {
     // (driveTaskFromVerify): the delivery isn't accepted until verify settles, so
     // the creator must not receive/act on the output here — if verify later fails,
     // the unaccepted output would already have been consumed.
-    if (!verifyBound) await this.bridgeResultToCreator(params);
+    if (!verifyBound && !autoContinued) await this.bridgeResultToCreator(params);
 
     // Heartbeat re-arm: re-read task state (status / context may have just
     // been mutated by the branches above) and decide whether to publish the
