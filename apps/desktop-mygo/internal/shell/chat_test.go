@@ -156,16 +156,19 @@ func TestShellChatSendsAndStreamsMarkdown(t *testing.T) {
 	eventually(t, f.tt, "the first streamed chunk as Markdown", func() bool {
 		return f.tt.HasText("bold") && !f.tt.HasText("**bold**")
 	})
-	// While the reply streams Send is disabled even with text typed.
+	// While the reply streams the composer shows Stop in place of Send.
 	if err := f.tt.Click("Message"); err != nil {
 		t.Fatalf("focus Message mid-stream: %v", err)
 	}
 	f.tt.Type("next")
-	if send, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); !ok || !send.Disabled {
-		t.Errorf("Send disabled while a reply streams = %v, want true", send.Disabled)
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); ok {
+		t.Errorf("Send shown while a reply streams; want Stop in its place; texts %q", f.tt.Texts())
+	}
+	if stop, ok := f.tt.AccessByRole(ui.RoleButton, "Stop"); !ok || stop.Disabled {
+		t.Errorf("Stop while a reply streams = %+v (present %v), want present and enabled", stop, ok)
 	}
 	if got := len(f.stub.ChatRequests()); got != 1 {
-		t.Errorf("chat requests mid-stream = %d, want 1 (Send disabled)", got)
+		t.Errorf("chat requests mid-stream = %d, want 1 (Stop is not Send)", got)
 	}
 
 	f.stub.ReleaseChat()

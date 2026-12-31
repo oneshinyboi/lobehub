@@ -150,6 +150,16 @@ var (
 	chevronDownIcon  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`))
 )
 
+// chatFailedAttempt is the send that last failed, kept so Retry can re-send
+// the same attempt — its history and user text, through the F-052 path — and
+// discard the partial assistant reply the failed stream left, when there was
+// one.
+type chatFailedAttempt struct {
+	history  []chat.Message
+	userText string
+	partial  *chatMessage
+}
+
 // chatMessage is one message of the open chat: the user's shown plain, the
 // assistant's rendered as native Markdown that grows while the reply
 // streams, with its reasoning in a collapsible Thinking block above the
@@ -187,6 +197,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatInput = ui.NewSignal("")
 	sh.chatTokens = ui.NewSignalFunc[[]string](nil, slices.Equal[[]string])
 	sh.chatError = ui.NewSignal("")
+	sh.chatFailed = nil
 	sh.chatStreaming = ui.NewSignal(false)
 	sh.chatTopics = ui.NewSignalFunc[[]history.Topic](nil, nil)
 	sh.chatTopicsStatus = ui.NewSignal(history.Idle)
@@ -224,6 +235,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatInput.Set("")
 	sh.chatTokens.Set(nil)
 	sh.chatError.Set("")
+	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
 	sh.chatTopics.Set(nil)
 	sh.chatTopicsStatus.Set(history.Loading)
@@ -253,6 +265,7 @@ func (sh *Shell) closeChat() {
 	sh.chatInput.Set("")
 	sh.chatTokens.Set(nil)
 	sh.chatError.Set("")
+	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
 	sh.chatOpen.Set(false)
 	if sh.chatTopics != nil {
@@ -334,6 +347,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	}
 	sh.cancelChatStream()
 	sh.chatError.Set("")
+	sh.chatFailed = nil
 	sh.chatInput.Set("")
 	sh.chatTokens.Set(nil)
 	sh.chatStreaming.Set(false)
@@ -361,6 +375,7 @@ func (sh *Shell) newChat() {
 	sh.chatInput.Set("")
 	sh.chatTokens.Set(nil)
 	sh.chatError.Set("")
+	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
 	sh.chatTopicId.Set("")
 	sh.chatMessagesStatus.Set(history.Idle)
@@ -399,6 +414,72 @@ func (sh *Shell) cancelChatStream() {
 	}
 }
 
+// stopChatStream stops the reply in flight: it cancels the request's context
+// and keeps the partial assistant message received so far (its answer and
+// reasoning) in the list with its normal actions, showing no error line. A
+// reply stopped before any delta leaves no empty assistant row, keeping the
+// user message. Stop is only offered while a reply streams.
+func (sh *Shell) stopChatStream() {
+	if sh.chatSvc == nil || sh.chatStreaming == nil || !sh.chatStreaming.Peek() {
+		return
+	}
+	var reply *chatMessage
+	if ms := sh.chatMessages.Peek(); len(ms) > 0 {
+		if last := ms[len(ms)-1]; last.role == chat.RoleAssistant && (last.done == nil || !last.done.Peek()) {
+			reply = last
+		}
+	}
+	sh.cancelChatStream()
+	sh.chatFailed = nil
+	sh.chatError.Set("")
+	sh.chatStreaming.Set(false)
+	if reply == nil {
+		return
+	}
+	if reply.thinkingOpen != nil {
+		reply.thinkingOpen.Set(false)
+	}
+	if reply.done != nil {
+		reply.done.Set(true)
+	}
+	text, reasoning := "", ""
+	if reply.text != nil {
+		text = reply.text.Peek()
+	}
+	if reply.reasoning != nil {
+		reasoning = reply.reasoning.Peek()
+	}
+	if text == "" && reasoning == "" {
+		// Stopped before any delta arrived: no empty assistant row stays.
+		sh.removeChatMessage(reply)
+	}
+}
+
+// retryChatSend re-sends the attempt that failed: the same history and user
+// text through the F-052 path, discarding a partial assistant reply the
+// failed stream left first. The error line goes and the reply streams into a
+// fresh assistant row; Retry is disabled while a reply streams.
+func (sh *Shell) retryChatSend() {
+	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() || sh.chatCtx == nil {
+		return
+	}
+	if sh.chatTopicId != nil && sh.chatTopicId.Peek() != "" {
+		return
+	}
+	if sh.chatStreaming == nil || sh.chatStreaming.Peek() || !sh.chatAgent.Configured() {
+		return
+	}
+	failed := sh.chatFailed
+	if failed == nil {
+		return
+	}
+	sh.chatFailed = nil
+	if failed.partial != nil {
+		sh.removeChatMessage(failed.partial)
+	}
+	sh.startChatReply(failed.history, failed.userText)
+}
+
 // chatView is the Agents section with a chat open: the conversations column
 // left of the message column, the message list, the error lines and either
 // the F-052 composer (a new chat) or the read-only note with New chat (a
@@ -424,8 +505,15 @@ func (sh *Shell) chatView() {
 					ui.Text(func() string { return sh.chatMessagesErr.Get() }).Key("chat-messages-error").Style(alertText)
 					ui.Button("Retry").Key("chat-messages-retry").OnClick(sh.retryMessages)
 				})
-				ui.Show(func() bool { return sh.chatError.Get() != "" }, func() {
-					ui.Text(func() string { return sh.chatError.Get() }).Key("chat-error").Style(alertText)
+				ui.Show(func() bool {
+					return sh.chatError.Get() != "" && (sh.chatTopicId == nil || sh.chatTopicId.Get() == "")
+				}, func() {
+					ui.Row().Style(chatRow).Children(func() {
+						ui.Text(func() string { return sh.chatError.Get() }).Key("chat-error").Style(alertText)
+						ui.Button("Retry").Key("chat-retry").
+							Disabled(func() bool { return sh.chatStreaming.Get() }).
+							OnClick(sh.retryChatSend)
+					})
 				})
 				ui.Show(func() bool { return sh.chatTopicId.Get() == "" }, func() {
 					sh.chatComposerView(configured)
@@ -494,11 +582,15 @@ func (sh *Shell) chatComposerView(configured bool) {
 			ui.Show(!configured, func() {
 				ui.Text("No model configured").Key("no-model").Style(alertText)
 			})
-			ui.PrimaryButton("Send").Key("chat-send").
-				Disabled(func() bool {
-					return !configured || sh.chatStreaming.Get() || strings.TrimSpace(sh.chatInput.Get()) == ""
-				}).
-				OnClick(sh.chatSend)
+			ui.Show(func() bool { return sh.chatStreaming.Get() }, func() {
+				ui.PrimaryButton("Stop").Key("chat-stop").OnClick(sh.stopChatStream)
+			}, func() {
+				ui.PrimaryButton("Send").Key("chat-send").
+					Disabled(func() bool {
+						return !configured || strings.TrimSpace(sh.chatInput.Get()) == ""
+					}).
+					OnClick(sh.chatSend)
+			})
 		})
 	})
 }
@@ -634,6 +726,8 @@ func (sh *Shell) editChatMessage(target *chatMessage) {
 	}
 	text := target.text.Peek()
 	sh.chatMessages.Set(slices.Clone(ms[:at]))
+	sh.chatFailed = nil
+	sh.chatError.Set("")
 	sh.chatInput.Set(text)
 	if sh.chatComposer != nil {
 		sh.chatComposer.Focus()
@@ -655,6 +749,8 @@ func (sh *Shell) deleteChatMessage(target *chatMessage) {
 		return
 	}
 	sh.removeChatMessage(target)
+	sh.chatFailed = nil
+	sh.chatError.Set("")
 }
 
 // canRegenerate reports whether m is the last assistant message of a new
@@ -767,10 +863,11 @@ func (sh *Shell) regenerateLastReply() {
 // message list and streams the reply for history and userText through the
 // chat service: the shared send path of F-052 and Regenerate. The answer
 // streams into the message's Markdown and its reasoning into an expanded
-// Thinking block, which collapses when the stream completes. Send and
-// Regenerate stay disabled while the reply streams; a failed request or
-// stream shows its error line and, when no text or reasoning arrived, leaves
-// no empty assistant message, keeping the user message.
+// Thinking block, which collapses when the stream completes. Send is replaced
+// by Stop while the reply streams and Regenerate stays disabled; a failed
+// request or stream shows its error line with Retry and, when no text or
+// reasoning arrived, leaves no empty assistant message, keeping the user
+// message.
 func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	agent := sh.chatAgent
 	c := sh.chatCtx
@@ -779,6 +876,7 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	}
 
 	sh.chatError.Set("")
+	sh.chatFailed = nil
 	sh.chatNext++
 	reply := &chatMessage{
 		id:           sh.chatNext,
@@ -830,12 +928,19 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 			}
 			if err != nil && !errors.Is(err, context.Canceled) {
 				sh.chatError.Set(err.Error())
+				failed := &chatFailedAttempt{
+					history:  append([]chat.Message(nil), history...),
+					userText: userText,
+				}
 				if empty {
 					// A request that failed before any text or reasoning
 					// came leaves no empty assistant message in the
 					// conversation.
 					sh.removeChatMessage(reply)
+				} else {
+					failed.partial = reply
 				}
+				sh.chatFailed = failed
 			}
 			reply.thinkingOpen.Set(false)
 			reply.done.Set(true)

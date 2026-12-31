@@ -124,6 +124,7 @@ type Shell struct {
 	chatInput          *ui.Signal[string]
 	chatTokens         *ui.Signal[[]string]
 	chatError          *ui.Signal[string]
+	chatFailed         *chatFailedAttempt
 	chatStreaming      *ui.Signal[bool]
 	chatMD             markdown.Options
 	chatList           *ui.ListElement[*chatMessage, int]
