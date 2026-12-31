@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "feature": "F-056",
+  "attempt": 1,
+  "attemptId": "F-056-a1",
+  "base": "59048c1a6c65baabf199297f004b02c88d56c4de",
+  "head": "2242b623b5ee9f18552bde29ed3edf753c3ddc41",
+  "branch": "feature/F-056-a1",
+  "contractHash": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/parity/README.md",
+    "apps/desktop-mygo/parity/derive.go",
+    "apps/desktop-mygo/parity/derive_test.go",
+    "apps/desktop-mygo/parity/ledger.go",
+    "apps/desktop-mygo/parity/ledger.json",
+    "apps/desktop-mygo/parity/ledger_test.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/parity/README.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/parity/derive.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/parity/derive_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/parity/ledger.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/parity/ledger.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/parity/ledger_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T08:52:12.925Z"
+}

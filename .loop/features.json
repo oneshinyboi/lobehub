@@ -3460,8 +3460,8 @@
       "id": "F-056",
       "title": "Parity ledger: generator, ledger.json and drift gate",
       "description": "Decision 030 section 5; design .loop/design/native-foundation.md section 7. A committed generator (Go, runnable in a clean worktree without node_modules — e.g. a Go program under scripts/native or a -update mode of the parity package test) derives ledger items from the tree and writes apps/desktop-mygo/parity/ledger.json. Item kinds and derivations at this commit: routes — unique path strings (path: '...') under src/spa/router (*.ts, *.tsx; ~207 unique); settings sections — the immediate subdirectories of src/features/Settings (33); IPC endpoints — every @IpcMethod()-decorated method under apps/desktop/src/main/controllers/**/*.ts (306), named by controller and method; builtin tools — every packages/builtin-tool-* directory (46). Each item carries a stable id, kind, source path and status (initially todo); regeneration preserves existing status/evidence by id and adds new ids as todo. A Go test in apps/desktop-mygo/parity re-derives the item set from the tree and fails when ledger.json differs (missing/extra ids, kind or source), naming the regeneration command; it runs with no node_modules and no network.",
-      "passes": false,
-      "state": "implementing",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-056.json",
       "branch": "feature/F-056-a1",
@@ -3474,11 +3474,11 @@
         {
           "id": "F-056-a1",
           "number": 1,
-          "base": "59048c1a6c65baabf199297f004b02c88d56c4de",
+          "base": "d94e8d838d4b62bf93c5645dcd8a218c4ea2fe9d",
           "branch": "feature/F-056-a1",
           "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-056-a1",
           "contractHash": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a",
-          "state": "implementing",
+          "state": "landed",
           "createdAt": "2026-12-31T08:38:03.748Z",
           "implementTaskId": "task_RR2lhD6Eydyr",
           "implementTaskIdentifier": "T-170",
@@ -3487,6 +3487,13 @@
               "kind": "contract_defect",
               "comment": "F-056 a1: CONTRACT_DEFECT (implementer) at base 4f1b79bf360c. The contract's provides claim \"At this checkout the ledger shall hold the derived set: 207 route ids, 33 settings section ids, 306 IPC endpoint ids and 46 builtin tool ids (592 items)\" is false under the contract's own derivations at this checkout (base 4f1b79bf).\n\nVerified exact counts:\n- routes: 207 unique `path: '...'` literals under src/spa/router (*.ts, *.tsx) — matches (grep -rhoE \"path:[[:space:]]*'[^']*'\" src/spa/router --include='*.ts' --include='*.tsx' | sort -u | wc -l = 207).\n- settings sections: 33 immediate subdirectories of src/features/Settings — matches.\n- IPC endpoints: 305, not 306. `grep -rnE '^[[:space:]]*@IpcMethod\\(\\)[[:space:]]*$' apps/desktop/src/main/controllers --include='*.ts' | wc -l` = 305, across 37 files, each decorator directly followed by a method (per-file decorator count equals parsed method count; no manual registerMethod calls in controllers; no non-.ts files under controllers). The 306 figure matches a loose `grep -rn '@IpcMethod' apps/desktop/src/main/controllers --include='*.ts' | wc -l` = 306, whose extra line is a comment: apps/desktop/src/main/controllers/__tests__/DevtoolsCtr.test.ts:61 \"// Instantiate DevtoolsCtr. Its @IpcMethod decorator will execute and interact with the real IoCContainer.\" — not a decorated method.\n- builtin tools: 44, not 46. `find packages -maxdepth 1 -type d -name 'builtin-tool-*' | wc -l` = 44 (no nested matches). The 46 figure matches `find packages -type d -name 'builtin-tool*'` = 46, which also matches packages/builtin-tools and packages/business/builtin-tools. Those are aggregate packages (@lobechat/builtin-tools manifest/registry and @lobechat/business-builtin-tools wrappers), not `packages/builtin-tool-*` directories.\n\nSo the literal derived set is 207 + 33 + 305 + 44 = 589 items, not 592. To keep the ledger 592 we would have to hand-write items or include the two aggregate packages as tools — both contradict the goal and derivations. Please correct the counts in provides/description to 305 IPC endpoints, 44 builtin tools, 589 items (or specify a different, explicit derivation if 46/306 were intended some other way). Note also the 207 route count comes from the literal rule including `path: '...'` strings in the router's *.test.ts(x) files (199 unique without tests); that matches the 207 figure, so no change needed there unless tests should be excluded. Planner intervention required.",
               "recordedAt": "2026-12-31T08:44:10.253Z"
+            },
+            {
+              "kind": "error",
+              "comment": "F-056 a1: ERROR at 2242b623b5ee9f18552bde29ed3edf753c3ddc41. Base moved from 59048c1a6c65 to d94e8d838d4b before landing; planner intervention required.",
+              "from": 1,
+              "receipt": ".loop/evaluations/F-056-a1-2242b623b5ee.json",
+              "recordedAt": "2026-12-31T08:55:47.776Z"
             }
           ],
           "contractRevisions": [
@@ -3496,7 +3503,22 @@
               "to": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a"
             }
           ],
-          "verifications": [],
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_tM3yeRbJRrqm",
+              "taskIdentifier": "T-172",
+              "sha": "2242b623b5ee9f18552bde29ed3edf753c3ddc41",
+              "at": "2026-12-31T08:52:16.697Z"
+            },
+            {
+              "round": 2,
+              "taskId": "task_4N0eKappMZGf",
+              "taskIdentifier": "T-174",
+              "sha": "7429e57bad7e7aa850c88c2c22c5674576983eed",
+              "at": "2026-12-31T08:58:35.876Z"
+            }
+          ],
           "wakes": [
             {
               "at": "2026-12-31T08:44:10.253Z",
@@ -3507,8 +3529,49 @@
               "taskId": "task_RR2lhD6Eydyr",
               "topicId": "tpc_chGlNdnQBVUA",
               "startedAt": "2026-12-31T08:44:12.381Z"
+            },
+            {
+              "at": "2026-12-31T08:55:47.776Z",
+              "contractHash": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a",
+              "message": "F-056 a1: verifier ERROR at 2242b623b5ee. This is the same attempt F-056-a1 — do not create a new task.\nRead the contract: .loop/contracts/F-056.json.\nEvaluator report:\nbase moved\nBase: d94e8d838d4b62bf93c5645dcd8a218c4ea2fe9d. Worktree: /home/diamond/Projects/AI/lobehub/.loop/worktrees/F-056-a1. Current worktree HEAD: d32f2797599716d343230a900949f25ad40e5832 (candidate replayed onto the current base).\nPlanner note: Base moved from 59048c1a6c65 to d94e8d838d4b (two docs-only commits on main after the revised contract base: 3e343db718 housekeeping, d94e8d838d ledger docs). Your candidate 2242b623b5ee passed every acceptance command; no code change is needed. Replay the identical change onto current main d94e8d838d4b, keep the same tree, and submit the new head SHA so the evaluator can verify and land it.\nEnd command: `agent-loop submit --feature F-056 --base d94e8d838d4b62bf93c5645dcd8a218c4ea2fe9d --head <candidate-sha> --task task_RR2lhD6Eydyr`",
+              "operationId": "op_1798707349044_agt_adp46NawrCBP_tpc_chGlNdnQBVUA_EXaXBVYr",
+              "role": "implementer",
+              "taskId": "task_RR2lhD6Eydyr",
+              "topicId": "tpc_chGlNdnQBVUA",
+              "startedAt": "2026-12-31T08:55:49.987Z"
             }
-          ]
+          ],
+          "head": "7429e57bad7e7aa850c88c2c22c5674576983eed",
+          "candidate": ".loop/candidates/F-056-a1.json",
+          "previousCandidates": [
+            {
+              "archivedManifest": ".loop/candidates/F-056-a1.2242b623b5ee.json",
+              "base": "59048c1a6c65baabf199297f004b02c88d56c4de",
+              "head": "2242b623b5ee9f18552bde29ed3edf753c3ddc41",
+              "manifest": ".loop/candidates/F-056-a1.json",
+              "at": "2026-12-31T08:55:47.776Z"
+            }
+          ],
+          "priorVerifications": [
+            {
+              "round": 1,
+              "taskId": "task_tM3yeRbJRrqm",
+              "taskIdentifier": "T-172",
+              "sha": "2242b623b5ee9f18552bde29ed3edf753c3ddc41",
+              "at": "2026-12-31T08:52:16.697Z",
+              "contractHash": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a"
+            }
+          ],
+          "evaluatorTaskId": "task_4N0eKappMZGf",
+          "evaluatorTaskIdentifier": "T-174",
+          "verificationRound": 2,
+          "mergeSha": "7429e57bad7e7aa850c88c2c22c5674576983eed",
+          "receipt": ".loop/evaluations/F-056-a1-r2-7429e57bad7e.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-056 a1: PASS at 7429e57bad7e7aa850c88c2c22c5674576983eed. Generator, ledger.json and Go drift gate work: 581 derived items (199 routes, 33 settings sections, 305 IPC endpoints, 44 builtin tools), regeneration preserves status/evidence and is byte-stable, and the drift test fails on tree/ledger differences naming the regeneration command.\n\n# F-056 (a1, round 2) — evaluator product checks — candidate 7429e57bad7e7aa850c88c2c22c5674576983eed\n\nVerdict: pass\n\n## Scope / tree\n- `git show --stat 7429e57` adds only six files, all under `apps/desktop-mygo/parity/`:\n  `README.md`, `derive.go`, `derive_test.go`, `ledger.go`, `ledger_test.go`, `ledger.json`.\n  Nothing outside `apps/desktop-mygo` changes; the ledger's inputs are untouched.\n- The parity files are byte-identical to the round-1 candidate tree (`git diff 2242b62 7429e57`\n  changes only `.loop/*`); the base moved from 59048c1 to d94e8d8 (loop docs only).\n\n## Product checks exercised (Go only, detached worktree at 7429e57, no node_modules, no network)\nEnvironment: fresh detached worktree `.loop/worktrees/F-056-eval-r2` at 7429e57; no `node_modules`\nanywhere in the worktree; `GOPROXY=off`.\n\n1. Drift gate passes on the shipped tree:\n   `cd apps/desktop-mygo && GOPROXY=off go test -count=1 ./parity/...` -> `ok .../parity` (0.012s).\n   `GOPROXY=off go build ./...` -> clean; `go vet ./parity/...` -> clean.\n\n2. Ledger content matches the tree (independent derivation in Python, not the Go code):\n   ledger.json v1, 581 items, 581 unique ids, all status `todo`, each with id/kind/source/status/evidence.\n   - route: 199 — matches the 199 unique single-quoted `path: '...'` literals in the 50 non-test\n     `src/spa/router` *.ts/*.tsx files (0 double-quoted path literals; ids and `source` paths all match).\n   - settings-section: 33 — matches the 33 immediate subdirectories of `src/features/Settings`\n     (ids and `source` paths `src/features/Settings/<dir>` all match).\n   - ipc-endpoint: 305 — matches my independent scan of `@IpcMethod()`-decorated methods under\n     `apps/desktop/src/main/controllers/**/*.ts` (loose grep has 306 hits; the extra one is the\n     comment `__tests__/DevtoolsCtr.test.ts:61`, not a decorated method). ids and sources all match;\n     includes `NotificationCtr.mac.*` (file-base controller naming, since the class name is also\n     `NotificationCtr`) and `_template.openDevtools` (a real `@IpcMethod()` method under the glob).\n   - builtin-tool: 44 — matches the 44 `packages/builtin-tool-*` directories\n     (id `builtin-tool:<name>`, source `packages/builtin-tool-<name>`).\n\n3. Regeneration is idempotent and read-only on inputs:\n   sha256(ledger.json) before = 278104e9451d027a23b0f7d3b67b9d9bf5fb5d4f7a702e2e29a0053b77cf85fd;\n   ran `go test -count=1 ./parity -run TestParityLedger -update`;\n   sha256 after = same; `git status --short` clean.\n\n4. Regeneration preserves status/evidence by id and adds new ids as todo:\n   seeded `route:/` -> status `verified`, evidence `{\"screenshot\":\"pair.png\",\"note\":\"eval-probe\"}`\n   and `ipc-endpoint:AuthCtr.requestAuthorization` -> `in-progress`;\n   added a probe route file `src/spa/router/__f056_probe.config.ts` with `path: '/__f056_probe__'`;\n   ran the `-update` regeneration -> 582 items, both seeded items byte-preserved, new\n   `route:/__f056_probe__` added with status `todo` and evidence `\"\"`; drift test then passed.\n   Removing a real route line (`path: '/popup/processes'` in popupRouter.config.tsx) and regenerating\n   dropped the stale id (580 items) and the drift test passed afterwards.\n\n5. Drift gate fails on tree changes without regeneration (each failure printed\n   `Regenerate the parity ledger with: cd apps/desktop-mygo && go test ./parity -run TestParityLedger -update`):\n   - new router file with `path: '/__f056_probe__'` -> FAIL \"missing item route:/__f056_probe__ (source src/spa/router/__f056_probe.config.ts)\"\n   - new dir `src/features/Settings/__f056_probe__` -> FAIL \"missing item settings-section:__f056_probe__ (source ...)\"\n   - new controller `EvalProbeCtr.ts` with `@IpcMethod()` `probeEndpoint` -> FAIL \"missing item ipc-endpoint:EvalProbeCtr.probeEndpoint (source ...)\"\n   - new dir `packages/builtin-tool-__f056_probe__` -> FAIL \"missing item builtin-tool:__f056_probe__ (source ...)\"\n   - removed route line `path: '/popup/processes'` from the tree -> FAIL \"extra item route:/popup/processes (source ... no longer derives it)\"\n   - removed real `settings-section:about` from ledger.json -> FAIL \"missing item settings-section:about (source src/features/Settings/about)\"\n   - added extra ledger item -> FAIL \"extra item route:/__extra__ ...\"\n   - changed kind of a ledger item -> FAIL \"kind changed for route:/: want \\\"route\\\", got \\\"routeX\\\"\"\n   - changed source of a ledger item -> FAIL \"source changed for route:/: want ... got ...\"\n   - ledger-only status/evidence edits (no item-set change) -> gate still passes (expected).\n\n## Constraints / invariants\n- No network, no node_modules: all runs used `GOPROXY=off` in a worktree with no node_modules; the\n  parity Go files import only stdlib/their own package; no `os/exec`, no `net/http`, no `t.Skip`.\n- The generator is the contract-allowed `-update` mode of the parity package\n  (`go test ./parity -run TestParityLedger -update`).\n- Existing REST/tRPC clients and shell: untouched (no files outside the parity package changed).\n- No bypass observed: the gate is a normal Go test in `go test ./...`, the ledger is derived output\n  (re-derives byte-identically), and nothing is skipped.\n\n## Limitations\n- No GUI/desktop surface is involved in this feature, so there was no app run; the product check is\n  the Go gate/CLI workflow above.\n- The acceptance commands themselves (build/vet/gofmt/test ./...) are re-run by `agent-loop verdict`;\n  I did not run gofmt.\n Landed as 7429e57bad7e7aa850c88c2c22c5674576983eed.",
+            "from": 2
+          }
         }
       ],
       "contractHash": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a",
