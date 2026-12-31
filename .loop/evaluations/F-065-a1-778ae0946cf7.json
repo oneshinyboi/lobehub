@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-065",
+  "attempt": 1,
+  "attemptId": "F-065-a1",
+  "round": 1,
+  "sha": "778ae0946cf75a9d192e8f8ee7cbf07839799ea3",
+  "base": "b01ac86ff64712d5de75d3d10676726f1f87234d",
+  "contractHash": "cdbb7651b7bd49e81a8ab429ed2e892f84670d17c48d9a1998efeb36f7f49d32",
+  "changedFiles": "M\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nA\tapps/desktop-mygo/internal/shell/chat_model.go\nA\tapps/desktop-mygo/internal/shell/chat_model_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2026-12-31T20:58:24.584Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'Search models' apps/desktop-mygo/internal",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'ModelsByProvider' apps/desktop-mygo/internal",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-065-a1-778ae0946cf7.log"
+}

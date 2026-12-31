@@ -4285,13 +4285,65 @@
       "id": "F-065",
       "title": "Chat model switch: choose the model for a new chat from the catalog",
       "description": "P1 chat core model select: the new-chat header shows a Model control (current model name or 'No model configured'); clicking opens a searchable picker of enabled chat models from the embedded F-057 catalog (max 50 rows, query matches id/name/provider; 'N matches — type to narrow'); picking sets a per-agent in-memory model+provider override used by send/regenerate/retry (URL provider + body model), clears no-model and enables Send; disabled while streaming; no control in read-only history; tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-065.json",
       "branch": "feature/F-065-a1",
       "origin": {
         "stampedAt": "2026-12-31T20:37:50.032Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-065-a1",
+          "number": 1,
+          "base": "b01ac86ff64712d5de75d3d10676726f1f87234d",
+          "branch": "feature/F-065-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-065-a1",
+          "contractHash": "cdbb7651b7bd49e81a8ab429ed2e892f84670d17c48d9a1998efeb36f7f49d32",
+          "state": "landed",
+          "createdAt": "2026-12-31T20:37:51.955Z",
+          "implementTaskId": "task_3vloFvT0XTMW",
+          "implementTaskIdentifier": "T-237",
+          "head": "778ae0946cf75a9d192e8f8ee7cbf07839799ea3",
+          "candidate": ".loop/candidates/F-065-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_czYt7lw0SS6Y",
+              "taskIdentifier": "T-240",
+              "sha": "778ae0946cf75a9d192e8f8ee7cbf07839799ea3",
+              "at": "2026-12-31T20:50:03.213Z"
+            }
+          ],
+          "evaluatorTaskId": "task_czYt7lw0SS6Y",
+          "evaluatorTaskIdentifier": "T-240",
+          "verificationRound": 1,
+          "mergeSha": "778ae0946cf75a9d192e8f8ee7cbf07839799ea3",
+          "receipt": ".loop/evaluations/F-065-a1-778ae0946cf7.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-065 a1: PASS at 778ae0946cf75a9d192e8f8ee7cbf07839799ea3. Live product run confirms the Model control, catalog picker (search/cap/caption/ordering), per-agent override applied to the header and to send/regenerate/retry paths, no-model agent sending after picking, per-agent separation, sign-out clearing, streaming disable and read-only absence; no bypass.\n\nF-065 live product check (candidate 778ae0946c, detached worktree, headless niri desk f065, isolated HOME/XDG/keyring, fake LobeHub server on 127.0.0.1:18765 seeded with two agents: Alpha Writer openai/gpt-6.3-astra and Beta Starter with no model/provider).\n\nObserved with the real MyGo app binary built from the candidate (automation socket snapshots + screenshots OCR + server request log):\n1. Agent with a model: header Model button (accessible name \"Model\") OCR label \"GPT-6.3 Astra\" (catalog DisplayName for openai/gpt-6.3-astra).\n2. Picker: clicking Model opens a popup whose search field \"Search models\" is focused; empty query shows caption \"104 matches — type to narrow\" and exactly 50 list rows; the 50 row keys exactly equal the expected catalog order (provider name, provider id, model display name, 104 enabled chat models of enabled providers).\n3. Search: \"deepseek\" -> 10 rows; \"OpenAI\" -> 11 rows; \"deepseek-flash\" (model id match) -> 2 rows; rows show model DisplayName with ID fallback (e.g. \"deepseek-v3.1\") and provider Name; no caption when <= 50.\n4. Picking \"DeepSeek Chat\" closed the popup and the header OCR became \"DeepSeek Chat\". Typing text enabled Send; sending posted POST /webapi/chat/cometapi body {model: deepseek-chat, provider: cometapi, messages:[system \"You are Alpha.\", user \"Hello from Alpha\"], temperature:1, stream:true}; streamed reply rendered. Regenerate and (after a simulated HTTP 500) Retry posted the same /webapi/chat/cometapi path and deepseek-chat model.\n5. No-model agent Beta Starter: header Model label OCR \"No model configured\"; with text typed Send stayed disabled. Search \"haiku\" listed 5 matching rows; picking \"Claude Haiku 4.5\" closed the popup, cleared \"No model configured\" (header OCR \"Claude Haiku 4.5\") and Send became enabled with the text. Sending posted POST /webapi/chat/anthropic with model claude-haiku-4-5-20251001.\n6. Per-agent separation: switching back to Alpha Writer showed \"DeepSeek Chat\" (Alpha's own override), not Beta's pick.\n7. Streaming: with a slow SSE stream, snapshot showed the Model button state \"disabled\" and the Stop button; after the stream ended the Model button was enabled again.\n8. Read-only history: selecting saved topic \"Earlier chat\" loaded its two messages; snapshot had no Model button and showed \"Read-only history — start a new chat to write\" + New chat.\n9. Sign-out: after picking \"Claude Haiku 5.5\" for Alpha (OCR), Sign out deleted the keyring tokens and returned to the Sign in form; after signing back in through the fake OIDC handoff/token endpoints, re-opening Alpha showed \"GPT-6.3 Astra\" again (overrides cleared).\n10. Default path: after an app restart (no override), sending from Alpha posted /webapi/chat/openai with model gpt-6.3-astra.\n\nNo bypass observed. All changed files are under apps/desktop-mygo (README + internal/shell/{auth,chat,chat_model,chat_model_test,shell}); no go.mod/go.sum change. Acceptance commands are rerun by agent-loop verdict.\n Landed as 778ae0946cf75a9d192e8f8ee7cbf07839799ea3.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "cdbb7651b7bd49e81a8ab429ed2e892f84670d17c48d9a1998efeb36f7f49d32",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-066",
+      "title": "Chat reply stats: token usage and speed",
+      "description": "P1 chat core message rendering: parse LobeHub SSE event usage (totalTokens/totalInputTokens/totalOutputTokens) and event speed (tps, ttft ms, duration, latency) per reply; after the reply completes show a muted stats line under the assistant message: '<totalTokens> tokens' / '<tps one decimal> tok/s' / 'TTFT <ttft/1000 two decimals>s' joined by ' · ' — only the parts present; none when neither event arrived; tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-066.json",
+      "branch": "feature/F-066-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T20:59:51.685Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
