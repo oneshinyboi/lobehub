@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "feature": "F-060",
+  "attempt": 1,
+  "attemptId": "F-060-a1",
+  "round": 1,
+  "sha": "557c0b1dd723fd9066dc20cb86fb1e6f939d1dba",
+  "base": "926882904a6647f82f9b7c1cc640b010ff6bddea",
+  "contractHash": "b8fa82e74b6f64c8ade804cbfc7ef1f2abafc6b2223652272eaa104027379e7e",
+  "changedFiles": "M\tapps/desktop-mygo/internal/api/openapi.sha256\nM\tapps/desktop-mygo/internal/api/tasks/client.gen.go",
+  "createdAt": "2026-12-31T18:46:05.336Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./internal/api/...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-060-a1-557c0b1dd723.log"
+}

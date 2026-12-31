@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "feature": "F-060",
+  "attempt": 1,
+  "attemptId": "F-060-a1",
+  "base": "926882904a6647f82f9b7c1cc640b010ff6bddea",
+  "head": "557c0b1dd723fd9066dc20cb86fb1e6f939d1dba",
+  "branch": "feature/F-060-a1",
+  "contractHash": "b8fa82e74b6f64c8ade804cbfc7ef1f2abafc6b2223652272eaa104027379e7e",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/api/openapi.sha256",
+    "apps/desktop-mygo/internal/api/tasks/client.gen.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/api/openapi.sha256"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/api/tasks/client.gen.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T18:43:37.343Z"
+}
