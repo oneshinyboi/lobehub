@@ -3289,8 +3289,8 @@
       "id": "F-054",
       "title": "Generated REST client from the OpenAPI spec + drift gate",
       "description": "Decision 030 section 2; design .loop/design/native-foundation.md section 3; spike 3 in .loop/design/spikes-native-foundation.md. Generate the Go REST client from packages/openapi/openapi.yml (OpenAPI 3.1.0: 322 paths, 476 operations, 336 schemas, 59 tags) with oapi-codegen v2.9.0 pinned as a Go tool dependency; commit the generator under scripts/native (runnable with Go and shell tools only: no node_modules, no network) and the generated per-tag packages under apps/desktop-mygo/internal/api (59 tag packages, not one 347k-line file). Add a Go drift test against the spec sha256 and one httptest-backed test calling a generated operation. No hand-written REST client.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-054.json",
       "branch": "feature/F-054-a1",
@@ -3298,7 +3298,44 @@
         "stampedAt": "2026-12-31T07:38:18.927Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-054-a1",
+          "number": 1,
+          "base": "fa876c8d75407317bc725e3b1621c048017a27de",
+          "branch": "feature/F-054-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-054-a1",
+          "contractHash": "e78d448c61e70a6460327550ce5978546d7b43e93ad146a7a7380ff3e5e1aec5",
+          "state": "landed",
+          "createdAt": "2026-12-31T07:39:08.640Z",
+          "implementTaskId": "task_Qas8Nyxiywvj",
+          "implementTaskIdentifier": "T-158",
+          "head": "513cfd861323e4b26d2b3555baa7ae4a0e309a6c",
+          "candidate": ".loop/candidates/F-054-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_GQxhRlOrDGqX",
+              "taskIdentifier": "T-159",
+              "sha": "513cfd861323e4b26d2b3555baa7ae4a0e309a6c",
+              "at": "2026-12-31T07:46:08.631Z"
+            }
+          ],
+          "evaluatorTaskId": "task_GQxhRlOrDGqX",
+          "evaluatorTaskIdentifier": "T-159",
+          "verificationRound": 1,
+          "mergeSha": "513cfd861323e4b26d2b3555baa7ae4a0e309a6c",
+          "receipt": ".loop/evaluations/F-054-a1-513cfd861323.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-054 a1: PASS at 513cfd861323e4b26d2b3555baa7ae4a0e309a6c. Generated per-tag typed Go REST v1 client (59 packages covering all 476 operations over 322 paths); verified against live chat.veryshiny.net and httptest with typed responses/errors; spec-hash drift test fails on mismatch with regeneration instructions; generator reproduces committed tree with Go/shell only (GOPROXY=off, no node_modules).\n\n# F-054 evaluation notes — candidate 513cfd861323e4b26d2b3555baa7ae4a0e309a6c\n\nEvaluated in fresh detached worktrees at the candidate SHA (removed afterwards). No implementation files were edited; acceptance commands were left to `agent-loop verdict` (not re-run here).\n\n## Scope / invariants (diff base fa876c8d..513cfd86)\n- 66 files: apps/desktop-mygo/go.mod, go.sum, internal/api/{doc.go, client_test.go, spec_test.go, openapi.sha256, 59×<tag>/client.gen.go}, scripts/native/gen-openapi.sh.\n- Nothing outside apps/desktop-mygo and scripts/native changed (verified with git diff --name-only filter).\n- No F-047 shell source changed; only go.mod/go.sum wiring inside apps/desktop-mygo.\n- Worktree has no node_modules; all Go checks ran with GOPROXY=off GOFLAGS=-mod=readonly.\n\n## Product checks exercised\n1. Generated typed client against a live LobeHub REST v1 server (chat.veryshiny.net):\n   - generated health client: GET https://chat.veryshiny.net/api/v1/health -> HTTP 200 {\"service\":\"lobe-chat-api\",\"status\":\"ok\",\"timestamp\":\"2026-12-31T07:48:51.800Z\"}; decoded into typed JSON200 (Service, Status == health.Ok, Timestamp parsed).\n   - generated agents client (no auth): GET https://chat.veryshiny.net/api/v1/agents -> HTTP 401, decoded into typed ApiError{Code:\"unauthorized\", Message:\"Authentication required\"}.\n   - This shows the goal surface: the native app's generated Go code talks to the real REST v1 API with typed requests/responses and typed errors.\n2. Own consumer test (scratch, outside committed files) with generated agents client against httptest:\n   - request method GET, path /api/v1/agents, query limit=2&keyword=code, Authorization header from WithRequestEditorFn all observed by the server.\n   - typed JSON200 decoded: Success=true, Data.Total=42, HasMore=true, Agents[0].Id/Title/Slug/Provider/Plugins/CreatedAt all correct; typed JSON401 ApiError decoded for error case.\n   - `go build ./internal/api/...` exit 0 (all 59 generated packages compile); `go tool oapi-codegen -version` = v2.9.0.\n3. Drift gate:\n   - baseline: TestGeneratedClientMatchesOpenAPISpec PASS.\n   - after appending one comment line to packages/openapi/openapi.yml, `go test -count=1` FAILS with:\n     \"OpenAPI spec drift: packages/openapi/openapi.yml has sha256 e404... but the generated client was built from e3b1... (recorded in openapi.sha256). Regenerate the client with: bash scripts/native/gen-openapi.sh\"\n   - spec restored and worktree clean.\n   - Caveat: with a warm Go test cache, plain `go test` printed `(cached) PASS` after the spec mutation — Go's test cache ignores files outside the module root (`apps/desktop-mygo`). A fresh run or `-count=1` fails as required. Inherent to Go test caching for an out-of-module spec, not a logic error in the test.\n4. Generator (scratch detached worktree, no node_modules):\n   - `bash scripts/native/gen-openapi.sh` -> \"generated 59 packages ... (spec sha256 e3b1e13e...)\" in ~28s, exit 0.\n   - Combined sha256 of all files under internal/api before == after (a1720044...); git status --porcelain for internal/api, go.mod, go.sum empty.\n   - Script uses `go tool oapi-codegen` (go.mod `tool` directive, oapi-codegen v2.9.0), sets GOPROXY=off, GOTOOLCHAIN=local, GOFLAGS=-mod=readonly; only bash/awk/find/sort/sha256sum/go, no node/npm/bun.\n5. Coverage / split:\n   - Parsed spec: 322 paths, 476 operations, 59 unique tags, 0 untagged operations, 0 multi-tag operations.\n   - Generated: 59 client.gen.go (one package per tag); every one of the 476 operationId-derived ClientWithResponses methods exists in its tag package (0 missing, 0 per-tag count mismatch, 0 extra dirs); 689 response methods total (476 operations + WithBody variants).\n   - Largest generated file: eval/client.gen.go 981,289 bytes / 21,656 lines — per-tag, no single file holds the whole 372k-line client.\n   - Imports across all 59 generated files: stdlib plus only github.com/oapi-codegen/runtime and github.com/oapi-codegen/runtime/types.\n   - openapi.sha256 (e3b1e13e268077940c715be7dc41f2625630126de196e26e641231dd2fee6042) matches sha256 of packages/openapi/openapi.yml.\n   - Committed httptest test TestGeneratedHealthOperationAgainstServer PASS (-count=1): asserts GET /api/v1/health and decodes typed JSON200.\n\n## Not exercised by me\n- Acceptance commands themselves (go build ./..., go vet ./..., go test ./... -v, go test ./internal/api/..., generator+clean-tree check, gofmt -l) are rerun by `agent-loop verdict`.\n- F-047 shell GUI was not launched: the candidate changes no shell/UI source and the contract declares no manual checks; shell tests are included in the verdict's go test ./... rerun.\n- `unshare -n` is not permitted on this host, so network isolation could not be enforced at the OS level; offline behaviour relied on GOPROXY=off/GOTOOLCHAIN=local/-mod=readonly plus the module cache, and succeeded.\n Landed as 513cfd861323e4b26d2b3555baa7ae4a0e309a6c.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "e78d448c61e70a6460327550ce5978546d7b43e93ad146a7a7380ff3e5e1aec5",
+      "currentAttempt": 1
     },
     {
       "id": "F-055",

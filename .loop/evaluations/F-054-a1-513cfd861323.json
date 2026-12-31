@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-054",
+  "attempt": 1,
+  "attemptId": "F-054-a1",
+  "round": 1,
+  "sha": "513cfd861323e4b26d2b3555baa7ae4a0e309a6c",
+  "base": "fa876c8d75407317bc725e3b1621c048017a27de",
+  "contractHash": "e78d448c61e70a6460327550ce5978546d7b43e93ad146a7a7380ff3e5e1aec5",
+  "changedFiles": "M\tapps/desktop-mygo/go.mod\nM\tapps/desktop-mygo/go.sum\nA\tapps/desktop-mygo/internal/api/agent-groups/client.gen.go\nA\tapps/desktop-mygo/internal/api/agent-inbox/client.gen.go\nA\tapps/desktop-mygo/internal/api/agent-labels/client.gen.go\nA\tapps/desktop-mygo/internal/api/agents/client.gen.go\nA\tapps/desktop-mygo/internal/api/api-keys/client.gen.go\nA\tapps/desktop-mygo/internal/api/artifacts/client.gen.go\nA\tapps/desktop-mygo/internal/api/audio/client.gen.go\nA\tapps/desktop-mygo/internal/api/bots/client.gen.go\nA\tapps/desktop-mygo/internal/api/chat-groups/client.gen.go\nA\tapps/desktop-mygo/internal/api/chat/client.gen.go\nA\tapps/desktop-mygo/internal/api/client_test.go\nA\tapps/desktop-mygo/internal/api/collaborators/client.gen.go\nA\tapps/desktop-mygo/internal/api/connectors/client.gen.go\nA\tapps/desktop-mygo/internal/api/dashboards/client.gen.go\nA\tapps/desktop-mygo/internal/api/devices/client.gen.go\nA\tapps/desktop-mygo/internal/api/doc.go\nA\tapps/desktop-mygo/internal/api/documents/client.gen.go\nA\tapps/desktop-mygo/internal/api/eval/client.gen.go\nA\tapps/desktop-mygo/internal/api/exports/client.gen.go\nA\tapps/desktop-mygo/internal/api/files/client.gen.go\nA\tapps/desktop-mygo/internal/api/generations/client.gen.go\nA\tapps/desktop-mygo/internal/api/goals/client.gen.go\nA\tapps/desktop-mygo/internal/api/health/client.gen.go\nA\tapps/desktop-mygo/internal/api/im/client.gen.go\nA\tapps/desktop-mygo/internal/api/images/client.gen.go\nA\tapps/desktop-mygo/internal/api/imports/client.gen.go\nA\tapps/desktop-mygo/internal/api/knowledge-bases/client.gen.go\nA\tapps/desktop-mygo/internal/api/mcp-servers/client.gen.go\nA\tapps/desktop-mygo/internal/api/memories/client.gen.go\nA\tapps/desktop-mygo/internal/api/message-translations/client.gen.go\nA\tapps/desktop-mygo/internal/api/messages/client.gen.go\nA\tapps/desktop-mygo/internal/api/models/client.gen.go\nA\tapps/desktop-mygo/internal/api/notebooks/client.gen.go\nA\tapps/desktop-mygo/internal/api/notifications/client.gen.go\nA\tapps/desktop-mygo/internal/api/oauth-apps/client.gen.go\nA\tapps/desktop-mygo/internal/api/objects/client.gen.go\nA\tapps/desktop-mygo/internal/api/openapi.sha256\nA\tapps/desktop-mygo/internal/api/permissions/client.gen.go\nA\tapps/desktop-mygo/internal/api/plugins/client.gen.go\nA\tapps/desktop-mygo/internal/api/projects/client.gen.go\nA\tapps/desktop-mygo/internal/api/providers/client.gen.go\nA\tapps/desktop-mygo/internal/api/push-tokens/client.gen.go\nA\tapps/desktop-mygo/internal/api/responses/client.gen.go\nA\tapps/desktop-mygo/internal/api/roles/client.gen.go\nA\tapps/desktop-mygo/internal/api/runs/client.gen.go\nA\tapps/desktop-mygo/internal/api/sandboxes/client.gen.go\nA\tapps/desktop-mygo/internal/api/session-groups/client.gen.go\nA\tapps/desktop-mygo/internal/api/share-links/client.gen.go\nA\tapps/desktop-mygo/internal/api/signals/client.gen.go\nA\tapps/desktop-mygo/internal/api/skills/client.gen.go\nA\tapps/desktop-mygo/internal/api/spec_test.go\nA\tapps/desktop-mygo/internal/api/task-templates/client.gen.go\nA\tapps/desktop-mygo/internal/api/tasks/client.gen.go\nA\tapps/desktop-mygo/internal/api/text/client.gen.go\nA\tapps/desktop-mygo/internal/api/tools/client.gen.go\nA\tapps/desktop-mygo/internal/api/topics/client.gen.go\nA\tapps/desktop-mygo/internal/api/transfer-requests/client.gen.go\nA\tapps/desktop-mygo/internal/api/trash/client.gen.go\nA\tapps/desktop-mygo/internal/api/usage/client.gen.go\nA\tapps/desktop-mygo/internal/api/users/client.gen.go\nA\tapps/desktop-mygo/internal/api/videos/client.gen.go\nA\tapps/desktop-mygo/internal/api/widgets/client.gen.go\nA\tapps/desktop-mygo/internal/api/workspaces/client.gen.go\nA\tscripts/native/gen-openapi.sh",
+  "createdAt": "2026-12-31T07:53:00.606Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test ./... -v > /tmp/F-054-gotest.log && grep -q -- '--- PASS' /tmp/F-054-gotest.log",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test ./internal/api/...",
+      "exit": 0
+    },
+    {
+      "command": "bash scripts/native/gen-openapi.sh && test -z \"$(git status --porcelain -- apps/desktop-mygo/internal/api)\"",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-054-a1-513cfd861323.log"
+}

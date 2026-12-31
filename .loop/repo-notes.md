@@ -180,9 +180,9 @@ desk, never on the host display. The harness setup recipe is in
 
 ## Native desktop (MyGo) app in a task (from 2026-12-31)
 
-- Private headless desk: `niri-computer-use desk start agent` (1920x1080). Endpoints in
-  `niri-computer-use desk list`: desk dir (e.g. `/run/user/1000/ncu-d/agent`), Wayland display
-  (`wayland-1`), session bus address. Stop it with `niri-computer-use desk stop agent`; never
+- Private headless desk: each feature/worker spawns its own — `niri-computer-use desk start <name>` (e.g. `desk start f055`; 1920x1080; several desks may run at once). Endpoints in
+  `niri-computer-use desk list`: desk dir (e.g. `/run/user/1000/ncu-d/<name>`), Wayland display
+  (`wayland-1`), session bus address. Stop only your own desk with `niri-computer-use desk stop <name>`; never
   leave a desk or an app copy running after the task.
 - Run a MyGo app inside the desk: build first, then launch the binary detached and record its
   PID: `cd apps/desktop-mygo && go build -o /tmp/lobehub-desktop ./cmd/lobehub-desktop` then

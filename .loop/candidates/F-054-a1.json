@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "feature": "F-054",
+  "attempt": 1,
+  "attemptId": "F-054-a1",
+  "base": "fa876c8d75407317bc725e3b1621c048017a27de",
+  "head": "513cfd861323e4b26d2b3555baa7ae4a0e309a6c",
+  "branch": "feature/F-054-a1",
+  "contractHash": "e78d448c61e70a6460327550ce5978546d7b43e93ad146a7a7380ff3e5e1aec5",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/go.mod",
+    "apps/desktop-mygo/go.sum",
+    "apps/desktop-mygo/internal/api/agent-groups/client.gen.go",
+    "apps/desktop-mygo/internal/api/agent-inbox/client.gen.go",
+    "apps/desktop-mygo/internal/api/agent-labels/client.gen.go",
+    "apps/desktop-mygo/internal/api/agents/client.gen.go",
+    "apps/desktop-mygo/internal/api/api-keys/client.gen.go",
+    "apps/desktop-mygo/internal/api/artifacts/client.gen.go",
+    "apps/desktop-mygo/internal/api/audio/client.gen.go",
+    "apps/desktop-mygo/internal/api/bots/client.gen.go",
+    "apps/desktop-mygo/internal/api/chat-groups/client.gen.go",
+    "apps/desktop-mygo/internal/api/chat/client.gen.go",
+    "apps/desktop-mygo/internal/api/client_test.go",
+    "apps/desktop-mygo/internal/api/collaborators/client.gen.go",
+    "apps/desktop-mygo/internal/api/connectors/client.gen.go",
+    "apps/desktop-mygo/internal/api/dashboards/client.gen.go",
+    "apps/desktop-mygo/internal/api/devices/client.gen.go",
+    "apps/desktop-mygo/internal/api/doc.go",
+    "apps/desktop-mygo/internal/api/documents/client.gen.go",
+    "apps/desktop-mygo/internal/api/eval/client.gen.go",
+    "apps/desktop-mygo/internal/api/exports/client.gen.go",
+    "apps/desktop-mygo/internal/api/files/client.gen.go",
+    "apps/desktop-mygo/internal/api/generations/client.gen.go",
+    "apps/desktop-mygo/internal/api/goals/client.gen.go",
+    "apps/desktop-mygo/internal/api/health/client.gen.go",
+    "apps/desktop-mygo/internal/api/im/client.gen.go",
+    "apps/desktop-mygo/internal/api/images/client.gen.go",
+    "apps/desktop-mygo/internal/api/imports/client.gen.go",
+    "apps/desktop-mygo/internal/api/knowledge-bases/client.gen.go",
+    "apps/desktop-mygo/internal/api/mcp-servers/client.gen.go",
+    "apps/desktop-mygo/internal/api/memories/client.gen.go",
+    "apps/desktop-mygo/internal/api/message-translations/client.gen.go",
+    "apps/desktop-mygo/internal/api/messages/client.gen.go",
+    "apps/desktop-mygo/internal/api/models/client.gen.go",
+    "apps/desktop-mygo/internal/api/notebooks/client.gen.go",
+    "apps/desktop-mygo/internal/api/notifications/client.gen.go",
+    "apps/desktop-mygo/internal/api/oauth-apps/client.gen.go",
+    "apps/desktop-mygo/internal/api/objects/client.gen.go",
+    "apps/desktop-mygo/internal/api/openapi.sha256",
+    "apps/desktop-mygo/internal/api/permissions/client.gen.go",
+    "apps/desktop-mygo/internal/api/plugins/client.gen.go",
+    "apps/desktop-mygo/internal/api/projects/client.gen.go",
+    "apps/desktop-mygo/internal/api/providers/client.gen.go",
+    "apps/desktop-mygo/internal/api/push-tokens/client.gen.go",
+    "apps/desktop-mygo/internal/api/responses/client.gen.go",
+    "apps/desktop-mygo/internal/api/roles/client.gen.go",
+    "apps/desktop-mygo/internal/api/runs/client.gen.go",
+    "apps/desktop-mygo/internal/api/sandboxes/client.gen.go",
+    "apps/desktop-mygo/internal/api/session-groups/client.gen.go",
+    "apps/desktop-mygo/internal/api/share-links/client.gen.go",
+    "apps/desktop-mygo/internal/api/signals/client.gen.go",
+    "apps/desktop-mygo/internal/api/skills/client.gen.go",
+    "apps/desktop-mygo/internal/api/spec_test.go",
+    "apps/desktop-mygo/internal/api/task-templates/client.gen.go",
+    "apps/desktop-mygo/internal/api/tasks/client.gen.go",
+    "apps/desktop-mygo/internal/api/text/client.gen.go",
+    "apps/desktop-mygo/internal/api/tools/client.gen.go",
+    "apps/desktop-mygo/internal/api/topics/client.gen.go",
+    "apps/desktop-mygo/internal/api/transfer-requests/client.gen.go",
+    "apps/desktop-mygo/internal/api/trash/client.gen.go",
+    "apps/desktop-mygo/internal/api/usage/client.gen.go",
+    "apps/desktop-mygo/internal/api/users/client.gen.go",
+    "apps/desktop-mygo/internal/api/videos/client.gen.go",
+    "apps/desktop-mygo/internal/api/widgets/client.gen.go",
+    "apps/desktop-mygo/internal/api/workspaces/client.gen.go",
+    "scripts/native/gen-openapi.sh"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/go.mod"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/go.sum"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/agent-groups/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/agent-inbox/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/agent-labels/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/agents/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/api-keys/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/artifacts/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/audio/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/bots/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/chat-groups/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/chat/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/client_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/collaborators/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/connectors/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/dashboards/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/devices/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/doc.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/documents/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/eval/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/exports/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/files/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/generations/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/goals/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/health/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/im/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/images/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/imports/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/knowledge-bases/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/mcp-servers/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/memories/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/message-translations/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/messages/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/models/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/notebooks/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/notifications/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/oauth-apps/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/objects/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/openapi.sha256"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/permissions/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/plugins/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/projects/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/providers/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/push-tokens/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/responses/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/roles/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/runs/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/sandboxes/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/session-groups/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/share-links/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/signals/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/skills/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/spec_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/task-templates/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/tasks/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/text/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/tools/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/topics/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/transfer-requests/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/trash/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/usage/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/users/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/videos/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/widgets/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/api/workspaces/client.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "scripts/native/gen-openapi.sh"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T07:46:04.770Z"
+}
