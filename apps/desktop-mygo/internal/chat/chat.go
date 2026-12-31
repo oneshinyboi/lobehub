@@ -159,27 +159,42 @@ func (s *Service) Send(ctx context.Context, agent Agent, history []Message, user
 // separate from the other. Either callback may be nil. A stream error ends
 // the call with the deltas already received delivered to the callbacks.
 func (s *Service) SendStream(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string)) error {
-	if !agent.Configured() {
-		return &Error{Message: "no model configured"}
-	}
-	if s == nil || s.auth == nil {
-		return auth.ErrSignedOut
-	}
-	err := s.attempt(ctx, agent, history, userText, onText, onReasoning)
-	var chatErr *Error
-	if err != nil && errors.As(err, &chatErr) && chatErr.Status == http.StatusUnauthorized && ctx.Err() == nil {
-		if rerr := s.auth.Refresh(ctx); rerr != nil {
-			return rerr
-		}
-		err = s.attempt(ctx, agent, history, userText, onText, onReasoning)
-	}
+	_, err := s.SendStreamStats(ctx, agent, history, userText, onText, onReasoning, nil)
 	return err
 }
 
+// SendStreamStats is SendStream that also collects the token usage and
+// speed the LobeHub stream's `usage` and `speed` events report for the
+// reply: onStats (when not nil) is called with the stats collected so far
+// after each event that changes them, and the returned Stats holds the
+// values collected when the call ends, also after a stream error or a
+// cancelled context. A malformed payload is ignored; a raw choices-delta
+// stream without these events carries none. A 401 answer refreshes the
+// access token once through the auth service and retries the request.
+func (s *Service) SendStreamStats(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string), onStats func(Stats)) (Stats, error) {
+	if !agent.Configured() {
+		return Stats{}, &Error{Message: "no model configured"}
+	}
+	if s == nil || s.auth == nil {
+		return Stats{}, auth.ErrSignedOut
+	}
+	var stats Stats
+	err := s.attempt(ctx, agent, history, userText, onText, onReasoning, &stats, onStats)
+	var chatErr *Error
+	if err != nil && errors.As(err, &chatErr) && chatErr.Status == http.StatusUnauthorized && ctx.Err() == nil {
+		if rerr := s.auth.Refresh(ctx); rerr != nil {
+			return stats, rerr
+		}
+		stats = Stats{}
+		err = s.attempt(ctx, agent, history, userText, onText, onReasoning, &stats, onStats)
+	}
+	return stats, err
+}
+
 // attempt gets a currently valid access token and requests the chat route
-// with it, streaming the reply's answer to onText and its reasoning to
-// onReasoning.
-func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string)) error {
+// with it, streaming the reply's answer to onText, its reasoning to
+// onReasoning and collecting its usage and speed into stats.
+func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, userText string, onText, onReasoning func(string), stats *Stats, onStats func(Stats)) error {
 	token, err := s.auth.AccessToken(ctx)
 	if err != nil {
 		return err
@@ -211,7 +226,7 @@ func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, u
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return responseError(resp)
 	}
-	return readStream(ctx, resp.Body, onText, onReasoning)
+	return readStream(ctx, resp.Body, onText, onReasoning, stats, onStats)
 }
 
 // responseError builds the error for a non-2xx answer: the HTTP status and

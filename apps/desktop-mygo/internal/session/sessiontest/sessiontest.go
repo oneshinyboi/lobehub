@@ -206,18 +206,22 @@ type Server struct {
 	// streamed in chatShape's wire shape; chatStreamError, when non-empty,
 	// ends the stream with an error event carrying it instead of the final
 	// stop; chatGate, when non-nil, holds the chat answer after its first
-	// delta (or before any delta when chatHoldBefore is set) until
-	// ReleaseChat; chatAborts counts chat requests whose context the client
-	// cancelled while the stream was still being written.
-	chatStatus      int
-	chatErrorBody   string
-	chatDeltas      []ChatDelta
-	chatShape       chatShape
-	chatStreamError string
-	chatGate        chan struct{}
-	chatHoldBefore  bool
-	chatDelay       time.Duration
-	chatAborts      int
+	// delta (before any delta when chatHoldBefore is set, or after the
+	// LobeHub stats events when chatHoldAfterStats is set) until ReleaseChat;
+	// chatStats are the usage and speed objects the LobeHub stream reports;
+	// chatAborts counts chat requests whose context the client cancelled
+	// while the stream was still being written.
+	chatStatus         int
+	chatErrorBody      string
+	chatDeltas         []ChatDelta
+	chatShape          chatShape
+	chatStreamError    string
+	chatGate           chan struct{}
+	chatHoldBefore     bool
+	chatHoldAfterStats bool
+	chatDelay          time.Duration
+	chatAborts         int
+	chatStats          ChatStats
 
 	requests     []Request
 	chatRequests []ChatRequest
@@ -503,6 +507,7 @@ func (s *Server) HoldChat() {
 	s.mu.Lock()
 	s.chatGate = make(chan struct{})
 	s.chatHoldBefore = false
+	s.chatHoldAfterStats = false
 	s.mu.Unlock()
 }
 
@@ -512,6 +517,7 @@ func (s *Server) HoldChatBefore() {
 	s.mu.Lock()
 	s.chatGate = make(chan struct{})
 	s.chatHoldBefore = true
+	s.chatHoldAfterStats = false
 	s.mu.Unlock()
 }
 
@@ -521,6 +527,7 @@ func (s *Server) ReleaseChat() {
 	gate := s.chatGate
 	s.chatGate = nil
 	s.chatHoldBefore = false
+	s.chatHoldAfterStats = false
 	s.mu.Unlock()
 	if gate != nil {
 		close(gate)
@@ -798,7 +805,9 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 	streamError := s.chatStreamError
 	gate := s.chatGate
 	holdBefore := s.chatHoldBefore
+	holdAfterStats := s.chatHoldAfterStats
 	delay := s.chatDelay
+	stats := ChatStats{Usage: cloneObject(s.chatStats.Usage), Speed: cloneObject(s.chatStats.Speed)}
 	s.mu.Unlock()
 
 	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
@@ -823,7 +832,7 @@ func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
 	flush()
 	var aborted bool
 	if shape == chatShapeLobe {
-		aborted = writeLobeChat(r.Context(), w, deltas, streamError, gate, holdBefore, delay, flush)
+		aborted = writeLobeChat(r.Context(), w, deltas, stats, streamError, gate, holdBefore, holdAfterStats, delay, flush)
 	} else {
 		aborted = writeChoicesChat(r.Context(), w, deltas, streamError, gate, holdBefore, delay, flush)
 	}
@@ -907,10 +916,13 @@ func writeChoicesChat(ctx context.Context, w io.Writer, deltas []ChatDelta, stre
 
 // writeLobeChat streams the chat route's reply in LobeHub's own SSE
 // protocol: an opening message data event, then an id/event/data event for
-// each reasoning and text chunk in order, and finally the stop event (or the
-// error event when the stream is set to fail). It reports true when the
-// client cancelled the request while it was being written.
-func writeLobeChat(ctx context.Context, w io.Writer, deltas []ChatDelta, streamError string, gate chan struct{}, holdBefore bool, delay time.Duration, flush func()) bool {
+// each reasoning and text chunk in order, the configured usage and speed
+// events, and finally the stop event (or the error event when the stream is
+// set to fail). It reports true when the client cancelled the request while
+// it was being written. With holdBefore the gate is waited on before any
+// delta, with holdAfterStats after the stats events, otherwise after the
+// first delta.
+func writeLobeChat(ctx context.Context, w io.Writer, deltas []ChatDelta, stats ChatStats, streamError string, gate chan struct{}, holdBefore, holdAfterStats bool, delay time.Duration, flush func()) bool {
 	if holdBefore && chatWait(ctx, gate, 0) {
 		return true
 	}
@@ -926,14 +938,14 @@ func writeLobeChat(ctx context.Context, w io.Writer, deltas []ChatDelta, streamE
 			writeLobeEvent(w, "text", d.Content)
 		}
 		flush()
-		if i == 0 && !holdBefore && chatWait(ctx, gate, 0) {
+		if i == 0 && !holdBefore && !holdAfterStats && chatWait(ctx, gate, 0) {
 			return true
 		}
 		if delay > 0 && i < len(deltas)-1 && chatWait(ctx, nil, delay) {
 			return true
 		}
 	}
-	if len(deltas) == 0 && !holdBefore && chatWait(ctx, gate, 0) {
+	if len(deltas) == 0 && !holdBefore && !holdAfterStats && chatWait(ctx, gate, 0) {
 		return true
 	}
 	if ctx.Err() != nil {
@@ -943,6 +955,21 @@ func writeLobeChat(ctx context.Context, w io.Writer, deltas []ChatDelta, streamE
 		writeLobeEvent(w, "error", map[string]any{"message": streamError, "type": "ProviderBizError"})
 		flush()
 		return false
+	}
+	if stats.Usage != nil {
+		writeLobeEvent(w, "usage", stats.Usage)
+	}
+	if stats.Speed != nil {
+		writeLobeEvent(w, "speed", stats.Speed)
+	}
+	if stats.Usage != nil || stats.Speed != nil {
+		flush()
+	}
+	if holdAfterStats && chatWait(ctx, gate, 0) {
+		return true
+	}
+	if ctx.Err() != nil {
+		return true
 	}
 	writeLobeEvent(w, "stop", "message_stop")
 	flush()

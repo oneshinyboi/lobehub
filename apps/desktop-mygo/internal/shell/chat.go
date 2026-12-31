@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -129,6 +130,10 @@ var (
 		s.Width(14),
 		s.Height(14),
 	)
+	chatStatsLine = s.Of(
+		s.FontSize(13),
+		s.TextColor(s.Palette.TextMuted),
+	)
 )
 
 // copyIcon is Lucide's copy icon, the glyph of each message's Copy button.
@@ -163,7 +168,7 @@ type chatFailedAttempt struct {
 // chatMessage is one message of the open chat: the user's shown plain, the
 // assistant's rendered as native Markdown that grows while the reply
 // streams, with its reasoning in a collapsible Thinking block above the
-// answer.
+// answer and, once the reply is done, its stats line under the actions.
 type chatMessage struct {
 	id   int
 	role chat.Role
@@ -181,6 +186,35 @@ type chatMessage struct {
 	// done, and toggled by the row.
 	thinkingOpen *ui.Signal[bool]
 	done         *ui.Signal[bool]
+	// stats is the token usage and speed the server reported for the reply;
+	// its muted line shows under the actions once the reply is done. A
+	// history message keeps none.
+	stats *ui.Signal[chat.Stats]
+	// statsNow holds the latest stats snapshot the stream reported, shared
+	// with the streaming goroutine so Stop keeps what arrived before it.
+	statsNow *chatStatsNow
+}
+
+// chatStatsNow is the shared slot between a reply's streaming goroutine and
+// the UI thread: the goroutine records each stats snapshot as the usage and
+// speed events arrive, and Stop reads the latest one on the UI thread.
+type chatStatsNow struct {
+	mu    sync.Mutex
+	stats chat.Stats
+}
+
+// set records s as the latest stats snapshot.
+func (c *chatStatsNow) set(s chat.Stats) {
+	c.mu.Lock()
+	c.stats = s
+	c.mu.Unlock()
+}
+
+// get returns the latest stats snapshot.
+func (c *chatStatsNow) get() chat.Stats {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.stats
 }
 
 // initChat sets up the chat service, the conversation history and the
@@ -350,6 +384,7 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 			reasoning:    ui.NewSignal(m.Reasoning),
 			thinkingOpen: ui.NewSignal(false),
 			done:         ui.NewSignal(true),
+			stats:        ui.NewSignal(chat.Stats{}),
 		})
 	}
 	sh.chatMessages.Set(rendered)
@@ -456,6 +491,9 @@ func (sh *Shell) stopChatStream() {
 	if reply.thinkingOpen != nil {
 		reply.thinkingOpen.Set(false)
 	}
+	if reply.stats != nil && reply.statsNow != nil {
+		reply.stats.Set(reply.statsNow.get())
+	}
 	if reply.done != nil {
 		reply.done.Set(true)
 	}
@@ -466,7 +504,11 @@ func (sh *Shell) stopChatStream() {
 	if reply.reasoning != nil {
 		reasoning = reply.reasoning.Peek()
 	}
-	if text == "" && reasoning == "" {
+	statsLine := ""
+	if reply.stats != nil {
+		statsLine = reply.stats.Peek().Line()
+	}
+	if text == "" && reasoning == "" && statsLine == "" {
 		// Stopped before any delta arrived: no empty assistant row stays.
 		sh.removeChatMessage(reply)
 	}
@@ -626,6 +668,23 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 		sh.chatThinkingBlock(m)
 		markdown.Stream(m.text, m.done, &sh.chatMD)
 		sh.chatMessageActions(m)
+		sh.chatReplyStats(m)
+	})
+}
+
+// chatReplyStats renders the muted stats line under an assistant message's
+// actions row: the reply's total tokens, generation speed and time to first
+// token as the server reported them, shown once the reply is done. While the
+// reply streams, when the server reported no stat, and for a read-only
+// history message, nothing shows.
+func (sh *Shell) chatReplyStats(m *chatMessage) {
+	if m == nil || m.fromHistory || m.stats == nil || m.done == nil {
+		return
+	}
+	ui.Show(func() bool { return m.done.Get() && m.stats.Get().Line() != "" }, func() {
+		ui.Text(func() string { return m.stats.Get().Line() }).
+			Key("stats-" + strconv.Itoa(m.id)).
+			Style(chatStatsLine)
 	})
 }
 
@@ -900,6 +959,8 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 		reasoning:    ui.NewSignal(""),
 		thinkingOpen: ui.NewSignal(true),
 		done:         ui.NewSignal(false),
+		stats:        ui.NewSignal(chat.Stats{}),
+		statsNow:     &chatStatsNow{},
 	}
 	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, reply) })
 	sh.chatStreaming.Set(true)
@@ -915,7 +976,7 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	go func() {
 		defer cancel()
 		var content, reasoning strings.Builder
-		err := sh.chatSvc.SendStream(ctx, agent, history, userText,
+		finalStats, err := sh.chatSvc.SendStreamStats(ctx, agent, history, userText,
 			func(delta string) {
 				content.WriteString(delta)
 				full := content.String()
@@ -935,6 +996,9 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 					}
 					reply.reasoning.Set(full)
 				})
+			},
+			func(stats chat.Stats) {
+				reply.statsNow.set(stats)
 			})
 		empty := content.Len() == 0 && reasoning.Len() == 0
 		c.Post(func() {
@@ -957,6 +1021,7 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 				}
 				sh.chatFailed = failed
 			}
+			reply.stats.Set(finalStats)
 			reply.thinkingOpen.Set(false)
 			reply.done.Set(true)
 			sh.chatStreaming.Set(false)

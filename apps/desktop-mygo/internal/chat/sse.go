@@ -22,7 +22,14 @@ import (
 // reasoning. The stream ends at `data: [DONE]` or at the end of the body;
 // unknown events, unknown fields and empty deltas are ignored, and errors
 // arrive as an `event: error` or an in-chunk error.
-func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(string)) error {
+//
+// The LobeHub protocol's `event: usage` (a ModelUsage object) and
+// `event: speed` (a ModelPerformance object) carry the reply's stats: their
+// numeric fields are collected into stats, last value wins, a malformed
+// payload is ignored, and onStats (when not nil) is called with the stats
+// collected so far after each event that changed them. A raw choices-delta
+// stream without these events carries none.
+func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(string), stats *Stats, onStats func(Stats)) error {
 	if onText == nil {
 		onText = func(string) {}
 	}
@@ -34,7 +41,7 @@ func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(strin
 	var data []string
 
 	dispatch := func(ev, payload string) (stop bool, err error) {
-		return handleEvent(ev, payload, onText, onReasoning)
+		return handleEvent(ev, payload, onText, onReasoning, stats, onStats)
 	}
 
 	for {
@@ -116,9 +123,11 @@ func readStream(ctx context.Context, r io.Reader, onText, onReasoning func(strin
 // (a JSON string, or an object with a string content or text field) is an
 // answer chunk; an event: reasoning payload is a reasoning chunk; and a raw
 // JSON object carries choices[0].delta.content and
-// choices[0].delta.reasoning_content. Empty deltas and events and fields it
+// choices[0].delta.reasoning_content; an `event: usage` or `event: speed`
+// payload collects the reply's token usage and speed into stats (a
+// malformed payload is ignored). Empty deltas and events and fields it
 // does not know are ignored.
-func handleEvent(event, payload string, onText, onReasoning func(string)) (stop bool, err error) {
+func handleEvent(event, payload string, onText, onReasoning func(string), stats *Stats, onStats func(Stats)) (stop bool, err error) {
 	payload = strings.TrimSpace(payload)
 	if payload == "" {
 		return false, nil
@@ -128,6 +137,20 @@ func handleEvent(event, payload string, onText, onReasoning func(string)) (stop 
 	}
 	if strings.EqualFold(event, "error") {
 		return false, streamError(payload)
+	}
+	if event == "usage" || event == "speed" {
+		if stats != nil {
+			changed := false
+			if event == "usage" {
+				changed = stats.applyUsage(payload)
+			} else {
+				changed = stats.applySpeed(payload)
+			}
+			if changed && onStats != nil {
+				onStats(*stats)
+			}
+		}
+		return false, nil
 	}
 	var value any
 	if err := json.Unmarshal([]byte(payload), &value); err != nil {
