@@ -140,6 +140,15 @@ type Shell struct {
 	chatMessagesErr    *ui.Signal[string]
 	chatHistoryMsgs    []history.Message
 
+	// chatSaveTopicId is the server conversation the open in-memory chat
+	// saves its messages to, "" until its first send creates it.
+	// chatSaveErr is the error line a failed save shows in the chat, and
+	// chatSaveLive marks whether the chat a reply's save belongs to is still
+	// the open one.
+	chatSaveTopicId string
+	chatSaveErr     *ui.Signal[string]
+	chatSaveLive    *chatSaveLive
+
 	// chatTopicEdit is the conversation whose title is edited inline in the
 	// Conversations column, "" for none, and chatTopicDraft is the editor's
 	// text. chatTopicConfirm is the conversation awaiting delete

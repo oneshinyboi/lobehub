@@ -48,7 +48,7 @@ func TestShellChatStopCancelsAndKeepsPartialReply(t *testing.T) {
 	if edits := buttonsNamed(f.tt, "Edit"); len(edits) != 1 || !edits[0].Disabled {
 		t.Errorf("Edit buttons while streaming = %+v, want the user's one disabled", edits)
 	}
-	if deletes := buttonsNamed(f.tt, "Delete"); len(deletes) != 2 || !deletes[0].Disabled || !deletes[1].Disabled {
+	if deletes := messageButtonsNamed(f.tt, "Delete"); len(deletes) != 2 || !deletes[0].Disabled || !deletes[1].Disabled {
 		t.Errorf("Delete buttons while streaming = %+v, want both disabled", deletes)
 	}
 	if regen, ok := f.tt.AccessByRole(ui.RoleButton, "Regenerate"); !ok || !regen.Disabled {
@@ -138,7 +138,7 @@ func TestShellChatStopCancelsAndKeepsPartialReply(t *testing.T) {
 	if edits := buttonsNamed(f.tt, "Edit"); len(edits) != 1 || edits[0].Disabled {
 		t.Errorf("Edit buttons after Stop = %+v, want the user's one enabled", edits)
 	}
-	if deletes := buttonsNamed(f.tt, "Delete"); len(deletes) != 2 || deletes[0].Disabled || deletes[1].Disabled {
+	if deletes := messageButtonsNamed(f.tt, "Delete"); len(deletes) != 2 || deletes[0].Disabled || deletes[1].Disabled {
 		t.Errorf("Delete buttons after Stop = %+v, want both enabled", deletes)
 	}
 
@@ -331,7 +331,7 @@ func TestShellChatRetryResendsFailedSend(t *testing.T) {
 	if edits := buttonsNamed(f.tt, "Edit"); len(edits) != 1 || !edits[0].Disabled {
 		t.Errorf("Edit buttons while the retried reply streams = %+v, want the user's one disabled", edits)
 	}
-	if deletes := buttonsNamed(f.tt, "Delete"); len(deletes) != 2 || !deletes[0].Disabled || !deletes[1].Disabled {
+	if deletes := messageButtonsNamed(f.tt, "Delete"); len(deletes) != 2 || !deletes[0].Disabled || !deletes[1].Disabled {
 		t.Errorf("Delete buttons while the retried reply streams = %+v, want both disabled", deletes)
 	}
 	if regen, ok := f.tt.AccessByRole(ui.RoleButton, "Regenerate"); !ok || !regen.Disabled {

@@ -2,6 +2,7 @@ package shell
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -24,6 +25,52 @@ func clickButtonNamed(t *testing.T, tt *ui.Tester, name string, i int) {
 		t.Fatalf("%s button %d has no visible bounds: %+v", name, i, b)
 	}
 	tt.ClickAt(b.Bounds.Center())
+}
+
+// clickMessageButtonNamed clicks the i-th button with accessible name name
+// among the Messages list's message action bars (top to bottom), leaving out
+// the Conversations column's own Delete buttons.
+func clickMessageButtonNamed(t *testing.T, tt *ui.Tester, name string, i int) {
+	t.Helper()
+	bs := messageButtonsNamed(tt, name)
+	if len(bs) <= i {
+		t.Fatalf("message %s buttons = %d, want at least %d; texts %q", name, len(bs), i+1, tt.Texts())
+	}
+	slices.SortFunc(bs, byPosition)
+	b := bs[i]
+	if b.Bounds.Empty() {
+		t.Fatalf("message %s button %d has no visible bounds: %+v", name, i, b)
+	}
+	tt.ClickAt(b.Bounds.Center())
+}
+
+// inMessagesList reports whether the Messages list shows a text or label
+// containing s: a message bubble, a reply or its actions, not the
+// Conversations column's conversation titles and actions.
+func inMessagesList(tt *ui.Tester, s string) bool {
+	list, ok := tt.AccessByRole(ui.RoleList, "Messages")
+	if !ok {
+		return false
+	}
+	all := tt.AccessAll()
+	parents := make(map[uint64]uint64, len(all))
+	for _, a := range all {
+		parents[a.ID] = a.ParentID
+	}
+	inside := func(id uint64) bool {
+		for id = parents[id]; id != 0; id = parents[id] {
+			if id == list.ID {
+				return true
+			}
+		}
+		return false
+	}
+	for _, a := range all {
+		if a.Role == ui.RoleText && inside(a.ID) && strings.Contains(a.Name, s) {
+			return true
+		}
+	}
+	return false
 }
 
 // messageSnapshot is what a test checks of one chatMessage: its role and
@@ -72,7 +119,7 @@ func TestShellChatEditTruncatesFillsComposerAndSendsRemaining(t *testing.T) {
 	if len(edits) != 2 {
 		t.Fatalf("Edit buttons = %d, want 2 (one per user message); texts %q", len(edits), f.tt.Texts())
 	}
-	deletes := buttonsNamed(f.tt, "Delete")
+	deletes := messageButtonsNamed(f.tt, "Delete")
 	if len(deletes) != 4 {
 		t.Fatalf("Delete buttons = %d, want 4 (one per message); texts %q", len(deletes), f.tt.Texts())
 	}
@@ -200,13 +247,13 @@ func TestShellChatDeleteRemovesUserAndAssistantMessages(t *testing.T) {
 		return len(f.stub.ChatRequests()) == 2 && len(f.sh.chatMessages.Peek()) == 4 &&
 			!f.sh.chatStreaming.Peek() && f.tt.HasText("Second reply")
 	})
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 4 {
+	if got := len(messageButtonsNamed(f.tt, "Delete")); got != 4 {
 		t.Fatalf("Delete buttons = %d, want 4 (one per message); texts %q", got, f.tt.Texts())
 	}
 	beforeReqs := len(f.stub.Requests())
 
 	// Delete the first assistant message (row 2).
-	clickButtonNamed(t, f.tt, "Delete", 1)
+	clickMessageButtonNamed(t, f.tt, "Delete", 1)
 	wantAfterAssistant := []messageSnapshot{
 		{chat.RoleUser, "First question"},
 		{chat.RoleUser, "Second question"},
@@ -220,7 +267,7 @@ func TestShellChatDeleteRemovesUserAndAssistantMessages(t *testing.T) {
 	}
 
 	// Delete the first user message (row 1 of what is left).
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	clickMessageButtonNamed(t, f.tt, "Delete", 0)
 	wantAfterUser := []messageSnapshot{
 		{chat.RoleUser, "Second question"},
 		{chat.RoleAssistant, "Second reply"},
@@ -228,7 +275,7 @@ func TestShellChatDeleteRemovesUserAndAssistantMessages(t *testing.T) {
 	if got := messageSnapshots(f.sh.chatMessages.Peek()); !slices.Equal(got, wantAfterUser) {
 		t.Errorf("messages after deleting the user message = %+v, want %+v (order kept)", got, wantAfterUser)
 	}
-	if f.tt.HasText("First question") {
+	if inMessagesList(f.tt, "First question") {
 		t.Errorf("the deleted user message is still shown; texts %q", f.tt.Texts())
 	}
 	if got := len(f.stub.ChatRequests()); got != 2 {
@@ -273,7 +320,7 @@ func TestShellChatEditDeleteDisabledWhileStreaming(t *testing.T) {
 	if !edits[0].Disabled {
 		t.Errorf("Edit enabled while the reply streams: %+v", edits[0])
 	}
-	deletes := buttonsNamed(f.tt, "Delete")
+	deletes := messageButtonsNamed(f.tt, "Delete")
 	if len(deletes) != 2 {
 		t.Fatalf("Delete buttons while streaming = %d, want 2; texts %q", len(deletes), f.tt.Texts())
 	}
@@ -303,7 +350,7 @@ func TestShellChatEditDeleteDisabledWhileStreaming(t *testing.T) {
 
 	// Disabled buttons ignore clicks, and the handlers refuse as well.
 	clickButtonNamed(t, f.tt, "Edit", 0)
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	clickMessageButtonNamed(t, f.tt, "Delete", 0)
 	f.sh.editChatMessage(f.sh.chatMessages.Peek()[0])
 	f.sh.deleteChatMessage(f.sh.chatMessages.Peek()[0])
 	f.tt.Frame()
@@ -325,10 +372,10 @@ func TestShellChatEditDeleteDisabledWhileStreaming(t *testing.T) {
 	})
 	eventually(t, f.tt, "Edit and Delete enabled after the stream", func() bool {
 		es := buttonsNamed(f.tt, "Edit")
-		ds := buttonsNamed(f.tt, "Delete")
+		ds := messageButtonsNamed(f.tt, "Delete")
 		return len(es) == 1 && !es[0].Disabled && len(ds) == 2 && !ds[0].Disabled && !ds[1].Disabled
 	})
-	clickButtonNamed(t, f.tt, "Delete", 1) // the assistant reply
+	clickMessageButtonNamed(t, f.tt, "Delete", 1) // the assistant reply
 	if got := len(f.sh.chatMessages.Peek()); got != 1 {
 		t.Errorf("messages after Delete once the stream ended = %d, want 1", got)
 	}
@@ -421,7 +468,7 @@ func TestShellChatDeleteLastAssistantRemovesRegenerate(t *testing.T) {
 		return len(f.sh.chatMessages.Peek()) == 2 && !f.sh.chatStreaming.Peek() && ok
 	})
 	beforeReqs := len(f.stub.Requests())
-	clickButtonNamed(t, f.tt, "Delete", 1) // the assistant reply
+	clickMessageButtonNamed(t, f.tt, "Delete", 1) // the assistant reply
 
 	want := []messageSnapshot{{chat.RoleUser, "First question"}}
 	if got := messageSnapshots(f.sh.chatMessages.Peek()); !slices.Equal(got, want) {
@@ -434,7 +481,7 @@ func TestShellChatDeleteLastAssistantRemovesRegenerate(t *testing.T) {
 		t.Errorf("Regenerate shown with the conversation ending in the user message; texts %q", f.tt.Texts())
 	}
 	for name, count := range map[string]int{"Copy": 1, "Edit": 1, "Delete": 1, "Regenerate": 0} {
-		if got := len(buttonsNamed(f.tt, name)); got != count {
+		if got := len(messageButtonsNamed(f.tt, name)); got != count {
 			t.Errorf("%s buttons = %d, want %d; texts %q", name, got, count, f.tt.Texts())
 		}
 	}
@@ -472,16 +519,16 @@ func TestShellChatDeleteAllLeavesComposerUsable(t *testing.T) {
 	eventually(t, f.tt, "the first reply", func() bool {
 		return len(f.sh.chatMessages.Peek()) == 2 && !f.sh.chatStreaming.Peek() && f.tt.HasText("First reply")
 	})
-	clickButtonNamed(t, f.tt, "Delete", 1) // the assistant reply
-	clickButtonNamed(t, f.tt, "Delete", 0) // the user message
+	clickMessageButtonNamed(t, f.tt, "Delete", 1) // the assistant reply
+	clickMessageButtonNamed(t, f.tt, "Delete", 0) // the user message
 	if got := len(f.sh.chatMessages.Peek()); got != 0 {
 		t.Fatalf("messages after deleting every message = %d, want 0", got)
 	}
-	if f.tt.HasText("First question") || f.tt.HasText("First reply") {
+	if inMessagesList(f.tt, "First question") || inMessagesList(f.tt, "First reply") {
 		t.Errorf("deleted messages still shown; texts %q", f.tt.Texts())
 	}
 	for _, name := range []string{"Copy", "Edit", "Delete", "Regenerate"} {
-		if got := len(buttonsNamed(f.tt, name)); got != 0 {
+		if got := len(messageButtonsNamed(f.tt, name)); got != 0 {
 			t.Errorf("%s buttons with an empty conversation = %d, want 0", name, got)
 		}
 	}

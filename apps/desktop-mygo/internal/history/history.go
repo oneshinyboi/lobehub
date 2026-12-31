@@ -3,7 +3,10 @@
 // procedures: `topic.getTopics` with {agentId, pageSize: 50} and
 // `message.getMessages` with {topicId, agentId}. It renames a conversation
 // with `topic.updateTopic` {id, value: {title}} and deletes one with
-// `topic.removeTopic` {id}.
+// `topic.removeTopic` {id}. It creates a new conversation with
+// `topic.createTopic` {title, agentId, model, provider} — answered with the
+// new topic's id — and saves its messages with `message.createMessage`
+// {role, content, agentId, topicId, model, provider} (save.go).
 //
 // The manager holds loading, ready and error states for the conversation
 // list and for the selected topic's messages, in server order. It follows

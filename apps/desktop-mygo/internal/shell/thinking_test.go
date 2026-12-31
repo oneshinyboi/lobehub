@@ -390,7 +390,7 @@ func TestShellChatReasoningFollowsMessageActions(t *testing.T) {
 	}
 
 	// Delete removes the assistant message together with its reasoning.
-	clickButtonNamed(t, f.tt, "Delete", 1)
+	clickMessageButtonNamed(t, f.tt, "Delete", 1)
 	eventually(t, f.tt, "the deleted reasoning reply", func() bool {
 		ms := f.sh.chatMessages.Peek()
 		return len(ms) == 1 && len(buttonsNamed(f.tt, "Thinking")) == 0 && !f.tt.HasText("Second answer")

@@ -367,9 +367,9 @@ func TestShellChatEditAndDeleteDropToolCallCards(t *testing.T) {
 			return !f.sh.chatStreaming.Peek() && f.tt.HasExactText("get_weather") &&
 				f.tt.HasExactText(`{"city":"Paris"}`)
 		})
-		// The assistant message is the second Delete button (the user's
-		// message comes first).
-		clickButtonNamed(t, f.tt, "Delete", 1)
+		// The assistant message is the second message Delete button (the
+		// user's message comes first).
+		clickMessageButtonNamed(t, f.tt, "Delete", 1)
 		ms := f.sh.chatMessages.Peek()
 		if len(ms) != 1 || ms[0].role != chat.RoleUser {
 			t.Fatalf("messages after Delete = %d, want the user's message only", len(ms))

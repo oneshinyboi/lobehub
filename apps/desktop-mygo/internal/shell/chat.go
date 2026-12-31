@@ -312,6 +312,8 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatModelChoices = map[string]modelChoice{}
 	sh.chatModelOpen = ui.NewSignal(false)
 	sh.chatModelQuery = ui.NewSignal("")
+	sh.chatSaveErr = ui.NewSignal("")
+	sh.chatSaveLive = &chatSaveLive{}
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 }
 
@@ -351,6 +353,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatMessagesStatus.Set(history.Idle)
 	sh.chatMessagesErr.Set("")
 	sh.resetTopicActions()
+	sh.resetChatSave()
 	sh.chatModelOverride.Set(sh.chatModelChoices[a.Id])
 	sh.resetModelPicker()
 	sh.chatOpen.Set(true)
@@ -387,6 +390,7 @@ func (sh *Shell) closeChat() {
 		sh.chatMessagesErr.Set("")
 	}
 	sh.resetTopicActions()
+	sh.resetChatSave()
 	if sh.chatModelOverride != nil {
 		sh.chatModelOverride.Set(modelChoice{})
 	}
@@ -473,6 +477,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.chatTitle.Set(history.TopicLabel(t))
 	sh.chatMessagesStatus.Set(history.Loading)
 	sh.chatMessagesErr.Set("")
+	sh.resetChatSave()
 	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
 }
 
@@ -497,6 +502,7 @@ func (sh *Shell) newChat() {
 	sh.chatMessagesStatus.Set(history.Idle)
 	sh.chatMessagesErr.Set("")
 	sh.chatTitle.Set(sh.chatAgentTitle)
+	sh.resetChatSave()
 }
 
 // retryTopics reloads the open agent's conversations: the Retry button after
@@ -608,7 +614,7 @@ func (sh *Shell) retryChatSend() {
 	if failed.partial != nil {
 		sh.removeChatMessage(failed.partial)
 	}
-	sh.startChatReply(failed.history, failed.userText)
+	sh.startChatReply(failed.history, failed.userText, false)
 }
 
 // chatView is the Agents section with a chat open: the conversations column
@@ -644,6 +650,9 @@ func (sh *Shell) chatView() {
 							Disabled(func() bool { return sh.chatStreaming.Get() }).
 							OnClick(sh.retryChatSend)
 					})
+				})
+				ui.Show(func() bool { return sh.chatSaveErr != nil && sh.chatSaveErr.Get() != "" }, func() {
+					ui.Text(func() string { return sh.chatSaveErr.Get() }).Key("chat-save-error").Style(alertText)
 				})
 				ui.Show(func() bool { return sh.chatTopicId.Get() == "" }, func() {
 					sh.chatComposerView()
@@ -1017,7 +1026,7 @@ func (sh *Shell) chatSend() {
 		done: ui.NewSignal(true),
 	}
 	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, user) })
-	sh.startChatReply(history, text)
+	sh.startChatReply(history, text, true)
 }
 
 // regenerateLastReply replaces the last assistant reply of a new chat: the
@@ -1042,20 +1051,26 @@ func (sh *Shell) regenerateLastReply() {
 	history := chatHistoryOf(ms[:len(ms)-2])
 	userText := prev.text.Peek()
 	sh.removeChatMessage(last)
-	sh.startChatReply(history, userText)
+	sh.startChatReply(history, userText, false)
 }
 
 // startChatReply adds a fresh empty assistant message at the end of the
 // message list and streams the reply for history and userText through the
-// chat service: the shared send path of F-052 and Regenerate. The answer
-// streams into the message's Markdown, its reasoning into an expanded
+// chat service: the shared send path of F-052, Regenerate and Retry. The
+// answer streams into the message's Markdown, its reasoning into an expanded
 // Thinking block, which collapses when the stream completes, and its tool
 // calls into one card each under the answer. Send is replaced by Stop while
 // the reply streams and Regenerate stays disabled; a failed request or
 // stream shows its error line with Retry and, when no text, reasoning or
 // tool call arrived, leaves no empty assistant message, keeping the user
 // message.
-func (sh *Shell) startChatReply(history []chat.Message, userText string) {
+//
+// newUser is whether the attempt adds a user message to the conversation
+// (Send and Edit): the attempt saves the chat's server conversation on the
+// first send, saves the user message it adds and saves the reply once it
+// completes or is stopped with partial content. A failed save shows its own
+// error line without removing the messages or stopping the reply.
+func (sh *Shell) startChatReply(history []chat.Message, userText string, newUser bool) {
 	agent := sh.chatRequestAgent()
 	c := sh.chatCtx
 	if c == nil {
@@ -1063,6 +1078,9 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	}
 
 	sh.chatError.Set("")
+	if sh.chatSaveErr != nil {
+		sh.chatSaveErr.Set("")
+	}
 	sh.chatFailed = nil
 	sh.chatNext++
 	reply := &chatMessage{
@@ -1087,9 +1105,11 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 	sh.chatCancel = cancel
 	sh.chatSeq++
 	seq := sh.chatSeq
+	save := sh.newChatSaveAttempt(c, agent, userText, newUser)
 
 	go func() {
 		defer cancel()
+		topicId := save.saveUser()
 		var content, reasoning strings.Builder
 		finalStats, err := sh.chatSvc.SendStreamTools(ctx, agent, history, userText,
 			func(delta string) {
@@ -1151,5 +1171,6 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string) {
 			reply.done.Set(true)
 			sh.chatStreaming.Set(false)
 		})
+		save.saveReply(topicId, content.String(), err)
 	}()
 }
