@@ -55,6 +55,51 @@ func (sh *Shell) resetChatSave() {
 	}
 }
 
+// messageSave is the handshake between a message's pending save and its
+// removal. Delete and Edit tombstone the message on the UI thread; the save
+// checks the mark before it sends message.createMessage — a message already
+// removed is never created on the server — and a save that was already in
+// flight when the mark was made removes the copy it stored through
+// message.removeMessage once it returns.
+type messageSave struct {
+	mu      sync.Mutex
+	removed bool
+}
+
+// canSave reports whether the message is still in the chat: a pending save
+// checks it before sending message.createMessage.
+func (s *messageSave) canSave() bool {
+	if s == nil {
+		return true
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.removed
+}
+
+// wasRemoved reports whether the message was removed while its save was in
+// flight.
+func (s *messageSave) wasRemoved() bool {
+	if s == nil {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.removed
+}
+
+// markRemoved tombstones the message: its pending save sends no
+// message.createMessage, or removes the copy it stores once the save
+// returns.
+func (s *messageSave) markRemoved() {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	s.removed = true
+	s.mu.Unlock()
+}
+
 // chatSaveAttempt is what one reply attempt saves on the server: the
 // conversation (topic) it belongs to — a selected saved topic or the one the
 // first send of a new chat created — the user message it adds when it adds
@@ -149,7 +194,7 @@ func (a *chatSaveAttempt) saveUser() string {
 		})
 	}
 	if a.newUser || a.needTopic {
-		if err := a.sh.hist.CreateMessage(history.CreateMessageParams{
+		a.saveMessage(a.userMsg, history.CreateMessageParams{
 			Id:       a.userId,
 			Role:     history.RoleUser,
 			Content:  a.userText,
@@ -157,11 +202,7 @@ func (a *chatSaveAttempt) saveUser() string {
 			TopicId:  a.topicId,
 			Model:    a.model,
 			Provider: a.provider,
-		}); err != nil {
-			a.fail(err)
-		} else {
-			a.markSaved(a.userMsg, a.userId)
-		}
+		})
 	}
 	return a.topicId
 }
@@ -177,7 +218,7 @@ func (a *chatSaveAttempt) saveReply(topicId, content string, err error) {
 	if err != nil && !errors.Is(err, context.Canceled) {
 		return
 	}
-	if err := a.sh.hist.CreateMessage(history.CreateMessageParams{
+	a.saveMessage(a.reply, history.CreateMessageParams{
 		Id:       a.replyId,
 		Role:     history.RoleAssistant,
 		Content:  content,
@@ -185,21 +226,44 @@ func (a *chatSaveAttempt) saveReply(topicId, content string, err error) {
 		TopicId:  topicId,
 		Model:    a.model,
 		Provider: a.provider,
-	}); err != nil {
-		a.fail(err)
-	} else {
-		a.markSaved(a.reply, a.replyId)
+	})
+}
+
+// saveMessage stores one message of the attempt under its client-generated
+// id through message.createMessage, coordinated with its removal: a message
+// Delete or Edit removed before the save went out is not created on the
+// server, and a message removed while its save was in flight has the copy
+// the save stored removed through message.removeMessage.
+func (a *chatSaveAttempt) saveMessage(m *chatMessage, msg history.CreateMessageParams) {
+	var pending *messageSave
+	if m != nil {
+		pending = m.save
 	}
+	if !pending.canSave() {
+		return
+	}
+	if err := a.sh.hist.CreateMessage(msg); err != nil {
+		if !pending.wasRemoved() {
+			a.fail(err)
+		}
+		return
+	}
+	a.markSaved(m, msg.Id)
 }
 
 // markSaved records on the UI thread that the message was saved under id:
 // the message now carries its server id, which Delete and Edit use to remove
-// the saved copy.
+// the saved copy. A message Delete or Edit removed while its save was in
+// flight has the copy the save stored removed instead.
 func (a *chatSaveAttempt) markSaved(m *chatMessage, id string) {
 	if m == nil || id == "" || a.c == nil {
 		return
 	}
 	a.c.Post(func() {
+		if m.save.wasRemoved() {
+			a.sh.removeSavedIdsOn(a.live, id)
+			return
+		}
 		if a.live.ended() {
 			return
 		}
@@ -207,25 +271,48 @@ func (a *chatSaveAttempt) markSaved(m *chatMessage, id string) {
 	})
 }
 
-// removeSavedMessages removes the saved copies of the messages on the server
-// through message.removeMessage {id}: one call for each message that has a
-// server id (a message never saved sends nothing). The removal runs in the
-// background; a failed call shows the chat's save error line without
-// restoring the message or stopping the removals after it.
+// removeSavedMessages removes the messages from the chat's saved copies on
+// the server: each is tombstoned so its pending save neither stores it nor
+// leaves a copy behind, and each that already has a server id is removed
+// through message.removeMessage {id}. A message never saved sends nothing.
 func (sh *Shell) removeSavedMessages(msgs ...*chatMessage) {
 	var ids []string
 	for _, m := range msgs {
-		if m != nil && m.serverId != "" {
+		if m == nil {
+			continue
+		}
+		m.save.markRemoved()
+		if m.serverId != "" {
 			ids = append(ids, m.serverId)
 		}
 	}
-	if len(ids) == 0 || sh.hist == nil || sh.chatCtx == nil {
+	sh.removeSavedIds(ids...)
+}
+
+// removeSavedIds removes the saved copies with the given server ids through
+// message.removeMessage {id} for the open chat.
+func (sh *Shell) removeSavedIds(ids ...string) {
+	sh.removeSavedIdsOn(sh.chatSaveLive, ids...)
+}
+
+// removeSavedIdsOn removes the saved copies with the given server ids through
+// message.removeMessage {id}, one call for each id, in the background. live
+// is the chat the removal belongs to: a failed call shows that chat's save
+// error line without restoring the message or stopping the removals after
+// it.
+func (sh *Shell) removeSavedIdsOn(live *chatSaveLive, ids ...string) {
+	var saved []string
+	for _, id := range ids {
+		if id != "" {
+			saved = append(saved, id)
+		}
+	}
+	if len(saved) == 0 || sh.hist == nil || sh.chatCtx == nil {
 		return
 	}
 	c := sh.chatCtx
-	live := sh.chatSaveLive
 	go func() {
-		for _, id := range ids {
+		for _, id := range saved {
 			if err := sh.hist.RemoveMessage(id); err != nil {
 				c.Post(func() {
 					if live.ended() || sh.chatSaveErr == nil {

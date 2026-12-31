@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/chat"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
@@ -721,5 +722,193 @@ func TestShellChatHistoryMessagesCarryServerIdsAndStayReadOnly(t *testing.T) {
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatDeleteDuringAssistantSaveRemovesTheSavedCopy checks the
+// in-flight save window: the reply's message.createMessage is still held on
+// the server when the user deletes the reply (the UI enables Delete as soon
+// as the stream ends). The message leaves the list at once, and once the
+// held save returns the copy it stored is removed through
+// message.removeMessage, so no saved copy of the deleted reply is left on the
+// server.
+func TestShellChatDeleteDuringAssistantSaveRemovesTheSavedCopy(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", "You are helpful."))
+		s.SetChatChunks("Race reply.")
+		s.HoldChat()
+	})
+	openChat(t, f, "Researcher")
+	sendChatMessage(t, f, "Race question")
+	eventually(t, f.tt, "the user message saved and the reply streaming", func() bool {
+		return len(f.sh.chatMessages.Peek()) == 2 && f.sh.chatStreaming.Peek() &&
+			f.tt.HasText("Race reply.") && len(trpcRequestsFor(f.stub, "message.createMessage")) == 1
+	})
+
+	// Hold the reply's save before the stream finishes, then let the reply
+	// complete: the UI enables Delete while that save is still in flight.
+	f.stub.HoldCreateMessage()
+	f.stub.ReleaseChat()
+	eventually(t, f.tt, "the completed reply with its save held in flight", func() bool {
+		return len(f.sh.chatMessages.Peek()) == 2 && !f.sh.chatStreaming.Peek() &&
+			f.tt.HasText("Race reply.") && len(trpcRequestsFor(f.stub, "message.createMessage")) == 2
+	})
+	inputs := createMessageInputs(t, f.stub)
+	userId, _ := inputs[0]["id"].(string)
+	replyId, _ := inputs[1]["id"].(string)
+	if userId == "" || replyId == "" || userId == replyId {
+		t.Fatalf("createMessage ids = %q and %q, want distinct generated ids", userId, replyId)
+	}
+	if stored := f.stub.Messages("t-new-1"); len(stored) != 1 || stored[0].Id != userId {
+		t.Fatalf("stored messages while the reply's save is held = %+v, want only the user message %q", stored, userId)
+	}
+	deletes := messageButtonsNamed(f.tt, "Delete")
+	if len(deletes) != 2 || deletes[0].Disabled || deletes[1].Disabled {
+		t.Fatalf("Delete buttons with the save held = %+v, want both enabled", deletes)
+	}
+
+	// Delete the reply while its save is held: it leaves the list at once and
+	// no removeMessage goes out yet (nothing is saved under its id so far).
+	clickMessageButtonNamed(t, f.tt, "Delete", 1)
+	if got := messageSnapshots(f.sh.chatMessages.Peek()); !slices.Equal(got, []messageSnapshot{{chat.RoleUser, "Race question"}}) {
+		t.Fatalf("messages after deleting the reply = %+v, want only the user message", got)
+	}
+	if inMessagesList(f.tt, "Race reply.") {
+		t.Errorf("the deleted reply is still shown; texts %q", f.tt.Texts())
+	}
+	if got := len(trpcRequestsFor(f.stub, "message.removeMessage")); got != 0 {
+		t.Errorf("message.removeMessage requests while the save is held = %d, want 0 (nothing saved yet)", got)
+	}
+
+	// Release the held save: it stores the reply, and the copy is removed
+	// again because the message left the chat while the save was in flight.
+	f.stub.ReleaseCreateMessage()
+	eventually(t, f.tt, "the late saved copy removed", func() bool {
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 1 &&
+			len(f.stub.Messages("t-new-1")) == 1
+	})
+	requireRemoveRequest(t, trpcRequestsFor(f.stub, "message.removeMessage")[0], replyId, sessiontest.AccessToken)
+	if stored := f.stub.Messages("t-new-1"); len(stored) != 1 || stored[0].Id != userId {
+		t.Errorf("stored messages after the late removal = %+v, want only the user message %q", stored, userId)
+	}
+	if got := messageSnapshots(f.sh.chatMessages.Peek()); !slices.Equal(got, []messageSnapshot{{chat.RoleUser, "Race question"}}) {
+		t.Errorf("messages after the late removal = %+v, want the reply still gone", got)
+	}
+	if f.sh.chatSaveErr.Peek() != "" {
+		t.Errorf("save error after the late removal = %q, want none", f.sh.chatSaveErr.Peek())
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatEditDuringAssistantSaveLeavesNoOrphanReply checks the same
+// in-flight save window for Edit: while the reply's message.createMessage is
+// held, editing the user message removes the user message's saved copy and
+// tombstones the pending reply save, so when the held save returns its stored
+// reply is removed too and no orphan assistant message is left on the server.
+func TestShellChatEditDuringAssistantSaveLeavesNoOrphanReply(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", "You are helpful."))
+		s.SetChatChunks("Edit race reply.")
+		s.HoldChat()
+	})
+	openChat(t, f, "Researcher")
+	sendChatMessage(t, f, "Edit race question")
+	eventually(t, f.tt, "the user message saved and the reply streaming", func() bool {
+		return len(f.sh.chatMessages.Peek()) == 2 && f.sh.chatStreaming.Peek() &&
+			f.tt.HasText("Edit race reply.") && len(trpcRequestsFor(f.stub, "message.createMessage")) == 1
+	})
+	f.stub.HoldCreateMessage()
+	f.stub.ReleaseChat()
+	eventually(t, f.tt, "the completed reply with its save held in flight", func() bool {
+		return len(f.sh.chatMessages.Peek()) == 2 && !f.sh.chatStreaming.Peek() &&
+			f.tt.HasText("Edit race reply.") && len(trpcRequestsFor(f.stub, "message.createMessage")) == 2
+	})
+	inputs := createMessageInputs(t, f.stub)
+	userId, _ := inputs[0]["id"].(string)
+	replyId, _ := inputs[1]["id"].(string)
+	if userId == "" || replyId == "" || userId == replyId {
+		t.Fatalf("createMessage ids = %q and %q, want distinct generated ids", userId, replyId)
+	}
+	eventually(t, f.tt, "the user message's server id", func() bool {
+		ms := f.sh.chatMessages.Peek()
+		return len(ms) == 2 && ms[0].serverId == userId && ms[1].serverId == ""
+	})
+
+	// Edit the just-sent user message while the reply's save is held.
+	clickButtonNamed(t, f.tt, "Edit", 0)
+	if got := len(f.sh.chatMessages.Peek()); got != 0 {
+		t.Fatalf("messages after Edit = %d, want 0", got)
+	}
+	if field, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); !ok || field.Value != "Edit race question" {
+		t.Errorf("composer after Edit = %q (present %v), want %q", field.Value, ok, "Edit race question")
+	}
+	eventually(t, f.tt, "the user message's removal on the server", func() bool {
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 1
+	})
+	requireRemoveRequest(t, trpcRequestsFor(f.stub, "message.removeMessage")[0], userId, sessiontest.AccessToken)
+	if got := len(trpcRequestsFor(f.stub, "message.removeMessage")); got != 1 {
+		t.Fatalf("message.removeMessage requests before the reply's save returns = %d, want 1 (the saved user message)", got)
+	}
+
+	// Release the held save: the reply is stored, then removed again because
+	// the message is no longer in the chat — no orphan assistant row stays.
+	f.stub.ReleaseCreateMessage()
+	eventually(t, f.tt, "the orphan reply removed", func() bool {
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 2 &&
+			len(f.stub.Messages("t-new-1")) == 0
+	})
+	reqs := trpcRequestsFor(f.stub, "message.removeMessage")
+	requireRemoveRequest(t, reqs[1], replyId, sessiontest.AccessToken)
+	if stored := f.stub.Messages("t-new-1"); len(stored) != 0 {
+		t.Errorf("stored messages after Edit while the reply's save was held = %+v, want none (no orphan reply)", stored)
+	}
+	if got := len(f.sh.chatMessages.Peek()); got != 0 {
+		t.Errorf("messages after the late removal = %d, want 0", got)
+	}
+	if f.sh.chatSaveErr.Peek() != "" {
+		t.Errorf("save error after the late removal = %q, want none", f.sh.chatSaveErr.Peek())
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestChatSaveSkipsAMessageRemovedBeforeItsSave checks the window before a
+// pending message.createMessage goes out: a message Delete or Edit already
+// removed from the chat is never created on the server, and no removal call
+// is needed for it.
+func TestChatSaveSkipsAMessageRemovedBeforeItsSave(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", "You are helpful."))
+	})
+	openChat(t, f, "Researcher")
+	if f.sh.chatCtx == nil || f.sh.hist == nil {
+		t.Fatalf("chat service or history manager missing after opening the chat")
+	}
+	replyId := history.NewMessageId()
+	reply := &chatMessage{clientId: replyId, save: &messageSave{}}
+	reply.save.markRemoved()
+	save := &chatSaveAttempt{
+		sh:       f.sh,
+		c:        f.sh.chatCtx,
+		live:     f.sh.chatSaveLive,
+		agentId:  "agt-1",
+		model:    "gpt-4o",
+		provider: "openai",
+		topicId:  "t-1",
+		replyId:  replyId,
+		reply:    reply,
+	}
+	save.saveReply("t-1", "Removed reply.", nil)
+	if got := len(trpcRequestsFor(f.stub, "message.createMessage")); got != 0 {
+		t.Errorf("message.createMessage requests for a message removed before its save = %d, want 0", got)
+	}
+	if got := len(trpcRequestsFor(f.stub, "message.removeMessage")); got != 0 {
+		t.Errorf("message.removeMessage requests for a message never saved = %d, want 0", got)
 	}
 }

@@ -202,9 +202,13 @@ type chatMessage struct {
 	// with its message.createMessage save; serverId is the id the saved
 	// message has on the server once the save succeeded (a history
 	// message's id from message.getMessages). Delete and Edit remove the
-	// saved copy only when serverId is set.
+	// saved copy when serverId is set, and tombstone the message through
+	// save so a pending save neither stores it nor leaves a copy behind.
 	clientId string
 	serverId string
+	// save coordinates the message's pending save with its removal: nil
+	// for a history message, which has no pending save.
+	save *messageSave
 	// text is the message's answer text.
 	text *ui.Signal[string]
 	// reasoning is the reasoning the model streamed with the message, in
@@ -878,12 +882,13 @@ func (sh *Shell) canDelete(m *chatMessage) bool {
 
 // editChatMessage edits a user message sent in this chat: that message and
 // every message after it leave the conversation, the saved copies of those
-// that have a server id leave the server through message.removeMessage, its
-// text replaces the composer's text and the composer takes the focus. Nothing
-// is sent until the user sends the message, which then carries the remaining
-// conversation and the new user text through the F-052 path as new messages
-// with new ids. History loaded from a saved topic never edits, and a reply in
-// flight keeps Edit disabled.
+// that have a server id leave the server through message.removeMessage, and
+// each removed message's pending save is tombstoned so it leaves no saved
+// copy behind. Its text replaces the composer's text and the composer takes
+// the focus. Nothing is sent until the user sends the message, which then
+// carries the remaining conversation and the new user text through the F-052
+// path as new messages with new ids. History loaded from a saved topic never
+// edits, and a reply in flight keeps Edit disabled.
 func (sh *Shell) editChatMessage(target *chatMessage) {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
@@ -911,9 +916,10 @@ func (sh *Shell) editChatMessage(target *chatMessage) {
 // deleteChatMessage removes a message sent in this chat from the
 // conversation, keeping the other messages in order. A message with a server
 // id — one whose save succeeded — also has its saved copy removed on the
-// server through message.removeMessage {id}; a message never saved sends
-// nothing, and history loaded from a saved topic is never touched. A reply
-// in flight keeps Delete disabled.
+// server through message.removeMessage {id}; a pending save is tombstoned so
+// it leaves no saved copy behind, a message never saved sends nothing, and
+// history loaded from a saved topic is never touched. A reply in flight keeps
+// Delete disabled.
 func (sh *Shell) deleteChatMessage(target *chatMessage) {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
@@ -1007,6 +1013,7 @@ func (sh *Shell) chatSend() {
 		role:     chat.RoleUser,
 		mine:     true,
 		clientId: history.NewMessageId(),
+		save:     &messageSave{},
 		text:     ui.NewSignal(text),
 		done:     ui.NewSignal(true),
 	}
@@ -1083,6 +1090,7 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 		id:           sh.chatNext,
 		role:         chat.RoleAssistant,
 		clientId:     history.NewMessageId(),
+		save:         &messageSave{},
 		text:         ui.NewSignal(""),
 		reasoning:    ui.NewSignal(""),
 		thinkingOpen: ui.NewSignal(true),
