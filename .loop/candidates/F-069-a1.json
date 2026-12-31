@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "feature": "F-069",
+  "attempt": 1,
+  "attemptId": "F-069-a1",
+  "base": "3b6a30ab53bdd2a62bd1fc1d8c76a1071913c373",
+  "head": "b6b00181f6429459c678c08ec65051526c63c4c2",
+  "branch": "feature/F-069-a1",
+  "contractHash": "d42c45d0bbfa73734856d059612fcb5a446f388648d75db47bdb6e1bdf01eb08",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/app/history_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/messages.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_composer.go",
+    "apps/desktop-mygo/internal/shell/chat_continue_test.go",
+    "apps/desktop-mygo/internal/shell/chat_edit_delete_test.go",
+    "apps/desktop-mygo/internal/shell/chat_history_test.go",
+    "apps/desktop-mygo/internal/shell/chat_model.go",
+    "apps/desktop-mygo/internal/shell/chat_model_test.go",
+    "apps/desktop-mygo/internal/shell/chat_persist_test.go",
+    "apps/desktop-mygo/internal/shell/chat_save.go",
+    "apps/desktop-mygo/internal/shell/chat_stats_test.go",
+    "apps/desktop-mygo/internal/shell/chat_stop_retry_test.go",
+    "apps/desktop-mygo/internal/shell/chat_topic_actions_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/thinking_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/history_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/messages.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_composer.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_continue_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_edit_delete_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_history_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_model.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_model_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_persist_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_save.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_stats_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_stop_retry_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_topic_actions_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/thinking_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T22:24:23.213Z"
+}

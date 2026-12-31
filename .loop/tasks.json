@@ -277,5 +277,9 @@
   "F-068-a1": {
     "implementTaskId": "task_RxttLfuszpKe",
     "evaluatorTaskId": "task_kYS4hQUh02FS"
+  },
+  "F-069-a1": {
+    "implementTaskId": "task_6PiqaVCYcG00",
+    "evaluatorTaskId": "task_7KynI5U8UuWp"
   }
 }

@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "F-070",
+  "title": "Chat persistence: sync message removals to the server",
+  "goal": "After this ships, removing a message from a saved chat — by deleting it or by editing an earlier one — also removes the saved copies on the server, and unsaved messages need no server call.",
+  "goalRef": ".loop/spec.md",
+  "description": "P1 chat core, persistence slice 2. Builds on F-061 (Delete on a message; Edit removes the edited user message and every later message), F-068/F-069 (message.createMessage {role, content, agentId, topicId, model, provider} saves user/assistant messages) and F-058 (loaded history messages carry their server ids). Wire truth (apps/server/src/routers/lambda/message.ts): message.removeMessage is a mutation with input {id: string} (extended by basicContextSchema), Bearer with one 401 refresh + retry as F-058. Change: when the app creates a message with message.createMessage, generate a client id (unique per message, e.g. app-<random hex>) and pass it as the input's id (CreateNewMessageParamsSchema accepts an optional id) for both the user and the assistant messages, keeping that id on the in-memory message so later removal knows the server id; loaded history messages keep their server ids. Delete (F-061) on a message that has a server id (a saved session message): after removing it from the list call message.removeMessage {id}; a message never saved (no id, e.g. a new-chat message before its save or after a failed save) sends nothing. Edit (F-061): the edited user message and all later messages are removed locally; for each removed message that has a server id call message.removeMessage {id} (one call per message); the following send creates new messages with new ids as today. Delete/Edit still work immediately on screen; a failed removeMessage shows the save error line (F-068 style: 'Could not save the conversation: …') without restoring the message in the list and does not stop later removals. Regenerate/Retry keep saving new messages and leave old server messages (out of scope to sync). Read-only history keeps only Copy (F-069: history messages have no Delete/Edit). Tests: httptest tests for the createMessage calls carrying generated ids (user and assistant, distinct), Delete calling message.removeMessage {id} once, deleting an unsaved message sending no removeMessage, Edit calling removeMessage for each removed saved message (user + later messages), 401 -> refresh -> retry on removeMessage, a failed removal showing the error line with the message still removed locally; ui.Tester tests for the unchanged Delete/Edit flows; existing tests stay green; no network in go test; no new module dependencies (GOPROXY=off clean worktree); everything under apps/desktop-mygo.",
+  "base": "b6b00181f6429459c678c08ec65051526c63c4c2",
+  "branch": "feature/F-070-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "message.createMessage calls shall carry a client-generated id (passed as id) for both the user and the assistant messages, kept on the in-memory messages; loaded history messages keep their server ids.",
+    "Delete on a message with a server id shall call message.removeMessage {id} (Bearer, one 401 refresh + retry) after removing it from the list; a message never saved sends no removeMessage.",
+    "Edit shall call message.removeMessage {id} for every removed message that has a server id; the following send creates new messages with new ids; failures show the save error line without restoring messages or stopping later removals.",
+    "httptest and ui.Tester tests shall cover ids in createMessage, delete/edit removals, unsaved messages, 401 refresh + retry, failure handling and the unchanged UI flows; existing tests stay green."
+  ],
+  "invariants": [
+    "The F-047..F-069 shell, sign-in, workspace/agents, chat send/stream, browser tab, history, message actions, reasoning, stop/retry, rename/delete, model switch, reply stats, tool-call cards, persistence, continue-in-topic and drift tests keep passing; no new module dependency that does not resolve offline (GOPROXY=off, no node_modules).",
+    "All changes stay under apps/desktop-mygo; Electron, web, server, generated contracts, catalogs and parity ledger are untouched.",
+    "Tokens stay only in the OS credential store and in no UI, log or plain file.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'message.removeMessage' apps/desktop-mygo/internal",
+      "grep -rq 'removeMessage' apps/desktop-mygo/internal"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go",
+      "apps/desktop-mygo/internal/session/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "server-side sync for regenerate/retry (old server messages stay) and for deleting history-loaded messages",
+    "message.update syncing of streamed content",
+    "batch removeMessages / recycle bin semantics",
+    "i18n/locales of the new labels",
+    "server, web app and Electron app changes"
+  ]
+}
