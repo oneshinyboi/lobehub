@@ -79,6 +79,16 @@ func (sh *Shell) retrySession() {
 // while loading, the agents in server order, "No agents yet" for an empty
 // list, and the error message with Retry when the load failed.
 func (sh *Shell) agentsSection() {
+	ui.Show(func() bool { return sh.chatOpen != nil && sh.chatOpen.Get() }, func() {
+		sh.chatView()
+	}, func() {
+		sh.agentsListSection()
+	})
+}
+
+// agentsListSection is the Agents section with no chat open: the loading,
+// empty, error and agent list states.
+func (sh *Shell) agentsListSection() {
 	ui.Show(func() bool { return sh.sessionStatus.Get() == session.Loading }, func() {
 		ui.Text("Loading agents…").Key("agents-loading").Style(placeholder)
 	})
@@ -88,7 +98,9 @@ func (sh *Shell) agentsSection() {
 		}, func() {
 			ui.Column().Style(agentsList).Children(func() {
 				ui.For(sh.agentList, func(a agents.Agent) string { return a.Id }, func(a agents.Agent) {
-					ui.Text(session.AgentTitle(a)).Style(agentTitle)
+					ui.Row().Style(agentRow).OnClick(func() { sh.openChat(a) }).Children(func() {
+						ui.Text(session.AgentTitle(a)).Style(agentTitle)
+					})
 				})
 			})
 		})

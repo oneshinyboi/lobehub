@@ -6,11 +6,15 @@
 package shell
 
 import (
+	"context"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/agents"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/chat"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 )
 
@@ -102,6 +106,24 @@ type Shell struct {
 	agentList     *ui.Signal[[]agents.Agent]
 	sessionStatus *ui.Signal[session.Status]
 	sessionError  *ui.Signal[string]
+
+	// chatSvc sends messages for the open chat; nil leaves no chat.
+	chatSvc *chat.Service
+	// chatOpen is whether the Agents section shows an open chat.
+	chatOpen      *ui.Signal[bool]
+	chatTitle     *ui.Signal[string]
+	chatAgent     chat.Agent
+	chatMessages  *ui.Signal[[]*chatMessage]
+	chatInput     *ui.Signal[string]
+	chatTokens    *ui.Signal[[]string]
+	chatError     *ui.Signal[string]
+	chatStreaming *ui.Signal[bool]
+	chatMD        markdown.Options
+	chatList      *ui.ListElement[*chatMessage, int]
+	chatCtx       *ui.Context
+	chatNext      int
+	chatSeq       int
+	chatCancel    context.CancelFunc
 }
 
 // New returns a shell with the Chats section selected and no sign-in area.
@@ -124,6 +146,9 @@ func (sh *Shell) current() Section {
 // View builds the shell's elements. It runs once, as the window opens, and
 // the bindings read the selected section again as the sidebar changes it.
 func (sh *Shell) View() {
+	if sh.chatSvc != nil {
+		sh.chatCtx = ui.Current()
+	}
 	if sh.authSvc != nil {
 		sh.bindAuth()
 	}
@@ -145,7 +170,7 @@ func (sh *Shell) View() {
 			}
 		}).Label("Sections").Style(sidebar)
 		ui.Column().Style(content).Children(func() {
-			ui.Text(func() string { return sh.current().Label }).Role(ui.RoleHeading).Level(1).Style(header)
+			ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
 			ui.Divider()
 			if sh.authSvc == nil {
 				ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)

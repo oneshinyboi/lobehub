@@ -62,3 +62,28 @@ the agents in server order (their Title, falling back to their Id),
 "Loading agents…" while the request runs, "No agents yet" for an empty list,
 and the error message with a **Retry** button (which reloads both requests)
 when loading failed. Signing out clears the workspace name and the agents.
+
+## Chat
+
+Clicking an agent in the **Agents** list opens a new in-memory conversation
+for it: the header shows the agent's Title, the message list (a `ui.List`)
+holds the user's messages and the assistant's replies, and the assistant's
+messages render with `ui/markdown` streaming (`markdown.Stream`), so partial
+Markdown streams in. The composer is a `ui.TextArea` (one to six lines) with
+a `ui.TokenField` for context chips and a **Send** button: Enter sends,
+Shift+Enter adds a newline, Cmd+Enter sends through `OnSubmit`, the text
+clears after sending, and the list follows the end of the conversation.
+When the agent has no Provider or Model the composer shows "No model
+configured" and Send stays disabled.
+
+Sending posts to `<server>/webapi/chat/<provider>` with
+`Authorization: Bearer <access token>` (from `auth.Service.AccessToken`) and
+the JSON body `{model, provider, messages, temperature: 1, stream: true}`,
+the messages being the agent's SystemRole when non-empty, the prior
+conversation and the new user message. The reply is read incrementally as
+`text/event-stream`: text deltas grow the assistant message in place until
+the stream ends (`data: [DONE]` or the end of the body; the server's own
+LobeHub SSE events are read too). A 401 refreshes the token once and retries.
+A non-2xx JSON error (`error.message` / `errorType`) or a stream error shows
+an error line under the last message and re-enables Send. Signing out clears
+the open chat, and tokens never appear in files, logs or the window.

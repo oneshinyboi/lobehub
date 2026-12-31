@@ -7,9 +7,12 @@ package sessiontest
 
 import (
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync"
 )
 
@@ -31,11 +34,14 @@ type Workspace struct {
 	Name string
 }
 
-// Agent is an agent the agent list answers with; a nil Title sends no
-// title.
+// Agent is an agent the agent list answers with; a nil field sends no
+// value for it.
 type Agent struct {
-	Id    string
-	Title *string
+	Id         string
+	Title      *string
+	Model      *string
+	Provider   *string
+	SystemRole *string
 }
 
 // Request is one API request the server received.
@@ -44,6 +50,16 @@ type Request struct {
 	Path          string
 	Query         string
 	Authorization string
+}
+
+// ChatRequest is one request the chat route (`/webapi/chat/<provider>`)
+// received.
+type ChatRequest struct {
+	Method        string
+	Path          string
+	ContentType   string
+	Authorization string
+	Body          []byte
 }
 
 // Server is the LobeHub server of a test.
@@ -63,9 +79,11 @@ type Server struct {
 
 	// requireToken, when set, makes the list endpoints answer 401 unless the
 	// request carries Authorization: Bearer requireToken;
-	// requireAgentsToken narrows that rule to the agent list.
+	// requireAgentsToken narrows that rule to the agent list, and
+	// requireChatToken to the chat route.
 	requireToken       string
 	requireAgentsToken string
+	requireChatToken   string
 
 	// ready makes the handoff endpoint answer the payload; until it is true
 	// it answers 404.
@@ -81,8 +99,18 @@ type Server struct {
 	// gate, when non-nil, holds every list answer until Release.
 	gate chan struct{}
 
-	requests   []Request
-	tokenForms []url.Values
+	// chatStatus, when non-zero, makes the chat route answer it with
+	// chatErrorBody instead of streaming chunks; chatChunks are the text
+	// deltas streamed as SSE followed by [DONE]; chatGate, when non-nil,
+	// holds the chat answer after its first chunk until ReleaseChat.
+	chatStatus    int
+	chatErrorBody string
+	chatChunks    []string
+	chatGate      chan struct{}
+
+	requests     []Request
+	chatRequests []ChatRequest
+	tokenForms   []url.Values
 }
 
 // New starts a LobeHub server; call Close when done.
@@ -151,6 +179,14 @@ func (s *Server) RequireAgentsToken(token string) {
 	s.mu.Unlock()
 }
 
+// RequireChatToken makes the chat route answer 401 unless the request
+// carries Authorization: Bearer token; "" accepts any token again.
+func (s *Server) RequireChatToken(token string) {
+	s.mu.Lock()
+	s.requireChatToken = token
+	s.mu.Unlock()
+}
+
 // FailToken makes the token endpoint answer status with the OIDC error
 // code and description; status 0 makes it succeed again.
 func (s *Server) FailToken(status int, code, desc string) {
@@ -185,6 +221,57 @@ func (s *Server) Requests() []Request {
 	return append([]Request(nil), s.requests...)
 }
 
+// ChatRequests returns the chat requests received, in order.
+func (s *Server) ChatRequests() []ChatRequest {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]ChatRequest, len(s.chatRequests))
+	for i, r := range s.chatRequests {
+		r.Body = append([]byte(nil), r.Body...)
+		out[i] = r
+	}
+	return out
+}
+
+// SetChatChunks sets the text deltas the chat route streams, as SSE
+// choices[0].delta.content chunks followed by data: [DONE].
+func (s *Server) SetChatChunks(chunks ...string) {
+	s.mu.Lock()
+	s.chatChunks = append([]string(nil), chunks...)
+	s.chatStatus, s.chatErrorBody = 0, ""
+	s.mu.Unlock()
+}
+
+// FailChat makes the chat route answer status with body, a JSON error body;
+// status 0 makes it stream again.
+func (s *Server) FailChat(status int, body string) {
+	s.mu.Lock()
+	s.chatStatus, s.chatErrorBody = status, body
+	if status != 0 {
+		s.chatChunks = nil
+	}
+	s.mu.Unlock()
+}
+
+// HoldChat makes the chat route write its first chunk and then wait until
+// ReleaseChat before sending the rest, so a test can see a reply mid-stream.
+func (s *Server) HoldChat() {
+	s.mu.Lock()
+	s.chatGate = make(chan struct{})
+	s.mu.Unlock()
+}
+
+// ReleaseChat lets a held chat answer finish.
+func (s *Server) ReleaseChat() {
+	s.mu.Lock()
+	gate := s.chatGate
+	s.chatGate = nil
+	s.mu.Unlock()
+	if gate != nil {
+		close(gate)
+	}
+}
+
 // TokenForms returns the forms posted to the token endpoint, in order.
 func (s *Server) TokenForms() []url.Values {
 	s.mu.Lock()
@@ -207,18 +294,75 @@ func (s *Server) HandoffCalls() int {
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
-	switch r.URL.Path {
-	case "/oidc/handoff":
+	switch {
+	case r.URL.Path == "/oidc/handoff":
 		s.serveHandoff(w, r)
-	case "/oidc/token":
+	case r.URL.Path == "/oidc/token":
 		s.serveToken(w, r)
-	case "/api/v1/workspaces":
+	case r.URL.Path == "/api/v1/workspaces":
 		s.serveList(w, r, false)
-	case "/api/v1/agents":
+	case r.URL.Path == "/api/v1/agents":
 		s.serveList(w, r, true)
+	case strings.HasPrefix(r.URL.Path, "/webapi/chat/"):
+		s.serveChat(w, r)
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// serveChat answers POST /webapi/chat/<provider>: it records the request and
+// streams the configured chunks (or answers the configured error).
+func (s *Server) serveChat(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	s.mu.Lock()
+	s.chatRequests = append(s.chatRequests, ChatRequest{
+		Method:        r.Method,
+		Path:          r.URL.Path,
+		ContentType:   r.Header.Get("Content-Type"),
+		Authorization: r.Header.Get("Authorization"),
+		Body:          body,
+	})
+	require := s.requireToken
+	if s.requireChatToken != "" {
+		require = s.requireChatToken
+	}
+	status, errBody := s.chatStatus, s.chatErrorBody
+	chunks := append([]string(nil), s.chatChunks...)
+	gate := s.chatGate
+	s.mu.Unlock()
+
+	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
+		writeAPIError(w, http.StatusUnauthorized, "unauthorized", "the access token was refused")
+		return
+	}
+	if status != 0 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, errBody)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.WriteHeader(http.StatusOK)
+	flush := func() {
+		if fl, ok := w.(http.Flusher); ok {
+			fl.Flush()
+		}
+	}
+	for i, chunk := range chunks {
+		payload, _ := json.Marshal(map[string]any{
+			"id":      "chat-1",
+			"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"content": chunk}}},
+		})
+		_, _ = fmt.Fprintf(w, "data: %s\n\n", payload)
+		flush()
+		if i == 0 && gate != nil {
+			<-gate
+		}
+	}
+	_, _ = io.WriteString(w, "data: [DONE]\n\n")
+	flush()
 }
 
 func (s *Server) serveHandoff(w http.ResponseWriter, r *http.Request) {
@@ -338,6 +482,15 @@ func (s *Server) serveList(w http.ResponseWriter, r *http.Request, agents bool) 
 			item["title"] = *a.Title
 		} else {
 			item["title"] = nil
+		}
+		if a.Model != nil {
+			item["model"] = *a.Model
+		}
+		if a.Provider != nil {
+			item["provider"] = *a.Provider
+		}
+		if a.SystemRole != nil {
+			item["systemRole"] = *a.SystemRole
 		}
 		items = append(items, item)
 	}

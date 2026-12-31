@@ -1,0 +1,322 @@
+// Package chat sends a message to the LobeHub server's chat route
+// (`POST <server>/webapi/chat/<provider>`) and reads the reply stream as it
+// comes: it posts the agent's SystemRole, the prior conversation and the new
+// user message with the agent's Model and Provider, and calls the caller for
+// every text chunk the assistant sends.
+package chat
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/agents"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
+)
+
+// Role is the role of a message in a chat request.
+type Role string
+
+// The roles of the messages a chat request sends.
+const (
+	RoleSystem    Role = "system"
+	RoleUser      Role = "user"
+	RoleAssistant Role = "assistant"
+)
+
+// Message is one message of a chat request body.
+type Message struct {
+	Role    Role   `json:"role"`
+	Content string `json:"content"`
+}
+
+// Agent is what a chat request needs of an agent: its Provider and Model
+// and, when set, the SystemRole that leads the messages.
+type Agent struct {
+	Provider   string
+	Model      string
+	SystemRole string
+}
+
+// FromAgent returns the chat configuration of a: its Provider and Model
+// (empty when the server sent none) and its SystemRole.
+func FromAgent(a agents.Agent) Agent {
+	return Agent{
+		Provider:   stringValue(a.Provider),
+		Model:      stringValue(a.Model),
+		SystemRole: stringValue(a.SystemRole),
+	}
+}
+
+func stringValue(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+// Configured reports whether a names both a Provider and a Model, the two
+// fields a chat request needs. An agent without either cannot chat.
+func (a Agent) Configured() bool {
+	return strings.TrimSpace(a.Provider) != "" && strings.TrimSpace(a.Model) != ""
+}
+
+// request is the JSON body of a chat request.
+type request struct {
+	Model       string    `json:"model"`
+	Provider    string    `json:"provider"`
+	Messages    []Message `json:"messages"`
+	Temperature int       `json:"temperature"`
+	Stream      bool      `json:"stream"`
+}
+
+// messages builds the request's messages: the agent's SystemRole when it is
+// non-empty, then every prior user and assistant message of the
+// conversation, then the new user message.
+func messages(agent Agent, history []Message, userText string) []Message {
+	out := make([]Message, 0, len(history)+2)
+	if strings.TrimSpace(agent.SystemRole) != "" {
+		out = append(out, Message{Role: RoleSystem, Content: agent.SystemRole})
+	}
+	for _, m := range history {
+		if m.Role != RoleUser && m.Role != RoleAssistant {
+			continue
+		}
+		out = append(out, m)
+	}
+	return append(out, Message{Role: RoleUser, Content: userText})
+}
+
+// Error is a failed chat request or a failed reply stream. Status is the
+// HTTP status when the server answered; ErrorType and Message are what its
+// error body said; Cause is the failure that got no answer, when there was
+// one.
+type Error struct {
+	Status    int
+	ErrorType string
+	Message   string
+	Cause     error
+}
+
+// Error says what failed, with the HTTP status, the server's error type and
+// message, and the transport failure when there was no answer.
+func (e *Error) Error() string {
+	msg := "Could not send the message"
+	if e.Status != 0 {
+		msg += fmt.Sprintf(": HTTP %d", e.Status)
+		if text := http.StatusText(e.Status); text != "" {
+			msg += " " + text
+		}
+	}
+	if e.ErrorType != "" {
+		msg += ": " + e.ErrorType
+	}
+	if e.Message != "" {
+		msg += ": " + e.Message
+	}
+	if e.Cause != nil {
+		msg += ": " + e.Cause.Error()
+	}
+	return msg
+}
+
+// Unwrap makes errors.Is and errors.As see the transport failure.
+func (e *Error) Unwrap() error { return e.Cause }
+
+// Service sends chat messages for the signed-in user. The server URL and
+// the access token come from the auth service: the token is never written to
+// a file or a log, and a 401 answer refreshes it once through the auth
+// service and retries the request.
+type Service struct {
+	auth       *auth.Service
+	httpClient *http.Client
+}
+
+// New returns a chat service sending through svc.
+func New(svc *auth.Service) *Service {
+	return &Service{auth: svc, httpClient: &http.Client{}}
+}
+
+// Send posts the new user message to `<server>/webapi/chat/<provider>` with
+// the agent's Provider and Model, its SystemRole, the prior conversation and
+// the new message, and calls onText with every text delta of the reply as it
+// streams in. A 401 answer refreshes the access token once through the auth
+// service and retries the request.
+func (s *Service) Send(ctx context.Context, agent Agent, history []Message, userText string, onText func(string)) error {
+	if !agent.Configured() {
+		return &Error{Message: "no model configured"}
+	}
+	if s == nil || s.auth == nil {
+		return auth.ErrSignedOut
+	}
+	err := s.attempt(ctx, agent, history, userText, onText)
+	var chatErr *Error
+	if err != nil && errors.As(err, &chatErr) && chatErr.Status == http.StatusUnauthorized && ctx.Err() == nil {
+		if rerr := s.auth.Refresh(ctx); rerr != nil {
+			return rerr
+		}
+		err = s.attempt(ctx, agent, history, userText, onText)
+	}
+	return err
+}
+
+// attempt gets a currently valid access token and requests the chat route
+// with it, streaming the reply to onText.
+func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, userText string, onText func(string)) error {
+	token, err := s.auth.AccessToken(ctx)
+	if err != nil {
+		return err
+	}
+	body, err := json.Marshal(request{
+		Model:       agent.Model,
+		Provider:    agent.Provider,
+		Messages:    messages(agent, history, userText),
+		Temperature: 1,
+		Stream:      true,
+	})
+	if err != nil {
+		return &Error{Cause: err}
+	}
+	endpoint := strings.TrimRight(s.auth.ServerURL(), "/") + "/webapi/chat/" + url.PathEscape(agent.Provider)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return &Error{Cause: err}
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "text/event-stream")
+	req.Header.Set("Authorization", "Bearer "+token)
+
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return &Error{Cause: err}
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return responseError(resp)
+	}
+	return readStream(ctx, resp.Body, onText)
+}
+
+// responseError builds the error for a non-2xx answer: the HTTP status and
+// what the server's JSON error body said (error.message / errorType, or a
+// plain message), with a short excerpt when the body is not the expected
+// envelope.
+func responseError(resp *http.Response) *Error {
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	e := &Error{Status: resp.StatusCode}
+	parseErrorBody(body, e)
+	return e
+}
+
+// errorEnvelope is the error body the chat route answers with: errorType
+// beside either an error object (message), a message, or a body object.
+type errorEnvelope struct {
+	ErrorType string          `json:"errorType"`
+	Error     json.RawMessage `json:"error"`
+	Message   string          `json:"message"`
+	Body      json.RawMessage `json:"body"`
+}
+
+// parseErrorBody reads the server's error body into e: the error type and
+// message from error.message / errorType (also body.error.message,
+// body.message or a plain message string), or an excerpt of a body that is
+// not JSON.
+func parseErrorBody(body []byte, e *Error) {
+	trimmed := strings.TrimSpace(string(body))
+	if trimmed == "" {
+		return
+	}
+	var plain string
+	if json.Unmarshal(body, &plain) == nil {
+		if e.Message == "" {
+			e.Message = strings.TrimSpace(plain)
+		}
+		return
+	}
+	var env errorEnvelope
+	if json.Unmarshal(body, &env) == nil {
+		if e.ErrorType == "" {
+			e.ErrorType = strings.TrimSpace(env.ErrorType)
+		}
+		if e.Message == "" {
+			e.Message = messageOf(env.Error)
+		}
+		if e.Message == "" {
+			e.Message = strings.TrimSpace(env.Message)
+		}
+		if e.Message == "" {
+			e.Message = messageOf(env.Body)
+		}
+		if e.ErrorType == "" {
+			e.ErrorType = errorTypeOf(env.Error)
+		}
+		if e.ErrorType == "" {
+			e.ErrorType = errorTypeOf(env.Body)
+		}
+		if e.Message == "" && e.ErrorType == "" {
+			e.Message = excerpt(body)
+		}
+		return
+	}
+	if e.Message == "" {
+		e.Message = excerpt(body)
+	}
+}
+
+// messageOf reads the message of an error value: a string, or an object
+// with message or error.message.
+func messageOf(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return strings.TrimSpace(s)
+	}
+	var obj struct {
+		Message string          `json:"message"`
+		Error   json.RawMessage `json:"error"`
+	}
+	if json.Unmarshal(raw, &obj) == nil {
+		if msg := strings.TrimSpace(obj.Message); msg != "" {
+			return msg
+		}
+		return messageOf(obj.Error)
+	}
+	return ""
+}
+
+// errorTypeOf reads an errorType (or type) field of an error value.
+func errorTypeOf(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var obj struct {
+		ErrorType string `json:"errorType"`
+		Type      string `json:"type"`
+	}
+	if json.Unmarshal(raw, &obj) == nil {
+		if t := strings.TrimSpace(obj.ErrorType); t != "" {
+			return t
+		}
+		return strings.TrimSpace(obj.Type)
+	}
+	return ""
+}
+
+// excerpt returns a short single-line excerpt of a body that is not the
+// expected JSON: at most 200 runes.
+func excerpt(body []byte) string {
+	text := strings.Join(strings.Fields(string(body)), " ")
+	runes := []rune(text)
+	if len(runes) > 200 {
+		text = string(runes[:200]) + "…"
+	}
+	return text
+}

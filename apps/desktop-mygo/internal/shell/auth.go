@@ -47,6 +47,7 @@ var (
 // browser sign-in runs, and the server with Sign out when signed in.
 func NewWithAuth(svc *auth.Service) *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID), authSvc: svc}
+	sh.initChat(svc)
 	if svc != nil {
 		st := svc.State()
 		sh.phase = ui.NewSignal(st.Phase)
@@ -77,6 +78,10 @@ func (sh *Shell) applyAuth(st auth.State) {
 	sh.authError.Set(st.Error)
 	if sh.serverInput.Peek() == "" || st.Phase == auth.SignedIn {
 		sh.serverInput.Set(st.ServerURL)
+	}
+	// Signing out clears the open chat: no chat while signed out.
+	if st.Phase != auth.SignedIn {
+		sh.closeChat()
 	}
 }
 
