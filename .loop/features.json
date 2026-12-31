@@ -4441,13 +4441,65 @@
       "id": "F-068",
       "title": "Chat persistence: save new-chat messages on the server",
       "description": "P1 chat core persist sends: first send of a new chat creates a topic (topic.createTopic {title first-50-runes, agentId, model, provider}) + user message (message.createMessage role user), saves the assistant message on completion/Stop (message.createMessage role assistant) and reloads the Conversations list; later sends reuse the topic; save failures show an error line without losing the reply; Bearer + 401 refresh+retry; tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-068.json",
       "branch": "feature/F-068-a1",
       "origin": {
         "stampedAt": "2026-12-31T21:47:42.501Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-068-a1",
+          "number": 1,
+          "base": "2b4b0719d80c0345eba5bc09958d9d35f2194138",
+          "branch": "feature/F-068-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-068-a1",
+          "contractHash": "b54bc3372dc15f4a30fb8ef8cd41270eba673be3468981f0e915d434e637779d",
+          "state": "landed",
+          "createdAt": "2026-12-31T21:47:44.392Z",
+          "implementTaskId": "task_RxttLfuszpKe",
+          "implementTaskIdentifier": "T-251",
+          "head": "e46b31527de0cb585708d4d7b4f2983d9d209e27",
+          "candidate": ".loop/candidates/F-068-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_kYS4hQUh02FS",
+              "taskIdentifier": "T-255",
+              "sha": "e46b31527de0cb585708d4d7b4f2983d9d209e27",
+              "at": "2026-12-31T22:04:54.055Z"
+            }
+          ],
+          "evaluatorTaskId": "task_kYS4hQUh02FS",
+          "evaluatorTaskIdentifier": "T-255",
+          "verificationRound": 1,
+          "mergeSha": "e46b31527de0cb585708d4d7b4f2983d9d209e27",
+          "receipt": ".loop/evaluations/F-068-a1-e46b31527de0.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-068 a1: PASS at e46b31527de0cb585708d4d7b4f2983d9d209e27. New-chat sends save the conversation and messages on the server, the conversation appears in the Conversations list under a title from the first message and reloads from the server when reopened, and a failed save shows an error line without losing the reply; verified end-to-end in the real native app plus existing chat/topic behaviour intact.\n\n# F-068 evaluation notes — manual product check\n\nReal native app built from candidate e46b31527de0cb585708d4d7b4f2983d9d209e27, run in a\nprivate headless niri desk (`f068eval2`, 1600x1000) with isolated XDG dirs and a private\nlibsecret/gnome-keyring on the desk's session bus. Driven through the app's own\nMYGO_AUTOMATION socket. The app signed in through its real Settings → OIDC flow\n(LOBEHUB_DESKTOP_AUTH_URL_FILE, polling /oidc/handoff, code exchange at /oidc/token) to a\nlocal stand-in LobeHub server that mirrors the lambda tRPC / REST / SSE / OIDC protocol of\nthe repo's sessiontest stub; wire shapes were checked against the real router sources\n(apps/server/src/routers/lambda/topic/create.ts returns `data.id` as a bare string;\nmessage.ts uses CreateNewMessageParamsSchema from packages/types/src/message/ui/params.ts,\nwhich accepts role user/assistant, content, agentId, topicId, model, provider).\n\n## What was observed\n\n1. Sign-in + session: Settings → Server URL `http://127.0.0.1:18068` → Sign in: auth URL written\n   to the file, app polled /oidc/handoff, exchanged the code at /oidc/token (authorization_code\n   + PKCE), saved tokens in the private OS keyring; workspace \"Acme\" and agent \"Researcher\"\n   loaded. Sign-in succeeded end to end.\n2. First send of a new chat (\"The quick brown fox jumps over the lazy dog and keeps on\n   running far\"):\n   - wire order: GET topic.getTopics (on open) → POST topic.createTopic {title:\n     \"The quick brown fox jumps over the lazy dog and ke\" (= first 50 runes), agentId:\"agt-1\",\n     model:\"gpt-4o\", provider:\"openai\"} → POST message.createMessage {role:\"user\",\n     content:..., agentId:\"agt-1\", topicId:\"t-new-1\", model:\"gpt-4o\", provider:\"openai\"} →\n     SSE /webapi/chat/openai → POST message.createMessage {role:\"assistant\",\n     content:\"Saved reply.\", agentId, topicId:\"t-new-1\", model, provider} → GET\n     topic.getTopics (reload). All saves: POST /trpc/lambda/<proc>, superjson body,\n     Authorization: Bearer access-1.\n   - UI: Conversations column shows \"The quick brown fox jumps over the lazy dog and ke\" with\n     Rename/Delete; chat shows the user message and \"Saved reply.\"; the Message composer is\n     still there (writable in-memory chat), no read-only note. Screenshot 02-after-first-send.png.\n3. Second send in the same chat (\"Second message\"): no second topic.createTopic, no second\n   getTopics reload; user + assistant saved into t-new-1.\n4. Reopen: clicking the conversation in the list issued GET message.getMessages\n   {agentId:\"agt-1\", topicId:\"t-new-1\"} and showed the read-only history with the server's\n   saved messages, heading = the title, \"Read-only history — start a new chat to write\" and\n   New chat, no composer, no Model control. Screenshot 03-reopened-history.png.\n5. Title whitespace: message \"Spaced   out    title\" → topic title \"Spaced out title\" (runs\n   collapsed), saved user content keeps the inner spaces.\n6. Failed save (stand-in answers tRPC HTTP 500 for message.createMessage): the reply still\n   streamed and \"Saved reply.\" + the user message stayed on screen; an error line appeared in\n   the chat: \"Could not save the conversation: trpc error INTERNAL_SERVER_ERROR (HTTP 500)\n   message.createMessage: database is down\" (key=chat-save-error). The topic t-new-2 was\n   created and listed; no message rows were stored. Screenshot 04-failed-save.png.\n7. Failed topic creation (HTTP 500 on topic.createTopic): reply stayed on screen, error line\n   \"Could not save the conversation: ... topic.createTopic: cannot create topic\"; only the\n   createTopic attempt was sent — no message.createMessage for that send, no topic created.\n   After clearing the failure, the next send in the same chat retried topic.createTopic:\n   t-new-3 \"Retry after topic failure\" created, user + assistant saved, list reloaded, error\n   line cleared. Screenshot 05-retry-after-topic-failure.png.\n8. Stop mid-stream (\"Partial content \", \"and more.\" with a 3 s gap; Stop pressed after the\n   first chunk): UI kept \"Partial content\"; exactly one assistant message saved with content\n   \"Partial content \" into t-new-4 (topic created with the user message).\n9. Empty assistant reply (no chunks): only the user message was saved; no assistant\n   createMessage.\n10. Regenerate: saved the new assistant \"Regenerated reply.\" into t-new-5 only (no createTopic,\n    no user message).\n11. Edit + Send: saved the new user message and the assistant reply into t-new-5 (no new\n    topic).\n12. 401 → refresh → retry: with message.createMessage requiring access-2, the first attempt\n    (access-1) got 401; the app POSTed /oidc/token grant_type=refresh_token (refresh-1), got\n    access-2/refresh-2, retried the call with Bearer access-2 and succeeded; no error line in\n    the chat; keyring updated to access-2/refresh-2.\n13. Retry after a failed stream: stream error \"provider died\" after a partial reply showed the\n    error line + Retry; the user message had been saved, no assistant message was saved for the\n    failed stream. After clearing the stream error, Retry saved only the assistant\n    \"Complete reply.\" into t-new-6 (no new topic, no duplicate user message).\n14. Sign-out: Settings → Sign out returned to the sign-in form, closed the chat, and removed\n    all LobeHub secrets from the private keyring; config.json kept only\n    {\"serverUrl\":\"http://127.0.0.1:18068\"}; no token text found in user data, config, cache\n    or app log. Signing in again loaded the server-side conversations; selecting \"Stop test\n    message\" showed its saved user message + partial assistant reply from the server\n    (screenshot 06-reopened-after-resignin.png).\n15. Existing conversation actions still work alongside the new save: Rename issued\n    topic.updateTopic and updated the row; Delete + Confirm issued topic.removeTopic and\n    removed the row.\n16. Diff scope: only apps/desktop-mygo changed. Existing test modifications only scope\n    Delete-button lookups to the Messages list (the Conversations column now has its own\n    Delete buttons) and avoid false positives from conversation titles; no tests skipped or\n    deleted.\n\n## Limitations\n\n- Exercised against the local stand-in server (same protocol as the in-repo sessiontest stub\n  and the router sources), not against the live chat.veryshiny.net server; the real product\n  binary, its OIDC flow, OS-keyring token handling, HTTP/tRPC/SSE client code and native UI\n  were exercised.\n- Acceptance commands (build/vet/test/gofmt/grep) were left to the verdict command.\n Landed as e46b31527de0cb585708d4d7b4f2983d9d209e27.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "b54bc3372dc15f4a30fb8ef8cd41270eba673be3468981f0e915d434e637779d",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-069",
+      "title": "Chat: continue a saved conversation",
+      "description": "P1 chat core: a selected saved topic becomes writable — the composer (TextArea + TokenField + Send/Stop + Model control) appears under the loaded history, the read-only note goes; sending appends the message, posts /webapi/chat with the topic history as context (system role + loaded messages + new text), streams as in a new chat, and saves both messages with message.createMessage into the same topic (no createTopic); New chat stays; composer disabled while loading; tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-069.json",
+      "branch": "feature/F-069-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T22:15:00.594Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
