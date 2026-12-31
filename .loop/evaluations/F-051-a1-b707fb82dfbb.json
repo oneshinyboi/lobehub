@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-051",
+  "attempt": 1,
+  "attemptId": "F-051-a1",
+  "round": 1,
+  "sha": "b707fb82dfbb1a55c57eeaefd834a01ea68f0e0e",
+  "base": "ea771f5561ada9b58912e1603c5c180691693583",
+  "contractHash": "ce56309a52608ff21cb4c89759f7dade3e4a96c0d52a9beb6d634fba579fdae5",
+  "changedFiles": "M\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/internal/app/app.go\nA\tapps/desktop-mygo/internal/app/session_test.go\nA\tapps/desktop-mygo/internal/auth/token.go\nA\tapps/desktop-mygo/internal/auth/token_test.go\nA\tapps/desktop-mygo/internal/session/fetch.go\nA\tapps/desktop-mygo/internal/session/session.go\nA\tapps/desktop-mygo/internal/session/session_test.go\nA\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nA\tapps/desktop-mygo/internal/shell/session.go\nA\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2026-12-31T10:35:35.681Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'AgentsList' apps/desktop-mygo/internal",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'WorkspacesList' apps/desktop-mygo/internal",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-051-a1-b707fb82dfbb.log"
+}

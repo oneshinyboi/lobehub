@@ -3283,8 +3283,8 @@
       "id": "F-051",
       "title": "Walking skeleton: workspace and agent list from the server",
       "description": "First server-backed read path in the native app: after sign-in, load the current workspace and the agents list from the server and render them in the shell sidebar/content; loading, empty and error states. Uses the generated contract (F-048) and the session from F-050; design native-foundation.md section 5.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-051.json",
       "branch": "feature/F-051-a1",
@@ -3292,7 +3292,44 @@
         "stampedAt": "2026-12-31T07:18:05.503Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-051-a1",
+          "number": 1,
+          "base": "ea771f5561ada9b58912e1603c5c180691693583",
+          "branch": "feature/F-051-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-051-a1",
+          "contractHash": "ce56309a52608ff21cb4c89759f7dade3e4a96c0d52a9beb6d634fba579fdae5",
+          "state": "landed",
+          "createdAt": "2026-12-31T10:16:53.034Z",
+          "implementTaskId": "task_Bhv9XfBxmt8I",
+          "implementTaskIdentifier": "T-186",
+          "head": "b707fb82dfbb1a55c57eeaefd834a01ea68f0e0e",
+          "candidate": ".loop/candidates/F-051-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_YlfzxPbnXFsH",
+              "taskIdentifier": "T-189",
+              "sha": "b707fb82dfbb1a55c57eeaefd834a01ea68f0e0e",
+              "at": "2026-12-31T10:29:03.340Z"
+            }
+          ],
+          "evaluatorTaskId": "task_YlfzxPbnXFsH",
+          "evaluatorTaskIdentifier": "T-189",
+          "verificationRound": 1,
+          "mergeSha": "b707fb82dfbb1a55c57eeaefd834a01ea68f0e0e",
+          "receipt": ".loop/evaluations/F-051-a1-b707fb82dfbb.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-051 a1: PASS at b707fb82dfbb1a55c57eeaefd834a01ea68f0e0e. Native app shows server-loaded workspace and agents in the shell with loading/empty/error+Retry states, 401 refresh+retry and sign-out clearing; verified by running the candidate app in a headless desk against a local server.\n\nEvaluator product checks (candidate b707fb82dfbb1a55c57eeaefd834a01ea68f0e0e) — exercised the real native app: built `apps/desktop-mygo/cmd/lobehub-desktop` from the candidate worktree, ran it inside a private headless niri desk (wayland-1) with an isolated profile/credential store, drove the window with `mygo-automation`, and pointed it at a local HTTP server that answers the OIDC handoff/token endpoints plus `/api/v1/workspaces` and `/api/v1/agents`.\n\nObserved (automation snapshots + server request log):\n- Signed-out baseline is the F-050 shell as before: sidebar \"LobeHub\" with Chats/Agents/Pages/Library/Settings; Settings shows \"Server URL\" (https://app.lobehub.com) and \"Sign in\"; Chats shows \"Chats placeholder\".\n- Real sign-in flow (settings server URL http://127.0.0.1:18051) went Waiting for authorization -> Verifying -> \"Signed in to http://127.0.0.1:18051\".\n- Loading: with the two list responses held, the Agents section showed \"Loading agents…\" (key=agents-loading).\n- Ready: sidebar showed \"Eval Workspace\" (the first of two workspaces the server returned: Eval Workspace, Second Workspace) and the Agents section showed \"Alpha Agent\", \"agent-2\" (server title null -> Id fallback), \"Gamma Agent\" in server order. Server log: GET /api/v1/workspaces and GET /api/v1/agents, each with `Authorization: Bearer access-1`.\n- Sign out: workspace name and agents disappeared; Settings returned to the Server URL field + Sign in (URL kept); Agents section showed \"Agents placeholder\"; Chats restored to \"Chats placeholder\".\n- Empty: signing in with [] workspaces and [] agents showed no workspace name in the sidebar and \"No agents yet\" in the Agents section (after the loading text).\n- Error + Retry: with `/api/v1/agents` returning 500 \"agents boom\", the Agents section showed \"Could not load agents: HTTP 500 Internal Server Error: agents boom\" and a Retry button. After the server was fixed, pressing Retry re-sent BOTH GET /api/v1/workspaces and GET /api/v1/agents and the workspace name + agents appeared.\n- 401 -> refresh -> retry: with access-1 refused, the log showed GET /api/v1/workspaces Bearer access-1 (answered 401), then POST /oidc/token grant_type=refresh_token refresh_token=refresh-1, then GET /api/v1/workspaces and GET /api/v1/agents Bearer access-2 (200); UI showed the workspace and agent. Exactly one refresh, then both requests retried.\n- Near-expiry token: signing in with expires_in=60 (inside the 10-minute buffer) produced POST /oidc/token grant_type=refresh_token BEFORE any list request, then both list requests with Bearer access-2 — the accessor refreshes through the existing path.\n- Failed refresh: with refresh returning 400 invalid_grant, the app returned to signed out (same F-050 error presentation) showing \"Your session has expired (Token refresh failed: 400 Bad Request invalid_grant grant revoked). Sign in again.\"; no list retry followed; the stored tokens were gone from the credential store (secret-tool lookup exited 1).\n- Token hygiene: `<config>/LobeHub/config.json` holds only {\"serverUrl\":\"http://127.0.0.1:18051\"}; no token string was found in plain files or UI; tokens lived in the OS credential store.\n- Authorization headers and paths on the wire match the contract; no server or non-desktop-mygo file changed.\n\nLimitation: exercised against a local server implementing the same OIDC/REST contract (not the remote chat.veryshiny.net instance). Acceptance commands are re-run by the verdict command itself.\n Landed as b707fb82dfbb1a55c57eeaefd834a01ea68f0e0e.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "ce56309a52608ff21cb4c89759f7dade3e4a96c0d52a9beb6d634fba579fdae5",
+      "currentAttempt": 1
     },
     {
       "id": "F-052",
