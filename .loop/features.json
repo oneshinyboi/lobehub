@@ -4181,13 +4181,65 @@
       "id": "F-063",
       "title": "Chat streaming engine: stop generating and retry a failed send",
       "description": "P1 chat core streaming engine slice (bundled per the sizing floor): a Stop control while a reply streams cancels the HTTP request and keeps the partial reply (no error line, Send back); the error line of a failed send carries a Retry button that re-sends the same request; tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-063.json",
       "branch": "feature/F-063-a1",
       "origin": {
         "stampedAt": "2026-12-31T19:51:58.663Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-063-a1",
+          "number": 1,
+          "base": "ed869e892c8f84785e4a3d4b3fabd95496311f41",
+          "branch": "feature/F-063-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-063-a1",
+          "contractHash": "73bef2764126cf4efc2999e4622f6e5242d3912da22d9e8d029e78f4050681cd",
+          "state": "landed",
+          "createdAt": "2026-12-31T19:52:00.668Z",
+          "implementTaskId": "task_e9BI5mvzpXkt",
+          "implementTaskIdentifier": "T-229",
+          "head": "4b6389ae219c0a3f838ecec5030400ab61697c3a",
+          "candidate": ".loop/candidates/F-063-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_sqSYXRVimH7E",
+              "taskIdentifier": "T-230",
+              "sha": "4b6389ae219c0a3f838ecec5030400ab61697c3a",
+              "at": "2026-12-31T20:02:23.849Z"
+            }
+          ],
+          "evaluatorTaskId": "task_sqSYXRVimH7E",
+          "evaluatorTaskIdentifier": "T-230",
+          "verificationRound": 1,
+          "mergeSha": "4b6389ae219c0a3f838ecec5030400ab61697c3a",
+          "receipt": ".loop/evaluations/F-063-a1-4b6389ae219c.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-063 a1: PASS at 4b6389ae219c0a3f838ecec5030400ab61697c3a. F-063: Stop cancels the stream and keeps the partial reply; Retry re-sends the failed attempt from its error line; existing send/regenerate/history unchanged (verified on the real app in a headless desk against a local fake LobeHub server).\n\n# F-063 evaluation — candidate 4b6389ae219c0a3f838ecec5030400ab61697c3a\n\n## Verdict: pass\n\nGoal achieved on the real product (candidate built offline from the worktree at the exact SHA):\na streaming reply can be stopped midway and the partial reply (answer text and reasoning) stays,\nand a failed send can be retried from its error line with the same request body — while the\nexisting send, regenerate, edit/delete, copy and history behaviour is unchanged.\n\n## How this was verified (real product, not code review)\n\n- Private headless niri desk `f063` (2560x1440); no host display; user's LobeHub/Electron and host\n  keyring untouched.\n- App: candidate built offline from `.loop/worktrees/F-063-a1` at SHA 4b6389ae:\n  `GOPROXY=off go build -o /tmp/f063-eval/lobehub-desktop ./cmd/lobehub-desktop`.\n- Backend: local fake LobeHub server `/tmp/f063-eval/fake_server.py` on 127.0.0.1:18063:\n  OIDC handoff/token, `/api/v1/workspaces`, `/api/v1/agents`,\n  `/trpc/lambda/topic.getTopics`, `/trpc/lambda/message.getMessages`,\n  `/webapi/chat/<provider>` in LobeHub SSE (`event: reasoning` / `event: text` JSON-string events,\n  `event: stop` / `event: error`), holding before the first delta (`hold_before`) or after the first\n  (`hold_after_first`), non-2xx via `chat_status` + `chat_error_body`, mid-stream `event: error` via\n  `chat_stream_error`. While holding, the server selects on the client socket and counts a client\n  abort (`state.json` `chat_aborts`, `server.log` `chat_aborted`).\n- Sign-in through the app's own Settings UI (server URL `http://127.0.0.1:18063`); tokens in a\n  private gnome-keyring (PAM `--login` + `--start`, 0700 control dir) on the desk's own session bus.\n- UI driven through the app's automation socket with `mygo-automation`\n  (snapshot/fill/type/press/wait/screenshot); clipboard with `wl-paste`; screenshots via\n  `mygo-automation screenshot`.\n- Evidence: `/tmp/f063-eval/snap-*.txt`, `/tmp/f063-eval/shots/error-retry.png`,\n  `/tmp/f063-eval/shots/stop-midstream.png`, `/tmp/f063-eval/server.log`, `/tmp/f063-eval/state.json`.\n\n## Observed on the delivered app (snapshots / screens)\n\n1. **Stop mid-stream (text + reasoning)** — held after the first delta with\n   `{reasoning:\"First thought, \", content:\"Partial \"}`:\n   - while held: composer shows `[button] \"Stop\" key=chat-stop` and no `Send`; the assistant row is\n     `[listItem] \"Thinking First thought,  Partial Copy Regenerate Delete\"` with\n     `Thinking` expanded showing `\"First thought, \"` and the answer `\"Partial\"`, `Edit`/`Delete`/\n     `Regenerate` `disabled`, `Copy` enabled (snap-10).\n   - Copy while streaming → clipboard `Partial `.\n   - typed a draft `next draft` mid-stream; pressed Stop → Stop gone, `Send` back and enabled for the\n     draft; no error line / no Retry; the partial row stays `\"Thinking Partial Copy Regenerate\n     Delete\"` with Thinking collapsed, answer `\"Partial\"`, Copy/Edit/Delete/Regenerate enabled\n     (snap-11). Server observed the abort: `state.json` `chat_aborts` 0 → 1, `server.log`\n     `{\"event\": \"chat_aborted\"}`; releasing the hold delivered none of the rest (`\"answer.\"` /\n     `\"second thought.\"` never appeared after release).\n   - expanding `Thinking` after Stop shows `\"First thought, \"` only; Copy again gives `Partial `.\n   - Regenerate on the stopped partial replaces it with a fresh `\"Regenerated reply\"` row and sends\n     `[system, user \"Explain\"]` only (partial assistant excluded); no Thinking row remains (snap-12).\n2. **Stop before any delta** — held before the first event: while held the composer shows Stop and\n   the list has the user row plus an empty disabled assistant row; clicking Stop removes the empty\n   assistant row, keeps the user message `\"Hello\"` (one Copy, Edit/Delete enabled), shows no error\n   line/Retry, Stop gone, `Send` present and disabled (empty composer); `chat_aborts` 1 → 2; after\n   release `\"should not arrive\"` never appears (snap-13/snap-14).\n3. **Retry after a non-2xx send** — HTTP 500 `{\"errorType\":\"ProviderBizError\",\"error\":{\"message\":\n   \"the provider is down\"}}`:\n   - error line `\"Could not send the message: HTTP 500 Internal Server Error: ProviderBizError: the\n     provider is down\" key=chat-error` with `[button] \"Retry\" key=chat-retry` enabled on the same\n     line above the composer; message list has only the user messages (no empty assistant row)\n     (snap-15; screenshot `shots/error-retry.png` shows the red error text beside the Retry button,\n     Send disabled).\n   - server recovers and holds after first delta; clicking Retry removes the error line and Retry,\n     shows `Stop` (no `Send`), appends a fresh assistant row `key=8` streaming\n     `\"Thinking New thought,  Recovered\"` (Thinking expanded), Edit/Delete/Regenerate disabled,\n     Copy enabled (snap-16). The Retry POST body is **byte-identical** to the failed POST body\n     (`/tmp/f063-eval/body-failed.txt` == `body-retried.txt`; both\n     `{model,provider,messages:[system,user Hello,user Retry me],temperature:1,stream:true}`).\n   - release → `\"Recovered reply\"` completes, Thinking collapsed, Regenerate enabled, Send back\n     disabled (empty composer), no error/Retry (snap-17).\n4. **Retry after a stream error (partial discarded)** — `event: error` after\n   `{reasoning:\"Old thought\", content:\"Partial answer\"}`:\n   - error line `\"Could not send the message: upstream exploded\"` with enabled `Retry`; the partial\n     reply stays (`\"Thinking Partial answer Copy Regenerate Delete\"`, Thinking collapsed)\n     (snap-18).\n   - server recovers and holds; clicking Retry discards the partial (`\"Partial answer\"` and\n     `\"Old thought\"` gone), removes the error line/Retry, streams a fresh row `key=11`\n     `\"Thinking New thought,  Fresh\"` with Thinking expanded, Stop shown, actions disabled except\n     Copy (snap-19). Failed and retried POST bodies are identical (server.log chat POSTs 6 and 8,\n     `{messages:[system,user \"Stream failure\"]}`).\n   - release → `\"Fresh answer\"`; Thinking collapsed; expanding shows `\"New thought, \"` only\n     (no `\"Old thought\"`); one Thinking row; Regenerate enabled (snap-20).\n5. **Retry absent in read-only history / no failed attempt** — after an error line was visible in\n   the new chat (`snap-21`), selecting the saved conversation `Saved chat` loads `Saved question` +\n   `Saved answer` (bold rendered) with Copy only, no Edit/Delete/Regenerate, read-only note +\n   `New chat`, and **no Retry, no Stop, no Send, no error line** (snap-22). `New chat` returns to an\n   empty composer with `Send` disabled and no Retry. A fresh/loaded new chat with no failed attempt\n   never shows Retry.\n6. **Still true — existing send / regenerate / copy / history** — normal send `\"Normal question\"`\n   → `\"Normal reply.\"` row with Copy/Regenerate/Delete, Send disabled; a second turn sends\n   `[system, user Normal question, assistant \"Normal reply.\", user Second question]` and only the\n   last assistant row carries Regenerate; Regenerate sends\n   `[system, user Normal question, assistant \"Normal reply.\", user Second question]` (through the\n   last user message) and replaces the reply with `\"Regenerated now\"`; Copy of an assistant row\n   yields `\"Normal reply.\"`; saved history stays read-only (snap-23, snap-22).\n7. **While streaming** — Edit/Delete/Regenerate disabled on every message, Copy still works\n   (copy of the streaming partial gave `Partial `; copy buttons enabled in snap-10/snap-16).\n8. **Scope / invariants** — `git diff --name-only base..candidate` is 5 files all under\n   `apps/desktop-mygo` (chat.go, shell.go, chat_stop_retry_test.go, chat_test.go,\n   sessiontest.go); no go.mod/go.sum change; no `t.Skip`/`.Only` added; tokens appear in no plain\n   file (config.json only `{\"serverUrl\":...}`) and are in the private keyring items\n   `service=LobeHub account=auth.access_token|auth.refresh_token|auth.expires_at`.\n\n## Notes / limitations\n\n- \"Retry is disabled while a reply streams\": in the real UI the error line (and its Retry) is\n  cleared as soon as the retried reply starts streaming, so Retry is absent rather than visibly\n  disabled while streaming; there is no reachable product state where an error line and a stream\n  coexist (the unit test forces `chatStreaming` with the error shown and asserts disabled). No\n  clickable Retry exists while streaming in the product, so the intent holds.\n- Exercised against a local server implementing the repository's wire formats, not the remote\n  `chat.veryshiny.net` (stored credentials not read). Linux only.\n- Acceptance commands were not re-run here; `agent-loop verdict` reruns them in a fresh detached\n  worktree at this SHA.\n- Cleanup: app, fake server and private keyring daemon stopped by exact PID; desk `f063` stopped;\n  `niri-computer-use desk list` empty; user's LobeHub/Electron and host keyring untouched.\n Landed as 4b6389ae219c0a3f838ecec5030400ab61697c3a.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "73bef2764126cf4efc2999e4622f6e5242d3912da22d9e8d029e78f4050681cd",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-064",
+      "title": "Chat history: rename and delete a conversation",
+      "description": "P1 chat core (history): per-conversation actions in the F-058 Conversations list — Rename (inline edit, Enter saves via tRPC topic.updateTopic {id, value:{title}}, Escape cancels, empty ignored) and Delete (two-step Confirm/Cancel, Confirm calls topic.removeTopic {id}, row removed, selected topic returns to new chat); Bearer + 401 refresh+retry; errors in the column; tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-064.json",
+      "branch": "feature/F-064-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T20:15:20.266Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
