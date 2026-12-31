@@ -1,0 +1,6 @@
+{
+  "identifier": "com.lobehub.lobehub-desktop",
+  "name": "LobeHub",
+  "out": "build",
+  "version": "0.1.0"
+}
