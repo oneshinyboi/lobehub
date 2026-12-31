@@ -157,6 +157,15 @@ type Shell struct {
 	// shows instead.
 	chatComposer *ui.TextAreaElement
 
+	// chatModelOverride is the open agent's model choice from the picker,
+	// zero while the agent's own Provider and Model are used;
+	// chatModelChoices holds each agent's choice for the signed-in session.
+	// chatModelOpen and chatModelQuery are the model picker popup's state.
+	chatModelOverride *ui.Signal[modelChoice]
+	chatModelChoices  map[string]modelChoice
+	chatModelOpen     *ui.Signal[bool]
+	chatModelQuery    *ui.Signal[string]
+
 	// browser is the Browser section's one tab, with the web view of the
 	// shell's window; nil leaves the section as a placeholder.
 	browser *browserTab
@@ -219,7 +228,13 @@ func (sh *Shell) View() {
 			}
 		}).Label("Sections").Style(sidebar)
 		ui.Column().Style(content).Children(func() {
-			ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
+			ui.Row().Style(headerRow).Children(func() {
+				ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
+				ui.Spacer()
+				ui.Show(func() bool { return sh.modelControlVisible() }, func() {
+					sh.modelControl()
+				})
+			})
 			ui.Divider()
 			ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
 				sh.browserSection()

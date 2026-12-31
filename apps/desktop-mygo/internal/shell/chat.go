@@ -210,6 +210,10 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTopicConfirm = ui.NewSignal("")
 	sh.chatTopicBusy = ui.NewSignal("")
 	sh.chatTopicActionErr = ui.NewSignal("")
+	sh.chatModelOverride = ui.NewSignal(modelChoice{})
+	sh.chatModelChoices = map[string]modelChoice{}
+	sh.chatModelOpen = ui.NewSignal(false)
+	sh.chatModelQuery = ui.NewSignal("")
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 }
 
@@ -249,6 +253,8 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatMessagesStatus.Set(history.Idle)
 	sh.chatMessagesErr.Set("")
 	sh.resetTopicActions()
+	sh.chatModelOverride.Set(sh.chatModelChoices[a.Id])
+	sh.resetModelPicker()
 	sh.chatOpen.Set(true)
 	if sh.hist != nil {
 		sh.hist.LoadTopics(a.Id)
@@ -283,6 +289,10 @@ func (sh *Shell) closeChat() {
 		sh.chatMessagesErr.Set("")
 	}
 	sh.resetTopicActions()
+	if sh.chatModelOverride != nil {
+		sh.chatModelOverride.Set(modelChoice{})
+	}
+	sh.resetModelPicker()
 	if sh.hist != nil {
 		sh.hist.Clear()
 	}
@@ -473,7 +483,7 @@ func (sh *Shell) retryChatSend() {
 	if sh.chatTopicId != nil && sh.chatTopicId.Peek() != "" {
 		return
 	}
-	if sh.chatStreaming == nil || sh.chatStreaming.Peek() || !sh.chatAgent.Configured() {
+	if sh.chatStreaming == nil || sh.chatStreaming.Peek() || !sh.chatModelPeek().configured() {
 		return
 	}
 	failed := sh.chatFailed
@@ -492,7 +502,6 @@ func (sh *Shell) retryChatSend() {
 // the F-052 composer (a new chat) or the read-only note with New chat (a
 // selected conversation).
 func (sh *Shell) chatView() {
-	configured := sh.chatAgent.Configured()
 	ui.Column().Style(chatColumn).Children(func() {
 		ui.Row().Style(chatRow).Children(func() {
 			ui.Button("Back to agents").Key("chat-back").OnClick(sh.closeChat)
@@ -523,7 +532,7 @@ func (sh *Shell) chatView() {
 					})
 				})
 				ui.Show(func() bool { return sh.chatTopicId.Get() == "" }, func() {
-					sh.chatComposerView(configured)
+					sh.chatComposerView()
 				}, func() {
 					ui.Row().Style(chatRow).Children(func() {
 						ui.Text("Read-only history — start a new chat to write").Key("chat-readonly").Style(readOnlyNote)
@@ -569,7 +578,7 @@ func (sh *Shell) conversationsColumnView() {
 
 // chatComposerView is the F-052 composer: a TextArea for the message, a
 // TokenField for context chips and Send.
-func (sh *Shell) chatComposerView(configured bool) {
+func (sh *Shell) chatComposerView() {
 	ui.OnCleanup(func() { sh.chatComposer = nil })
 	ui.Column().Style(chatField).Children(func() {
 		ta := ui.TextArea(sh.chatInput).Lines(1, 6).Placeholder("Message")
@@ -588,15 +597,12 @@ func (sh *Shell) chatComposerView(configured bool) {
 		ui.Row().Style(chatRow).Children(func() {
 			ui.TokenField(sh.chatTokens, []string(nil)).Placeholder("Add context").Label("Context").Style(s.Width(280))
 			ui.Spacer()
-			ui.Show(!configured, func() {
-				ui.Text("No model configured").Key("no-model").Style(alertText)
-			})
 			ui.Show(func() bool { return sh.chatStreaming.Get() }, func() {
 				ui.PrimaryButton("Stop").Key("chat-stop").OnClick(sh.stopChatStream)
 			}, func() {
 				ui.PrimaryButton("Send").Key("chat-send").
 					Disabled(func() bool {
-						return !configured || strings.TrimSpace(sh.chatInput.Get()) == ""
+						return !sh.chatModel().configured() || strings.TrimSpace(sh.chatInput.Get()) == ""
 					}).
 					OnClick(sh.chatSend)
 			})
@@ -767,7 +773,7 @@ func (sh *Shell) deleteChatMessage(target *chatMessage) {
 // and Model to send a request. Messages loaded from a saved topic never
 // regenerate: history stays read-only.
 func (sh *Shell) canRegenerate(m *chatMessage) bool {
-	if m == nil || m.fromHistory || m.role != chat.RoleAssistant || !sh.chatAgent.Configured() {
+	if m == nil || m.fromHistory || m.role != chat.RoleAssistant || !sh.chatModel().configured() {
 		return false
 	}
 	if sh.chatMessages == nil {
@@ -818,7 +824,7 @@ func (sh *Shell) chatSend() {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
 	}
-	if sh.chatStreaming.Peek() || !sh.chatAgent.Configured() {
+	if sh.chatStreaming.Peek() || !sh.chatModelPeek().configured() {
 		return
 	}
 	text := strings.TrimSpace(sh.chatInput.Peek())
@@ -851,7 +857,7 @@ func (sh *Shell) regenerateLastReply() {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
 	}
-	if sh.chatStreaming.Peek() || !sh.chatAgent.Configured() || sh.chatCtx == nil {
+	if sh.chatStreaming.Peek() || !sh.chatModelPeek().configured() || sh.chatCtx == nil {
 		return
 	}
 	ms := sh.chatMessages.Peek()
@@ -878,7 +884,7 @@ func (sh *Shell) regenerateLastReply() {
 // reasoning arrived, leaves no empty assistant message, keeping the user
 // message.
 func (sh *Shell) startChatReply(history []chat.Message, userText string) {
-	agent := sh.chatAgent
+	agent := sh.chatRequestAgent()
 	c := sh.chatCtx
 	if c == nil {
 		return

@@ -74,8 +74,24 @@ Markdown streams in. The composer is a `ui.TextArea` (one to six lines) with
 a `ui.TokenField` for context chips and a **Send** button: Enter sends,
 Shift+Enter adds a newline, Cmd+Enter sends through `OnSubmit`, the text
 clears after sending, and the list follows the end of the conversation.
-When the agent has no Provider or Model the composer shows "No model
-configured" and Send stays disabled.
+
+The header shows a **Model** control (a button named Model) labelled with the
+current model's display name from the embedded model-bank catalog (its id
+when the catalog has no card), initially the agent's Model and Provider, or
+"No model configured" when the agent has none; it is disabled while a reply
+streams and absent in a saved conversation's read-only history. Clicking it
+opens a picker popup with a focused search field (Search models) and up to
+50 rows of enabled chat models of enabled providers, matching the query
+case-insensitively over the model's id and display name and the provider's
+id and name; an empty query lists the first 50 ordered by provider name then
+model display name, each row showing the model name and the provider name,
+and more than 50 matches show the caption "N matches — type to narrow".
+Picking a row sets an in-memory, per-agent model and provider override for
+that agent's new chats: the header shows the picked model, "No model
+configured" clears and Send becomes available; send, regenerate and retry
+then post to `/webapi/chat/<override provider>` with the override's model and
+provider (the agent's defaults otherwise). Each agent keeps its own override
+while signed in, and signing out clears them.
 
 Sending posts to `<server>/webapi/chat/<provider>` with
 `Authorization: Bearer <access token>` (from `auth.Service.AccessToken`) and
