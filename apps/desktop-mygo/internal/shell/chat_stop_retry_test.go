@@ -480,8 +480,8 @@ func TestShellChatRetryDiscardsStreamErrorPartial(t *testing.T) {
 
 // TestShellChatRetryDisabledWhileStreamingAndAbsentInHistory checks that the
 // error line's Retry is disabled while a reply streams (and its handler
-// refuses), and that Retry is absent in read-only history (F-058) and in a
-// new chat with no failed attempt.
+// refuses), and that Retry is absent in a saved conversation with no failed
+// attempt (F-058) and in a new chat with no failed attempt.
 func TestShellChatRetryDisabledWhileStreamingAndAbsentInHistory(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -524,36 +524,38 @@ func TestShellChatRetryDisabledWhileStreamingAndAbsentInHistory(t *testing.T) {
 	f.sh.chatStreaming.Set(false)
 	f.tt.Frame()
 
-	// Selecting the saved conversation opens read-only history: the error
-	// line and Retry are gone and Retry sends nothing there.
+	// Selecting the saved conversation opens its history with the composer
+	// ready: the old error line and Retry are gone and Retry sends nothing.
 	if err := f.tt.Click("First chat"); err != nil {
 		t.Fatalf("click First chat: %v", err)
 	}
-	eventually(t, f.tt, "the read-only history", func() bool {
-		return f.tt.HasExactText("Saved question") && f.tt.HasText("Saved answer")
+	eventually(t, f.tt, "the saved conversation's messages", func() bool {
+		msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
+		return ok && !msg.Disabled &&
+			f.tt.HasExactText("Saved question") && f.tt.HasText("Saved answer")
 	})
 	for _, gone := range []string{"ProviderBizError", "the provider is down", "Could not send"} {
 		if f.tt.HasText(gone) {
-			t.Errorf("error text %q shown in read-only history; texts %q", gone, f.tt.Texts())
+			t.Errorf("error text %q shown in the saved conversation; texts %q", gone, f.tt.Texts())
 		}
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Retry"); ok {
-		t.Errorf("Retry shown in read-only history; texts %q", f.tt.Texts())
+		t.Errorf("Retry shown in a saved conversation with no failed attempt; texts %q", f.tt.Texts())
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Stop"); ok {
-		t.Errorf("Stop shown in read-only history; texts %q", f.tt.Texts())
+		t.Errorf("Stop shown in the saved conversation; texts %q", f.tt.Texts())
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); ok {
-		t.Errorf("Send shown in read-only history; texts %q", f.tt.Texts())
+	if send, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); !ok || !send.Disabled {
+		t.Errorf("Send in the saved conversation = %+v (present %v), want present and disabled", send, ok)
 	}
 	before = len(f.stub.ChatRequests())
 	f.sh.retryChatSend()
 	f.tt.Frame()
 	if got := len(f.stub.ChatRequests()); got != before {
-		t.Errorf("chat requests after retryChatSend in read-only history = %d, want %d", got, before)
+		t.Errorf("chat requests after retryChatSend in the saved conversation = %d, want %d", got, before)
 	}
 	if f.sh.chatFailed != nil {
-		t.Errorf("failed attempt kept after opening read-only history")
+		t.Errorf("failed attempt kept after opening a saved conversation")
 	}
 
 	// A new chat has the composer again and still no Retry.

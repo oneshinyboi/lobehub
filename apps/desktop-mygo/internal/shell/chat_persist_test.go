@@ -83,7 +83,8 @@ func requireInput(t *testing.T, what string, input map[string]any, want map[stri
 // new topic id, saves the assistant reply {role: assistant} once it
 // completes, and reloads the Conversations list (topic.getTopics) so the new
 // conversation shows under its title. The chat stays writable in memory, and
-// selecting the conversation shows the read-only history the server saved.
+// selecting the conversation shows the history the server saved with the
+// composer ready to continue it.
 func TestShellChatFirstSendSavesConversation(t *testing.T) {
 	const first = "The quick brown fox jumps over the lazy dog and keeps on running far"
 	wantTitle := string([]rune(first)[:history.TitleRunes])
@@ -148,8 +149,8 @@ func TestShellChatFirstSendSavesConversation(t *testing.T) {
 	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); !ok {
 		t.Errorf("composer missing after the first send; texts %q", f.tt.Texts())
 	}
-	if f.tt.HasExactText("Read-only history — start a new chat to write") {
-		t.Errorf("the chat turned read-only after the first send; texts %q", f.tt.Texts())
+	if f.tt.HasText("start a new chat to write") {
+		t.Errorf("a read-only note shown after the first send; texts %q", f.tt.Texts())
 	}
 	ms := f.sh.chatMessages.Peek()
 	if len(ms) != 2 || ms[0].role != "user" || ms[1].role != "assistant" || ms[1].text.Peek() != "Saved reply." {
@@ -159,15 +160,20 @@ func TestShellChatFirstSendSavesConversation(t *testing.T) {
 		t.Errorf("save error after a successful save = %q, want none", f.sh.chatSaveErr.Peek())
 	}
 
-	// Selecting the conversation shows the read-only history the server
-	// saved: the user's message and the assistant's reply.
+	// Selecting the conversation shows the history the server saved — the
+	// user's message and the assistant's reply — with the composer ready to
+	// continue it.
 	if err := f.tt.Click(wantTitle); err != nil {
 		t.Fatalf("click the new conversation: %v", err)
 	}
 	eventually(t, f.tt, "the saved conversation's history", func() bool {
-		return f.tt.HasExactText("Read-only history — start a new chat to write") &&
+		msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
+		return ok && !msg.Disabled &&
 			f.tt.HasText("Saved reply.") && len(f.sh.chatMessages.Peek()) == 2
 	})
+	if f.tt.HasText("start a new chat to write") {
+		t.Errorf("a read-only note shown in the saved conversation; texts %q", f.tt.Texts())
+	}
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != wantTitle {
 		t.Errorf("headings after selecting the new conversation = %q, want [%s]", hs, wantTitle)
 	}

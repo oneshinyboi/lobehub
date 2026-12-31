@@ -240,23 +240,25 @@ func (sh *Shell) modelControlLabel() string {
 }
 
 // modelControlVisible reports whether the header shows the Model control:
-// in the Agents section with a new chat open. A saved conversation's
-// read-only history has none.
+// in the Agents section with a chat open — a new chat or a selected saved
+// conversation, which sends with the same model override.
 func (sh *Shell) modelControlVisible() bool {
-	if sh.chatOpen == nil || sh.chatTopicId == nil || sh.selected == nil {
+	if sh.chatOpen == nil || sh.selected == nil {
 		return false
 	}
-	return sh.current().ID == "agents" && sh.chatOpen.Get() && sh.chatTopicId.Get() == ""
+	return sh.current().ID == "agents" && sh.chatOpen.Get()
 }
 
 // modelControl builds the header's Model control: a button named "Model"
-// labelled with the current model, disabled while a reply streams, that
-// opens the model picker popup.
+// labelled with the current model, disabled while a reply streams or the
+// composer is disabled, that opens the model picker popup.
 func (sh *Shell) modelControl() {
 	btn := ui.Button(func() string { return sh.modelControlLabel() }).Key("chat-model")
 	btn.Label("Model")
 	btn.Style(modelControlButton)
-	btn.Disabled(func() bool { return sh.chatStreaming != nil && sh.chatStreaming.Get() })
+	btn.Disabled(func() bool {
+		return (sh.chatStreaming != nil && sh.chatStreaming.Get()) || sh.chatComposerDisabled()
+	})
 	btn.OnClick(sh.toggleModelPicker)
 	ui.Popover(btn, sh.chatModelOpen, func(panel ui.Element) {
 		panel.Style(modelPickerPanel)

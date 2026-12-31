@@ -251,8 +251,8 @@ func TestShellChatStatsAbsentWithoutEvents(t *testing.T) {
 	})
 }
 
-// TestShellChatStatsHistoryKeepsNoLine checks that read-only history
-// messages loaded from the server keep no stats line.
+// TestShellChatStatsHistoryKeepsNoLine checks that saved history messages
+// loaded from the server keep no stats line.
 func TestShellChatStatsHistoryKeepsNoLine(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -268,12 +268,13 @@ func TestShellChatStatsHistoryKeepsNoLine(t *testing.T) {
 	if err := f.tt.Click("Saved chat"); err != nil {
 		t.Fatalf("click Saved chat: %v", err)
 	}
-	eventually(t, f.tt, "the read-only history", func() bool {
-		return f.tt.HasExactText("Saved question") && f.tt.HasText("Saved answer") &&
-			f.tt.HasText("Read-only history")
+	eventually(t, f.tt, "the saved conversation's messages", func() bool {
+		msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
+		return ok && !msg.Disabled &&
+			f.tt.HasExactText("Saved question") && f.tt.HasText("Saved answer")
 	})
 	if got := chatStatsTexts(f.tt); len(got) != 0 {
-		t.Errorf("stats texts in read-only history = %q, want none", got)
+		t.Errorf("stats texts in saved history = %q, want none", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

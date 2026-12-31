@@ -140,11 +140,11 @@ type Shell struct {
 	chatMessagesErr    *ui.Signal[string]
 	chatHistoryMsgs    []history.Message
 
-	// chatSaveTopicId is the server conversation the open in-memory chat
-	// saves its messages to, "" until its first send creates it.
-	// chatSaveErr is the error line a failed save shows in the chat, and
-	// chatSaveLive marks whether the chat a reply's save belongs to is still
-	// the open one.
+	// chatSaveTopicId is the server conversation the open chat saves its
+	// messages to: a selected saved topic's id, or the topic its first send
+	// created for a new chat ("" until then). chatSaveErr is the error line
+	// a failed save shows in the chat, and chatSaveLive marks whether the
+	// chat a reply's save belongs to is still the open one.
 	chatSaveTopicId string
 	chatSaveErr     *ui.Signal[string]
 	chatSaveLive    *chatSaveLive
@@ -161,9 +161,8 @@ type Shell struct {
 	chatTopicBusy      *ui.Signal[string]
 	chatTopicActionErr *ui.Signal[string]
 
-	// chatComposer is the new chat's Message field, when it shows: Edit
-	// gives it the focus. It is nil while a saved topic's read-only history
-	// shows instead.
+	// chatComposer is the chat's Message field, under a new chat and under
+	// a selected saved conversation's messages: Edit gives it the focus.
 	chatComposer *ui.TextAreaElement
 
 	// chatModelOverride is the open agent's model choice from the picker,

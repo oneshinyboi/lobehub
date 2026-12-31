@@ -1,0 +1,81 @@
+package shell
+
+import (
+	"strings"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
+)
+
+var chatField = s.Of(
+	s.BorderWidth(1),
+	s.BorderColor(s.Palette.Border),
+	s.Radius(16),
+	s.Padding(10),
+	s.Gap(8),
+	s.Align(s.Stretch),
+)
+
+// chatComposerDisabled reports, for a binding, whether the composer is
+// disabled: while a selected conversation's messages are loading and after
+// their load failed (until Retry succeeds).
+func (sh *Shell) chatComposerDisabled() bool {
+	if sh.chatMessagesStatus == nil {
+		return false
+	}
+	status := sh.chatMessagesStatus.Get()
+	return status == history.Loading || status == history.Error
+}
+
+// chatComposerDisabledPeek is chatComposerDisabled for event handlers,
+// reading the status without subscribing.
+func (sh *Shell) chatComposerDisabledPeek() bool {
+	if sh.chatMessagesStatus == nil {
+		return false
+	}
+	status := sh.chatMessagesStatus.Peek()
+	return status == history.Loading || status == history.Error
+}
+
+// chatComposerView is the F-052 composer: a TextArea for the message, a
+// TokenField for context chips and Send (or Stop while a reply streams). It
+// shows under a new chat and under a selected conversation's loaded
+// messages; while those messages load or after their load failed the whole
+// composer is disabled.
+func (sh *Shell) chatComposerView() {
+	ui.OnCleanup(func() { sh.chatComposer = nil })
+	col := ui.Column().Style(chatField)
+	col.Disabled(func() bool { return sh.chatComposerDisabled() })
+	col.Children(func() {
+		ta := ui.TextArea(sh.chatInput).Lines(1, 6).Placeholder("Message")
+		ta.Style(s.MinHeight(0), s.Width(s.Fill))
+		ta.Disabled(func() bool { return sh.chatComposerDisabled() })
+		ta.OnSubmit(sh.chatSend)
+		ta.OnTextKey(func(k ui.TextKey) bool {
+			if k.Key == ui.KeyEnter && k.Mods == 0 {
+				sh.chatSend()
+				return true
+			}
+			return false
+		})
+		ta.Label("Message")
+		ta.AutoFocus()
+		sh.chatComposer = ta
+		ui.Row().Style(chatRow).Children(func() {
+			ui.TokenField(sh.chatTokens, []string(nil)).Placeholder("Add context").Label("Context").Style(s.Width(280))
+			ui.Spacer()
+			ui.Show(func() bool { return sh.chatStreaming.Get() }, func() {
+				ui.PrimaryButton("Stop").Key("chat-stop").OnClick(sh.stopChatStream)
+			}, func() {
+				ui.PrimaryButton("Send").Key("chat-send").
+					Disabled(func() bool {
+						return sh.chatComposerDisabled() || !sh.chatModel().configured() ||
+							strings.TrimSpace(sh.chatInput.Get()) == ""
+					}).
+					OnClick(sh.chatSend)
+			})
+		})
+	})
+}

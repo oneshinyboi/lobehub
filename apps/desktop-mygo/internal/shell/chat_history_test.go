@@ -200,12 +200,13 @@ func TestShellChatConversationsErrorRetry(t *testing.T) {
 	}
 }
 
-// TestShellChatSelectTopicShowsMessagesReadOnly checks selecting a
+// TestShellChatSelectTopicShowsMessagesWithComposer checks selecting a
 // conversation: message.getMessages loads its messages into the message
 // list (user plain, assistant Markdown, server order), the header shows the
-// topic title ("Untitled" when empty), and the composer is replaced by the
-// read-only note and New chat, which returns to the empty F-052 composer.
-func TestShellChatSelectTopicShowsMessagesReadOnly(t *testing.T) {
+// topic title ("Untitled" when empty), the normal composer (Message field,
+// Context, Send, Model control) shows enabled under them with New chat, and
+// New chat returns to the empty F-052 composer.
+func TestShellChatSelectTopicShowsMessagesWithComposer(t *testing.T) {
 	userText := "**plain user**"
 	assistantText := "Answer with **bold** text"
 	secondText := "Second line"
@@ -269,15 +270,26 @@ func TestShellChatSelectTopicShowsMessagesReadOnly(t *testing.T) {
 		}
 	}
 
-	// The composer is replaced by the read-only note and New chat.
-	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); ok {
-		t.Errorf("Message composer shown while reading history; texts %q", f.tt.Texts())
+	// The normal composer shows under the loaded messages, enabled, with
+	// the Model control and New chat; the old note is gone.
+	msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
+	if !ok {
+		t.Fatalf("Message composer missing in the selected conversation; texts %q", f.tt.Texts())
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); ok {
-		t.Errorf("Send shown while reading history; texts %q", f.tt.Texts())
+	if msg.Disabled {
+		t.Errorf("Message composer disabled after the messages loaded: %+v", msg)
 	}
-	if !f.tt.HasExactText("Read-only history — start a new chat to write") {
-		t.Errorf("read-only note missing; texts %q", f.tt.Texts())
+	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Context"); !ok {
+		t.Errorf("Context token field missing in the selected conversation; texts %q", f.tt.Texts())
+	}
+	if send, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); !ok || !send.Disabled {
+		t.Errorf("Send in the selected conversation = %+v (present %v), want present and disabled (empty text)", send, ok)
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Model"); !ok {
+		t.Errorf("Model control missing in the selected conversation; texts %q", f.tt.Texts())
+	}
+	if f.tt.HasText("start a new chat to write") {
+		t.Errorf("read-only history note still shown in the selected conversation; texts %q", f.tt.Texts())
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New chat"); !ok {
 		t.Errorf("New chat button missing; texts %q", f.tt.Texts())
@@ -317,9 +329,12 @@ func TestShellChatSelectTopicShowsMessagesReadOnly(t *testing.T) {
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Researcher" {
 		t.Errorf("headings %q after New chat, want [Researcher]", hs)
 	}
-	msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
+	msg, ok = f.tt.AccessByRole(ui.RoleTextField, "Message")
 	if !ok {
 		t.Fatalf("Message composer missing after New chat; texts %q", f.tt.Texts())
+	}
+	if msg.Disabled {
+		t.Errorf("Message composer disabled in a new chat: %+v", msg)
 	}
 	if msg.Value != "" {
 		t.Errorf("composer value after New chat = %q, want empty", msg.Value)
@@ -331,7 +346,6 @@ func TestShellChatSelectTopicShowsMessagesReadOnly(t *testing.T) {
 		t.Errorf("messages after New chat = %d, want 0", len(ms))
 	}
 	for _, unwanted := range []string{
-		"Read-only history — start a new chat to write",
 		"Second line",
 		untitledReply,
 	} {
@@ -411,7 +425,6 @@ func TestShellChatHistorySignOutClears(t *testing.T) {
 		"First chat",
 		"Saved answer",
 		"Conversations",
-		"Read-only history — start a new chat to write",
 	} {
 		if f.tt.HasText(unwanted) {
 			t.Errorf("%q shown after Sign out; texts %q", unwanted, f.tt.Texts())

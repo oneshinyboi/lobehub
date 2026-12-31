@@ -387,10 +387,10 @@ func TestShellChatEditDeleteDisabledWhileStreaming(t *testing.T) {
 	}
 }
 
-// TestShellChatHistoryHasNoEditOrDelete checks that a selected saved
-// conversation keeps its read-only history: every message has Copy and
-// there is no Edit and no Delete; edit and delete calls leave history
-// untouched and send nothing.
+// TestShellChatHistoryHasNoEditOrDelete checks that the history a selected
+// saved conversation loads keeps Copy only: no Edit and no Delete; edit
+// and delete calls leave that history untouched and send nothing, while
+// the composer shows ready to continue the conversation.
 func TestShellChatHistoryHasNoEditOrDelete(t *testing.T) {
 	const userText = "Saved **question**"
 	const assistantText = "Saved **answer**"
@@ -413,13 +413,13 @@ func TestShellChatHistoryHasNoEditOrDelete(t *testing.T) {
 			len(buttonsNamed(f.tt, "Copy")) == 2
 	})
 	if got := len(messageButtonsNamed(f.tt, "Edit")); got != 0 {
-		t.Errorf("Edit buttons in read-only history = %d, want 0; texts %q", got, f.tt.Texts())
+		t.Errorf("Edit buttons in saved history = %d, want 0; texts %q", got, f.tt.Texts())
 	}
 	if got := len(messageButtonsNamed(f.tt, "Delete")); got != 0 {
-		t.Errorf("Delete buttons in read-only history = %d, want 0; texts %q", got, f.tt.Texts())
+		t.Errorf("Delete buttons in saved history = %d, want 0; texts %q", got, f.tt.Texts())
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Regenerate"); ok {
-		t.Errorf("Regenerate shown in read-only history; texts %q", f.tt.Texts())
+		t.Errorf("Regenerate shown in saved history; texts %q", f.tt.Texts())
 	}
 
 	beforeReqs := len(f.stub.Requests())
@@ -435,16 +435,20 @@ func TestShellChatHistoryHasNoEditOrDelete(t *testing.T) {
 		t.Errorf("history messages after edit/delete calls = %+v, want %+v (unchanged)", got, want)
 	}
 	if ms := f.sh.chatMessages.Peek(); len(ms) != 2 || !ms[0].fromHistory || !ms[1].fromHistory {
-		t.Errorf("history messages lost their read-only mark after edit/delete calls")
+		t.Errorf("history messages lost their saved-history mark after edit/delete calls")
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); ok {
-		t.Errorf("Message composer shown in read-only history; texts %q", f.tt.Texts())
+	msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
+	if !ok {
+		t.Fatalf("Message composer missing in the selected conversation; texts %q", f.tt.Texts())
+	}
+	if msg.Disabled {
+		t.Errorf("Message composer disabled after the messages loaded: %+v", msg)
 	}
 	if got := len(f.stub.Requests()); got != beforeReqs {
 		t.Errorf("API requests after history edit/delete calls = %d, want %d", got, beforeReqs)
 	}
 	if got := len(f.stub.ChatRequests()); got != 0 {
-		t.Errorf("chat requests from read-only history = %d, want 0", got)
+		t.Errorf("chat requests from saved history = %d, want 0", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

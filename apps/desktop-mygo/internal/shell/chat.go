@@ -72,23 +72,11 @@ var (
 		s.Gap(8),
 		s.Align(s.Center),
 	)
-	chatField = s.Of(
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Radius(16),
-		s.Padding(10),
-		s.Gap(8),
-		s.Align(s.Stretch),
-	)
 	chatBubble = s.Of(
 		s.Padding(8, 12),
 		s.Radius(14),
 		s.Background(s.Palette.Surface),
 		s.MaxWidth(520),
-	)
-	readOnlyNote = s.Of(
-		s.FontSize(14),
-		s.TextColor(s.Palette.TextMuted),
 	)
 	chatActions = s.Of(
 		s.Direction(s.Horizontal),
@@ -207,8 +195,8 @@ type chatMessage struct {
 	id   int
 	role chat.Role
 	mine bool
-	// fromHistory marks a message loaded from a saved topic: history is
-	// read-only and never regenerates.
+	// fromHistory marks a message loaded from a saved topic: loaded
+	// history is never edited, deleted or regenerated.
 	fromHistory bool
 	// text is the message's answer text.
 	text *ui.Signal[string]
@@ -415,6 +403,10 @@ func (sh *Shell) bindHistory() {
 // applyHistory mirrors a history state into the view's signals. It runs on
 // the main thread, from a posted callback.
 func (sh *Shell) applyHistory(st history.State) {
+	prevTopicId := ""
+	if sh.chatTopicId != nil {
+		prevTopicId = sh.chatTopicId.Peek()
+	}
 	sh.chatTopics.Set(st.Topics)
 	sh.chatTopicsStatus.Set(st.TopicsStatus)
 	sh.chatTopicsError.Set(st.TopicsError)
@@ -425,6 +417,19 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.chatTitle.Set(history.TopicTitle(st.SelectedTopicTitle))
 	} else if sh.chatOpen != nil && sh.chatOpen.Peek() {
 		sh.chatTitle.Set(sh.chatAgentTitle)
+	}
+	// The selected conversation leaving the history (deleted from the
+	// list, or signing out) returns the chat to a new conversation: a
+	// reply in flight and the last error or failed attempt end, and the
+	// chat's saves start fresh instead of writing into the old topic.
+	if prevTopicId != "" && st.SelectedTopicId == "" {
+		sh.cancelChatStream()
+		sh.chatStreaming.Set(false)
+		sh.chatError.Set("")
+		sh.chatFailed = nil
+		sh.chatInput.Set("")
+		sh.chatTokens.Set(nil)
+		sh.resetChatSave()
 	}
 	if !slices.Equal(st.Messages, sh.chatHistoryMsgs) {
 		sh.setHistoryMessages(st.Messages)
@@ -459,8 +464,10 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 }
 
 // selectTopic opens the selected conversation: its messages replace the
-// message list, the header shows its title (or "Untitled"), and the
-// composer gives way to the read-only note and New chat.
+// message list while the normal composer stays under them (disabled until
+// they load), the header shows its title (or "Untitled"), and the
+// conversation's saves go into its topic id — sends never create a new
+// topic.
 func (sh *Shell) selectTopic(t history.Topic) {
 	if sh.hist == nil || sh.chatAgentId == "" {
 		return
@@ -478,6 +485,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.chatMessagesStatus.Set(history.Loading)
 	sh.chatMessagesErr.Set("")
 	sh.resetChatSave()
+	sh.chatSaveTopicId = t.Id
 	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
 }
 
@@ -600,9 +608,6 @@ func (sh *Shell) retryChatSend() {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() || sh.chatCtx == nil {
 		return
 	}
-	if sh.chatTopicId != nil && sh.chatTopicId.Peek() != "" {
-		return
-	}
 	if sh.chatStreaming == nil || sh.chatStreaming.Peek() || !sh.chatModelPeek().configured() {
 		return
 	}
@@ -618,9 +623,9 @@ func (sh *Shell) retryChatSend() {
 }
 
 // chatView is the Agents section with a chat open: the conversations column
-// left of the message column, the message list, the error lines and either
-// the F-052 composer (a new chat) or the read-only note with New chat (a
-// selected conversation).
+// left of the message column, the message list, the error lines, the F-052
+// composer (disabled while a selected conversation's messages load or after
+// their load failed) and, for a selected conversation, the New chat control.
 func (sh *Shell) chatView() {
 	ui.Column().Style(chatColumn).Children(func() {
 		ui.Row().Style(chatRow).Children(func() {
@@ -641,9 +646,7 @@ func (sh *Shell) chatView() {
 					ui.Text(func() string { return sh.chatMessagesErr.Get() }).Key("chat-messages-error").Style(alertText)
 					ui.Button("Retry").Key("chat-messages-retry").OnClick(sh.retryMessages)
 				})
-				ui.Show(func() bool {
-					return sh.chatError.Get() != "" && (sh.chatTopicId == nil || sh.chatTopicId.Get() == "")
-				}, func() {
+				ui.Show(func() bool { return sh.chatError.Get() != "" }, func() {
 					ui.Row().Style(chatRow).Children(func() {
 						ui.Text(func() string { return sh.chatError.Get() }).Key("chat-error").Style(alertText)
 						ui.Button("Retry").Key("chat-retry").
@@ -654,15 +657,13 @@ func (sh *Shell) chatView() {
 				ui.Show(func() bool { return sh.chatSaveErr != nil && sh.chatSaveErr.Get() != "" }, func() {
 					ui.Text(func() string { return sh.chatSaveErr.Get() }).Key("chat-save-error").Style(alertText)
 				})
-				ui.Show(func() bool { return sh.chatTopicId.Get() == "" }, func() {
-					sh.chatComposerView()
-				}, func() {
+				ui.Show(func() bool { return sh.chatTopicId.Get() != "" }, func() {
 					ui.Row().Style(chatRow).Children(func() {
-						ui.Text("Read-only history — start a new chat to write").Key("chat-readonly").Style(readOnlyNote)
 						ui.Spacer()
 						ui.Button("New chat").Key("new-chat").OnClick(sh.newChat)
 					})
 				})
+				sh.chatComposerView()
 			})
 		})
 	})
@@ -695,40 +696,6 @@ func (sh *Shell) conversationsColumnView() {
 		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Error }, func() {
 			ui.Text(func() string { return sh.chatTopicsError.Get() }).Key("chat-topics-error").Style(alertText)
 			ui.Button("Retry").Key("chat-topics-retry").OnClick(sh.retryTopics)
-		})
-	})
-}
-
-// chatComposerView is the F-052 composer: a TextArea for the message, a
-// TokenField for context chips and Send.
-func (sh *Shell) chatComposerView() {
-	ui.OnCleanup(func() { sh.chatComposer = nil })
-	ui.Column().Style(chatField).Children(func() {
-		ta := ui.TextArea(sh.chatInput).Lines(1, 6).Placeholder("Message")
-		ta.Style(s.MinHeight(0), s.Width(s.Fill))
-		ta.OnSubmit(sh.chatSend)
-		ta.OnTextKey(func(k ui.TextKey) bool {
-			if k.Key == ui.KeyEnter && k.Mods == 0 {
-				sh.chatSend()
-				return true
-			}
-			return false
-		})
-		ta.Label("Message")
-		ta.AutoFocus()
-		sh.chatComposer = ta
-		ui.Row().Style(chatRow).Children(func() {
-			ui.TokenField(sh.chatTokens, []string(nil)).Placeholder("Add context").Label("Context").Style(s.Width(280))
-			ui.Spacer()
-			ui.Show(func() bool { return sh.chatStreaming.Get() }, func() {
-				ui.PrimaryButton("Stop").Key("chat-stop").OnClick(sh.stopChatStream)
-			}, func() {
-				ui.PrimaryButton("Send").Key("chat-send").
-					Disabled(func() bool {
-						return !sh.chatModel().configured() || strings.TrimSpace(sh.chatInput.Get()) == ""
-					}).
-					OnClick(sh.chatSend)
-			})
 		})
 	})
 }
@@ -796,8 +763,8 @@ func (sh *Shell) chatToolCallCard(c chat.ToolCall) {
 // chatReplyStats renders the muted stats line under an assistant message's
 // actions row: the reply's total tokens, generation speed and time to first
 // token as the server reported them, shown once the reply is done. While the
-// reply streams, when the server reported no stat, and for a read-only
-// history message, nothing shows.
+// reply streams, when the server reported no stat, and for a message loaded
+// from a saved conversation, nothing shows.
 func (sh *Shell) chatReplyStats(m *chatMessage) {
 	if m == nil || m.fromHistory || m.stats == nil || m.done == nil {
 		return
@@ -888,25 +855,25 @@ func (sh *Shell) chatMessageActions(m *chatMessage) {
 	})
 }
 
-// canEdit reports whether m can be edited: a user message of a new
-// (in-memory) chat, never one loaded from a saved topic.
+// canEdit reports whether m can be edited: a user message sent in this
+// chat (a new chat or a selected conversation), never one loaded from a
+// saved topic.
 func (sh *Shell) canEdit(m *chatMessage) bool {
 	return m != nil && !m.fromHistory && m.role == chat.RoleUser
 }
 
 // canDelete reports whether m can be deleted: any user or assistant message
-// of a new (in-memory) chat. Messages loaded from a saved topic stay
-// read-only.
+// sent in this chat. Messages loaded from a saved topic stay unedited.
 func (sh *Shell) canDelete(m *chatMessage) bool {
 	return m != nil && !m.fromHistory && (m.role == chat.RoleUser || m.role == chat.RoleAssistant)
 }
 
-// editChatMessage edits a user message of a new chat: that message and every
-// message after it leave the conversation, its text replaces the composer's
-// text and the composer takes the focus. Nothing is sent until the user
-// sends the message, which then carries the remaining conversation and the
-// new user text through the F-052 path. Saved-topic history never edits, and
-// a reply in flight keeps Edit disabled.
+// editChatMessage edits a user message sent in this chat: that message and
+// every message after it leave the conversation, its text replaces the
+// composer's text and the composer takes the focus. Nothing is sent until
+// the user sends the message, which then carries the remaining conversation
+// and the new user text through the F-052 path. History loaded from a saved
+// topic never edits, and a reply in flight keeps Edit disabled.
 func (sh *Shell) editChatMessage(target *chatMessage) {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
@@ -929,10 +896,10 @@ func (sh *Shell) editChatMessage(target *chatMessage) {
 	}
 }
 
-// deleteChatMessage removes a message of a new chat from the conversation,
-// keeping the other messages in order. It sends no request and never touches
-// a saved topic's read-only history; a reply in flight keeps Delete
-// disabled.
+// deleteChatMessage removes a message sent in this chat from the
+// conversation, keeping the other messages in order. It sends no request
+// and never touches history loaded from a saved topic; a reply in flight
+// keeps Delete disabled.
 func (sh *Shell) deleteChatMessage(target *chatMessage) {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
@@ -948,10 +915,10 @@ func (sh *Shell) deleteChatMessage(target *chatMessage) {
 	sh.chatError.Set("")
 }
 
-// canRegenerate reports whether m is the last assistant message of a new
-// chat, with a user message before it, and the open agent has a Provider
-// and Model to send a request. Messages loaded from a saved topic never
-// regenerate: history stays read-only.
+// canRegenerate reports whether m is the last assistant message sent in
+// this chat, with a user message before it, and the open agent has a
+// Provider and Model to send a request. Messages loaded from a saved topic
+// never regenerate.
 func (sh *Shell) canRegenerate(m *chatMessage) bool {
 	if m == nil || m.fromHistory || m.role != chat.RoleAssistant || !sh.chatModel().configured() {
 		return false
@@ -1004,6 +971,9 @@ func (sh *Shell) chatSend() {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
 	}
+	if sh.chatComposerDisabledPeek() {
+		return
+	}
 	if sh.chatStreaming.Peek() || !sh.chatModelPeek().configured() {
 		return
 	}
@@ -1029,10 +999,11 @@ func (sh *Shell) chatSend() {
 	sh.startChatReply(history, text, true)
 }
 
-// regenerateLastReply replaces the last assistant reply of a new chat: the
-// reply leaves the message list and the user message before it is sent
+// regenerateLastReply replaces the last assistant reply sent in this chat:
+// the reply leaves the message list and the user message before it is sent
 // again through the F-052 path, with the conversation up to that user
-// message as the request's messages. Saved-topic history never regenerates.
+// message as the request's messages. Messages loaded from a saved topic
+// never regenerate.
 func (sh *Shell) regenerateLastReply() {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return

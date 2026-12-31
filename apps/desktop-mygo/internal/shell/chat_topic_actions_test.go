@@ -336,7 +336,7 @@ func TestShellChatRenameTopicFailureKeepsTitle(t *testing.T) {
 // topic.removeTopic {id} as a superjson POST with the Bearer token, removes
 // the row, and when the deleted conversation was the selected one the chat
 // returns to a new chat — header back to the agent, the composer shown, the
-// read-only history gone.
+// saved history gone.
 func TestShellChatDeleteTopicConfirmRemovesSelected(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -391,7 +391,6 @@ func TestShellChatDeleteTopicConfirmRemovesSelected(t *testing.T) {
 	for _, unwanted := range []string{
 		"First chat",
 		"Saved answer",
-		"Read-only history — start a new chat to write",
 		"Confirm",
 		"Cancel",
 	} {

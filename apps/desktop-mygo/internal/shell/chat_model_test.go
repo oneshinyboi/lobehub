@@ -12,8 +12,7 @@ import (
 )
 
 // modelButton returns the header's Model control: the button named "Model",
-// present in a new chat and absent in a saved conversation's read-only
-// history.
+// present in a new chat and in a selected saved conversation.
 func modelButton(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 	t.Helper()
 	btn, ok := tt.AccessByRole(ui.RoleButton, "Model")
@@ -738,11 +737,11 @@ func TestShellChatModelControlDisabledWhileStreaming(t *testing.T) {
 	}
 }
 
-// TestShellChatModelControlAbsentInReadOnlyHistory checks that a saved
-// conversation's read-only history has no Model control (nor does the picker
-// open there), and that New chat brings the control back with the agent's
-// override.
-func TestShellChatModelControlAbsentInReadOnlyHistory(t *testing.T) {
+// TestShellChatModelControlInSavedTopic checks that a selected saved
+// conversation shows the Model control like a new chat, keeps the agent's
+// picked override, lets the picker change it there, and that New chat keeps
+// the override.
+func TestShellChatModelControlInSavedTopic(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
@@ -757,15 +756,22 @@ func TestShellChatModelControlAbsentInReadOnlyHistory(t *testing.T) {
 	if err := f.tt.Click("First chat"); err != nil {
 		t.Fatalf("click First chat: %v", err)
 	}
-	eventually(t, f.tt, "the topic's messages", func() bool { return f.tt.HasText("Saved answer") })
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Model"); ok {
-		t.Errorf("Model control shown in read-only history; texts %q", f.tt.Texts())
+	eventually(t, f.tt, "the topic's messages and enabled Model control", func() bool {
+		btn, ok := f.tt.AccessByRole(ui.RoleButton, "Model")
+		return ok && !btn.Disabled && f.tt.HasText("Saved answer")
+	})
+	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
+		t.Errorf("model label in the saved conversation = %q, want DeepSeek V4 Pro (the agent's override kept)", got)
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Search models"); ok {
-		t.Errorf("model picker shown in read-only history; texts %q", f.tt.Texts())
+		t.Errorf("model picker shown before clicking Model; texts %q", f.tt.Texts())
 	}
-	if f.tt.HasExactText("DeepSeek V4 Pro") || f.tt.HasExactText("No model configured") {
-		t.Errorf("a model label shown in read-only history; texts %q", f.tt.Texts())
+
+	// The picker opens in the saved conversation and changes the model
+	// sends there use.
+	pickModel(t, f.tt, "claude-fable-5", "Claude Fable 5")
+	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5" {
+		t.Errorf("model label after picking in the saved conversation = %q, want Claude Fable 5", got)
 	}
 
 	if err := f.tt.Click("New chat"); err != nil {
@@ -773,8 +779,8 @@ func TestShellChatModelControlAbsentInReadOnlyHistory(t *testing.T) {
 	}
 	f.tt.Frame()
 	modelButton(t, f.tt)
-	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
-		t.Errorf("model label after New chat = %q, want DeepSeek V4 Pro (the agent's override kept)", got)
+	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5" {
+		t.Errorf("model label after New chat = %q, want Claude Fable 5 (the agent's override kept)", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

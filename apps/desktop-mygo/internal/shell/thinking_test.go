@@ -272,7 +272,7 @@ func TestShellChatHistoryReasoningCollapsedAndToggleable(t *testing.T) {
 		return f.tt.HasText(reasoning)
 	})
 
-	// Read-only history keeps Copy only: no Regenerate, Edit or Delete.
+	// Saved history keeps Copy only: no Regenerate, Edit or Delete.
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Regenerate"); ok {
 		t.Errorf("Regenerate shown in read-only history; texts %q", f.tt.Texts())
 	}

@@ -178,8 +178,10 @@ type Server struct {
 	requireMessagesToken string
 
 	// topicsGate, when non-nil, holds topic.getTopics answers until
-	// ReleaseTopics.
-	topicsGate chan struct{}
+	// ReleaseTopics; messagesGate, when non-nil, holds message.getMessages
+	// answers until ReleaseMessages.
+	topicsGate   chan struct{}
+	messagesGate chan struct{}
 
 	// failUpdateTopic and failRemoveTopic, when non-zero, are the HTTP
 	// status the matching mutation answers with the message.
@@ -625,6 +627,8 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		require = s.requireTopicsToken
 		fail, failMessage = s.failTopics, s.failTopicsMessage
 		gate = s.topicsGate
+	case "message.getMessages":
+		gate = s.messagesGate
 	case "topic.updateTopic":
 		require = s.requireUpdateTopicToken
 		fail, failMessage = s.failUpdateTopic, s.failUpdateTopicMessage

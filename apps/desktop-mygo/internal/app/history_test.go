@@ -64,8 +64,11 @@ func TestAppChatShowsConversationsAndMessages(t *testing.T) {
 	eventually(t, tt, "the topic's message rendered as Markdown", func() bool {
 		return tt.HasText("reply") && !tt.HasText("**reply**")
 	})
-	if !tt.HasExactText("Read-only history — start a new chat to write") {
-		t.Errorf("read-only note missing; texts %q", tt.Texts())
+	if msg, ok := tt.AccessByRole(ui.RoleTextField, "Message"); !ok || msg.Disabled {
+		t.Errorf("Message composer in the selected conversation = %+v (present %v), want present and enabled", msg, ok)
+	}
+	if tt.HasText("start a new chat to write") {
+		t.Errorf("a read-only note shown in the selected conversation; texts %q", tt.Texts())
 	}
 	reqs := stub.TRPCRequests()
 	if len(reqs) != 2 {

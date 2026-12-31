@@ -40,9 +40,10 @@ func (c *chatSaveLive) ended() bool {
 	return c.dead
 }
 
-// resetChatSave forgets the open in-memory chat's server conversation and its
-// save error: the chat is opening, closing, back to a new chat or replaced by
-// a saved topic. Saves in flight for the old chat no longer touch the shell.
+// resetChatSave forgets the open chat's server conversation and its save
+// error: the chat is opening, closing, back to a new chat or replaced by a
+// saved topic (which then records its own topic id). Saves in flight for the
+// old chat no longer touch the shell.
 func (sh *Shell) resetChatSave() {
 	if sh.chatSaveLive != nil {
 		sh.chatSaveLive.kill()
@@ -55,11 +56,11 @@ func (sh *Shell) resetChatSave() {
 }
 
 // chatSaveAttempt is what one reply attempt saves on the server: the
-// conversation (topic) it belongs to — created on the first send of a chat —
-// the user message it adds when it adds one and the assistant reply when it
-// completes. An attempt with no conversation yet creates it from the user
-// text; a failed creation saves nothing and leaves the next attempt to try
-// again.
+// conversation (topic) it belongs to — a selected saved topic or the one the
+// first send of a new chat created — the user message it adds when it adds
+// one and the assistant reply when it completes. An attempt with no
+// conversation yet creates it from the user text; a failed creation saves
+// nothing and leaves the next attempt to try again.
 type chatSaveAttempt struct {
 	sh       *Shell
 	c        *ui.Context
