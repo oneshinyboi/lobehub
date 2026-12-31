@@ -73,11 +73,33 @@ browser tool) and sync with a LobeHub server.
 4. S1 walking skeleton: sign in → workspace → agent list → chat → streamed native markdown
    → one `ui.WebView` browser tab.
 
-## After P0
+## P1 — chat core
 
-P1 chat core · P2 agents / knowledge / docs / memory · P3 device layer (the 306 IPC endpoints
-in Go, browser tool, terminal, MCP, gateway, capture) · P4 long tail (tasks, automations,
-eval, stats, dashboards, goals, 37 settings sections, hotkeys) · P5 parity ledger closes.
+Topics and history (sidebar conversation list per agent; new / rename / delete / pin; history
+load and pagination; working indicators) · streaming engine (SSE from /webapi/chat, stop,
+resume, errors) · full composer (attachments, slash commands, @ mentions, model switch,
+reasoning effort) · message rendering (markdown, reasoning block, citations, generic
+tool-call cards, error bubbles) · message actions (copy, edit & resend, delete, regenerate,
+branch, translate, TTS) · conversation branching · per-agent model select and workspace
+model settings. Defaults: model switch in P1, provider/API-key management in P2; one generic
+tool-call card in P1, bespoke tool renderers later; math/Mermaid rendering when the markdown
+slice needs it.
+
+## P2 — agents, knowledge, docs, memory
+
+Agents (list/home; create/edit: system prompt, opening message, model params, tags, avatar;
+duplicate/delete; visibility; agent settings page) · agent skills and knowledge bindings ·
+knowledge bases (create/list, document upload, chunking/embedding status, RAG settings,
+retrieval) · files and resource library (upload, list, preview, parse status) · pages and
+documents (tree/explorer, page editor, agent document pages) · memory (settings, entities and
+rules, auto-memory). Connectors / MCP / plugin settings screens are P2; their device
+execution is P3. Agent groups, channels/bots, eval, automations, share, marketplace are P4.
+
+## P3–P5
+
+P3 device layer (the 306 IPC endpoints in Go, browser tool, terminal, MCP, gateway, capture)
+· P4 long tail (tasks, automations, eval, stats, dashboards, goals, 37 settings sections,
+hotkeys, share, marketplace) · P5 parity ledger closes.
 
 ## Open questions
 
