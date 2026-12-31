@@ -1,8 +1,8 @@
 # Design — UI parity: the Electron renderer vs MyGo 1.0 + lobe-mygo
 
-Companion to decisions 030 (foundation) and 031 (extension policy). Measured 2026-12-30/31
-on this checkout, `~/work/mygo` (HEAD `cae431d`, v1.0.0-beta.19) and `~/work/lobe-mygo`
-(HEAD `301314e`).
+Companion to decisions 030 (foundation), 031 (MyGo-core policy) and 032 (lobe-mygo fork).
+Measured 2026-12-30/31 on this checkout, `~/work/mygo` (HEAD `cae431d`, v1.0.0-beta.19)
+and `~/work/lobe-mygo` (HEAD `301314e`).
 
 ## 1. What the Electron renderer draws with
 
@@ -105,10 +105,38 @@ masks exist (`ui.Mask`), the eyedropper can use the screencapture plugin, and "T
 CodeEditor, CodeDiff, Markdown, RichText, Chart, Command" are in MyGo 1.0's
 `ui` / `ui/editor` / `ui/markdown` / `ui/chart`. What remains is the port to v1.0.
 
-## 5. Fork mechanics (decision 031)
+## 5. Component gap: @lobehub/ui 6.29.2 vs lobe-mygo
+
+`@lobehub/ui` `es/` has ~127 component dirs; lobe-mygo's catalog has 70 components plus
+home/registry/guides. Comparing the two catalogues (2026-12-31), 58 `@lobehub/ui` names
+have no lobe-mygo catalog entry:
+
+- **Wrappers MyGo 1.0 already supplies** (thin): `table`, `pro-table`, `tree`,
+  `code-editor`, `code-diff`, `collapsible`, `combobox`, `video`, `html-preview`,
+  `image-gallery`, `image-grid`, `anchor`, `toc`, `button-group`, `chip-select`,
+  `descriptions`, `statistic`, `file-type-icon`, `material-file-type-icon`, `favicon`,
+  `download-button`, `elapsed-time`, `animated-number`, `diff-stat`.
+- **Effects over MyGo primitives**: `scroll-shadow` (`ui.Mask`), `progressive-blur`,
+  `mask-shadow` (`glass.Blur`, `ui.Mask`), `glide-highlight` (motion).
+- **Renderer gaps** (see §4): `math-formula`, `mermaid`, `emoji-picker`, `fluent-emoji`.
+- **Editor / business composites** (app-level or late): `editor-slash-menu`, `a2ui`,
+  `comparison-table`, `citation`, `follow-up`, `agenda`, `entity-card`, `event-card`,
+  `profile-card`, `receipt-card`, `recipe-card`, `weather-card`, `video-embed`.
+- **Providers/utilities, not widgets**: `config-provider`, `focus-scope`, `font-loader`,
+  `freeze`, `global-focus-ring`, `motion-provider`, `flex`, `img`, `meta`, `a`, `spline`.
+
+lobe-mygo has four names `@lobehub/ui` keeps inside other dirs: `input-number`,
+`input-otp`, `input-password`, `text-area`. The app also imports 222 distinct symbols from
+`@lobehub/ui` (sub-parts included); the component-level parity ledger starts from that
+import list (script: diff `node_modules/@lobehub/ui/es` against the fork's catalog on
+every `@lobehub/ui` bump).
+
+## 6. Fork mechanics
+
+MyGo core (decision 031):
 
 - Same module path: Go requires a replacement module's `module` directive to match the
-  path it replaces, so the fork keeps `module github.com/egoist/mygo`.
+  path it replaces, so the MyGo fork keeps `module github.com/egoist/mygo`.
 - Consume with `replace github.com/egoist/mygo => github.com/oneshinyboi/mygo <tag|sha>`
   in the app's go.mod (`replace` applies from the main module only).
 - Branch per patch (`lobe/<topic>`) off an upstream tag; PR upstream the same week; drop
@@ -117,7 +145,17 @@ CodeEditor, CodeDiff, Markdown, RichText, Chart, Command" are in MyGo 1.0's
   patch branch can do that lobe-mygo cannot; everything on public `ui`/`style`/`shader`
   lives outside.
 
-## 6. Still to verify
+lobe-mygo (decision 032):
+
+- Fork `github.com/oneshinyboi/lobe-mygo`; keep the upstream module path
+  `module github.com/lobehub/lobe-mygo`; the app pins
+  `replace github.com/lobehub/lobe-mygo => github.com/oneshinyboi/lobe-mygo <tag|sha>`.
+- Base on MyGo v1.0.0-beta.19; upstream PR #13 (v1.0.0-beta.13 port, 406 files,
+  +10,415/−8,659) is the reference/starting point if still unmerged.
+- Rebase components on MyGo 1.0 widgets; delete hand-rolled Table/Tree/Editor/Markdown/
+  Chart/Command instead of porting them; regenerate tokens from `@lobehub/ui` 6.29.2.
+
+## 7. Still to verify
 
 1. Spike 1: MyGo on this Niri/Wayland/RX 9070 machine (render, IME, clipboard, tray,
    global shortcuts portal, a11y, automation).

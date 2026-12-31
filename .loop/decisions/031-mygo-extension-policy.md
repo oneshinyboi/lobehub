@@ -1,8 +1,9 @@
 # 031 — Extending MyGo where LobeHub needs more: patch-queue fork, UI work in lobe-mygo
 
-Status: proposed
+Status: superseded by 032 (the user's fork target was lobe-mygo, not MyGo; the MyGo-core
+rule in §6 is carried forward)
 Date: 2026-12-31
-Relates to: 030 (native foundation), design/ui-parity-mygo.md
+Relates to: 030 (native foundation), 032 (lobe-mygo fork), design/ui-parity-mygo.md
 
 ## Context
 
