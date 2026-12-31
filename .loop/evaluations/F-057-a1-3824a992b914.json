@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-057",
+  "attempt": 1,
+  "attemptId": "F-057-a1",
+  "round": 1,
+  "sha": "3824a992b914ac475644ea5c51c9e6d4d317e122",
+  "base": "7238078064fedb0ed7efdb0f6389a9bfb0cf2627",
+  "contractHash": "ff35d862373ba4ab022cedef7ab054dd4ee43ee0c80a524b1e48553c6f32f013",
+  "changedFiles": "A\tapps/desktop-mygo/internal/catalogs/catalog_sources.sha256\nA\tapps/desktop-mygo/internal/catalogs/catalogs.gen.go\nA\tapps/desktop-mygo/internal/catalogs/catalogs.go\nA\tapps/desktop-mygo/internal/catalogs/catalogs_test.go\nA\tapps/desktop-mygo/internal/catalogs/doc.go\nA\tapps/desktop-mygo/internal/catalogs/drift_test.go\nA\tapps/desktop-mygo/internal/catalogs/model_catalog.gen.json\nA\tapps/desktop-mygo/internal/catalogs/tool_catalog.gen.json\nA\tscripts/native/gen-catalogs.ts",
+  "createdAt": "2026-12-31T09:29:45.765Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-057-a1-3824a992b914.log"
+}

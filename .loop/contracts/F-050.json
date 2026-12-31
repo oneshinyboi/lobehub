@@ -2,25 +2,59 @@
   "version": 1,
   "id": "F-050",
   "title": "Sign in with LobeHub: OIDC via the system browser, token in the OS keychain, server URL",
-  "goal": "After this ships, you can sign the native desktop app in to a LobeHub server through the system browser, and the app remembers the session without storing the token in plain files.",
-  "goalRef": "",
-  "description": "Design native-foundation.md section 4; decision 030 section 6 (AuthCtr: OIDC via the default browser plus polling, /oidc/auth with redirect_uri <server>/oidc/callback/desktop and state). Go: open the system browser, poll for completion, store the session in the OS keychain (or MyGo preferences), server URL and sign-out control. Acceptance against https://chat.veryshiny.net using the stored chat.veryshiny.net test credentials; any server URL stays configurable.",
-  "base": "45530c4bee0d550ac2b52137d09c913474e3b55f",
+  "goal": "After this ships, a user of the native LobeHub app can sign in to any configurable LobeHub server through the system browser — the app then holds the session with its tokens in the OS credential store and can sign out again — without typing a password into the app.",
+  "goalRef": ".loop/spec.md",
+  "description": "Design .loop/design/native-foundation.md section 4; decision 030 section 6. Parity oracle: apps/desktop/src/main/controllers/AuthCtr.ts, RemoteServerConfigCtr.ts and apps/desktop/src/main/utils/authorizationUrl.ts. Implement the desktop OIDC sign-in in Go under apps/desktop-mygo. Flow (same as AuthCtr): PKCE S256 (code_verifier 32 random bytes base64url, code_challenge = base64url(SHA-256(verifier))), state = 16 random bytes hex, crypto/rand. Authorization URL: <server>/oidc/auth with query client_id=lobehub-desktop, redirect_uri=<server>/oidc/callback/desktop, response_type=code, scope='profile email offline_access', prompt=consent, resource='urn:lobehub:chat', state, code_challenge, code_challenge_method=S256. Open it with mygo.Shell.OpenExternal (the system browser). Dev/test hook like Electron's LOBE_DESKTOP_AUTH_URL_FILE: when env LOBEHUB_DESKTOP_AUTH_URL_FILE is set, write the URL to that file (mode 0600, atomic rename from a temp file) and do not open a browser. Poll GET <server>/oidc/handoff?id=<state>&client=desktop every 3 s (404 = not ready; other errors abort), up to 2 minutes; parse {success, data:{payload:{code,state}}} and reject a state that is not our own. Exchange the code at POST <server>/oidc/token (application/x-www-form-urlencoded: client_id=lobehub-desktop, code, code_verifier, grant_type=authorization_code, redirect_uri) and read access_token, refresh_token, expires_in. Tokens live only in the OS credential store through mygo.Secrets (access and refresh token keys; nothing in files, logs or config). On start, stored tokens mean signed in. Refresh with grant_type=refresh_token when the access token is within 10 minutes of expiry; on success update the store; on a non-retryable failure (e.g. invalid_grant) delete the tokens and go back to signed out. Server URL: configurable, normalized (scheme+host, no trailing slash), persisted as a small JSON file under mygo.App.Path(mygo.PathUserData) (e.g. config.json), default https://app.lobehub.com; Sign out deletes the tokens and keeps the server URL. UI in the existing shell: a sign-in area (sidebar footer or the Settings section): signed out → server URL field and Sign in (Cancel while waiting); waiting → phase text (browser opened, waiting for authorization); verifying; signed in → the server and Sign out; errors inline with retry. Use MyGo ui / lobe-mygo components that the pinned version has; plain ui elements are fine where a component is missing. Tests: unit tests for the auth flow against an httptest OIDC server (PKCE challenge equals S256(verifier), state mismatch rejected, poll 404 then ready, timeout, code exchange failure, refresh, sign-out), storage tests through mygo.Secrets (MyGo's fake backend; see how apptest/mygo tests install it), and shell/app tests with ui.Tester for the sign-in states and server URL persistence in a temp dir. No network in go test. Keep the F-047 shell tests green. No new Go module dependency unless it resolves offline (GOPROXY=off in a clean worktree); stdlib, mygo and existing go.mod deps only. The real-server check in acceptance.manual uses the LobeHub credential store entry chat.veryshin.net test credentials (spelling as stored; read it at check time, never write it to a file, test or report).",
+  "base": "3824a992b914ac475644ea5c51c9e6d4d317e122",
   "branch": "feature/F-050-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The app shall sign in to a configurable LobeHub server with the same OIDC flow as the Electron desktop app: PKCE S256 and a random state, GET <server>/oidc/auth (client_id lobehub-desktop, redirect_uri <server>/oidc/callback/desktop, response_type code, scope 'profile email offline_access', prompt consent, resource urn:lobehub:chat), polling GET <server>/oidc/handoff?id=<state>&client=desktop every 3 s (404 not ready) for up to 2 minutes, then the code exchange at POST <server>/oidc/token with the PKCE verifier.",
+    "The authorization URL shall open in the system browser via mygo.Shell.OpenExternal; when LOBEHUB_DESKTOP_AUTH_URL_FILE is set, the URL is written to that file (mode 0600, atomic rename) instead and no browser is opened (the dev/test hook, like Electron's LOBE_DESKTOP_AUTH_URL_FILE).",
+    "Access and refresh tokens shall be stored only in the OS credential store via mygo.Secrets (never in plain files or logs); stored tokens make the app signed in on start; an access token within 10 minutes of expiry is refreshed with grant_type=refresh_token, and a non-retryable refresh failure clears the tokens and returns to signed out.",
+    "The server URL shall be configurable and persisted in the app's user data directory (default https://app.lobehub.com); Sign out deletes the stored tokens and returns to the signed-out state.",
+    "The shell shall show the sign-in state and controls — server URL and Sign in when signed out, progress while signing in, the signed-in server with Sign out, inline errors with retry — and tests shall cover the flow logic against an httptest OIDC server (PKCE S256 check, state mismatch, 404-to-ready polling, timeout, exchange failure, refresh, sign-out) and the shell states with ui.Tester, with no network in go test."
+  ],
+  "invariants": [
+    "The F-047 shell (window title and size, sections, sidebar switching) and all existing tests keep working.",
+    "No password is ever requested or stored by the app; tokens only through mygo.Secrets.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green offline (GOPROXY=off, no node_modules); no module dependency that does not resolve offline.",
+    "The Electron app, web app, server, generated contracts, catalogs and parity ledger are unchanged.",
+    "The credential store entry for the test server is never copied into files, tests, logs or reports."
+  ],
   "acceptance": {
-    "commands": [],
-    "manual": []
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'LOBEHUB_DESKTOP_AUTH_URL_FILE' apps/desktop-mygo/internal",
+      "grep -rq 'oidc/handoff' apps/desktop-mygo/internal"
+    ],
+    "manual": [
+      "Setup: build the app (`cd apps/desktop-mygo && go build -o /tmp/lobehub-desktop ./cmd/lobehub-desktop`); start a private headless niri desk (`niri-computer-use desk start f050`; never the operator display) and read its endpoints from `niri-computer-use desk list`. Launch the app in the desk env with the dev auth-URL hook: `LOBEHUB_DESKTOP_AUTH_URL_FILE=/tmp/f050-auth-url XDG_RUNTIME_DIR=<desk dir> WAYLAND_DISPLAY=<display> DBUS_SESSION_BUS_ADDRESS=<session bus> /tmp/lobehub-desktop`. Set the server URL to https://chat.veryshiny.net and trigger Sign in (via the app's automation socket with mygo-automation from the MyGo fork, or keyboard).\nAction: read the authorization URL from /tmp/f050-auth-url and complete the server's sign-in in a browser inside the desk (google-chrome is installed; e.g. Playwright from the repo's e2e node_modules or Chrome DevTools protocol) with the test account whose credentials live in the LobeHub credential store entry `chat.veryshin.net test credentials` (read them at check time; never write them to a file or the report).\nExpect: within a few seconds the app shows it is signed in as the test account on chat.veryshiny.net; the access and refresh tokens are in the OS credential store (MyGo Secrets) and not in any file under the app data dir; after restarting the app it is still signed in; Sign out returns to signed out and removes the tokens.\nFail if: sign-in never completes, tokens appear in plain files or logs, or the app asks for the password itself. Then `niri-computer-use desk stop f050`."
+    ]
   },
   "testPolicy": {
     "newTests": "allowed",
-    "modifyExisting": "needs_approval",
+    "modifyExisting": "allowed",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "connector OAuth webview flows (ConnectorOAuthCtr)",
+    "loading workspace, agents or any other server data (F-051 onward)",
+    "using the token in API clients beyond the auth flow's own calls",
+    "i18n/locales of the sign-in UI",
+    "marketing login, market OAuth, pairing codes and device-code flows",
+    "packaging, signing and release builds",
+    "server, web app and Electron app changes"
+  ]
 }

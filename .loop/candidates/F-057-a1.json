@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "feature": "F-057",
+  "attempt": 1,
+  "attemptId": "F-057-a1",
+  "base": "7238078064fedb0ed7efdb0f6389a9bfb0cf2627",
+  "head": "3824a992b914ac475644ea5c51c9e6d4d317e122",
+  "branch": "feature/F-057-a1",
+  "contractHash": "ff35d862373ba4ab022cedef7ab054dd4ee43ee0c80a524b1e48553c6f32f013",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/catalogs/catalog_sources.sha256",
+    "apps/desktop-mygo/internal/catalogs/catalogs.gen.go",
+    "apps/desktop-mygo/internal/catalogs/catalogs.go",
+    "apps/desktop-mygo/internal/catalogs/catalogs_test.go",
+    "apps/desktop-mygo/internal/catalogs/doc.go",
+    "apps/desktop-mygo/internal/catalogs/drift_test.go",
+    "apps/desktop-mygo/internal/catalogs/model_catalog.gen.json",
+    "apps/desktop-mygo/internal/catalogs/tool_catalog.gen.json",
+    "scripts/native/gen-catalogs.ts"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/catalog_sources.sha256"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/catalogs.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/catalogs.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/catalogs_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/doc.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/drift_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/model_catalog.gen.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/tool_catalog.gen.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "scripts/native/gen-catalogs.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T09:24:30.082Z"
+}
