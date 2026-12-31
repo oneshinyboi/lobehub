@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -88,7 +89,25 @@ var (
 		s.FontSize(14),
 		s.TextColor(s.Palette.TextMuted),
 	)
+	chatActions = s.Of(
+		s.Direction(s.Horizontal),
+		s.Gap(4),
+		s.Align(s.Center),
+	)
+	chatCopyButton = s.Of(
+		s.Padding(4),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	chatRegenerateButton = s.Of(
+		s.Padding(3, 8),
+		s.Radius(6),
+	)
 )
+
+// copyIcon is Lucide's copy icon, the glyph of each message's Copy button.
+var copyIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`))
 
 // chatMessage is one message of the open chat: the user's shown plain, the
 // assistant's rendered as native Markdown that grows while the reply
@@ -97,8 +116,11 @@ type chatMessage struct {
 	id   int
 	role chat.Role
 	mine bool
-	text *ui.Signal[string]
-	done *ui.Signal[bool]
+	// fromHistory marks a message loaded from a saved topic: history is
+	// read-only and never regenerates.
+	fromHistory bool
+	text        *ui.Signal[string]
+	done        *ui.Signal[bool]
 }
 
 // initChat sets up the chat service, the conversation history and the
@@ -239,11 +261,12 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 	for _, m := range messages {
 		sh.chatNext++
 		rendered = append(rendered, &chatMessage{
-			id:   sh.chatNext,
-			role: chat.Role(m.Role),
-			mine: m.Role == history.RoleUser,
-			text: ui.NewSignal(m.Content),
-			done: ui.NewSignal(true),
+			id:          sh.chatNext,
+			role:        chat.Role(m.Role),
+			mine:        m.Role == history.RoleUser,
+			fromHistory: true,
+			text:        ui.NewSignal(m.Content),
+			done:        ui.NewSignal(true),
 		})
 	}
 	sh.chatMessages.Set(rendered)
@@ -426,17 +449,61 @@ func (sh *Shell) chatComposerView(configured bool) {
 }
 
 // chatMessageRow renders one message: the user's plain in a bubble on the
-// right, the assistant's as Markdown with ui/markdown streaming.
+// right, the assistant's as Markdown with ui/markdown streaming, and the
+// message's action bar under it.
 func (sh *Shell) chatMessageRow(m *chatMessage) {
 	if m.mine {
-		ui.Row().Style(s.Grow(1), s.Justify(s.End)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.Align(s.End), s.Gap(2)).Children(func() {
 			ui.Text(m.text).Selectable().Style(chatBubble)
+			sh.chatMessageActions(m)
 		})
 		return
 	}
 	ui.Column().Style(s.Grow(1), s.MaxWidth(760)).Children(func() {
 		markdown.Stream(m.text, m.done, &sh.chatMD)
+		sh.chatMessageActions(m)
 	})
+}
+
+// chatMessageActions is one message's action bar: the mini icon button
+// that copies the message's raw text through MyGo's clipboard, and for the
+// last assistant reply of a new chat the Regenerate button.
+func (sh *Shell) chatMessageActions(m *chatMessage) {
+	ui.Row().Style(chatActions).Children(func() {
+		ui.ButtonBase().
+			Key("copy-" + strconv.Itoa(m.id)).
+			Label("Copy").
+			Style(chatCopyButton).
+			OnClick(func() { ui.Current().WriteClipboard(m.text.Peek()) }).
+			Children(func() {
+				ui.Icon(copyIcon).Style(s.Width(14), s.Height(14))
+			})
+		ui.Show(func() bool { return sh.canRegenerate(m) }, func() {
+			ui.Button("Regenerate").
+				Key("regenerate-" + strconv.Itoa(m.id)).
+				Style(chatRegenerateButton).
+				Disabled(func() bool { return sh.chatStreaming.Get() }).
+				OnClick(sh.regenerateLastReply)
+		})
+	})
+}
+
+// canRegenerate reports whether m is the last assistant message of a new
+// chat, with a user message before it, and the open agent has a Provider
+// and Model to send a request. Messages loaded from a saved topic never
+// regenerate: history stays read-only.
+func (sh *Shell) canRegenerate(m *chatMessage) bool {
+	if m == nil || m.fromHistory || m.role != chat.RoleAssistant || !sh.chatAgent.Configured() {
+		return false
+	}
+	if sh.chatMessages == nil {
+		return false
+	}
+	ms := sh.chatMessages.Get()
+	if len(ms) < 2 || ms[len(ms)-1] != m || ms[len(ms)-2].role != chat.RoleUser {
+		return false
+	}
+	return true
 }
 
 // removeChatMessage takes target out of the message list.
@@ -452,15 +519,20 @@ func (sh *Shell) removeChatMessage(target *chatMessage) {
 	})
 }
 
-// chatHistory returns every prior user and assistant message of the open
-// conversation, in order, for the next request's messages.
-func (sh *Shell) chatHistory() []chat.Message {
-	ms := sh.chatMessages.Peek()
+// chatHistoryOf converts messages to the request's history messages, in
+// order.
+func chatHistoryOf(ms []*chatMessage) []chat.Message {
 	out := make([]chat.Message, 0, len(ms))
 	for _, m := range ms {
 		out = append(out, chat.Message{Role: m.role, Content: m.text.Peek()})
 	}
 	return out
+}
+
+// chatHistory returns every prior user and assistant message of the open
+// conversation, in order, for the next request's messages.
+func (sh *Shell) chatHistory() []chat.Message {
+	return chatHistoryOf(sh.chatMessages.Peek())
 }
 
 // chatSend sends the composer's message: it adds the user's message and an
@@ -480,14 +552,11 @@ func (sh *Shell) chatSend() {
 		return
 	}
 	history := sh.chatHistory()
-	agent := sh.chatAgent
-	c := sh.chatCtx
-	if c == nil {
+	if sh.chatCtx == nil {
 		return
 	}
 
 	sh.chatInput.Set("")
-	sh.chatError.Set("")
 	sh.chatNext++
 	user := &chatMessage{
 		id:   sh.chatNext,
@@ -496,6 +565,49 @@ func (sh *Shell) chatSend() {
 		text: ui.NewSignal(text),
 		done: ui.NewSignal(true),
 	}
+	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, user) })
+	sh.startChatReply(history, text)
+}
+
+// regenerateLastReply replaces the last assistant reply of a new chat: the
+// reply leaves the message list and the user message before it is sent
+// again through the F-052 path, with the conversation up to that user
+// message as the request's messages. Saved-topic history never regenerates.
+func (sh *Shell) regenerateLastReply() {
+	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
+		return
+	}
+	if sh.chatStreaming.Peek() || !sh.chatAgent.Configured() || sh.chatCtx == nil {
+		return
+	}
+	ms := sh.chatMessages.Peek()
+	if len(ms) < 2 {
+		return
+	}
+	last, prev := ms[len(ms)-1], ms[len(ms)-2]
+	if last.fromHistory || last.role != chat.RoleAssistant || prev.role != chat.RoleUser {
+		return
+	}
+	history := chatHistoryOf(ms[:len(ms)-2])
+	userText := prev.text.Peek()
+	sh.removeChatMessage(last)
+	sh.startChatReply(history, userText)
+}
+
+// startChatReply adds a fresh empty assistant message at the end of the
+// message list and streams the reply for history and userText through the
+// chat service: the shared send path of F-052 and Regenerate. Send and
+// Regenerate stay disabled while the reply streams; a failed request or
+// stream shows its error line and, when no text arrived, leaves no empty
+// assistant message, keeping the user message.
+func (sh *Shell) startChatReply(history []chat.Message, userText string) {
+	agent := sh.chatAgent
+	c := sh.chatCtx
+	if c == nil {
+		return
+	}
+
+	sh.chatError.Set("")
 	sh.chatNext++
 	reply := &chatMessage{
 		id:   sh.chatNext,
@@ -503,7 +615,7 @@ func (sh *Shell) chatSend() {
 		text: ui.NewSignal(""),
 		done: ui.NewSignal(false),
 	}
-	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, user, reply) })
+	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, reply) })
 	sh.chatStreaming.Set(true)
 	if sh.chatList != nil && sh.chatList.Valid() {
 		sh.chatList.ScrollToEnd()
@@ -517,7 +629,7 @@ func (sh *Shell) chatSend() {
 	go func() {
 		defer cancel()
 		var content strings.Builder
-		err := sh.chatSvc.Send(ctx, agent, history, text, func(delta string) {
+		err := sh.chatSvc.Send(ctx, agent, history, userText, func(delta string) {
 			content.WriteString(delta)
 			full := content.String()
 			c.Post(func() {
