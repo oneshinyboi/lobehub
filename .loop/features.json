@@ -3215,7 +3215,7 @@
       "title": "Catalogs and parity ledger: locales, model-bank, tool manifests, ledger generator and drift gate",
       "description": "Design native-foundation.md sections 3 and 7. scripts/native/gen-catalog: 18 locale dirs to Go i18n catalogs; model-bank providers and models; 47 builtin-tool manifests. scripts/native/gen-ledger: route paths (~200), 37 settings sections, 306 IPC endpoints, 47 tool renderers, 13 desktop-only feature dirs into apps/desktop-mygo/parity/ledger.json with statuses todo/in-progress/verified/dropped; a gate regenerates and fails on drift.",
       "passes": false,
-      "state": "open",
+      "state": "blocked",
       "evidence": null,
       "contract": ".loop/contracts/F-049.json",
       "branch": "feature/F-049-a1",
@@ -3223,7 +3223,9 @@
         "stampedAt": "2026-12-31T07:18:04.919Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "blockedReason": "Re-scoped 2026-12-31: split into F-056 (parity ledger generator + Go drift gate) and F-057 (catalogs: model-bank + builtin tool manifests, drift gate); locale catalogs wait for the i18n feature.",
+      "blockedAt": "2026-12-31T08:37:36.236Z"
     },
     {
       "id": "F-050",
@@ -3341,13 +3343,145 @@
       "id": "F-055",
       "title": "tRPC contract: procedure inventory, superjson client + drift gate",
       "description": "Decision 030 section 2; spike 3 in .loop/design/spikes-native-foundation.md. Bun enumerator (scripts/native, NODE_ENV=test) over the lambda router (1,687 procedures: 1,039 mutations, 647 queries, 1 subscription; 1,553 with input) emitting a committed Go procedure table with kind and input JSON Schema (z.toJSONSchema; 54 Date/custom schemas need a mapping); Go tRPC client: superjson codec (json/meta incl. Date, undefined), GET query and batch=1 input encoding, result and error envelope decoding; httptest tests with the wire shapes recorded from the live probe. Outputs have no zod schemas (TS return types), so typed request structs are not required here: inventory + raw input JSON.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-055.json",
       "branch": "feature/F-055-a1",
       "origin": {
         "stampedAt": "2026-12-31T07:38:19.216Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-055-a1",
+          "number": 1,
+          "base": "8dd2bff51cbfc9cc184243bb3b85cf67c7c507bf",
+          "branch": "feature/F-055-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-055-a1",
+          "contractHash": "44822f8de96ec2ee3c4e0d42dc3c792463e18d066939a90a51ca632a0d799c19",
+          "state": "landed",
+          "createdAt": "2026-12-31T08:00:06.033Z",
+          "implementTaskId": "task_LUIEEWM9v6Hw",
+          "implementTaskIdentifier": "T-162",
+          "head": "2c0884e06df5d56617653c685daaee15ccff1471",
+          "candidate": ".loop/candidates/F-055-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_xNwwXMwkoMc9",
+              "taskIdentifier": "T-167",
+              "sha": "c288440e4dd5d7182629d017d02e76233a458271",
+              "at": "2026-12-31T08:20:33.772Z"
+            },
+            {
+              "at": "2026-12-31T08:32:45.832Z",
+              "contractHash": "44822f8de96ec2ee3c4e0d42dc3c792463e18d066939a90a51ca632a0d799c19",
+              "round": 2,
+              "sha": "2c0884e06df5d56617653c685daaee15ccff1471",
+              "taskId": "task_xNwwXMwkoMc9",
+              "taskIdentifier": "T-167"
+            }
+          ],
+          "evaluatorTaskId": "task_xNwwXMwkoMc9",
+          "evaluatorTaskIdentifier": "T-167",
+          "outcomes": [
+            {
+              "kind": "contract_defect",
+              "comment": "F-055 a1: CONTRACT_DEFECT at c288440e4dd5d7182629d017d02e76233a458271. Literal contract met (generator reproduces the 1687-procedure inventory byte-identically, superjson client works live against chat.veryshiny.net, covered-dir drift fails with the regen command), but the contract's fingerprint scope omits lambda-router sources: 38/1687 procedures are defined in packages/business-server/src/lambda-routers and selfhosted/server/routers; editing selfhosted/server/routers/workspace.ts changed the regenerated inventory while the drift test stayed green.\n\n# F-055 evaluation — candidate c288440e4dd5d7182629d017d02e76233a458271\n\nEvaluated in a fresh detached worktree `.loop/worktrees/verify-F-055-eval` at the candidate\n(node_modules reflinked via `.loop/link-deps.sh` only to run the generator). No files of the\ncandidate were changed; scratch files were removed and `git status` was clean at the end.\n\n## Verdict: contract_defect\n\nThe candidate satisfies the contract literally, but the contract's fingerprint scope contradicts\nwhat \"the lambda routers\" actually are in this repo, so the goal (\"the tests fail when the\ninventory drifts from the lambda routers\") is not fully achieved.\n\n### What I exercised (observable product checks)\n\n1. **Generator regenerates the committed inventory byte-identically.**\n   Ran `NODE_ENV=test bun scripts/native/gen-trpc.ts` from the candidate worktree root:\n   `generated 1687 procedures (647 queries, 1039 mutations, 1 subscriptions; 1553 with input\n   schema) from 760 source files; source sha256 d9b7fd19ca81ff23bab3e200cf42c2d9b966108dc58900c319e5161214c12483`.\n   `git status --porcelain` was empty afterwards → deterministic, matches committed bytes.\n\n2. **Inventory faithfully reflects the real lambda router.**\n   Independent Bun script imported `apps/server/src/routers/lambda/index.ts`, enumerated\n   `lambdaRouter._def.procedures` and compared to `inventory.gen.json`:\n   live 1687 (647 query / 1039 mutation / 1 subscription); inventory has **0 missing, 0 extra,\n   0 kind mismatches, 0 input-presence mismatches**. Sample schemas: `changelog.getPostById`\n   object/required `id`; `agentAccount.email.list` contains `format: \"date-time\"` for the Date\n   input; `healthcheck` has no input; `message.createMessage` mutation schema present.\n\n3. **Fingerprint independently recomputed.**\n   Python sha256 over sorted repo-relative paths + NUL + bytes + NUL of 760 `.ts` files under\n   `apps/server/src/routers/lambda` (740 files) and `packages/trpc/src/lambda` (20 files) =\n   `d9b7fd19…4c12483`, equal to `router_source.sha256`, `inventory.sourceFingerprint` and\n   `trpc.RouterSourceFingerprint`.\n\n4. **Drift gate works for the two fingerprinted dirs.**\n   - Appended a comment to `apps/server/src/routers/lambda/a2ui.ts` →\n     `go test ./internal/trpc/...` FAILED (even from the warm cache) with:\n     `tRPC router source drift: ... Regenerate the tRPC inventory with: NODE_ENV=test bun scripts/native/gen-trpc.ts`.\n   - Appended a comment to `packages/trpc/src/lambda/init.ts` → FAILED with the same message.\n   - Added a new `.ts` file under `apps/server/src/routers/lambda` → `go test -count=1` FAILED\n     with the same message (761 files). Caveat: cached `go test` (without `-count=1`) printed\n     `ok (cached)` because Go only rehashes files opened in the previous run — a new file is not\n     in that list. Minor; `-count=1`/fresh cache catches it.\n   - Restored → `go test -count=1 ./internal/trpc/...` PASS.\n\n5. **Drift gate GAP (the contract defect) — real lambda-router sources outside the fingerprint.**\n   `apps/server/src/routers/lambda/index.ts` imports 23 routers via\n   `@/business/server/lambda-routers/*` → `packages/business-server/src/lambda-routers/*.ts`\n   (27 `.ts` files); 4 of them re-export `@/selfhosted/server/routers/*` (10 `.ts` files:\n   `workspace`, `workspaceAuditLog`, `workspaceMember`, `workspaceTeam`).\n   Enumerated: 41 inventory procedures come through those routers; **38 are defined outside the\n   fingerprinted dirs** (workspace 10, workspaceMember 12, workspaceTeam 7, workspaceAuditLog 1\n   from `selfhosted/server/routers`; artifactShare.getShared, fileShare x3, pageShare x3,\n   workspaceUsage.getCurrentUsage from `packages/business-server/src/lambda-routers`;\n   taskTemplate x3 is covered because its source is `apps/server/src/routers/lambda/taskTemplate.ts`).\n   Proof:\n   - Changed `name: z.string().min(1).max(255)` → `max(256)` in\n     `selfhosted/server/routers/workspace.ts` (`workspace.create` input).\n   - `go test -count=1 ./internal/trpc/...` → **PASS (green)**.\n   - `NODE_ENV=test bun scripts/native/gen-trpc.ts` → `inventory.gen.json` diff shows\n     `\"name\": {..., \"maxLength\": 255}` → `256`; fingerprint stayed `d9b7fd…`, 760 files.\n   - So the inventory drifted from the lambda router while the drift gate stayed green.\n   - Restored file and inventory.\n\n6. **Client works, live and against httptest.**\n   - `go test ./internal/trpc/... -v`: all 10 tests PASS (query GET+superjson input, mutation\n     POST+superjson input, raw JSON input, error envelope → `*trpc.Error`, subscription rejected\n     without hitting the server, superjson Date/undefined round trips, recorded wire shape,\n     inventory, drift).\n   - Live probe (temporary program inside the candidate module, deleted afterwards) against\n     `https://chat.veryshiny.net`:\n     - `healthcheck` → `\"i'm live!\"`\n     - `changelog.getPostById` with input → `map[... date: time.Time(...), image: trpc.UndefinedType{},\n       tags: [\"changelog\"]]` (real superjson Date + undefined meta decoded)\n     - `agent.createAgent` unauthenticated (POST) → `*trpc.Error{Code:\"UNAUTHORIZED\",\n       HTTPStatus:401, Path:\"agent.createAgent\", Message:\"UNAUTHORIZED\"}`\n     - unknown procedure → `trpc: unknown procedure \"no.such.procedure\"`\n     - `MarshalSuperJSON`/`UnmarshalSuperJSON` Date + Undefined round trip OK.\n\n7. **Build / tests / invariants.**\n   - `gofmt -l .` empty; `go build ./...`, `go vet ./...`, `go test ./...` all pass\n     (internal/app, internal/shell, internal/trpc).\n   - Diff base→candidate = only 13 new files under `apps/desktop-mygo/internal/trpc` and\n     `scripts/native/gen-trpc.ts`; nothing outside the allowed paths; F-054 REST client and\n     F-047 shell untouched; no skipped tests; all files ≤ 1200 lines; Go tests need no\n     node_modules/network.\n\n## Contract claim that contradicts the repository\n\nContract description: \"record a source fingerprint: sha256 over the sorted relative paths and\nbytes of the .ts files under `apps/server/src/routers/lambda` and `packages/trpc/src/lambda`.\nThe Go drift test walks the same set …\" and provides #4: \"A Go test shall fail when files under\n`apps/server/src/routers/lambda` or `packages/trpc/src/lambda` change…\".\n\nIn this checkout the lambda router is composed additionally from\n`packages/business-server/src/lambda-routers/**` and `selfhosted/server/routers/**` (38 of the\n1,687 procedures in the inventory are defined there and their zod schemas feed the generator).\nThe contract calls the two fingerprinted dirs \"the router source tree\", which contradicts the\nrepository; the candidate implements the literal scope, so the goal's drift guarantee does not\ncover those 38 procedures.\n\n## Suggested contract revision (for the planner)\n\nExtend the fingerprint scope to the whole lambda-router source tree the generator reads — e.g.\ninclude `packages/business-server/src/lambda-routers` and `selfhosted/server/routers` (or\nderive the walked set from the lambda router's import graph / every dir where a lambda\nprocedure is defined), have the generator record the new fingerprint and the drift test walk\nthe same set, then regenerate. Optionally require a non-cached drift run\n(`go test -count=1 ./internal/trpc/...`) so a newly added file cannot hide behind a cached pass.\n Planner intervention required.",
+              "from": 1,
+              "receipt": ".loop/evaluations/F-055-a1-c288440e4dd5.json",
+              "recordedAt": "2026-12-31T08:30:31.692Z"
+            }
+          ],
+          "contractRevisions": [
+            {
+              "at": "2026-12-31T08:30:31.692Z",
+              "from": "6e921842fab3759358ac8177935db9eed53951210ccdaad17602adb657c06d8a",
+              "to": "44822f8de96ec2ee3c4e0d42dc3c792463e18d066939a90a51ca632a0d799c19"
+            }
+          ],
+          "previousCandidates": [
+            {
+              "archivedManifest": ".loop/candidates/F-055-a1.c288440e4dd5.json",
+              "base": "335a91f5006cf7602c5b4137937d75e15094205e",
+              "head": "c288440e4dd5d7182629d017d02e76233a458271",
+              "manifest": ".loop/candidates/F-055-a1.json",
+              "at": "2026-12-31T08:30:31.692Z"
+            }
+          ],
+          "priorVerifications": [
+            {
+              "round": 1,
+              "taskId": "task_xNwwXMwkoMc9",
+              "taskIdentifier": "T-167",
+              "sha": "c288440e4dd5d7182629d017d02e76233a458271",
+              "at": "2026-12-31T08:20:33.772Z",
+              "contractHash": "6e921842fab3759358ac8177935db9eed53951210ccdaad17602adb657c06d8a"
+            }
+          ],
+          "wakes": [
+            {
+              "at": "2026-12-31T08:30:31.692Z",
+              "contractHash": "44822f8de96ec2ee3c4e0d42dc3c792463e18d066939a90a51ca632a0d799c19",
+              "message": "F-055 contract revised (44822f8de96e). This is the same attempt F-055-a1 — do not create a new task.\nRead the revised contract: .loop/contracts/F-055.json.\nBase: 8dd2bff51cbfc9cc184243bb3b85cf67c7c507bf. Worktree: /home/diamond/Projects/AI/lobehub/.loop/worktrees/F-055-a1. Current worktree HEAD: 1348033cabd0e217d5db70c55fdc0d5d26de0f47 (previous candidate replayed onto the revised base).\nThe planner chose to reuse the current evaluator session for your next submission.\nPlanner note: Contract F-055 was revised and accepted — re-read .loop/contracts/F-055.json before editing. Evaluator finding (CONTRACT_DEFECT): the fingerprint walked only apps/server/src/routers/lambda and packages/trpc/src/lambda, but 38 of the 1,687 procedures come from routers re-exported outside those dirs — packages/business-server/src/lambda-routers (27 .ts files: artifactShare, fileShare, pageShare, workspaceUsage, ...) and selfhosted/server/routers (10 .ts files: workspace, workspaceMember, workspaceTeam, workspaceAuditLog). Editing selfhosted/server/routers/workspace.ts changed the regenerated inventory while the drift test stayed green. What to change: extend the generator walked file set AND the Go drift test to every .ts file under apps/server/src/routers/lambda, packages/trpc/src/lambda, packages/business-server/src/lambda-routers and selfhosted/server/routers (same sorted-paths + bytes sha256 scheme), regenerate the inventory/fingerprint with NODE_ENV=test bun scripts/native/gen-trpc.ts, and verify the drift test fails when any of the four dirs changes (e.g. edit selfhosted/server/routers/workspace.ts, run go test -count=1 ./internal/trpc/...). The acceptance command is now go test -count=1 ./internal/trpc/... (a new file must not hide behind the Go test cache).\nEnd command: `agent-loop submit --feature F-055 --base 8dd2bff51cbfc9cc184243bb3b85cf67c7c507bf --head <candidate-sha> --task task_LUIEEWM9v6Hw`",
+              "operationId": "op_1798705833069_agt_adp46NawrCBP_tpc_cnjKsuoxKehC_PMe8MvTR",
+              "role": "implementer",
+              "taskId": "task_LUIEEWM9v6Hw",
+              "topicId": "tpc_cnjKsuoxKehC",
+              "startedAt": "2026-12-31T08:30:34.215Z"
+            },
+            {
+              "at": "2026-12-31T08:32:45.832Z",
+              "contractHash": "44822f8de96ec2ee3c4e0d42dc3c792463e18d066939a90a51ca632a0d799c19",
+              "message": "F-055 a1: the implementer submitted candidate 2c0884e06df5d56617653c685daaee15ccff1471.\nThe planner chose to reuse this evaluator session — re-evaluate this SHA under the contract.\nRead the contract: .loop/contracts/F-055.json.\nEnd command: `agent-loop verdict --feature F-055 --sha 2c0884e06df5d56617653c685daaee15ccff1471 --result pass|fail|contract_defect|error --summary \"...\" --task task_xNwwXMwkoMc9`",
+              "operationId": "op_1798705967218_agt_PUZi8klR0YGu_tpc_PN3syWPt6upW_TCey9y4U",
+              "role": "evaluator",
+              "source": "submit",
+              "taskId": "task_xNwwXMwkoMc9",
+              "topicId": "tpc_PN3syWPt6upW"
+            }
+          ],
+          "verificationRound": 2,
+          "mergeSha": "2c0884e06df5d56617653c685daaee15ccff1471",
+          "receipt": ".loop/evaluations/F-055-a1-r2-2c0884e06df5.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-055 a1: PASS at 2c0884e06df5d56617653c685daaee15ccff1471. Round-1 contract defect fixed: the fingerprint now covers the whole lambda-router source tree (apps/server/src/routers/lambda, packages/trpc/src/lambda, packages/business-server/src/lambda-routers, selfhosted/server/routers; 797 files, fcc466a3...) and edits/additions in all four dirs fail the drift test with the regen command (fresh -count=1). Generator regenerates the 1687-procedure inventory byte-identically, independent enumeration matches, superjson client works live against chat.veryshiny.net (Date/undefined decode, *trpc.Error envelope), gofmt/build/vet/test all pass, diff stays inside apps/desktop-mygo and scripts/native.\n\n# F-055 evaluation round 2 — candidate 2c0884e06df5d56617653c685daaee15ccff1471\n\nEvaluated in a fresh detached worktree `.loop/worktrees/verify-F-055-eval2` at the candidate\n(node_modules reflinked only to run the generator; removed scratch files, `git status` clean at end).\nContract was revised (fingerprint now covers the whole lambda-router tree; acceptance adds\n`go test -count=1 ./internal/trpc/...`).\n\n## Verdict: pass\n\n## What I exercised (observable product checks)\n\n1. **Generator regenerates the committed inventory byte-identically over the 4-dir tree.**\n   `NODE_ENV=test bun scripts/native/gen-trpc.ts` →\n   `generated 1687 procedures (647 queries, 1039 mutations, 1 subscriptions; 1553 with input schema)\n   from 797 source files; source sha256 fcc466a35a6bda17aa4ca36cf3b4ae204cd9dac76292ba9ec3a60b1588d2c212`.\n   `git status --porcelain` empty afterwards → deterministic and matching committed bytes.\n\n2. **Fingerprint independently recomputed.**\n   Python sha256 over sorted repo-relative paths + NUL + bytes + NUL for every `.ts` under\n   `apps/server/src/routers/lambda` (740), `packages/trpc/src/lambda` (20),\n   `packages/business-server/src/lambda-routers` (27), `selfhosted/server/routers` (10)\n   = 797 files → `fcc466a35a…88d2c212`, equal to `router_source.sha256`,\n   `inventory.gen.json.sourceFingerprint`, and `trpc.RouterSourceFingerprint`.\n\n3. **Inventory still faithfully reflects the live lambda router.**\n   Independent Bun script enumerating `lambdaRouter._def.procedures`: 1687 (647 query / 1039\n   mutation / 1 subscription); vs `inventory.gen.json`: 0 missing, 0 extra, 0 kind mismatches,\n   0 input-presence mismatches.\n\n4. **Drift gate now covers all four lambda-router source dirs (this was the round-1 defect).**\n   - Edit `selfhosted/server/routers/workspace.ts` (`max(255)`→`max(256)`) →\n     `go test ./internal/trpc/...` FAILS (cached run too): `tRPC router source drift: ... (797)\n     ... Regenerate the tRPC inventory with: NODE_ENV=test bun scripts/native/gen-trpc.ts`.\n   - Edit `packages/business-server/src/lambda-routers/fileShare.ts` → FAILS (same message).\n   - Edit `apps/server/src/routers/lambda/a2ui.ts` → FAILS; edit `packages/trpc/src/lambda/init.ts` → FAILS.\n   - Add new `.ts` file under `selfhosted/server/routers` → `go test -count=1` FAILS (798 files,\n     same message); new file under `packages/business-server/src/lambda-routers` → `go test -count=1` FAILS.\n     (Caveat: a cached plain `go test` after an add-only change returns `ok (cached)` because Go's\n     test cache only rehashes files opened in the previous run; the contract's acceptance command\n     `go test -count=1 ./internal/trpc/...` runs it fresh and fails, as verified.)\n   - Restored → `go test -count=1 ./internal/trpc/...` PASS.\n\n5. **Client works, live + httptest.**\n   - `go test ./internal/trpc/... -v`: 10/10 PASS (query GET+superjson input, mutation\n     POST+superjson input, raw JSON input, error envelope → `*trpc.Error`, subscription rejected\n     without request, superjson Date/undefined round trips, recorded wire shape, inventory, drift).\n   - Live probe against `https://chat.veryshiny.net` (temp program in candidate module, removed):\n     `healthcheck` → `\"i'm live!\"`; `changelog.getPostById` → `date: time.Time` (Date meta),\n     `image: trpc.UndefinedType{}` (undefined meta), `tags: [\"changelog\"]`;\n     `agent.createAgent` unauthenticated → `*trpc.Error{code:\"UNAUTHORIZED\", httpStatus:401,\n     path:\"agent.createAgent\", message:\"UNAUTHORIZED\"}`; `workspace.checkSlugAvailable` (newly\n     covered business-server procedure) reached the server and returned its 401 error envelope.\n\n6. **Build / tests / invariants.**\n   - `gofmt -l .` empty; `go build ./...`, `go vet ./...`, `go test ./...` pass\n     (internal/api, internal/app, internal/shell, internal/trpc).\n   - Diff base (8dd2bff51c, current main) → candidate = only 13 new files under\n     `apps/desktop-mygo/internal/trpc` and `scripts/native/gen-trpc.ts`; nothing outside\n     `apps/desktop-mygo` and `scripts/native`; F-054 REST client / F-047 shell untouched;\n     no skipped tests; Go tests need no network/node_modules.\n\n## Residual limitation (not a contract violation)\n\nGo's test cache can serve a cached pass when a *new* file is added to a covered dir without editing\nany previously-opened file (`go test` without `-count=1`); `-count=1` (in the contract acceptance)\ncatches it. Edits/deletions to any existing covered file invalidate the cache and fail as required.\n Landed as 2c0884e06df5d56617653c685daaee15ccff1471.",
+            "from": 2
+          }
+        }
+      ],
+      "contractHash": "44822f8de96ec2ee3c4e0d42dc3c792463e18d066939a90a51ca632a0d799c19",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-056",
+      "title": "Parity ledger: generator, ledger.json and drift gate",
+      "description": "Decision 030 section 5; design .loop/design/native-foundation.md section 7. A committed generator (Go, runnable in a clean worktree without node_modules — e.g. a Go program under scripts/native or a -update mode of the parity package test) derives ledger items from the tree and writes apps/desktop-mygo/parity/ledger.json. Item kinds and derivations at this commit: routes — unique path strings (path: '...') under src/spa/router (*.ts, *.tsx; ~207 unique); settings sections — the immediate subdirectories of src/features/Settings (33); IPC endpoints — every @IpcMethod()-decorated method under apps/desktop/src/main/controllers/**/*.ts (306), named by controller and method; builtin tools — every packages/builtin-tool-* directory (46). Each item carries a stable id, kind, source path and status (initially todo); regeneration preserves existing status/evidence by id and adds new ids as todo. A Go test in apps/desktop-mygo/parity re-derives the item set from the tree and fails when ledger.json differs (missing/extra ids, kind or source), naming the regeneration command; it runs with no node_modules and no network.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-056.json",
+      "branch": "feature/F-056-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T08:37:36.485Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-057",
+      "title": "Catalogs: model-bank and builtin tool manifests as embedded JSON",
+      "description": "Decision 030 section 2; design .loop/design/native-foundation.md section 3. scripts/native generator (Bun; needs repo node_modules) dumps packages/model-bank (aiModels + modelProviders via its exports) and the manifest of every packages/builtin-tool-* package (46 packages) to embedded JSON assets in apps/desktop-mygo (go:embed), with a Go drift test against source fingerprints (like F-054/F-055). Locale catalogs are not here: they come with the i18n feature.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-057.json",
+      "branch": "feature/F-057-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T08:37:36.731Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }

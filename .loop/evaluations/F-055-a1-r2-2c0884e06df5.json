@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "feature": "F-055",
+  "attempt": 1,
+  "attemptId": "F-055-a1",
+  "round": 2,
+  "sha": "2c0884e06df5d56617653c685daaee15ccff1471",
+  "base": "8dd2bff51cbfc9cc184243bb3b85cf67c7c507bf",
+  "contractHash": "44822f8de96ec2ee3c4e0d42dc3c792463e18d066939a90a51ca632a0d799c19",
+  "changedFiles": "A\tapps/desktop-mygo/internal/trpc/client.go\nA\tapps/desktop-mygo/internal/trpc/client_test.go\nA\tapps/desktop-mygo/internal/trpc/doc.go\nA\tapps/desktop-mygo/internal/trpc/drift_test.go\nA\tapps/desktop-mygo/internal/trpc/errors.go\nA\tapps/desktop-mygo/internal/trpc/inventory.gen.go\nA\tapps/desktop-mygo/internal/trpc/inventory.gen.json\nA\tapps/desktop-mygo/internal/trpc/inventory.go\nA\tapps/desktop-mygo/internal/trpc/inventory_test.go\nA\tapps/desktop-mygo/internal/trpc/router_source.sha256\nA\tapps/desktop-mygo/internal/trpc/superjson.go\nA\tapps/desktop-mygo/internal/trpc/superjson_test.go\nA\tscripts/native/gen-trpc.ts",
+  "createdAt": "2026-12-31T08:35:39.811Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test ./... -v > /tmp/F-055-gotest.log && grep -q -- '--- PASS' /tmp/F-055-gotest.log",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./internal/trpc/...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-055-a1-r2-2c0884e06df5.log"
+}

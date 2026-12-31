@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "feature": "F-055",
+  "attempt": 1,
+  "attemptId": "F-055-a1",
+  "base": "335a91f5006cf7602c5b4137937d75e15094205e",
+  "head": "c288440e4dd5d7182629d017d02e76233a458271",
+  "branch": "feature/F-055-a1",
+  "contractHash": "6e921842fab3759358ac8177935db9eed53951210ccdaad17602adb657c06d8a",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/trpc/client.go",
+    "apps/desktop-mygo/internal/trpc/client_test.go",
+    "apps/desktop-mygo/internal/trpc/doc.go",
+    "apps/desktop-mygo/internal/trpc/drift_test.go",
+    "apps/desktop-mygo/internal/trpc/errors.go",
+    "apps/desktop-mygo/internal/trpc/inventory.gen.go",
+    "apps/desktop-mygo/internal/trpc/inventory.gen.json",
+    "apps/desktop-mygo/internal/trpc/inventory.go",
+    "apps/desktop-mygo/internal/trpc/inventory_test.go",
+    "apps/desktop-mygo/internal/trpc/router_source.sha256",
+    "apps/desktop-mygo/internal/trpc/superjson.go",
+    "apps/desktop-mygo/internal/trpc/superjson_test.go",
+    "scripts/native/gen-trpc.ts"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/client.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/client_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/doc.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/drift_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/errors.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/inventory.gen.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/inventory.gen.json"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/inventory.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/inventory_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/router_source.sha256"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/superjson.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/trpc/superjson_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "scripts/native/gen-trpc.ts"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T08:20:29.104Z"
+}
