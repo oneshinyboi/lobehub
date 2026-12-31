@@ -204,3 +204,10 @@ desk, never on the host display. The harness setup recipe is in
   eval/snapshot/CapturePage through it yet (MyGo fork patch P1, decision 033). `Window.CapturePage`
   and the automation screenshot show a hole where the webview draws; the desk (compositor)
   screenshot shows the page.
+
+## Working agreement — native desktop (user, 2026-12-31)
+
+- Prefer existing, well-maintained Go libraries over hand-written code when they fit the
+  outcome; the agents should make their lives easy in the implementation, but never at the
+  cost of the outcome (parity, behaviour, performance). Standard library + a proven library
+  beats a bespoke reimplementation; a library that only covers part of the outcome does not.

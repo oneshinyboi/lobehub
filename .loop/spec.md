@@ -43,6 +43,9 @@ browser tool) and sync with a LobeHub server.
   chat).
 - No server changes; no changes to existing TS/JS features outside what a feature touches.
 - Source and test files stay at or below 1200 lines; Go code passes gofmt, go vet, go test.
+- Prefer existing, well-maintained Go libraries over hand-written code when they satisfy the
+  outcome; make implementation life easy, but never at the cost of the outcome (user rule,
+  2026-12-31).
 
 ## Non-goals
 

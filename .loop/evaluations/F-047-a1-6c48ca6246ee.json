@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-047",
+  "attempt": 1,
+  "attemptId": "F-047-a1",
+  "round": 1,
+  "sha": "6c48ca6246ee6c09a218c0e254d242b0fc8d360e",
+  "base": "e05ef8206b8139cace7229b8b11af352e5752bdc",
+  "contractHash": "a966221e28252e2b6e014b6b09876dfebb2aeb970423a6c879c6568e1294d9a0",
+  "changedFiles": "A\tapps/desktop-mygo/.gitignore\nA\tapps/desktop-mygo/README.md\nA\tapps/desktop-mygo/cmd/lobehub-desktop/main.go\nA\tapps/desktop-mygo/go.mod\nA\tapps/desktop-mygo/go.sum\nA\tapps/desktop-mygo/internal/app/app.go\nA\tapps/desktop-mygo/internal/app/app_test.go\nA\tapps/desktop-mygo/internal/shell/shell.go\nA\tapps/desktop-mygo/internal/shell/shell_test.go\nA\tapps/desktop-mygo/mygo.json",
+  "createdAt": "2026-12-31T07:35:09.064Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -v ./... > /tmp/F-047-gotest.log && grep -q -- '--- PASS' /tmp/F-047-gotest.log",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-047-a1-6c48ca6246ee.log"
+}

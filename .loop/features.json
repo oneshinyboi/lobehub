@@ -3145,8 +3145,8 @@
       "id": "F-047",
       "title": "Native desktop shell: apps/desktop-mygo opens the LobeHub window",
       "description": "First feature of the native desktop programme (spec .loop/spec.md; decisions 030/032/033; design .loop/design/native-foundation.md §3-5). New Go module apps/desktop-mygo on MyGo v1.0.0-beta.19 with cmd/lobehub-desktop: one native window titled LobeHub (1280x800, min 960x600) showing the desktop shell drawn with MyGo ui — left sidebar (brand LobeHub; items Chats, Agents, Pages, Library, Settings), header naming the selected section, placeholder content per section that switches on selection; follows the system light/dark appearance. ui.Tester headless tests. No server, auth, webviews or lobe-mygo yet.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-047.json",
       "branch": "feature/F-047-a1",
@@ -3154,14 +3154,51 @@
         "stampedAt": "2026-12-31T07:16:33.293Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-047-a1",
+          "number": 1,
+          "base": "e05ef8206b8139cace7229b8b11af352e5752bdc",
+          "branch": "feature/F-047-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-047-a1",
+          "contractHash": "a966221e28252e2b6e014b6b09876dfebb2aeb970423a6c879c6568e1294d9a0",
+          "state": "landed",
+          "createdAt": "2026-12-31T07:18:40.071Z",
+          "implementTaskId": "task_kSPBsDpP2ByP",
+          "implementTaskIdentifier": "T-156",
+          "head": "6c48ca6246ee6c09a218c0e254d242b0fc8d360e",
+          "candidate": ".loop/candidates/F-047-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_2JQCL3I2q39v",
+              "taskIdentifier": "T-157",
+              "sha": "6c48ca6246ee6c09a218c0e254d242b0fc8d360e",
+              "at": "2026-12-31T07:28:37.079Z"
+            }
+          ],
+          "evaluatorTaskId": "task_2JQCL3I2q39v",
+          "evaluatorTaskIdentifier": "T-157",
+          "verificationRound": 1,
+          "mergeSha": "6c48ca6246ee6c09a218c0e254d242b0fc8d360e",
+          "receipt": ".loop/evaluations/F-047-a1-6c48ca6246ee.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-047 a1: PASS at 6c48ca6246ee6c09a218c0e254d242b0fc8d360e. Native LobeHub window shell launches in the desk: sidebar (LobeHub, Chats, Agents, Pages, Library, Settings), header and per-section placeholder switch on keyboard input, legible dark theme, default 1280x800 / min 960x600 verified; scope limited to apps/desktop-mygo.\n\n# F-047 a1 — evaluator product checks (candidate 6c48ca6246ee6c09a218c0e254d242b0fc8d360e)\n\nEnvironment: private headless desk `niri-computer-use desk start agent` (1920x1080, WAYLAND_DISPLAY=wayland-1),\napp built from the candidate worktree `.loop/worktrees/F-047-a1/apps/desktop-mygo`\n(`go build -o /tmp/f047-lobehub-desktop ./cmd/lobehub-desktop`, exit 0), launched detached in the desk env\n(PID 540085). One app copy at a time; desk and app stopped at the end (`desk list` = [], no f047 process).\n\n## 1. Desk launch (visual) — pass\n- `niri msg --json windows`: one window, id 2, title \"LobeHub\", app_id \"f047-lobehub-desktop\".\n- Screenshot /tmp/f047-desk-1.png (1920x1080): GTK title bar \"LobeHub\" with window buttons; dark shell:\n  left sidebar shows brand \"LobeHub\" and Chats, Agents, Pages, Library, Settings; header \"Chats\" (level-1, bold),\n  divider, placeholder \"Chats placeholder\". OCR: brand x=36 y=74; items at x=34-35 y=119/153/186/218/252;\n  header x=281 y=86; placeholder x=281 y=130. No overlap or clipping.\n- /tmp/f047-app.log: only two Mesa lines \"WARNING: radv is not a conformant Vulkan implementation, testing use only.\"\n  No panic, no app error.\n- Size: niri's default tiling opens the window at 960x1048 (its default column width is half the 1920px output;\n  the desk niri.kdl has no column-width rule), so the literal \"1280x800 content\" is not what a tiled niri shows.\n  The app's own default and minimum sizes were verified on the real binary:\n  * WAYLAND_DEBUG=client: `xdg_toplevel.set_min_size(960, 600)`.\n  * niri `set-window-width 500` / `set-window-height 300` clamped the window to exactly 960x600.\n  * With a temporary niri window-rule `match app-id=\"f047-lobehub-desktop\" open-floating true` the same binary\n    opened at exactly 1280x800 (`niri msg --json windows`: window_size [1280, 800], centered) and rendered the\n    full shell (/tmp/f047-desk-11-floating.png). The rule was removed and the config restored afterwards.\n  * `niri msg action set-window-width 1280`: layout re-flows cleanly: sidebar 17..255, content to 1295,\n    header/placeholder still at x=281. No clipping (/tmp/f047-desk-9-w1280.png).\n\n## 2. Section switching — pass\n- Drove the running window with real keyboard input on the desk display (`wtype -k Down` x4, then `wtype -k Home`;\n  MyGo's Sidebar takes arrows/Home/End once focused — the first Tab then Down switched Chats -> Agents).\n- Screenshot + content-region OCR after each key (upscaled crop, psm 6):\n  Agents  -> \"Agents | Agents placeholder\"   (/tmp/f047-desk-4-down.png)\n  Pages   -> \"Pages | Pages placeholder\"     (/tmp/f047-desk-5-pages.png)\n  Library -> \"Library | Library placeholder\" (/tmp/f047-desk-6-library.png)\n  Settings-> \"Settings | Settings placeholder\" (/tmp/f047-desk-7-settings.png)\n  Chats   -> \"Chats | Chats placeholder\"     (/tmp/f047-desk-8-home.png)\n- Each state's OCR shows only the selected section's header and placeholder: the previous placeholder is gone.\n- Selected sidebar item visibly moves: unfocused selected row rgb(60,60,65) vs sidebar rgb(39,39,42);\n  focused selected row is the accent rgb(59,130,246) with white text (seen in the Settings and Chats screenshots).\n\n## 3. Theme legibility — pass (dark; light not exercisable in the desk)\n- Desk system appearance is dark. Measured pixels (/tmp/f047-desk-1.png, /tmp/f047-desk-8-home.png):\n  content bg rgb(24,24,27); sidebar bg rgb(39,39,42); text rgb(244,244,245); placeholder rgb(161,161,170).\n  Contrast: brand/header 16.1:1; placeholder 6.9:1; sidebar item text 13.6:1; unfocused selected text 10.0:1;\n  focused selected white on accent 3.7:1 (legible in the screenshot). No dark-on-dark or light-on-light area.\n  The GTK title bar is a light bar with dark text rgb(52,57,60) on rgb(234,238,242) (10:1) — legible.\n- Layout does not collapse at 960x1048, 1280x1048 and 1280x800 (floating).\n- Limitation: the headless desk has no appearance settings service, so I could not switch the system to light;\n  the candidate's ui.Tester TestShellFollowsSystemAppearance (SetDark true/false) is rerun by the acceptance commands.\n\n## Other checks\n- Scope: candidate commit 6c48ca62 has parent e05ef820; changed files are 10 new files, all under\n  apps/desktop-mygo. Nothing outside changed.\n- No server/credentials/config/network: main.go only opens a window with shell.New(); the running process has\n  no TCP sockets (ss -tnp empty for its pid).\n- No bypass: no t.Skip / t.Only, no build tags in the candidate's tests; tests use ui.Tester.\n- Acceptance commands not re-run here; `agent-loop verdict` reruns build/vet/test -v/gofmt in a fresh worktree.\n Landed as 6c48ca6246ee6c09a218c0e254d242b0fc8d360e.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "a966221e28252e2b6e014b6b09876dfebb2aeb970423a6c879c6568e1294d9a0",
+      "currentAttempt": 1
     },
     {
       "id": "F-048",
       "title": "Generated server contract: Go REST client, tRPC types and superjson client, drift gate",
       "description": "Decision 030 section 2; design native-foundation.md section 3; spike 3 evidence in design/spikes-native-foundation.md. Codegen under scripts/native, output under apps/desktop-mygo/internal/api: (1) Go REST v1 client from packages/openapi/openapi.yml with oapi-codegen v2.9.0, output split per tag; (2) tRPC procedure inventory and Go input types from the 156 lambda routers via a Bun enumerator with NODE_ENV=test (z.toJSONSchema; 1,510 of 1,553 inputs convert today, 54 need Date/custom handling); (3) Go tRPC client: superjson codec (json/meta with Date and undefined), GET query and batch=1 encoding, error envelope; (4) drift gate: regenerate and fail when committed output differs.",
       "passes": false,
-      "state": "open",
+      "state": "blocked",
       "evidence": null,
       "contract": ".loop/contracts/F-048.json",
       "branch": "feature/F-048-a1",
@@ -3169,7 +3206,9 @@
         "stampedAt": "2026-12-31T07:18:04.625Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "blockedReason": "Re-scoped 2026-12-31: split into F-054 (generated REST client from the OpenAPI spec + drift gate) and F-055 (tRPC contract: procedure inventory, superjson client + drift gate) so each is one reviewable slice.",
+      "blockedAt": "2026-12-31T07:38:18.633Z"
     },
     {
       "id": "F-049",
@@ -3242,6 +3281,36 @@
       "branch": "feature/F-053-a1",
       "origin": {
         "stampedAt": "2026-12-31T07:18:06.095Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-054",
+      "title": "Generated REST client from the OpenAPI spec + drift gate",
+      "description": "Decision 030 section 2; design .loop/design/native-foundation.md section 3; spike 3 in .loop/design/spikes-native-foundation.md. Generate the Go REST client from packages/openapi/openapi.yml (OpenAPI 3.1.0: 322 paths, 476 operations, 336 schemas, 59 tags) with oapi-codegen v2.9.0 pinned as a Go tool dependency; commit the generator under scripts/native (runnable with Go and shell tools only: no node_modules, no network) and the generated per-tag packages under apps/desktop-mygo/internal/api (59 tag packages, not one 347k-line file). Add a Go drift test against the spec sha256 and one httptest-backed test calling a generated operation. No hand-written REST client.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-054.json",
+      "branch": "feature/F-054-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:38:18.927Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-055",
+      "title": "tRPC contract: procedure inventory, superjson client + drift gate",
+      "description": "Decision 030 section 2; spike 3 in .loop/design/spikes-native-foundation.md. Bun enumerator (scripts/native, NODE_ENV=test) over the lambda router (1,687 procedures: 1,039 mutations, 647 queries, 1 subscription; 1,553 with input) emitting a committed Go procedure table with kind and input JSON Schema (z.toJSONSchema; 54 Date/custom schemas need a mapping); Go tRPC client: superjson codec (json/meta incl. Date, undefined), GET query and batch=1 input encoding, result and error envelope decoding; httptest tests with the wire shapes recorded from the live probe. Outputs have no zod schemas (TS return types), so typed request structs are not required here: inventory + raw input JSON.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-055.json",
+      "branch": "feature/F-055-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T07:38:19.216Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }

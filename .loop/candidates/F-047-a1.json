@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "feature": "F-047",
+  "attempt": 1,
+  "attemptId": "F-047-a1",
+  "base": "e05ef8206b8139cace7229b8b11af352e5752bdc",
+  "head": "6c48ca6246ee6c09a218c0e254d242b0fc8d360e",
+  "branch": "feature/F-047-a1",
+  "contractHash": "a966221e28252e2b6e014b6b09876dfebb2aeb970423a6c879c6568e1294d9a0",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/.gitignore",
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/cmd/lobehub-desktop/main.go",
+    "apps/desktop-mygo/go.mod",
+    "apps/desktop-mygo/go.sum",
+    "apps/desktop-mygo/internal/app/app.go",
+    "apps/desktop-mygo/internal/app/app_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/shell_test.go",
+    "apps/desktop-mygo/mygo.json"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/.gitignore"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/cmd/lobehub-desktop/main.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/go.mod"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/go.sum"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/app/app.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/app/app_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/mygo.json"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T07:28:33.054Z"
+}
