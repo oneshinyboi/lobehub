@@ -140,6 +140,18 @@ type Shell struct {
 	chatMessagesErr    *ui.Signal[string]
 	chatHistoryMsgs    []history.Message
 
+	// chatTopicEdit is the conversation whose title is edited inline in the
+	// Conversations column, "" for none, and chatTopicDraft is the editor's
+	// text. chatTopicConfirm is the conversation awaiting delete
+	// confirmation, "" for none. chatTopicBusy is the conversation whose
+	// rename or delete request is in flight, "" for none, and
+	// chatTopicActionErr is the error line a failed one shows in the column.
+	chatTopicEdit      *ui.Signal[string]
+	chatTopicDraft     *ui.Signal[string]
+	chatTopicConfirm   *ui.Signal[string]
+	chatTopicBusy      *ui.Signal[string]
+	chatTopicActionErr *ui.Signal[string]
+
 	// chatComposer is the new chat's Message field, when it shows: Edit
 	// gives it the focus. It is nil while a saved topic's read-only history
 	// shows instead.

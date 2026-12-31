@@ -276,10 +276,10 @@ func TestShellChatHistoryReasoningCollapsedAndToggleable(t *testing.T) {
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Regenerate"); ok {
 		t.Errorf("Regenerate shown in read-only history; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Edit")); got != 0 {
+	if got := len(messageButtonsNamed(f.tt, "Edit")); got != 0 {
 		t.Errorf("Edit buttons in read-only history = %d, want 0", got)
 	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 0 {
+	if got := len(messageButtonsNamed(f.tt, "Delete")); got != 0 {
 		t.Errorf("Delete buttons in read-only history = %d, want 0", got)
 	}
 

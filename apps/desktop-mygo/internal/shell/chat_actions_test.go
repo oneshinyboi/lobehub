@@ -22,6 +22,23 @@ func buttonsNamed(tt *ui.Tester, name string) []ui.AccessInfo {
 	return out
 }
 
+// messageButtonsNamed returns the buttons named name that belong to the
+// Messages list (the message action bars), leaving out the Conversations
+// column's own Rename and Delete actions.
+func messageButtonsNamed(tt *ui.Tester, name string) []ui.AccessInfo {
+	list, ok := tt.AccessByRole(ui.RoleList, "Messages")
+	if !ok {
+		return nil
+	}
+	var out []ui.AccessInfo
+	for _, a := range buttonsNamed(tt, name) {
+		if a.Bounds.X >= list.Bounds.X {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
 // byPosition orders accessible info top to bottom, then left to right.
 func byPosition(a, b ui.AccessInfo) int {
 	switch {

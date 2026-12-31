@@ -109,7 +109,9 @@ type ChatRequest struct {
 }
 
 // TRPCRequest is one lambda tRPC request the server received. Input is the
-// superjson envelope's json payload, decoded from the input query parameter.
+// superjson envelope's json payload: decoded from the input query parameter
+// of a query, or from the request body of a mutation. Body is the raw
+// request body of a mutation (nil for a query).
 type TRPCRequest struct {
 	Method        string
 	Path          string
@@ -117,6 +119,7 @@ type TRPCRequest struct {
 	Query         string
 	Authorization string
 	Input         json.RawMessage
+	Body          []byte
 }
 
 // Server is the LobeHub server of a test.
@@ -177,6 +180,24 @@ type Server struct {
 	// topicsGate, when non-nil, holds topic.getTopics answers until
 	// ReleaseTopics.
 	topicsGate chan struct{}
+
+	// failUpdateTopic and failRemoveTopic, when non-zero, are the HTTP
+	// status the matching mutation answers with the message.
+	failUpdateTopic        int
+	failUpdateTopicMessage string
+	failRemoveTopic        int
+	failRemoveTopicMessage string
+
+	// requireUpdateTopicToken and requireRemoveTopicToken, when set, make
+	// the matching mutation answer 401 unless the request carries
+	// Authorization: Bearer <token>.
+	requireUpdateTopicToken string
+	requireRemoveTopicToken string
+
+	// updateTopicGate and removeTopicGate, when non-nil, hold the matching
+	// mutation's answer until ReleaseUpdateTopic / ReleaseRemoveTopic.
+	updateTopicGate chan struct{}
+	removeTopicGate chan struct{}
 
 	trpcRequests []TRPCRequest
 
@@ -555,11 +576,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // serveTRPC answers the lambda tRPC procedures the app calls: the agent's
-// conversations (topic.getTopics) and a topic's messages
-// (message.getMessages), with superjson results carrying Date annotations.
+// conversations (topic.getTopics), a topic's messages (message.getMessages),
+// and the two topic mutations — renaming (topic.updateTopic) and deleting
+// (topic.removeTopic) — with superjson results carrying Date annotations.
+// Queries carry their superjson input in the `input` query parameter;
+// mutations carry it in the POST body.
 func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	procedure := strings.TrimPrefix(r.URL.Path, "/trpc/lambda/")
+	body, _ := io.ReadAll(r.Body)
 	input := decodeTRPCInput(r.URL.Query().Get("input"))
+	if len(body) > 0 && r.Method == http.MethodPost {
+		input = decodeTRPCInput(string(body))
+	}
 	s.mu.Lock()
 	s.trpcRequests = append(s.trpcRequests, TRPCRequest{
 		Method:        r.Method,
@@ -568,23 +596,31 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		Query:         r.URL.RawQuery,
 		Authorization: r.Header.Get("Authorization"),
 		Input:         append(json.RawMessage(nil), input...),
+		Body:          append([]byte(nil), body...),
 	})
-	gate := s.topicsGate
-	s.mu.Unlock()
-	if procedure == "topic.getTopics" && gate != nil {
-		<-gate
-	}
-
-	s.mu.Lock()
 	require := s.requireMessagesToken
 	fail, failMessage := s.failMessages, s.failMessagesMessage
-	if procedure == "topic.getTopics" {
+	var gate chan struct{}
+	switch procedure {
+	case "topic.getTopics":
 		require = s.requireTopicsToken
 		fail, failMessage = s.failTopics, s.failTopicsMessage
+		gate = s.topicsGate
+	case "topic.updateTopic":
+		require = s.requireUpdateTopicToken
+		fail, failMessage = s.failUpdateTopic, s.failUpdateTopicMessage
+		gate = s.updateTopicGate
+	case "topic.removeTopic":
+		require = s.requireRemoveTopicToken
+		fail, failMessage = s.failRemoveTopic, s.failRemoveTopicMessage
+		gate = s.removeTopicGate
 	}
 	s.mu.Unlock()
+	if gate != nil {
+		<-gate
+	}
 	switch procedure {
-	case "topic.getTopics", "message.getMessages":
+	case "topic.getTopics", "message.getMessages", "topic.updateTopic", "topic.removeTopic":
 	default:
 		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
 		return
@@ -595,6 +631,14 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	}
 	if fail != 0 {
 		writeTRPCError(w, fail, trpcErrorCode(fail), failMessage, procedure)
+		return
+	}
+	switch procedure {
+	case "topic.updateTopic":
+		s.serveUpdateTopic(w, input)
+		return
+	case "topic.removeTopic":
+		s.serveRemoveTopic(w, input)
 		return
 	}
 	var in struct {

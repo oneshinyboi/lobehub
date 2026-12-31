@@ -1,7 +1,9 @@
 // Package history loads an agent's saved conversations (topics) and the
 // messages of a selected topic from the LobeHub server over its lambda tRPC
 // procedures: `topic.getTopics` with {agentId, pageSize: 50} and
-// `message.getMessages` with {topicId, agentId}.
+// `message.getMessages` with {topicId, agentId}. It renames a conversation
+// with `topic.updateTopic` {id, value: {title}} and deletes one with
+// `topic.removeTopic` {id}.
 //
 // The manager holds loading, ready and error states for the conversation
 // list and for the selected topic's messages, in server order. It follows
@@ -124,6 +126,24 @@ type topicsRequest struct {
 type messagesRequest struct {
 	TopicId string `json:"topicId"`
 	AgentId string `json:"agentId"`
+}
+
+// updateTopicRequest is the input of the topic.updateTopic mutation: the
+// topic id and the value to write. A rename sends the title alone.
+type updateTopicRequest struct {
+	Id    string                  `json:"id"`
+	Value updateTopicRequestValue `json:"value"`
+}
+
+// updateTopicRequestValue is the topic.updateTopic value: the fields of the
+// topic the mutation writes, of which a rename sets the title.
+type updateTopicRequestValue struct {
+	Title string `json:"title"`
+}
+
+// removeTopicRequest is the input of the topic.removeTopic mutation.
+type removeTopicRequest struct {
+	Id string `json:"id"`
 }
 
 // Manager loads an agent's conversations and a topic's messages from the
@@ -336,6 +356,97 @@ func (m *Manager) NewChat() {
 	m.state.MessagesError = ""
 	m.mu.Unlock()
 	m.notify()
+}
+
+// RenameTopic renames the saved conversation topicId to title through the
+// lambda mutation topic.updateTopic {id, value: {title}}. The title is
+// trimmed and sent as given; on success the conversation list shows the new
+// title, and the selected conversation's title when topicId is selected. A
+// failure returns an error and leaves the conversations as they were. The
+// call goes through the auth service's tokens and the tRPC client's one 401
+// refresh and retry, as loading does.
+func (m *Manager) RenameTopic(topicId, title string) error {
+	if m == nil || !m.signedIn() {
+		return fmt.Errorf("Could not rename conversation: %w", auth.ErrSignedOut)
+	}
+	trimmed := strings.TrimSpace(title)
+	if _, err := m.client().Call(m.ctx, "topic.updateTopic", updateTopicRequest{
+		Id:    topicId,
+		Value: updateTopicRequestValue{Title: trimmed},
+	}); err != nil {
+		return fmt.Errorf("Could not rename conversation: %w", err)
+	}
+	if !m.signedIn() {
+		return nil
+	}
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return nil
+	}
+	topics := append([]Topic(nil), m.state.Topics...)
+	for i := range topics {
+		if topics[i].Id == topicId {
+			topics[i].Title = trimmed
+		}
+	}
+	m.state.Topics = topics
+	if m.state.SelectedTopicId == topicId {
+		m.state.SelectedTopicTitle = TopicTitle(trimmed)
+	}
+	m.mu.Unlock()
+	m.notify()
+	return nil
+}
+
+// RemoveTopic deletes the saved conversation topicId through the lambda
+// mutation topic.removeTopic {id}. On success the conversation leaves the
+// list; when it was the selected conversation the selection returns to a new
+// chat (no selected topic and no messages). A failure returns an error and
+// keeps the conversation. The call goes through the auth service's tokens
+// and the tRPC client's one 401 refresh and retry, as loading does.
+func (m *Manager) RemoveTopic(topicId string) error {
+	if m == nil || !m.signedIn() {
+		return fmt.Errorf("Could not delete conversation: %w", auth.ErrSignedOut)
+	}
+	if _, err := m.client().Call(m.ctx, "topic.removeTopic", removeTopicRequest{Id: topicId}); err != nil {
+		return fmt.Errorf("Could not delete conversation: %w", err)
+	}
+	if !m.signedIn() {
+		return nil
+	}
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return nil
+	}
+	topics := make([]Topic, 0, len(m.state.Topics))
+	for _, topic := range m.state.Topics {
+		if topic.Id != topicId {
+			topics = append(topics, topic)
+		}
+	}
+	m.state.Topics = topics
+	if m.state.SelectedTopicId == topicId {
+		m.messagesSeq++
+		if m.cancelMessages != nil {
+			m.cancelMessages()
+			m.cancelMessages = nil
+		}
+		m.state.SelectedTopicId = ""
+		m.state.SelectedTopicTitle = ""
+		m.state.Messages = nil
+		m.state.MessagesStatus = Idle
+		m.state.MessagesError = ""
+	}
+	m.mu.Unlock()
+	m.notify()
+	return nil
+}
+
+// signedIn reports whether the manager's auth service is signed in.
+func (m *Manager) signedIn() bool {
+	return m.auth != nil && m.auth.State().Phase == auth.SignedIn
 }
 
 // client returns a tRPC client for the current server with the auth

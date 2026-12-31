@@ -205,6 +205,11 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTopicId = ui.NewSignal("")
 	sh.chatMessagesStatus = ui.NewSignal(history.Idle)
 	sh.chatMessagesErr = ui.NewSignal("")
+	sh.chatTopicEdit = ui.NewSignal("")
+	sh.chatTopicDraft = ui.NewSignal("")
+	sh.chatTopicConfirm = ui.NewSignal("")
+	sh.chatTopicBusy = ui.NewSignal("")
+	sh.chatTopicActionErr = ui.NewSignal("")
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 }
 
@@ -243,6 +248,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatTopicId.Set("")
 	sh.chatMessagesStatus.Set(history.Idle)
 	sh.chatMessagesErr.Set("")
+	sh.resetTopicActions()
 	sh.chatOpen.Set(true)
 	if sh.hist != nil {
 		sh.hist.LoadTopics(a.Id)
@@ -276,6 +282,7 @@ func (sh *Shell) closeChat() {
 		sh.chatMessagesStatus.Set(history.Idle)
 		sh.chatMessagesErr.Set("")
 	}
+	sh.resetTopicActions()
 	if sh.hist != nil {
 		sh.hist.Clear()
 	}
@@ -531,7 +538,8 @@ func (sh *Shell) chatView() {
 
 // conversationsColumnView is the conversations column of the open chat: the
 // heading, the loading, empty and error states, or the agent's topics in
-// server order.
+// server order, each with its Rename and Delete actions, and the error line
+// of a failed rename or delete.
 func (sh *Shell) conversationsColumnView() {
 	ui.Column().Style(conversationsColumn).Key("chat-topics").Children(func() {
 		ui.Text("Conversations").Style(conversationsTitle)
@@ -544,12 +552,13 @@ func (sh *Shell) conversationsColumnView() {
 			}, func() {
 				ui.Column().Style(conversationsList).Children(func() {
 					ui.For(sh.chatTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
-						ui.Row().Style(agentRow).Key("chat-topic-" + t.Id).OnClick(func() { sh.selectTopic(t) }).Children(func() {
-							ui.Text(history.TopicLabel(t)).Style(agentTitle)
-						})
+						sh.conversationRow(t)
 					})
 				})
 			})
+		})
+		ui.Show(func() bool { return sh.chatTopicActionErr.Get() != "" }, func() {
+			ui.Text(func() string { return sh.chatTopicActionErr.Get() }).Key("chat-topics-action-error").Style(alertText)
 		})
 		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Error }, func() {
 			ui.Text(func() string { return sh.chatTopicsError.Get() }).Key("chat-topics-error").Style(alertText)
