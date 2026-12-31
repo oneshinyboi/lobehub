@@ -211,3 +211,9 @@ desk, never on the host display. The harness setup recipe is in
   outcome; the agents should make their lives easy in the implementation, but never at the
   cost of the outcome (parity, behaviour, performance). Standard library + a proven library
   beats a bespoke reimplementation; a library that only covers part of the outcome does not.
+
+## Housekeeping (planner)
+
+- After a feature lands, remove its attempt worktree: `git worktree remove --force .loop/worktrees/F-0XX-a1` (only the in-flight feature's worktree stays); `git worktree prune`; check with `git worktree list` and `du -sh .loop/worktrees`.
+- Watch `df -h /home`: each attempt worktree carries `node_modules` (several GB). Remove landed ones after every PASS, and stale `verify-*` worktrees left by evaluators.
+- Never remove another live attempt's worktree or a fork repo's in-flight worktree.
