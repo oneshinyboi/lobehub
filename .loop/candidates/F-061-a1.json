@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "feature": "F-061",
+  "attempt": 1,
+  "attemptId": "F-061-a1",
+  "base": "1574f5548f2417b4aead7eb6da42f3fd97e327f8",
+  "head": "52798d886ac7a9732f0400eb41783c9caba63175",
+  "branch": "feature/F-061-a1",
+  "contractHash": "1962ba459473992abd93de321aa9ba2667df4c262a6513aa3c2309ea0739f5b7",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_edit_delete_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_edit_delete_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T19:10:39.629Z"
+}

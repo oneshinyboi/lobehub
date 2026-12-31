@@ -4023,8 +4023,8 @@
       "id": "F-061",
       "title": "Chat message actions: edit and resend, delete",
       "description": "P1 chat core, message actions slice 2. New chat: Edit on user messages (removes that message and everything after, puts its text in the composer and focuses it, nothing sent), Delete on user and assistant messages (removes the message, no request); both disabled while streaming; read-only saved history keeps only Copy; ui.Tester tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-061.json",
       "branch": "feature/F-061-a1",
@@ -4032,7 +4032,44 @@
         "stampedAt": "2026-12-31T19:02:08.453Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-061-a1",
+          "number": 1,
+          "base": "1574f5548f2417b4aead7eb6da42f3fd97e327f8",
+          "branch": "feature/F-061-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-061-a1",
+          "contractHash": "1962ba459473992abd93de321aa9ba2667df4c262a6513aa3c2309ea0739f5b7",
+          "state": "landed",
+          "createdAt": "2026-12-31T19:02:10.314Z",
+          "implementTaskId": "task_UKFr1dkNGz9T",
+          "implementTaskIdentifier": "T-218",
+          "head": "52798d886ac7a9732f0400eb41783c9caba63175",
+          "candidate": ".loop/candidates/F-061-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_Gmmvh2LDVY8u",
+              "taskIdentifier": "T-221",
+              "sha": "52798d886ac7a9732f0400eb41783c9caba63175",
+              "at": "2026-12-31T19:10:43.736Z"
+            }
+          ],
+          "evaluatorTaskId": "task_Gmmvh2LDVY8u",
+          "evaluatorTaskIdentifier": "T-221",
+          "verificationRound": 1,
+          "mergeSha": "52798d886ac7a9732f0400eb41783c9caba63175",
+          "receipt": ".loop/evaluations/F-061-a1-52798d886ac7.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-061 a1: PASS at 52798d886ac7a9732f0400eb41783c9caba63175. Edit & resend and Delete work in a new chat on the built MyGo app (Edit truncates from that message, fills+focuses the composer, next send carries the remaining conversation; Delete removes one message in order with no network, last-assistant delete leaves Regenerate absent; both disabled while streaming with Copy working); saved history stays read-only (Copy only).\n\n# F-061 evaluation notes — candidate 52798d886ac7a9732f0400eb41783c9caba63175\n\n## Verdict: pass\n\nBuilt the candidate from its worktree (`apps/desktop-mygo`, `GOPROXY=off go build -o /tmp/f061-eval/lobehub-desktop ./cmd/lobehub-desktop`) and drove the real app inside a private headless niri desk (`f061eval`, 2560x1440) against a local fake LobeHub server (`127.0.0.1:18061`: OIDC handoff/token, `/api/v1/workspaces`, `/api/v1/agents`, `/trpc/lambda/topic.getTopics`, `/trpc/lambda/message.getMessages` with superjson, `/webapi/chat/openai` SSE; every request logged). A private gnome-keyring Secret Service on the desk's bus held the tokens; the app was driven with `mygo-automation` (snapshots/fill/press/screenshot); the system clipboard with `wl-paste`. The user's LobeHub app and host keyring were never touched; desk/app/server/keyring stopped by exact PID; `niri-computer-use desk list` is empty.\n\n## Observed on the real product (goal + contract)\n\n1. **Sign in / open agent (still true)** — Settings → Server URL `http://127.0.0.1:18061` → Sign in → auth URL written by the dev hook, polled handoff/token, \"Signed in to http://127.0.0.1:18061\"; workspace \"Eval Workspace\"; Agents lists Researcher + No Model Agent; opening Researcher loads conversations (`Planning the launch`, `History pair`), empty Messages list, composer focused, Send disabled.\n2. **New-chat actions on a user message and its assistant reply** — typed \"First question\" → Send: POST `/webapi/chat/openai` body\n   `[system \"You are a test agent.\", user \"First question\"]`. Rows: key=1 listItem \"First question Copy Edit Delete\" — buttons Copy (`copy-1`), Edit (`edit-1`, accessible name `Edit`), Delete (`delete-1`, accessible name `Delete`); key=2 listItem \"Reply one bold Copy Regenerate Delete\" — Copy, Regenerate, Delete (no Edit). Screenshot `shots/newchat-edit-delete.png` shows small icon-only Copy (copy glyph), Edit (lucide pencil glyph), Delete (lucide trash glyph) buttons in the F-059 action row under each message, plus Regenerate text button on the last assistant reply.\n3. **Second turn / only last assistant regenerates (F-059 intact)** — sent \"Second question\": 4 rows key=1 user (Copy/Edit/Delete), key=2 assistant (Copy/Delete, Regenerate moved away), key=3 user (Copy/Edit/Delete), key=4 assistant (Copy/Regenerate/Delete). Request body carried system + user1 + assistant1 + user2.\n4. **Edit a middle user message** — pressed `edit-3`: rows key=3 and key=4 (and every later message) removed; key=1, key=2 kept in order; Regenerate appeared on the now-last assistant key=2 (F-059 last-assistant rule); composer value changed to \"Second question\" and is `focused`; Send enabled; server log line count 8→8 (nothing sent, no request).\n5. **Resend after edit** — changed composer to \"Second question edited\" → Send: request body `[system, user \"First question\", assistant \"Reply one **bold**\", user \"Second question edited\"]` (edited text replacing the old user message and everything after); new rows key=5 user \"Second question edited\" (Copy/Edit/Delete) and key=6 assistant \"Reply two-edited ok\" (Copy/Regenerate/Delete); old keys 3/4 gone.\n6. **Edit the first message replaces composer draft** — typed \"draft to be replaced\" in composer, pressed `edit-1`: all 4 rows removed (empty `Messages` list); composer value became \"First question\" (draft replaced) and stayed `focused`; no network (9→9). Then changed it to \"Edited first question\" → Send: request body only `[system, user \"Edited first question\"]`; rows key=7 user + key=8 assistant \"Answer to edited\".\n7. **Delete a user message** — with 4 rows (key7 user, key8 assistant, key9 user \"Third question\", key10 assistant \"Reply three\"), pressed `delete-9`: only key=9 removed; remaining rows key7, key8, key10 in original order (listItem items 1/3..3/3); server log 11→11 (no network). Regenerate left key10 because its immediate predecessor is now an assistant (F-059 `canRegenerate` requires the message before the last assistant to be a user message).\n8. **Delete an assistant message** — pressed `delete-8`: only key=8 removed; key7, key10 kept in order; Regenerate now appears on key10 (last assistant, preceded by user key7); no network (11→11).\n9. **Delete the last assistant message** — pressed `delete-10`: only user key=7 remains (conversation ends in a user message); Regenerate absent (no regenerate button anywhere); composer present; no network (11→11).\n10. **Delete the last remaining message / empty list usable** — pressed `delete-7`: empty `Messages` list, composer still present and focused, Send disabled until text; typed \"After empty delete\" → Send: request body `[system, user \"After empty delete\"]`, new reply \"Recovered reply\"; rows key=11 user + key=12 assistant; proves composer usable after deletes.\n11. **Disabled while streaming** — `chat_hold=true`, chunks `[\"Stream part one \", \"and part two\"]`; sent \"Question while hold\": while the assistant row key=14 showed only \"Stream part one\", snapshot showed all Edit buttons `disabled` (`edit-11 disabled`, `edit-13 disabled`), all Delete buttons `disabled` (`delete-11/12/13/14 disabled`), Regenerate `disabled`, Send `disabled`; Copy buttons still enabled. Pressing disabled `edit-11` and `delete-13` reported \"(no changes)\" and left the list and composer unchanged; pressing `copy-13` during the stream put \"Question while hold\" on the system clipboard via `wl-paste`; chat request count stayed 7. Released hold: row key=14 became \"Stream part one and part two\", Edit/Delete/Regenerate enabled again.\n12. **Saved conversation is read-only** — selected `History pair`: heading, rows key=15 \"History question Copy\" and key=16 \"History raw answer Copy\" — only Copy on each; no Edit, no Delete, no Regenerate; \"Read-only history — start a new chat to write\" (`key=chat-readonly`); composer gone, New chat button. Selected `Planning the launch`: 3 rows (tool message still excluded), each with Copy only, no Edit/Delete/Regenerate, read-only note. Server log shows only the expected `message.getMessages` request on selection; no chat request.\n13. **New chat after history** — pressed `New chat`: empty Messages list and composer restored; typed \"Fresh question\" → Send: body only `[system, user \"Fresh question\"]` (no history leaked); rows key=20 user (Copy/Edit/Delete) + key=21 assistant \"Fresh answer\" (Copy/Regenerate/Delete).\n14. **Still true / invariants** — shell sections switch; Sign in → workspace/agents → chat/history flow works; Copy in new chat and during streaming works; Regenerate rules preserved (last assistant only, disabled while streaming, absent in read-only); no plaintext tokens in `/tmp/f061-eval/{config,data,cache,home,logs,auth-url}`, `config.json` only `{\"serverUrl\": \"http://127.0.0.1:18061\"}`; private keyring holds `auth.access_token = access-1`, `auth.refresh_token = refresh-1`, `auth.expires_at`; `git diff --name-status base..candidate` = `M internal/shell/chat.go`, `A internal/shell/chat_edit_delete_test.go`, `M internal/shell/shell.go` only (no deletions, go.mod/go.sum untouched, no `t.Skip`/`.Only` added; new test file has 6 `TestShellChat...` functions). App log only radv warnings.\n\n## Limitations\n\n- Exercised against a local server implementing the same OIDC/REST/tRPC/SSE wire contract, not the remote `chat.veryshiny.net` (stored test credentials are not readable from this self-connected device); Linux only.\n- Acceptance commands were not re-run here; `agent-loop verdict` reruns all six in a fresh detached worktree at this SHA.\n Landed as 52798d886ac7a9732f0400eb41783c9caba63175.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "1962ba459473992abd93de321aa9ba2667df4c262a6513aa3c2309ea0739f5b7",
+      "currentAttempt": 1
     }
   ]
 }
