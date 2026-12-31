@@ -78,11 +78,21 @@ type chatSaveAttempt struct {
 	// newUser is whether the attempt adds a user message to the conversation
 	// (Send and Edit); Retry and Regenerate only add a reply.
 	newUser bool
+	// userId and replyId are the client-generated ids the attempt's saves
+	// pass to message.createMessage, which stores the messages under them;
+	// userMsg and reply are the in-memory messages a successful save marks
+	// with those server ids.
+	userId  string
+	replyId string
+	userMsg *chatMessage
+	reply   *chatMessage
 }
 
 // newChatSaveAttempt starts the save of one reply attempt: it captures the
-// open chat's conversation, agent and model on the UI thread.
-func (sh *Shell) newChatSaveAttempt(c *ui.Context, agent chat.Agent, userText string, newUser bool) *chatSaveAttempt {
+// open chat's conversation, agent and model on the UI thread. userMsg is the
+// user message the attempt may save and reply the assistant message the
+// reply is saved as; each was created with its client-generated id.
+func (sh *Shell) newChatSaveAttempt(c *ui.Context, agent chat.Agent, userText string, newUser bool, userMsg, reply *chatMessage) *chatSaveAttempt {
 	return &chatSaveAttempt{
 		sh:        sh,
 		c:         c,
@@ -94,7 +104,19 @@ func (sh *Shell) newChatSaveAttempt(c *ui.Context, agent chat.Agent, userText st
 		topicId:   sh.chatSaveTopicId,
 		needTopic: sh.chatSaveTopicId == "",
 		newUser:   newUser,
+		userId:    messageClientId(userMsg),
+		replyId:   messageClientId(reply),
+		userMsg:   userMsg,
+		reply:     reply,
 	}
+}
+
+// messageClientId returns m's client-generated id, or "" when m is nil.
+func messageClientId(m *chatMessage) string {
+	if m == nil {
+		return ""
+	}
+	return m.clientId
 }
 
 // saveUser saves the attempt's user side: it creates the chat's conversation
@@ -128,6 +150,7 @@ func (a *chatSaveAttempt) saveUser() string {
 	}
 	if a.newUser || a.needTopic {
 		if err := a.sh.hist.CreateMessage(history.CreateMessageParams{
+			Id:       a.userId,
 			Role:     history.RoleUser,
 			Content:  a.userText,
 			AgentId:  a.agentId,
@@ -136,6 +159,8 @@ func (a *chatSaveAttempt) saveUser() string {
 			Provider: a.provider,
 		}); err != nil {
 			a.fail(err)
+		} else {
+			a.markSaved(a.userMsg, a.userId)
 		}
 	}
 	return a.topicId
@@ -153,6 +178,7 @@ func (a *chatSaveAttempt) saveReply(topicId, content string, err error) {
 		return
 	}
 	if err := a.sh.hist.CreateMessage(history.CreateMessageParams{
+		Id:       a.replyId,
 		Role:     history.RoleAssistant,
 		Content:  content,
 		AgentId:  a.agentId,
@@ -161,7 +187,55 @@ func (a *chatSaveAttempt) saveReply(topicId, content string, err error) {
 		Provider: a.provider,
 	}); err != nil {
 		a.fail(err)
+	} else {
+		a.markSaved(a.reply, a.replyId)
 	}
+}
+
+// markSaved records on the UI thread that the message was saved under id:
+// the message now carries its server id, which Delete and Edit use to remove
+// the saved copy.
+func (a *chatSaveAttempt) markSaved(m *chatMessage, id string) {
+	if m == nil || id == "" || a.c == nil {
+		return
+	}
+	a.c.Post(func() {
+		if a.live.ended() {
+			return
+		}
+		m.serverId = id
+	})
+}
+
+// removeSavedMessages removes the saved copies of the messages on the server
+// through message.removeMessage {id}: one call for each message that has a
+// server id (a message never saved sends nothing). The removal runs in the
+// background; a failed call shows the chat's save error line without
+// restoring the message or stopping the removals after it.
+func (sh *Shell) removeSavedMessages(msgs ...*chatMessage) {
+	var ids []string
+	for _, m := range msgs {
+		if m != nil && m.serverId != "" {
+			ids = append(ids, m.serverId)
+		}
+	}
+	if len(ids) == 0 || sh.hist == nil || sh.chatCtx == nil {
+		return
+	}
+	c := sh.chatCtx
+	live := sh.chatSaveLive
+	go func() {
+		for _, id := range ids {
+			if err := sh.hist.RemoveMessage(id); err != nil {
+				c.Post(func() {
+					if live.ended() || sh.chatSaveErr == nil {
+						return
+					}
+					sh.chatSaveErr.Set(err.Error())
+				})
+			}
+		}
+	}()
 }
 
 // fail shows a failed save as the chat's error line, unless the chat it

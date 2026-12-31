@@ -198,6 +198,13 @@ type chatMessage struct {
 	// fromHistory marks a message loaded from a saved topic: loaded
 	// history is never edited, deleted or regenerated.
 	fromHistory bool
+	// clientId is the id generated when the message is created and sent
+	// with its message.createMessage save; serverId is the id the saved
+	// message has on the server once the save succeeded (a history
+	// message's id from message.getMessages). Delete and Edit remove the
+	// saved copy only when serverId is set.
+	clientId string
+	serverId string
 	// text is the message's answer text.
 	text *ui.Signal[string]
 	// reasoning is the reasoning the model streamed with the message, in
@@ -453,6 +460,7 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 			role:         chat.Role(m.Role),
 			mine:         m.Role == history.RoleUser,
 			fromHistory:  true,
+			serverId:     m.Id,
 			text:         ui.NewSignal(m.Content),
 			reasoning:    ui.NewSignal(m.Reasoning),
 			thinkingOpen: ui.NewSignal(false),
@@ -869,11 +877,13 @@ func (sh *Shell) canDelete(m *chatMessage) bool {
 }
 
 // editChatMessage edits a user message sent in this chat: that message and
-// every message after it leave the conversation, its text replaces the
-// composer's text and the composer takes the focus. Nothing is sent until
-// the user sends the message, which then carries the remaining conversation
-// and the new user text through the F-052 path. History loaded from a saved
-// topic never edits, and a reply in flight keeps Edit disabled.
+// every message after it leave the conversation, the saved copies of those
+// that have a server id leave the server through message.removeMessage, its
+// text replaces the composer's text and the composer takes the focus. Nothing
+// is sent until the user sends the message, which then carries the remaining
+// conversation and the new user text through the F-052 path as new messages
+// with new ids. History loaded from a saved topic never edits, and a reply in
+// flight keeps Edit disabled.
 func (sh *Shell) editChatMessage(target *chatMessage) {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
@@ -887,6 +897,7 @@ func (sh *Shell) editChatMessage(target *chatMessage) {
 		return
 	}
 	text := target.text.Peek()
+	removed := slices.Clone(ms[at:])
 	sh.chatMessages.Set(slices.Clone(ms[:at]))
 	sh.chatFailed = nil
 	sh.chatError.Set("")
@@ -894,12 +905,15 @@ func (sh *Shell) editChatMessage(target *chatMessage) {
 	if sh.chatComposer != nil {
 		sh.chatComposer.Focus()
 	}
+	sh.removeSavedMessages(removed...)
 }
 
 // deleteChatMessage removes a message sent in this chat from the
-// conversation, keeping the other messages in order. It sends no request
-// and never touches history loaded from a saved topic; a reply in flight
-// keeps Delete disabled.
+// conversation, keeping the other messages in order. A message with a server
+// id — one whose save succeeded — also has its saved copy removed on the
+// server through message.removeMessage {id}; a message never saved sends
+// nothing, and history loaded from a saved topic is never touched. A reply
+// in flight keeps Delete disabled.
 func (sh *Shell) deleteChatMessage(target *chatMessage) {
 	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return
@@ -913,6 +927,7 @@ func (sh *Shell) deleteChatMessage(target *chatMessage) {
 	sh.removeChatMessage(target)
 	sh.chatFailed = nil
 	sh.chatError.Set("")
+	sh.removeSavedMessages(target)
 }
 
 // canRegenerate reports whether m is the last assistant message sent in
@@ -981,7 +996,6 @@ func (sh *Shell) chatSend() {
 	if text == "" {
 		return
 	}
-	history := sh.chatHistory()
 	if sh.chatCtx == nil {
 		return
 	}
@@ -989,14 +1003,16 @@ func (sh *Shell) chatSend() {
 	sh.chatInput.Set("")
 	sh.chatNext++
 	user := &chatMessage{
-		id:   sh.chatNext,
-		role: chat.RoleUser,
-		mine: true,
-		text: ui.NewSignal(text),
-		done: ui.NewSignal(true),
+		id:       sh.chatNext,
+		role:     chat.RoleUser,
+		mine:     true,
+		clientId: history.NewMessageId(),
+		text:     ui.NewSignal(text),
+		done:     ui.NewSignal(true),
 	}
+	prior := sh.chatHistory()
 	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, user) })
-	sh.startChatReply(history, text, true)
+	sh.startChatReply(prior, text, true)
 }
 
 // regenerateLastReply replaces the last assistant reply sent in this chat:
@@ -1026,7 +1042,7 @@ func (sh *Shell) regenerateLastReply() {
 }
 
 // startChatReply adds a fresh empty assistant message at the end of the
-// message list and streams the reply for history and userText through the
+// message list and streams the reply for prior and userText through the
 // chat service: the shared send path of F-052, Regenerate and Retry. The
 // answer streams into the message's Markdown, its reasoning into an expanded
 // Thinking block, which collapses when the stream completes, and its tool
@@ -1039,9 +1055,11 @@ func (sh *Shell) regenerateLastReply() {
 // newUser is whether the attempt adds a user message to the conversation
 // (Send and Edit): the attempt saves the chat's server conversation on the
 // first send, saves the user message it adds and saves the reply once it
-// completes or is stopped with partial content. A failed save shows its own
-// error line without removing the messages or stopping the reply.
-func (sh *Shell) startChatReply(history []chat.Message, userText string, newUser bool) {
+// completes or is stopped with partial content. Each message is created with
+// a client-generated id its save passes to message.createMessage and keeps
+// as its server id once saved. A failed save shows its own error line without
+// removing the messages or stopping the reply.
+func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser bool) {
 	agent := sh.chatRequestAgent()
 	c := sh.chatCtx
 	if c == nil {
@@ -1053,10 +1071,18 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string, newUser
 		sh.chatSaveErr.Set("")
 	}
 	sh.chatFailed = nil
+	// The chat's last message is the user message this attempt saves when
+	// it adds one: the new send's user message, or the last user message of
+	// a first save after a failed topic creation.
+	var userMsg *chatMessage
+	if ms := sh.chatMessages.Peek(); len(ms) > 0 && ms[len(ms)-1].role == chat.RoleUser {
+		userMsg = ms[len(ms)-1]
+	}
 	sh.chatNext++
 	reply := &chatMessage{
 		id:           sh.chatNext,
 		role:         chat.RoleAssistant,
+		clientId:     history.NewMessageId(),
 		text:         ui.NewSignal(""),
 		reasoning:    ui.NewSignal(""),
 		thinkingOpen: ui.NewSignal(true),
@@ -1076,13 +1102,13 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string, newUser
 	sh.chatCancel = cancel
 	sh.chatSeq++
 	seq := sh.chatSeq
-	save := sh.newChatSaveAttempt(c, agent, userText, newUser)
+	save := sh.newChatSaveAttempt(c, agent, userText, newUser, userMsg, reply)
 
 	go func() {
 		defer cancel()
 		topicId := save.saveUser()
 		var content, reasoning strings.Builder
-		finalStats, err := sh.chatSvc.SendStreamTools(ctx, agent, history, userText,
+		finalStats, err := sh.chatSvc.SendStreamTools(ctx, agent, prior, userText,
 			func(delta string) {
 				content.WriteString(delta)
 				full := content.String()
@@ -1123,7 +1149,7 @@ func (sh *Shell) startChatReply(history []chat.Message, userText string, newUser
 			if err != nil && !errors.Is(err, context.Canceled) {
 				sh.chatError.Set(err.Error())
 				failed := &chatFailedAttempt{
-					history:  append([]chat.Message(nil), history...),
+					history:  append([]chat.Message(nil), prior...),
 					userText: userText,
 				}
 				if empty {

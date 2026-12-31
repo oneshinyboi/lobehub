@@ -2,6 +2,7 @@ package shell
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,6 +65,8 @@ func requireSaveMutation(t *testing.T, req sessiontest.TRPCRequest) {
 }
 
 // requireInput checks that input has exactly want's keys with want's values.
+// A message.createMessage input (one naming a role) also carries the
+// generated client id the message is saved under.
 func requireInput(t *testing.T, what string, input map[string]any, want map[string]any) {
 	t.Helper()
 	for key, value := range want {
@@ -71,8 +74,16 @@ func requireInput(t *testing.T, what string, input map[string]any, want map[stri
 			t.Errorf("%s input %s = %v, want %v (input %v)", what, key, input[key], value, input)
 		}
 	}
-	if len(input) != len(want) {
-		t.Errorf("%s input = %v, want only %v", what, input, want)
+	extra := 0
+	if _, isMessage := want["role"]; isMessage {
+		extra = 1
+		id, _ := input["id"].(string)
+		if !strings.HasPrefix(id, "app-") {
+			t.Errorf("%s input id = %v, want a generated app- id (input %v)", what, input["id"], input)
+		}
+	}
+	if len(input) != len(want)+extra {
+		t.Errorf("%s input = %v, want only %v and its generated id", what, input, want)
 	}
 }
 

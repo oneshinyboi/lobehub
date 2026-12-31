@@ -205,6 +205,10 @@ type Server struct {
 	// message.createMessage) controls, in save.go.
 	save *saveControls
 
+	// remove holds the message.removeMessage mutation's controls, in
+	// remove.go.
+	remove *removeControls
+
 	trpcRequests []TRPCRequest
 
 	// chatStatus, when non-zero, makes the chat route answer it with
@@ -639,13 +643,14 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		gate = s.removeTopicGate
 	}
 	s.applySaveControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applyRemoveControls(procedure, &require, &fail, &failMessage, &gate)
 	s.mu.Unlock()
 	if gate != nil {
 		<-gate
 	}
 	switch procedure {
 	case "topic.getTopics", "message.getMessages", "topic.updateTopic", "topic.removeTopic",
-		"topic.createTopic", "message.createMessage":
+		"topic.createTopic", "message.createMessage", "message.removeMessage":
 	default:
 		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
 		return
@@ -667,6 +672,9 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.serveSave(w, procedure, input) {
+		return
+	}
+	if s.serveRemove(w, procedure, input) {
 		return
 	}
 	var in struct {

@@ -188,12 +188,14 @@ func (s *Server) serveCreateTopic(w http.ResponseWriter, input json.RawMessage) 
 	writeSuperJSONResult(w, id, nil)
 }
 
-// serveCreateMessage answers message.createMessage {role, content, agentId,
-// topicId, model, provider}: it stores the message in its topic's message
-// list — which message.getMessages later answers with — and answers the
+// serveCreateMessage answers message.createMessage {id, role, content,
+// agentId, topicId, model, provider}: it stores the message in its topic's
+// message list — which message.getMessages later answers with — under the
+// client-supplied id (or a fresh m-new-N when none was sent) and answers the
 // created message.
 func (s *Server) serveCreateMessage(w http.ResponseWriter, input json.RawMessage) {
 	var in struct {
+		Id       string  `json:"id"`
 		Role     string  `json:"role"`
 		Content  *string `json:"content"`
 		AgentId  string  `json:"agentId"`
@@ -213,7 +215,10 @@ func (s *Server) serveCreateMessage(w http.ResponseWriter, input json.RawMessage
 		s.messages = map[string][]Message{}
 	}
 	s.save.nextMessageId++
-	id := fmt.Sprintf("m-new-%d", s.save.nextMessageId)
+	id := in.Id
+	if id == "" {
+		id = fmt.Sprintf("m-new-%d", s.save.nextMessageId)
+	}
 	content := *in.Content
 	s.messages[in.TopicId] = append(s.messages[in.TopicId], Message{Id: id, Role: in.Role, Content: &content})
 	s.mu.Unlock()

@@ -56,10 +56,13 @@ func TestShellChatStreamsToolCallCardLiveAndAfterCompletion(t *testing.T) {
 	sendChatMessage(t, f, "What is the weather in Paris?")
 
 	// The stream is held after the name and the first arguments piece: the
-	// card, its header and the partial arguments show while it streams.
+	// card, its header and the partial arguments show while it streams, and
+	// the answer has finished revealing (its reveal paces words by the
+	// tester's clock, independently of the held stream).
 	eventually(t, f.tt, "the tool call card streaming", func() bool {
 		return f.sh.chatStreaming.Peek() && f.tt.HasExactText("Tool call") &&
-			f.tt.HasExactText("get_weather") && f.tt.HasExactText(`{"city":`)
+			f.tt.HasExactText("get_weather") && f.tt.HasExactText(`{"city":`) &&
+			f.tt.HasExactText("Let me check the weather.")
 	})
 	if f.tt.HasText(`"Paris"}`) {
 		t.Errorf("an arguments piece not streamed yet is shown; texts %q", f.tt.Texts())
@@ -67,7 +70,7 @@ func TestShellChatStreamsToolCallCardLiveAndAfterCompletion(t *testing.T) {
 	if got := exactTextCount(f.tt, "Tool call"); got != 1 {
 		t.Errorf("tool call headers = %d, want 1; texts %q", got, f.tt.Texts())
 	}
-	answerBox, ok := f.tt.Find("Let")
+	answerBox, ok := f.tt.Find("Let me check the weather.")
 	if !ok {
 		t.Fatalf("answer text not found; texts %q", f.tt.Texts())
 	}

@@ -1,6 +1,8 @@
 package history
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -41,11 +43,26 @@ type createTopicRequest struct {
 	Provider string `json:"provider,omitempty"`
 }
 
+// MessageIdPrefix starts every client-generated id the app saves a message
+// under: NewMessageId returns "app-" followed by 16 random hex characters.
+const MessageIdPrefix = "app-"
+
+// NewMessageId returns a fresh client-generated message id. A message saved
+// with message.createMessage under this id carries it as its server id, so
+// message.removeMessage can later remove that saved copy.
+func NewMessageId() string {
+	var buf [8]byte
+	_, _ = rand.Read(buf[:])
+	return MessageIdPrefix + hex.EncodeToString(buf[:])
+}
+
 // CreateMessageParams is one message saved into a conversation through the
-// message.createMessage mutation: its role (RoleUser or RoleAssistant), its
-// text, the agent and topic it belongs to and the model and provider that
-// served it.
+// message.createMessage mutation: its Id (the client-generated id the message
+// is stored under; omitted from the input when empty), its role (RoleUser or
+// RoleAssistant), its text, the agent and topic it belongs to and the model
+// and provider that served it.
 type CreateMessageParams struct {
+	Id       string
 	Role     string
 	Content  string
 	AgentId  string
@@ -54,8 +71,10 @@ type CreateMessageParams struct {
 	Provider string
 }
 
-// createMessageRequest is the input of the message.createMessage mutation.
+// createMessageRequest is the input of the message.createMessage mutation:
+// an id, when given, is the id the saved message is created with.
 type createMessageRequest struct {
+	Id       string `json:"id,omitempty"`
 	Role     string `json:"role"`
 	Content  string `json:"content"`
 	AgentId  string `json:"agentId,omitempty"`
@@ -91,16 +110,18 @@ func (m *Manager) CreateTopic(agentId, title, model, provider string) (string, e
 }
 
 // CreateMessage saves one message of a conversation through the lambda
-// mutation message.createMessage {role, content, agentId, topicId, model,
-// provider}. The call goes through the auth service's tokens and the tRPC
-// client's one 401 refresh and retry, as loading does. A failure returns an
-// error saying the conversation could not be saved, with the server's
-// answer.
+// mutation message.createMessage {id, role, content, agentId, topicId, model,
+// provider}; the id is the client-generated id the saved message is created
+// under (omitted when empty). The call goes through the auth service's tokens
+// and the tRPC client's one 401 refresh and retry, as loading does. A failure
+// returns an error saying the conversation could not be saved, with the
+// server's answer.
 func (m *Manager) CreateMessage(msg CreateMessageParams) error {
 	if m == nil || !m.signedIn() {
 		return fmt.Errorf("%s: %w", saveFailed, auth.ErrSignedOut)
 	}
 	if _, err := m.client().Call(m.ctx, "message.createMessage", createMessageRequest{
+		Id:       msg.Id,
 		Role:     msg.Role,
 		Content:  msg.Content,
 		AgentId:  msg.AgentId,
