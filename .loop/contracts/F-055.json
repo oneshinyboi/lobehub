@@ -3,16 +3,32 @@
   "id": "F-055",
   "title": "tRPC contract: procedure inventory, superjson client + drift gate",
   "goal": "After this ships, the native app can call LobeHub's tRPC procedures through a generated Go inventory and a superjson-capable client, and the tests fail when the inventory drifts from the lambda routers.",
-  "goalRef": "",
-  "description": "Decision 030 section 2; spike 3 in .loop/design/spikes-native-foundation.md. Bun enumerator (scripts/native, NODE_ENV=test) over the lambda router (1,687 procedures: 1,039 mutations, 647 queries, 1 subscription; 1,553 with input) emitting a committed Go procedure table with kind and input JSON Schema (z.toJSONSchema; 54 Date/custom schemas need a mapping); Go tRPC client: superjson codec (json/meta incl. Date, undefined), GET query and batch=1 input encoding, result and error envelope decoding; httptest tests with the wire shapes recorded from the live probe. Outputs have no zod schemas (TS return types), so typed request structs are not required here: inventory + raw input JSON.",
+  "goalRef": ".loop/spec.md",
+  "description": "Decision 030 section 2; design .loop/design/native-foundation.md section 3; spike 3 in .loop/design/spikes-native-foundation.md (live probe: GET /trpc/lambda/<proc>?input=<superjson JSON>; response {result:{data:{json,meta}}} with meta for Date/undefined; error envelope {error:{json:{message,code,data:{code,httpStatus,path}}}}; Bun enumeration with NODE_ENV=test sees 1,687 procedures — 1,039 mutations, 647 queries, 1 subscription; z.toJSONSchema converts 1,510 of 1,553 inputs, 54 need a Date/custom-type mapping). Write a generator under scripts/native (Bun, NODE_ENV=test; needs the repo node_modules the init.sh bun install gives the worktree) that emits a Go procedure inventory and client into apps/desktop-mygo/internal/trpc (package trpc), and record a source fingerprint: sha256 over the sorted relative paths and bytes of the .ts files under apps/server/src/routers/lambda and packages/trpc/src/lambda. The Go drift test walks the same set from the repo root and fails with the regeneration command when it differs from the recorded fingerprint. Outputs have no zod schemas (TS return types), so typed per-procedure request structs are not required: inventory + raw input JSON. Do not hand-write procedure metadata; tests must not need node_modules; no SSE subscription streaming.",
   "base": "6c48ca6246ee6c09a218c0e254d242b0fc8d360e",
   "branch": "feature/F-055-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": ["apps/desktop-mygo", "scripts/native"],
+  "provides": [
+    "A committed generator under scripts/native (Bun, NODE_ENV=test, run where node_modules exists) shall regenerate the Go tRPC procedure inventory in apps/desktop-mygo/internal/trpc from the lambda routers: every lambda procedure with its kind (query, mutation, subscription) and input JSON Schema, plus a recorded fingerprint of the router source tree.",
+    "The inventory shall cover the lambda router of this checkout: 1,687 procedures (1,039 mutations, 647 queries, 1 subscription).",
+    "The module shall include a Go tRPC client that calls a procedure by name with a JSON input over HTTP (GET for queries, POST for mutations, superjson-encoded input), decodes the superjson result envelope (including meta-typed values such as Date and undefined), and maps a tRPC error envelope (code, httpStatus, path, message) to a typed Go error.",
+    "A Go test shall fail when files under apps/server/src/routers/lambda or packages/trpc/src/lambda change without the inventory being regenerated, and its message shall say how to regenerate.",
+    "httptest tests shall cover the superjson codec (Date and undefined round trip), a query call and a mutation call against a tRPC-shaped server, and the error envelope."
+  ],
+  "invariants": [
+    "The generated REST client (F-054) and the F-047 shell behaviour are unchanged.",
+    "The module's tests need no network and no node_modules; only the generator needs Bun and node_modules.",
+    "Nothing outside apps/desktop-mygo and scripts/native changes: the server, routers and packages are read-only inputs."
+  ],
   "acceptance": {
-    "commands": [],
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test ./... -v > /tmp/F-055-gotest.log && grep -q -- '--- PASS' /tmp/F-055-gotest.log",
+      "cd apps/desktop-mygo && go test ./internal/trpc/...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
     "manual": []
   },
   "testPolicy": {
@@ -22,5 +38,11 @@
     "skipOrOnly": "forbidden",
     "allowedModifications": []
   },
-  "outOfScope": []
+  "outOfScope": [
+    "SSE subscription streaming (the single subscription procedure)",
+    "typed per-procedure Go request structs beyond the inventory JSON Schema",
+    "REST client changes (F-054) and catalogs or parity ledger (F-049)",
+    "server code: apps/server, packages/trpc, the web app, the Electron app",
+    "a hand-written procedure list beyond what the generator emits"
+  ]
 }
