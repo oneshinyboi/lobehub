@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-053",
+  "attempt": 1,
+  "attemptId": "F-053-a1",
+  "round": 1,
+  "sha": "6d959fd5ee78c8efd8271ffe0dd11abc330dfaf4",
+  "base": "425965b1a8e0c1a68afcf87eeedce98daad75f15",
+  "contractHash": "3921c356279a057ef1fb13e78d5f12a2b4396a1c7bee89ec0ac8141725bf090f",
+  "changedFiles": "M\tapps/desktop-mygo/README.md\nA\tapps/desktop-mygo/internal/shell/browser.go\nA\tapps/desktop-mygo/internal/shell/browser_test.go\nM\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/shell_test.go",
+  "createdAt": "2026-12-31T11:47:06.606Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'NewWebView' apps/desktop-mygo/internal",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'ui.WebView' apps/desktop-mygo/internal",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-053-a1-6d959fd5ee78.log"
+}

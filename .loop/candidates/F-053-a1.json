@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "feature": "F-053",
+  "attempt": 1,
+  "attemptId": "F-053-a1",
+  "base": "425965b1a8e0c1a68afcf87eeedce98daad75f15",
+  "head": "6d959fd5ee78c8efd8271ffe0dd11abc330dfaf4",
+  "branch": "feature/F-053-a1",
+  "contractHash": "3921c356279a057ef1fb13e78d5f12a2b4396a1c7bee89ec0ac8141725bf090f",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/internal/shell/browser.go",
+    "apps/desktop-mygo/internal/shell/browser_test.go",
+    "apps/desktop-mygo/internal/shell/session_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/shell_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/browser.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/browser_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/session_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T11:40:33.105Z"
+}

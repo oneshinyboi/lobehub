@@ -3427,8 +3427,8 @@
       "id": "F-053",
       "title": "Walking skeleton: one agent browser tab (ui.WebView) in the native shell",
       "description": "The first web-page leaf: a browser tab view in the shell whose content is a ui.WebView (MyGo Page API) loading a URL, with address entry and back/forward/reload; native chrome around it. Page API capabilities and gaps per design/spikes-native-foundation.md and decision 033 (no trusted input injection; automation harness reach comes from the MyGo fork patch P1).",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-053.json",
       "branch": "feature/F-053-a1",
@@ -3436,7 +3436,44 @@
         "stampedAt": "2026-12-31T07:18:06.095Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-053-a1",
+          "number": 1,
+          "base": "425965b1a8e0c1a68afcf87eeedce98daad75f15",
+          "branch": "feature/F-053-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-053-a1",
+          "contractHash": "3921c356279a057ef1fb13e78d5f12a2b4396a1c7bee89ec0ac8141725bf090f",
+          "state": "landed",
+          "createdAt": "2026-12-31T11:26:40.712Z",
+          "implementTaskId": "task_mEfUlEocWQMG",
+          "implementTaskIdentifier": "T-200",
+          "head": "6d959fd5ee78c8efd8271ffe0dd11abc330dfaf4",
+          "candidate": ".loop/candidates/F-053-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_qVI4HZQMcm29",
+              "taskIdentifier": "T-203",
+              "sha": "6d959fd5ee78c8efd8271ffe0dd11abc330dfaf4",
+              "at": "2026-12-31T11:40:36.955Z"
+            }
+          ],
+          "evaluatorTaskId": "task_qVI4HZQMcm29",
+          "evaluatorTaskIdentifier": "T-203",
+          "verificationRound": 1,
+          "mergeSha": "6d959fd5ee78c8efd8271ffe0dd11abc330dfaf4",
+          "receipt": ".loop/evaluations/F-053-a1-6d959fd5ee78.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-053 a1: PASS at 6d959fd5ee78c8efd8271ffe0dd11abc330dfaf4. Browser section with one ui.WebView tab works end to end: page A/B render in the WebKit view, Go/Enter load, Back/Forward/Reload and the address/title follow, empty address is ignored and https:// is prefixed, page and history survive section switches, and the rest of the shell keeps working (headless desk run with screenshots + server log).\n\nF-053 candidate 6d959fd5ee78c8efd8271ffe0dd11abc330dfaf4 — manual/product check observations\n\nSetup\n- Started private headless desk: `niri-computer-use desk start --size 2560x1440 f053` (desk list confirmed).\n- Local HTTP server on 127.0.0.1:18053 (python) serving /a (\"Page A\", body \"PAGE-A-MARKER alpha 111\") and /b (\"Page B\", body \"PAGE-B-MARKER bravo 222\"); every GET appended to /tmp/f053/server.log.\n- Built the candidate from the worktree (apps/desktop-mygo): `GOPROXY=off go build -o /tmp/f053/lobehub-desktop ./cmd/lobehub-desktop` (offline build OK, 1.2 s, no go.mod changes).\n- Launched in the desk env (XDG_RUNTIME_DIR=/run/user/1000/ncu-d/f053, WAYLAND_DISPLAY=wayland-1, desk NIRI_SOCKET/DBUS_SESSION_BUS_ADDRESS/AT_SPI_BUS_ADDRESS, TMPDIR=desk tmp, isolated XDG_DATA_HOME/CONFIG_HOME/CACHE under /tmp/f053) with MYGO_AUTOMATION=/tmp/f053/mygo.sock; PID 1333800.\n- Drove it with /tmp/mygo-automation (v1.0.0-beta.19) session f053: open --socket, snapshot, fill, press, key Enter. Page rendering observed with compositor screenshots (`grim` on the desk display) — the contract manual allows a screenshot as the observable.\n\nShell / Browser section (snapshot)\n- Startup snapshot: sidebar tree \"Sections\" = Chats, Agents, Pages, Library, Browser, Settings (Browser after Library); default heading \"Chats\" + \"Chats placeholder\". Window title \"LobeHub\", exactly one window (desk niri windows listed only w1, 1256x1408).\n- Press Browser: heading \"Browser\"; chrome row Back (key=browser-back), Forward (browser-forward), Reload (browser-reload), Address textField (browser-address), Go (browser-go); group key=browser-view containing a `[group] webview` node. Screenshot: chrome row at top, empty light area below.\n\nNavigation actions / expectations\n1. fill Address \"http://127.0.0.1:18053/a\", press Go → server log GET /a; snapshot shows new text \"Page A\" key=browser-title and Address value keeps http://127.0.0.1:18053/a; screenshot shows the WebView rendering \"Page A\" / \"PAGE-A-MARKER alpha 111\" / links.\n2. fill Address \"http://127.0.0.1:18053/b\", key Enter (OnSubmit) → server log GET /b; snapshot title \"Page B\", Address /b; screenshot shows \"Page B\" / \"PAGE-B-MARKER bravo 222\".\n3. press Back → Address http://127.0.0.1:18053/a, title \"Page A\", no new request; screenshot shows Page A again.\n4. press Forward → Address /b, title \"Page B\"; screenshot shows Page B.\n5. press Reload → new GET /b in /tmp/f053/server.log at 1798717462.164 (after the \"=== Reload ===\" marker); title Page B.\n6. press Chats → heading Chats, \"Chats placeholder\", all browser chrome/webview elements removed from the tree; screenshot shows only the Chats placeholder (no webview pixels left over). press Browser → heading Browser, chrome returns with Address /b and title \"Page B\", screenshot shows Page B rendered again (page kept).\n7. Extra: switched Agents → Pages → Library → Settings (placeholder each; Settings shows the sign-in panel with the expected desk \"no credential store\" message), then back to Browser: Address http://127.0.0.1:18053/a, title Page A, screenshot shows Page A. Pressing Back from there moved the address to the previous history entry (https://127.0.0.1:18053/a), i.e. the page's history also survived the section switches (the page was not recreated).\n\nAddress rules\n- No scheme: filled \"127.0.0.1:18053/a\" + Go → Address becomes \"https://127.0.0.1:18053/a\"; WebKit shows \"Error performing TLS handshake: An unexpected TLS packet was received.\" (no request reached the plain-HTTP server) → the https:// prefix is applied.\n- Empty address: cleared the field (value empty) + Go → nothing happened (address stayed empty, no request, same page).\n- Explicit http:// used as given (all steps above).\n- After loading http://127.0.0.1:18053/a again via Go: GET /a, title \"Page A\", Address /a, screenshot shows Page A.\n\nWindow close\n- Closed the window normally through the desk compositor (`niri msg action close-window` on desk socket): the app process exited, /tmp/f053/app.log has only the two radv Vulkan warnings, no panic/error (webview destruction path clean).\n\nRest of shell\n- All sections still switch (Chats/Agents/Pages/Library placeholders, Settings panel), default section remains Chats, sidebar order unchanged for the five original entries, window title/size unchanged, no second window, no OS-level input used.\n\nMinor observations (non-blocking, not fail conditions)\n- After a failed navigation (the https TLS error entry) the title text keeps the previous page's title (stale \"Page B\"/\"Page A\") while the WebView shows the error page and the address field shows the failed URL.\n- Contract wording slips: base sidebar had five entries (contract says \"the other six\"); MyGo 1.0's field is ui.TextInput (contract parenthetical says ui.Input); the candidate's go.mod pins upstream MyGo v1.0.0-beta.19 with no fork replace, so F-001's `eval <sel> <script>` is not compiled into the candidate build. Page text/title were therefore observed via compositor screenshots (explicitly allowed by the manual) and the native browser-title text element. (A build with a temporary -modfile replace to the local MyGo fork compiled offline, but was not needed.)\n\nCleanup\n- Killed the test HTTP server (PID 1333594), app already exited on window close; `niri-computer-use desk stop f053`; desk list is `[]`; no /tmp/f053 processes remain. Operator's running LobeHub Electron app (PID 299156) untouched.\n Landed as 6d959fd5ee78c8efd8271ffe0dd11abc330dfaf4.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "3921c356279a057ef1fb13e78d5f12a2b4396a1c7bee89ec0ac8141725bf090f",
+      "currentAttempt": 1
     },
     {
       "id": "F-054",
@@ -3825,6 +3862,21 @@
       ],
       "contractHash": "ff35d862373ba4ab022cedef7ab054dd4ee43ee0c80a524b1e48553c6f32f013",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-058",
+      "title": "Chat history: topic list and a topic's messages from the server",
+      "description": "P1 chat core first slice: when an agent's chat is open, load the agent's topics (topic.getTopics) into a conversation list with loading/empty/error+Retry; selecting a topic loads its messages (message.getMessages) read-only into the message list (user plain, assistant markdown); New chat returns to the F-052 composer; tRPC over the existing client with Bearer auth and 401 refresh+retry; hermetic tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-058.json",
+      "branch": "feature/F-058-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T11:49:06.118Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
