@@ -1599,6 +1599,11 @@ type TaskCommentVisibility string
 
 // TaskConfig defines model for TaskConfig.
 type TaskConfig struct {
+	AutoContinue *struct {
+		Enabled     *bool    `json:"enabled,omitempty"`
+		MaxAttempts *float32 `json:"maxAttempts"`
+		Message     *string  `json:"message,omitempty"`
+	} `json:"autoContinue,omitempty"`
 	Checkpoint *struct {
 		OnAgentRequest *bool `json:"onAgentRequest,omitempty"`
 		Tasks          *struct {
@@ -1649,6 +1654,11 @@ type TaskContext struct {
 	Completion *struct {
 		RequestedByOperationId *string `json:"requestedByOperationId,omitempty"`
 	} `json:"completion,omitempty"`
+	Continuation *struct {
+		Attempts        *float32 `json:"attempts,omitempty"`
+		LastAt          *string  `json:"lastAt,omitempty"`
+		LastOperationId *string  `json:"lastOperationId,omitempty"`
+	} `json:"continuation,omitempty"`
 
 	// Delivery How the task's Channel delivery last went; `lastError` is set when the Channel refused a run's post.
 	Delivery *struct {
@@ -2801,6 +2811,14 @@ func (a *TaskConfig) UnmarshalJSON(b []byte) error {
 		return err
 	}
 
+	if raw, found := object["autoContinue"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.AutoContinue)
+		if err != nil {
+			return fmt.Errorf("error reading 'autoContinue': %w", err)
+		}
+		delete(object, "autoContinue")
+	}
+
 	if raw, found := object["checkpoint"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Checkpoint)
 		if err != nil {
@@ -2867,6 +2885,13 @@ func (a *TaskConfig) UnmarshalJSON(b []byte) error {
 func (a TaskConfig) MarshalJSON() ([]byte, error) {
 	var err error
 	object := make(map[string]json.RawMessage)
+
+	if a.AutoContinue != nil {
+		object["autoContinue"], err = runtime.JSONMarshal(a.AutoContinue)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'autoContinue': %w", err)
+		}
+	}
 
 	if a.Checkpoint != nil {
 		object["checkpoint"], err = runtime.JSONMarshal(a.Checkpoint)
@@ -2960,6 +2985,14 @@ func (a *TaskContext) UnmarshalJSON(b []byte) error {
 		delete(object, "completion")
 	}
 
+	if raw, found := object["continuation"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Continuation)
+		if err != nil {
+			return fmt.Errorf("error reading 'continuation': %w", err)
+		}
+		delete(object, "continuation")
+	}
+
 	if raw, found := object["delivery"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Delivery)
 		if err != nil {
@@ -3030,6 +3063,13 @@ func (a TaskContext) MarshalJSON() ([]byte, error) {
 		object["completion"], err = runtime.JSONMarshal(a.Completion)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'completion': %w", err)
+		}
+	}
+
+	if a.Continuation != nil {
+		object["continuation"], err = runtime.JSONMarshal(a.Continuation)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'continuation': %w", err)
 		}
 	}
 
