@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "feature": "F-062",
+  "attempt": 1,
+  "attemptId": "F-062-a1",
+  "base": "7aa8381f3c0273130aee8620ec2b968f736e6b39",
+  "head": "ac0a2ca616eab5164e461670aac7ca081245d736",
+  "branch": "feature/F-062-a1",
+  "contractHash": "749d6073f3859cfba54048f31a0dadc7c0749ca3014b0bacd9b73f792a7c2966",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/chat/chat.go",
+    "apps/desktop-mygo/internal/chat/reasoning_test.go",
+    "apps/desktop-mygo/internal/chat/sse.go",
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/history/reasoning_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/thinking_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/chat/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/chat/reasoning_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/chat/sse.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/reasoning_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/thinking_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T19:30:13.880Z"
+}
