@@ -1,6 +1,6 @@
 # 029 — Native LobeHub desktop in Go/MyGo: native UI everywhere, the system webview only for web pages
 
-Status: proposed
+Status: superseded by 030 (2026-12-30) — direction kept; framework chosen after the full survey
 Date: 2026-12-30
 Supersedes: 028
 
