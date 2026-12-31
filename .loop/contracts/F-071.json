@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "F-071",
+  "title": "Chat: branch a conversation from a message",
+  "goal": "After this ships, a user can branch a conversation from any saved message — the app creates a new conversation up to that message and opens it — while the original conversation stays as it was.",
+  "goalRef": ".loop/spec.md",
+  "description": "P1 chat core, branching slice. Wire truth (apps/server/src/routers/lambda/topic/create.ts): topic.forkTopic is a mutation with input {id: string, messageId: string, newTitle?: string} that duplicates the topic up to that message and returns the new topic id (string). Builds on F-058/F-069 (selected saved topic view with messages + composer; loaded messages carry server ids), F-068/F-070 (session messages carry client ids passed to message.createMessage and kept on the message), F-064 (topic list reload). UI: every message row that has a server id in a persisted conversation (a selected saved topic, or a new chat that already has a topic id after F-068's first save) shows a 'Branch' action (button, accessible name 'Branch'); messages without a server id (an unpersisted new chat, an unsaved message) show none. Clicking Branch calls topic.forkTopic {id: the conversation's topic id, messageId: the message's server id} with the Bearer tRPC client and one 401 refresh + retry; all Branch buttons are disabled while the request is in flight. On success the app reloads the conversations list (topic.getTopics) and selects the new returned topic (loads its messages with message.getMessages; the composer is writable per F-069; the new conversation appears in the list); the original conversation and its messages stay unchanged on the server. On failure an error line shows in the conversation ('Could not branch the conversation: …') and nothing changes. Read-only loaded messages keep Copy/Branch only as before (no Edit/Delete on loaded history). Also (chore, same contract): make the pre-existing reveal-timing test TestShellChatToolCallCardWithinMessageOrder wait for the complete answer text ('The answer.') like its sibling TestShellChatStreamsToolCallCardLiveAndAfterCompletion does — the F-070 verdict hit its flake at base 50165d629d (2/100). Tests: httptest tRPC tests for the forkTopic path, superjson input {id, messageId}, Authorization header, 401 -> refresh -> retry, failure error line, topic.getTopics reloaded and the new topic selected with its message.getMessages; ui.Tester tests for Branch present/absent by server id, disabled in flight, success opens the new topic, failure keeps the current view; the flaky test waits for the full answer text; existing tests stay green; no network in go test; no new module dependencies (GOPROXY=off clean worktree); everything under apps/desktop-mygo.",
+  "base": "f0ad3cf952da162a29ec9156a7bb7fd8a4c5137f",
+  "branch": "feature/F-071-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "Every message with a server id in a persisted conversation (selected saved topic, or a new chat that already has a topic id) shall show a Branch action (accessible name 'Branch'); messages without a server id show none; Branch buttons are disabled while a branch request is in flight.",
+    "Branch shall call topic.forkTopic {id: topicId, messageId: serverId} (Bearer, one 401 refresh + retry); on success it reloads the conversations list (topic.getTopics) and selects the new topic (message.getMessages, writable composer per F-069); the original conversation stays unchanged; on failure an error line shows and nothing changes.",
+    "Read-only loaded messages keep Copy and Branch only; the pre-existing reveal-timing test TestShellChatToolCallCardWithinMessageOrder shall wait for the complete answer text like its sibling.",
+    "httptest and ui.Tester tests shall cover the forkTopic path/input/header, 401 refresh + retry, failure, list reload and selection, Branch visibility and in-flight disabling, plus the stabilised test; existing tests stay green."
+  ],
+  "invariants": [
+    "The F-047..F-070 shell, sign-in, workspace/agents, chat send/stream, browser tab, history, message actions, reasoning, stop/retry, rename/delete, model switch, reply stats, tool-call cards, persistence, continue-in-topic, removal sync and drift tests keep passing; no new module dependency that does not resolve offline (GOPROXY=off, no node_modules).",
+    "All changes stay under apps/desktop-mygo; Electron, web, server, generated contracts, catalogs and parity ledger are untouched.",
+    "Tokens stay only in the OS credential store and in no UI, log or plain file.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'topic.forkTopic' apps/desktop-mygo/internal",
+      "grep -rq 'Branch' apps/desktop-mygo/internal"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go",
+      "apps/desktop-mygo/internal/session/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "branching a message loaded in read-only history vs session messages beyond the Branch action",
+    "branching inside the new-chat in-memory flow before a topic exists",
+    "nested branch trees / UI for parent-child topics",
+    "server, web app and Electron app changes"
+  ]
+}

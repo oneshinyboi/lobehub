@@ -4674,6 +4674,21 @@
       ],
       "contractHash": "aa6370f0f294dedf87bb9df105c5368cb95df29e1eb3b3a2a8e9e07a8c6e9e1e",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-071",
+      "title": "Chat: branch a conversation from a message",
+      "description": "P1 chat core branching: a Branch action on every message that has a server id in a persisted conversation calls topic.forkTopic {id: topicId, messageId: serverId} (Bearer + 401 refresh+retry), reloads the conversations list and opens the new topic (writable composer); failure shows an error line; no Branch in an unpersisted new chat; also make the pre-existing flaky reveal-timing test TestShellChatToolCallCardWithinMessageOrder wait for the full answer text.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-071.json",
+      "branch": "feature/F-071-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T23:13:59.998Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
