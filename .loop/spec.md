@@ -95,3 +95,34 @@ does**.
   if attribution shows no recurring cost, F-034 is dropped like F-036).
 - Whether the residual ~10 % GPU process cost after F-030 is the CSS "working"
   indicators or compositor idle cost (F-037).
+
+## Outcome (2026-12-30)
+
+Programme complete: 12 features landed on the 60 Hz cage-desk baseline — F-030, F-031,
+F-032, F-033, F-037, F-038, F-039, F-040, F-042, F-043, F-045, F-046. Dropped: F-034,
+F-041, F-044. Blocked: F-035, F-036.
+
+Headline measured results (desk A/B, 60 Hz headless cage, 2560×1440 / 1256×1408):
+- Working state (agent running, status tray + TodoProgress): task 80.75 → 9.3 ms/s
+  (−88.5 %), recalcs 96.5 → 14.1/s (−85.4 %), trace UpdateLayoutTree −86 % / Paint
+  −96 % (F-042). The same composited shimmer was rolled out to every remaining
+  shimmering label — 171 source files incl. tool inspectors (F-046).
+- Scroll: 213 → 55 ms/s (F-033), then 40.2 → 23.2 ms/s (F-043, −42 %), FunctionCall
+  −71.5 %, forced layout work removed.
+- Streaming: 893.4 → 216.9 ms/s (−75.7 %, F-039); trace −68 %.
+- Hidden: 2.3–5.5 ms/s, 0–1 layouts/s, 0.2–1.2 % renderer CPU (F-031). Desk idle
+  0.2–2 ms/s long-settled (the earlier ~14 ms/s was the 180 Hz frame pipeline).
+- Spinner SMIL → composited CSS (F-030): 1.071 s → 0.003 s per 3 s, layouts 543 → 0.
+- Parked browser guests: off-screen, LRU 3, 45 s idle destroy (F-032).
+
+Resolved open questions:
+- F-034 ResizeObserver loop — dropped: after F-033/F-043 no recurring layout cost is
+  measurable in the desk baselines (idle 0–2 ms/s with 0 layouts/s; scroll 1 layout/s;
+  streaming 0; working 1.4 layouts/s); per the goal gate there is no recurring cost.
+- F-041 idle floor — dropped: desk baseline idle is 0.2–2 ms/s long-settled.
+- F-037 working GPU question — answered by F-042 (composited shimmer).
+
+Known calibration note: the F-045 `streaming` budget was calibrated on the 29-message
+Loop Planner conversation; in the current 118+ message profile even base exceeds its
+layouts/recalcs ceilings (12/s > 5), so `--check --scenario all` needs re-baselining on
+a representative conversation before it is used as a gate.
