@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "feature": "F-052",
+  "attempt": 1,
+  "attemptId": "F-052-a1",
+  "base": "7f7be6995e3181e9a8667033bcc1ceb9d481a0a8",
+  "head": "0dc1095b8c97670884176aea9067c22ef1bfc198",
+  "branch": "feature/F-052-a1",
+  "contractHash": "e50d99932a7b1229dcdeeb43c79d58eac5ade4369d117fd073df1ddf71e4142a",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/internal/app/chat_test.go",
+    "apps/desktop-mygo/internal/chat/chat.go",
+    "apps/desktop-mygo/internal/chat/chat_test.go",
+    "apps/desktop-mygo/internal/chat/sse.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/auth.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_test.go",
+    "apps/desktop-mygo/internal/shell/session.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/app/chat_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/chat/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/chat/chat_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/chat/sse.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/auth.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/session.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T11:14:39.127Z"
+}

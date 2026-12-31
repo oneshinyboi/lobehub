@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-052",
+  "attempt": 1,
+  "attemptId": "F-052-a1",
+  "round": 1,
+  "sha": "6ef810f19d75f4b7885991915150f00396a3874a",
+  "base": "7f7be6995e3181e9a8667033bcc1ceb9d481a0a8",
+  "contractHash": "e50d99932a7b1229dcdeeb43c79d58eac5ade4369d117fd073df1ddf71e4142a",
+  "changedFiles": "M\tapps/desktop-mygo/README.md\nA\tapps/desktop-mygo/internal/app/chat_test.go\nA\tapps/desktop-mygo/internal/chat/chat.go\nA\tapps/desktop-mygo/internal/chat/chat_test.go\nA\tapps/desktop-mygo/internal/chat/sse.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/shell/auth.go\nA\tapps/desktop-mygo/internal/shell/chat.go\nA\tapps/desktop-mygo/internal/shell/chat_test.go\nM\tapps/desktop-mygo/internal/shell/session.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2026-12-31T11:11:11.445Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'webapi/chat' apps/desktop-mygo/internal",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'markdown.Stream' apps/desktop-mygo/internal",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-052-a1-6ef810f19d75.log"
+}
