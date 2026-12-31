@@ -15,6 +15,7 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/agents"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/chat"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 )
 
@@ -110,21 +111,33 @@ type Shell struct {
 
 	// chatSvc sends messages for the open chat; nil leaves no chat.
 	chatSvc *chat.Service
+	// hist loads the open agent's conversations and the selected topic's
+	// messages; nil leaves the chat without conversation history.
+	hist *history.Manager
 	// chatOpen is whether the Agents section shows an open chat.
-	chatOpen      *ui.Signal[bool]
-	chatTitle     *ui.Signal[string]
-	chatAgent     chat.Agent
-	chatMessages  *ui.Signal[[]*chatMessage]
-	chatInput     *ui.Signal[string]
-	chatTokens    *ui.Signal[[]string]
-	chatError     *ui.Signal[string]
-	chatStreaming *ui.Signal[bool]
-	chatMD        markdown.Options
-	chatList      *ui.ListElement[*chatMessage, int]
-	chatCtx       *ui.Context
-	chatNext      int
-	chatSeq       int
-	chatCancel    context.CancelFunc
+	chatOpen           *ui.Signal[bool]
+	chatTitle          *ui.Signal[string]
+	chatAgent          chat.Agent
+	chatAgentId        string
+	chatAgentTitle     string
+	chatMessages       *ui.Signal[[]*chatMessage]
+	chatInput          *ui.Signal[string]
+	chatTokens         *ui.Signal[[]string]
+	chatError          *ui.Signal[string]
+	chatStreaming      *ui.Signal[bool]
+	chatMD             markdown.Options
+	chatList           *ui.ListElement[*chatMessage, int]
+	chatCtx            *ui.Context
+	chatNext           int
+	chatSeq            int
+	chatCancel         context.CancelFunc
+	chatTopics         *ui.Signal[[]history.Topic]
+	chatTopicsStatus   *ui.Signal[history.Status]
+	chatTopicsError    *ui.Signal[string]
+	chatTopicId        *ui.Signal[string]
+	chatMessagesStatus *ui.Signal[history.Status]
+	chatMessagesErr    *ui.Signal[string]
+	chatHistoryMsgs    []history.Message
 
 	// browser is the Browser section's one tab, with the web view of the
 	// shell's window; nil leaves the section as a placeholder.
@@ -134,6 +147,15 @@ type Shell struct {
 // New returns a shell with the Chats section selected and no sign-in area.
 func New() *Shell {
 	return &Shell{selected: ui.NewSignal(DefaultID)}
+}
+
+// Close stops the shell's background work: a reply in flight is cancelled
+// and the conversation history loader is closed.
+func (sh *Shell) Close() {
+	sh.cancelChatStream()
+	if sh.hist != nil {
+		sh.hist.Close()
+	}
 }
 
 // current returns the section the sidebar selects, falling back to the
@@ -157,6 +179,9 @@ func (sh *Shell) View() {
 	}
 	if sh.authSvc != nil {
 		sh.bindAuth()
+	}
+	if sh.hist != nil {
+		sh.bindHistory()
 	}
 	if sh.sess != nil {
 		sh.bindSession()

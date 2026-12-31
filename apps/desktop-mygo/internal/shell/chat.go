@@ -13,6 +13,7 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/agents"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/chat"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 )
 
@@ -24,6 +25,37 @@ var (
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
 	chatColumn = s.Of(
+		s.Grow(1),
+		s.MinHeight(0),
+		s.Gap(8),
+		s.Align(s.Stretch),
+	)
+	chatSplit = s.Of(
+		s.Direction(s.Horizontal),
+		s.Grow(1),
+		s.MinHeight(0),
+		s.Gap(16),
+		s.Align(s.Stretch),
+	)
+	conversationsColumn = s.Of(
+		s.Width(240),
+		s.MinHeight(0),
+		s.Gap(8),
+		s.Align(s.Stretch),
+		s.Padding(0, 12, 0, 0),
+		s.BorderWidth(0, 1, 0, 0),
+		s.BorderColor(s.Palette.Border),
+	)
+	conversationsTitle = s.Of(
+		s.FontSize(14),
+		s.FontWeight(s.Bold),
+		s.TextColor(s.Palette.Text),
+	)
+	conversationsList = s.Of(
+		s.Gap(4),
+		s.Align(s.Stretch),
+	)
+	chatMain = s.Of(
 		s.Grow(1),
 		s.MinHeight(0),
 		s.Gap(8),
@@ -52,6 +84,10 @@ var (
 		s.Background(s.Palette.Surface),
 		s.MaxWidth(520),
 	)
+	readOnlyNote = s.Of(
+		s.FontSize(14),
+		s.TextColor(s.Palette.TextMuted),
+	)
 )
 
 // chatMessage is one message of the open chat: the user's shown plain, the
@@ -65,13 +101,14 @@ type chatMessage struct {
 	done *ui.Signal[bool]
 }
 
-// initChat sets up the chat service and signals for a shell whose agents are
-// listed through svc.
+// initChat sets up the chat service, the conversation history and the
+// signals for a shell whose agents are listed through svc.
 func (sh *Shell) initChat(svc *auth.Service) {
 	if svc == nil {
 		return
 	}
 	sh.chatSvc = chat.New(svc)
+	sh.hist = history.New(svc)
 	sh.chatOpen = ui.NewSignal(false)
 	sh.chatTitle = ui.NewSignal("")
 	sh.chatMessages = ui.NewSignalFunc[[]*chatMessage](nil, nil)
@@ -79,6 +116,12 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTokens = ui.NewSignalFunc[[]string](nil, slices.Equal[[]string])
 	sh.chatError = ui.NewSignal("")
 	sh.chatStreaming = ui.NewSignal(false)
+	sh.chatTopics = ui.NewSignalFunc[[]history.Topic](nil, nil)
+	sh.chatTopicsStatus = ui.NewSignal(history.Idle)
+	sh.chatTopicsError = ui.NewSignal("")
+	sh.chatTopicId = ui.NewSignal("")
+	sh.chatMessagesStatus = ui.NewSignal(history.Idle)
+	sh.chatMessagesErr = ui.NewSignal("")
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 }
 
@@ -92,39 +135,183 @@ func (sh *Shell) headerLabel() string {
 	return sec.Label
 }
 
-// openChat opens a new in-memory conversation with a: a new topic, its
-// message list empty, the composer cleared, and the header naming the
-// agent's Title.
+// openChat opens the agent a's chat: the agent's conversations load from the
+// server for the conversations list, the message list starts empty with the
+// F-052 composer, and the header names the agent's Title.
 func (sh *Shell) openChat(a agents.Agent) {
 	if sh.chatSvc == nil || sh.chatOpen == nil {
 		return
 	}
 	sh.cancelChatStream()
 	sh.chatAgent = chat.FromAgent(a)
-	sh.chatTitle.Set(session.AgentTitle(a))
+	sh.chatAgentId = a.Id
+	sh.chatAgentTitle = session.AgentTitle(a)
+	sh.chatTitle.Set(sh.chatAgentTitle)
 	sh.chatMessages.Set(nil)
+	sh.chatHistoryMsgs = nil
 	sh.chatInput.Set("")
 	sh.chatTokens.Set(nil)
 	sh.chatError.Set("")
 	sh.chatStreaming.Set(false)
+	sh.chatTopics.Set(nil)
+	sh.chatTopicsStatus.Set(history.Loading)
+	sh.chatTopicsError.Set("")
+	sh.chatTopicId.Set("")
+	sh.chatMessagesStatus.Set(history.Idle)
+	sh.chatMessagesErr.Set("")
 	sh.chatOpen.Set(true)
+	if sh.hist != nil {
+		sh.hist.LoadTopics(a.Id)
+	}
 }
 
 // closeChat closes the open chat, cancelling a reply in flight and clearing
-// the conversation: back to the Agents list, or signed out.
+// the conversation and its history: back to the Agents list, or signed out.
 func (sh *Shell) closeChat() {
 	if sh.chatOpen == nil {
 		return
 	}
 	sh.cancelChatStream()
 	sh.chatAgent = chat.Agent{}
+	sh.chatAgentId = ""
+	sh.chatAgentTitle = ""
 	sh.chatTitle.Set("")
 	sh.chatMessages.Set(nil)
+	sh.chatHistoryMsgs = nil
 	sh.chatInput.Set("")
 	sh.chatTokens.Set(nil)
 	sh.chatError.Set("")
 	sh.chatStreaming.Set(false)
 	sh.chatOpen.Set(false)
+	if sh.chatTopics != nil {
+		sh.chatTopics.Set(nil)
+		sh.chatTopicsStatus.Set(history.Idle)
+		sh.chatTopicsError.Set("")
+		sh.chatTopicId.Set("")
+		sh.chatMessagesStatus.Set(history.Idle)
+		sh.chatMessagesErr.Set("")
+	}
+	if sh.hist != nil {
+		sh.hist.Clear()
+	}
+}
+
+// bindHistory connects the view to the conversation history manager: state
+// changes are posted to the window's main thread, where the signals are
+// written. It runs once, when the view is made.
+func (sh *Shell) bindHistory() {
+	c := ui.Current()
+	unsubscribe := sh.hist.Subscribe(func(history.State) {
+		c.Post(func() { sh.applyHistory(sh.hist.State()) })
+	})
+	ui.OnCleanup(unsubscribe)
+	c.Post(func() { sh.applyHistory(sh.hist.State()) })
+}
+
+// applyHistory mirrors a history state into the view's signals. It runs on
+// the main thread, from a posted callback.
+func (sh *Shell) applyHistory(st history.State) {
+	sh.chatTopics.Set(st.Topics)
+	sh.chatTopicsStatus.Set(st.TopicsStatus)
+	sh.chatTopicsError.Set(st.TopicsError)
+	sh.chatTopicId.Set(st.SelectedTopicId)
+	sh.chatMessagesStatus.Set(st.MessagesStatus)
+	sh.chatMessagesErr.Set(st.MessagesError)
+	if st.SelectedTopicId != "" {
+		sh.chatTitle.Set(history.TopicTitle(st.SelectedTopicTitle))
+	} else if sh.chatOpen != nil && sh.chatOpen.Peek() {
+		sh.chatTitle.Set(sh.chatAgentTitle)
+	}
+	if !slices.Equal(st.Messages, sh.chatHistoryMsgs) {
+		sh.setHistoryMessages(st.Messages)
+	}
+}
+
+// setHistoryMessages replaces the message list with the selected topic's
+// messages: the user's plain, the assistant's as Markdown, in server order.
+func (sh *Shell) setHistoryMessages(messages []history.Message) {
+	sh.chatHistoryMsgs = append([]history.Message(nil), messages...)
+	if len(messages) == 0 {
+		sh.chatMessages.Set(nil)
+		return
+	}
+	rendered := make([]*chatMessage, 0, len(messages))
+	for _, m := range messages {
+		sh.chatNext++
+		rendered = append(rendered, &chatMessage{
+			id:   sh.chatNext,
+			role: chat.Role(m.Role),
+			mine: m.Role == history.RoleUser,
+			text: ui.NewSignal(m.Content),
+			done: ui.NewSignal(true),
+		})
+	}
+	sh.chatMessages.Set(rendered)
+}
+
+// selectTopic opens the selected conversation: its messages replace the
+// message list, the header shows its title (or "Untitled"), and the
+// composer gives way to the read-only note and New chat.
+func (sh *Shell) selectTopic(t history.Topic) {
+	if sh.hist == nil || sh.chatAgentId == "" {
+		return
+	}
+	sh.cancelChatStream()
+	sh.chatError.Set("")
+	sh.chatInput.Set("")
+	sh.chatTokens.Set(nil)
+	sh.chatStreaming.Set(false)
+	sh.chatHistoryMsgs = nil
+	sh.chatMessages.Set(nil)
+	sh.chatTopicId.Set(t.Id)
+	sh.chatTitle.Set(history.TopicLabel(t))
+	sh.chatMessagesStatus.Set(history.Loading)
+	sh.chatMessagesErr.Set("")
+	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
+}
+
+// newChat returns to a new conversation with the F-052 composer and an empty
+// message list, keeping the agent's loaded conversations.
+func (sh *Shell) newChat() {
+	if sh.chatOpen == nil {
+		return
+	}
+	sh.cancelChatStream()
+	if sh.hist != nil {
+		sh.hist.NewChat()
+	}
+	sh.chatHistoryMsgs = nil
+	sh.chatMessages.Set(nil)
+	sh.chatInput.Set("")
+	sh.chatTokens.Set(nil)
+	sh.chatError.Set("")
+	sh.chatStreaming.Set(false)
+	sh.chatTopicId.Set("")
+	sh.chatMessagesStatus.Set(history.Idle)
+	sh.chatMessagesErr.Set("")
+	sh.chatTitle.Set(sh.chatAgentTitle)
+}
+
+// retryTopics reloads the open agent's conversations: the Retry button after
+// a failed load.
+func (sh *Shell) retryTopics() {
+	if sh.hist == nil || sh.chatAgentId == "" {
+		return
+	}
+	sh.hist.LoadTopics(sh.chatAgentId)
+}
+
+// retryMessages reloads the selected topic's messages: the Retry button
+// after a failed load.
+func (sh *Shell) retryMessages() {
+	if sh.hist == nil || sh.chatAgentId == "" {
+		return
+	}
+	st := sh.hist.State()
+	if st.SelectedTopicId == "" {
+		return
+	}
+	sh.hist.LoadMessages(sh.chatAgentId, st.SelectedTopicId, st.SelectedTopicTitle)
 }
 
 // cancelChatStream stops a reply in flight and makes its updates stale.
@@ -136,48 +323,104 @@ func (sh *Shell) cancelChatStream() {
 	}
 }
 
-// chatView is the Agents section with a chat open: the message list, the
-// error line and the composer — a TextArea for the message, a TokenField for
-// context chips and Send.
+// chatView is the Agents section with a chat open: the conversations column
+// left of the message column, the message list, the error lines and either
+// the F-052 composer (a new chat) or the read-only note with New chat (a
+// selected conversation).
 func (sh *Shell) chatView() {
 	configured := sh.chatAgent.Configured()
 	ui.Column().Style(chatColumn).Children(func() {
 		ui.Row().Style(chatRow).Children(func() {
 			ui.Button("Back to agents").Key("chat-back").OnClick(sh.closeChat)
 		})
-		ui.Column().Style(chatMessages).Children(func() {
-			sh.chatList = ui.List(sh.chatMessages, func(m *chatMessage) int { return m.id }, func(m *chatMessage, _ ui.ListRow) {
-				sh.chatMessageRow(m)
-			}).RowStyle(s.Padding(8, 4)).Style(s.Grow(1)).Label("Messages").FollowEnd()
-		})
-		ui.Show(func() bool { return sh.chatError.Get() != "" }, func() {
-			ui.Text(func() string { return sh.chatError.Get() }).Key("chat-error").Style(alertText)
-		})
-		ui.Column().Style(chatField).Children(func() {
-			ta := ui.TextArea(sh.chatInput).Lines(1, 6).Placeholder("Message")
-			ta.Style(s.MinHeight(0), s.Width(s.Fill))
-			ta.OnSubmit(sh.chatSend)
-			ta.OnTextKey(func(k ui.TextKey) bool {
-				if k.Key == ui.KeyEnter && k.Mods == 0 {
-					sh.chatSend()
-					return true
-				}
-				return false
-			})
-			ta.Label("Message")
-			ta.AutoFocus()
-			ui.Row().Style(chatRow).Children(func() {
-				ui.TokenField(sh.chatTokens, []string(nil)).Placeholder("Add context").Label("Context").Style(s.Width(280))
-				ui.Spacer()
-				ui.Show(!configured, func() {
-					ui.Text("No model configured").Key("no-model").Style(alertText)
+		ui.Row().Style(chatSplit).Children(func() {
+			sh.conversationsColumnView()
+			ui.Column().Style(chatMain).Children(func() {
+				ui.Column().Style(chatMessages).Children(func() {
+					sh.chatList = ui.List(sh.chatMessages, func(m *chatMessage) int { return m.id }, func(m *chatMessage, _ ui.ListRow) {
+						sh.chatMessageRow(m)
+					}).RowStyle(s.Padding(8, 4)).Style(s.Grow(1)).Label("Messages").FollowEnd()
 				})
-				ui.PrimaryButton("Send").Key("chat-send").
-					Disabled(func() bool {
-						return !configured || sh.chatStreaming.Get() || strings.TrimSpace(sh.chatInput.Get()) == ""
-					}).
-					OnClick(sh.chatSend)
+				ui.Show(func() bool { return sh.chatMessagesStatus.Get() == history.Loading }, func() {
+					ui.Text("Loading messages…").Key("chat-messages-loading").Style(placeholder)
+				})
+				ui.Show(func() bool { return sh.chatMessagesStatus.Get() == history.Error }, func() {
+					ui.Text(func() string { return sh.chatMessagesErr.Get() }).Key("chat-messages-error").Style(alertText)
+					ui.Button("Retry").Key("chat-messages-retry").OnClick(sh.retryMessages)
+				})
+				ui.Show(func() bool { return sh.chatError.Get() != "" }, func() {
+					ui.Text(func() string { return sh.chatError.Get() }).Key("chat-error").Style(alertText)
+				})
+				ui.Show(func() bool { return sh.chatTopicId.Get() == "" }, func() {
+					sh.chatComposerView(configured)
+				}, func() {
+					ui.Row().Style(chatRow).Children(func() {
+						ui.Text("Read-only history — start a new chat to write").Key("chat-readonly").Style(readOnlyNote)
+						ui.Spacer()
+						ui.Button("New chat").Key("new-chat").OnClick(sh.newChat)
+					})
+				})
 			})
+		})
+	})
+}
+
+// conversationsColumnView is the conversations column of the open chat: the
+// heading, the loading, empty and error states, or the agent's topics in
+// server order.
+func (sh *Shell) conversationsColumnView() {
+	ui.Column().Style(conversationsColumn).Key("chat-topics").Children(func() {
+		ui.Text("Conversations").Style(conversationsTitle)
+		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Loading }, func() {
+			ui.Text("Loading conversations…").Key("chat-topics-loading").Style(placeholder)
+		})
+		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Ready }, func() {
+			ui.Show(func() bool { return len(sh.chatTopics.Get()) == 0 }, func() {
+				ui.Text("No conversations yet").Key("chat-topics-empty").Style(placeholder)
+			}, func() {
+				ui.Column().Style(conversationsList).Children(func() {
+					ui.For(sh.chatTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
+						ui.Row().Style(agentRow).Key("chat-topic-" + t.Id).OnClick(func() { sh.selectTopic(t) }).Children(func() {
+							ui.Text(history.TopicLabel(t)).Style(agentTitle)
+						})
+					})
+				})
+			})
+		})
+		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Error }, func() {
+			ui.Text(func() string { return sh.chatTopicsError.Get() }).Key("chat-topics-error").Style(alertText)
+			ui.Button("Retry").Key("chat-topics-retry").OnClick(sh.retryTopics)
+		})
+	})
+}
+
+// chatComposerView is the F-052 composer: a TextArea for the message, a
+// TokenField for context chips and Send.
+func (sh *Shell) chatComposerView(configured bool) {
+	ui.Column().Style(chatField).Children(func() {
+		ta := ui.TextArea(sh.chatInput).Lines(1, 6).Placeholder("Message")
+		ta.Style(s.MinHeight(0), s.Width(s.Fill))
+		ta.OnSubmit(sh.chatSend)
+		ta.OnTextKey(func(k ui.TextKey) bool {
+			if k.Key == ui.KeyEnter && k.Mods == 0 {
+				sh.chatSend()
+				return true
+			}
+			return false
+		})
+		ta.Label("Message")
+		ta.AutoFocus()
+		ui.Row().Style(chatRow).Children(func() {
+			ui.TokenField(sh.chatTokens, []string(nil)).Placeholder("Add context").Label("Context").Style(s.Width(280))
+			ui.Spacer()
+			ui.Show(!configured, func() {
+				ui.Text("No model configured").Key("no-model").Style(alertText)
+			})
+			ui.PrimaryButton("Send").Key("chat-send").
+				Disabled(func() bool {
+					return !configured || sh.chatStreaming.Get() || strings.TrimSpace(sh.chatInput.Get()) == ""
+				}).
+				OnClick(sh.chatSend)
 		})
 	})
 }

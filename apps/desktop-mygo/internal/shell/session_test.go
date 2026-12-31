@@ -62,6 +62,7 @@ func newSessionFixture(t *testing.T, configure func(*sessiontest.Server)) *sessi
 	sess := session.New(svc)
 	t.Cleanup(sess.Close)
 	sh := NewWithSession(svc, sess)
+	t.Cleanup(sh.Close)
 	tt := ui.NewTester(sh.View, 1280, 800)
 	t.Cleanup(tt.Close)
 	return &sessionFixture{stub: stub, store: store, svc: svc, sess: sess, sh: sh, tt: tt}
@@ -95,6 +96,7 @@ func newSignInFixture(t *testing.T, configure func(*sessiontest.Server)) *sessio
 	sess := session.New(svc)
 	t.Cleanup(sess.Close)
 	sh := NewWithSession(svc, sess)
+	t.Cleanup(sh.Close)
 	tt := ui.NewTester(sh.View, 1280, 800)
 	t.Cleanup(tt.Close)
 	return &sessionFixture{stub: stub, store: store, svc: svc, sess: sess, sh: sh, tt: tt}

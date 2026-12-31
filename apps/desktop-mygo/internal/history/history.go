@@ -1,0 +1,557 @@
+// Package history loads an agent's saved conversations (topics) and the
+// messages of a selected topic from the LobeHub server over its lambda tRPC
+// procedures: `topic.getTopics` with {agentId, pageSize: 50} and
+// `message.getMessages` with {topicId, agentId}.
+//
+// The manager holds loading, ready and error states for the conversation
+// list and for the selected topic's messages, in server order. It follows
+// the auth service: signing out clears the conversations and the loaded
+// messages.
+package history
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/trpc"
+)
+
+// Status is where loading the conversations or the selected topic's messages
+// stands.
+type Status string
+
+const (
+	// Idle is with nothing loading: signed out, or no agent open.
+	Idle Status = ""
+	// Loading is while the server request is in flight.
+	Loading Status = "loading"
+	// Ready is when the list or the messages were loaded.
+	Ready Status = "ready"
+	// Error is when the request failed; the matching Error says why.
+	Error Status = "error"
+)
+
+// The roles of the messages a conversation history shows; other roles are
+// ignored.
+const (
+	RoleUser      = "user"
+	RoleAssistant = "assistant"
+)
+
+// TopicsPageSize is the page size the agent's conversations are requested
+// with.
+const TopicsPageSize = 50
+
+// Untitled is the title shown for a topic whose title is empty.
+const Untitled = "Untitled"
+
+// Topic is one saved conversation of an agent.
+type Topic struct {
+	// Id identifies the topic in topic.getTopics and message.getMessages.
+	Id string
+	// Title is the topic's title; empty when the server sent none.
+	Title string
+	// UpdatedAt is when the topic last changed; the zero time when the
+	// server sent none.
+	UpdatedAt time.Time
+}
+
+// TopicTitle returns the text to show for a topic title: the trimmed title,
+// or "Untitled" when it is empty.
+func TopicTitle(title string) string {
+	if trimmed := strings.TrimSpace(title); trimmed != "" {
+		return trimmed
+	}
+	return Untitled
+}
+
+// TopicLabel returns the text to show for t: its title, or "Untitled" when
+// it is empty.
+func TopicLabel(t Topic) string { return TopicTitle(t.Title) }
+
+// Message is one user or assistant message of a topic, in server order.
+type Message struct {
+	// Id identifies the message in message.getMessages.
+	Id string
+	// Role is RoleUser or RoleAssistant; other roles are left out.
+	Role string
+	// Content is the message's text.
+	Content string
+	// CreatedAt is when the message was created; the zero time when the
+	// server sent none.
+	CreatedAt time.Time
+}
+
+// State is what the shell shows of the open agent's history.
+type State struct {
+	// Topics are the agent's conversations in server order.
+	Topics []Topic
+	// TopicsStatus is where loading the conversations stands.
+	TopicsStatus Status
+	// TopicsError is the message to show when TopicsStatus is Error.
+	TopicsError string
+	// SelectedTopicId is the selected topic, or "" for a new chat.
+	SelectedTopicId string
+	// SelectedTopicTitle is the selected topic's display title ("Untitled"
+	// when empty), or "" for a new chat.
+	SelectedTopicTitle string
+	// Messages are the selected topic's user and assistant messages in
+	// server order.
+	Messages []Message
+	// MessagesStatus is where loading the selected topic's messages stands.
+	MessagesStatus Status
+	// MessagesError is the message to show when MessagesStatus is Error.
+	MessagesError string
+}
+
+// topicsRequest is the input of topic.getTopics.
+type topicsRequest struct {
+	AgentId  string `json:"agentId"`
+	PageSize int    `json:"pageSize"`
+}
+
+// messagesRequest is the input of message.getMessages.
+type messagesRequest struct {
+	TopicId string `json:"topicId"`
+	AgentId string `json:"agentId"`
+}
+
+// Manager loads an agent's conversations and a topic's messages from the
+// server. It follows the auth service: signing out clears the conversations
+// and the loaded messages.
+type Manager struct {
+	auth       *auth.Service
+	httpClient *http.Client
+	ctx        context.Context
+	cancel     context.CancelFunc
+
+	mu             sync.Mutex
+	state          State
+	closed         bool
+	topicsSeq      int
+	cancelTopics   context.CancelFunc
+	messagesSeq    int
+	cancelMessages context.CancelFunc
+	listeners      map[int]func(State)
+	nextListen     int
+	unsubscribe    func()
+}
+
+// New returns a manager following svc, the auth service. Conversations are
+// loaded when an agent's chat opens; signing out clears what was loaded.
+func New(svc *auth.Service) *Manager {
+	ctx, cancel := context.WithCancel(context.Background())
+	m := &Manager{
+		httpClient: &http.Client{Timeout: 30 * time.Second},
+		ctx:        ctx,
+		cancel:     cancel,
+		listeners:  map[int]func(State){},
+	}
+	if svc == nil {
+		return m
+	}
+	m.auth = svc
+	m.unsubscribe = svc.Subscribe(func(st auth.State) { m.onAuth(st) })
+	return m
+}
+
+// State returns the current history state.
+func (m *Manager) State() State {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	st := m.state
+	if st.Topics != nil {
+		st.Topics = append([]Topic(nil), st.Topics...)
+	}
+	if st.Messages != nil {
+		st.Messages = append([]Message(nil), st.Messages...)
+	}
+	return st
+}
+
+// Subscribe calls fn with the new state after every change. Like the auth
+// and session services' Subscribe, fn runs on the goroutine that made the
+// change, so a UI posts it to its main thread. The returned function ends
+// the subscription.
+func (m *Manager) Subscribe(fn func(State)) (unsubscribe func()) {
+	m.mu.Lock()
+	id := m.nextListen
+	m.nextListen++
+	m.listeners[id] = fn
+	m.mu.Unlock()
+	return func() {
+		m.mu.Lock()
+		delete(m.listeners, id)
+		m.mu.Unlock()
+	}
+}
+
+// Close stops the manager: it stops following the auth service and cancels
+// loads in flight.
+func (m *Manager) Close() {
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return
+	}
+	m.closed = true
+	m.topicsSeq++
+	m.messagesSeq++
+	cancelTopics := m.cancelTopics
+	m.cancelTopics = nil
+	cancelMessages := m.cancelMessages
+	m.cancelMessages = nil
+	unsub := m.unsubscribe
+	m.unsubscribe = nil
+	m.mu.Unlock()
+	if cancelTopics != nil {
+		cancelTopics()
+	}
+	if cancelMessages != nil {
+		cancelMessages()
+	}
+	if unsub != nil {
+		unsub()
+	}
+	m.cancel()
+}
+
+// onAuth follows the sign-in state: signing out clears the conversations and
+// the loaded messages.
+func (m *Manager) onAuth(st auth.State) {
+	if st.Phase != auth.SignedIn {
+		m.Clear()
+	}
+}
+
+// Clear drops the conversations, the selected topic and its messages, back
+// to idle: the open chat closed or the app signed out.
+func (m *Manager) Clear() {
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return
+	}
+	m.topicsSeq++
+	m.messagesSeq++
+	if m.cancelTopics != nil {
+		m.cancelTopics()
+		m.cancelTopics = nil
+	}
+	if m.cancelMessages != nil {
+		m.cancelMessages()
+		m.cancelMessages = nil
+	}
+	m.state = State{}
+	m.mu.Unlock()
+	m.notify()
+}
+
+// LoadTopics loads the conversations of the agent with agentId, replacing
+// any conversations and any selected topic's messages from before. A load
+// already in flight is superseded and its result dropped.
+func (m *Manager) LoadTopics(agentId string) {
+	if m == nil || m.auth == nil || m.auth.State().Phase != auth.SignedIn {
+		return
+	}
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return
+	}
+	if m.cancelTopics != nil {
+		m.cancelTopics()
+	}
+	if m.cancelMessages != nil {
+		m.cancelMessages()
+		m.cancelMessages = nil
+	}
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.cancelTopics = cancel
+	m.topicsSeq++
+	seq := m.topicsSeq
+	m.messagesSeq++
+	m.state = State{TopicsStatus: Loading}
+	m.mu.Unlock()
+	m.notify()
+	go m.loadTopics(ctx, seq, agentId)
+}
+
+// LoadMessages loads the messages of topicId with message.getMessages,
+// selecting that topic and replacing the messages shown before. A load
+// already in flight is superseded and its result dropped.
+func (m *Manager) LoadMessages(agentId, topicId, topicTitle string) {
+	if m == nil || m.auth == nil || m.auth.State().Phase != auth.SignedIn {
+		return
+	}
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return
+	}
+	if m.cancelMessages != nil {
+		m.cancelMessages()
+	}
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.cancelMessages = cancel
+	m.messagesSeq++
+	seq := m.messagesSeq
+	m.state.SelectedTopicId = topicId
+	m.state.SelectedTopicTitle = TopicTitle(topicTitle)
+	m.state.Messages = nil
+	m.state.MessagesStatus = Loading
+	m.state.MessagesError = ""
+	m.mu.Unlock()
+	m.notify()
+	go m.loadMessages(ctx, seq, agentId, topicId)
+}
+
+// NewChat clears the selected topic and its messages: back to a new chat
+// while the conversations stay loaded.
+func (m *Manager) NewChat() {
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return
+	}
+	m.messagesSeq++
+	if m.cancelMessages != nil {
+		m.cancelMessages()
+		m.cancelMessages = nil
+	}
+	m.state.SelectedTopicId = ""
+	m.state.SelectedTopicTitle = ""
+	m.state.Messages = nil
+	m.state.MessagesStatus = Idle
+	m.state.MessagesError = ""
+	m.mu.Unlock()
+	m.notify()
+}
+
+// client returns a tRPC client for the current server with the auth
+// service's access token source.
+func (m *Manager) client() *trpc.Client {
+	return trpc.NewClient(
+		m.auth.ServerURL(),
+		trpc.WithHTTPClient(m.httpClient),
+		trpc.WithTokenSource(m.auth),
+	)
+}
+
+// loadTopics requests the agent's conversations and publishes them unless
+// the load was superseded or the app signed out.
+func (m *Manager) loadTopics(ctx context.Context, seq int, agentId string) {
+	topics, err := m.fetchTopics(ctx, agentId)
+	if err != nil {
+		if ctx.Err() != nil || errors.Is(err, auth.ErrSignedOut) {
+			return
+		}
+		m.failTopics(seq, err)
+		return
+	}
+	m.publishTopics(seq, topics)
+}
+
+// fetchTopics calls topic.getTopics with {agentId, pageSize: 50}.
+func (m *Manager) fetchTopics(ctx context.Context, agentId string) ([]Topic, error) {
+	value, err := m.client().Call(ctx, "topic.getTopics", topicsRequest{
+		AgentId:  agentId,
+		PageSize: TopicsPageSize,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("Could not load conversations: %w", err)
+	}
+	topics, err := parseTopics(value)
+	if err != nil {
+		return nil, fmt.Errorf("Could not load conversations: %w", err)
+	}
+	return topics, nil
+}
+
+// publishTopics makes topics the loaded conversation list, unless the load
+// was superseded or the manager closed.
+func (m *Manager) publishTopics(seq int, topics []Topic) {
+	m.mu.Lock()
+	if m.closed || m.topicsSeq != seq {
+		m.mu.Unlock()
+		return
+	}
+	m.state.Topics = topics
+	m.state.TopicsStatus = Ready
+	m.state.TopicsError = ""
+	m.mu.Unlock()
+	m.notify()
+}
+
+// failTopics publishes a failed conversation load, unless it was superseded
+// or the manager closed.
+func (m *Manager) failTopics(seq int, err error) {
+	m.mu.Lock()
+	if m.closed || m.topicsSeq != seq {
+		m.mu.Unlock()
+		return
+	}
+	m.state.Topics = nil
+	m.state.TopicsStatus = Error
+	m.state.TopicsError = err.Error()
+	m.mu.Unlock()
+	m.notify()
+}
+
+// loadMessages requests the selected topic's messages and publishes them
+// unless the load was superseded or the app signed out.
+func (m *Manager) loadMessages(ctx context.Context, seq int, agentId, topicId string) {
+	messages, err := m.fetchMessages(ctx, agentId, topicId)
+	if err != nil {
+		if ctx.Err() != nil || errors.Is(err, auth.ErrSignedOut) {
+			return
+		}
+		m.failMessages(seq, err)
+		return
+	}
+	m.publishMessages(seq, messages)
+}
+
+// fetchMessages calls message.getMessages with {topicId, agentId}.
+func (m *Manager) fetchMessages(ctx context.Context, agentId, topicId string) ([]Message, error) {
+	value, err := m.client().Call(ctx, "message.getMessages", messagesRequest{
+		TopicId: topicId,
+		AgentId: agentId,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("Could not load messages: %w", err)
+	}
+	messages, err := parseMessages(value)
+	if err != nil {
+		return nil, fmt.Errorf("Could not load messages: %w", err)
+	}
+	return messages, nil
+}
+
+// publishMessages makes messages the selected topic's messages, unless the
+// load was superseded or the manager closed.
+func (m *Manager) publishMessages(seq int, messages []Message) {
+	m.mu.Lock()
+	if m.closed || m.messagesSeq != seq {
+		m.mu.Unlock()
+		return
+	}
+	m.state.Messages = messages
+	m.state.MessagesStatus = Ready
+	m.state.MessagesError = ""
+	m.mu.Unlock()
+	m.notify()
+}
+
+// failMessages publishes a failed message load, unless it was superseded or
+// the manager closed.
+func (m *Manager) failMessages(seq int, err error) {
+	m.mu.Lock()
+	if m.closed || m.messagesSeq != seq {
+		m.mu.Unlock()
+		return
+	}
+	m.state.Messages = nil
+	m.state.MessagesStatus = Error
+	m.state.MessagesError = err.Error()
+	m.mu.Unlock()
+	m.notify()
+}
+
+// notify publishes the current state to the subscribers.
+func (m *Manager) notify() {
+	st := m.State()
+	m.mu.Lock()
+	fns := make([]func(State), 0, len(m.listeners))
+	for _, fn := range m.listeners {
+		fns = append(fns, fn)
+	}
+	m.mu.Unlock()
+	for _, fn := range fns {
+		fn(st)
+	}
+}
+
+// parseTopics decodes the superjson-decoded result of topic.getTopics:
+// {items: [{id, title, updatedAt, ...}], total}. Titles are kept as sent
+// (empty when the server sent none) and order is kept as sent.
+func parseTopics(value any) ([]Topic, error) {
+	if _, ok := value.(map[string]any); !ok {
+		return nil, errors.New("the server sent no conversation list")
+	}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return nil, fmt.Errorf("could not read the conversations: %w", err)
+	}
+	var payload struct {
+		Items []struct {
+			Id        string     `json:"id"`
+			Title     *string    `json:"title"`
+			UpdatedAt *time.Time `json:"updatedAt"`
+		} `json:"items"`
+		Total int `json:"total"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		return nil, fmt.Errorf("unexpected conversations response: %w", err)
+	}
+	topics := make([]Topic, 0, len(payload.Items))
+	for _, item := range payload.Items {
+		topic := Topic{Id: item.Id}
+		if item.Title != nil {
+			topic.Title = *item.Title
+		}
+		if item.UpdatedAt != nil {
+			topic.UpdatedAt = *item.UpdatedAt
+		}
+		topics = append(topics, topic)
+	}
+	return topics, nil
+}
+
+// parseMessages decodes the superjson-decoded result of message.getMessages:
+// an array of messages with id, role, content and createdAt. Only user and
+// assistant messages are kept, in server order.
+func parseMessages(value any) ([]Message, error) {
+	items, ok := value.([]any)
+	if !ok {
+		return nil, errors.New("the server sent no message list")
+	}
+	raw, err := json.Marshal(items)
+	if err != nil {
+		return nil, fmt.Errorf("could not read the messages: %w", err)
+	}
+	var payload []struct {
+		Id        string          `json:"id"`
+		Role      string          `json:"role"`
+		Content   json.RawMessage `json:"content"`
+		CreatedAt *time.Time      `json:"createdAt"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		return nil, fmt.Errorf("unexpected messages response: %w", err)
+	}
+	messages := make([]Message, 0, len(payload))
+	for _, item := range payload {
+		if item.Role != RoleUser && item.Role != RoleAssistant {
+			continue
+		}
+		message := Message{Id: item.Id, Role: item.Role}
+		if len(item.Content) > 0 {
+			var content string
+			if json.Unmarshal(item.Content, &content) == nil {
+				message.Content = content
+			}
+		}
+		if item.CreatedAt != nil {
+			message.CreatedAt = *item.CreatedAt
+		}
+		messages = append(messages, message)
+	}
+	return messages, nil
+}

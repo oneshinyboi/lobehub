@@ -45,6 +45,21 @@ type Agent struct {
 	SystemRole *string
 }
 
+// Topic is a conversation topic.getTopics answers with; a nil Title sends
+// null.
+type Topic struct {
+	Id    string
+	Title *string
+}
+
+// Message is a message message.getMessages answers with; a nil Content
+// sends null.
+type Message struct {
+	Id      string
+	Role    string
+	Content *string
+}
+
 // Request is one API request the server received.
 type Request struct {
 	Method        string
@@ -61,6 +76,17 @@ type ChatRequest struct {
 	ContentType   string
 	Authorization string
 	Body          []byte
+}
+
+// TRPCRequest is one lambda tRPC request the server received. Input is the
+// superjson envelope's json payload, decoded from the input query parameter.
+type TRPCRequest struct {
+	Method        string
+	Path          string
+	Procedure     string
+	Query         string
+	Authorization string
+	Input         json.RawMessage
 }
 
 // Server is the LobeHub server of a test.
@@ -99,6 +125,30 @@ type Server struct {
 
 	// gate, when non-nil, holds every list answer until Release.
 	gate chan struct{}
+
+	// topics and messages are the answers of topic.getTopics (by agentId)
+	// and message.getMessages (by topicId).
+	topics   map[string][]Topic
+	messages map[string][]Message
+
+	// failTopics and failMessages, when non-zero, are the HTTP status the
+	// matching tRPC procedure answers with the message.
+	failTopics          int
+	failTopicsMessage   string
+	failMessages        int
+	failMessagesMessage string
+
+	// requireTopicsToken and requireMessagesToken, when set, make the
+	// matching procedure answer 401 unless the request carries
+	// Authorization: Bearer <token>.
+	requireTopicsToken   string
+	requireMessagesToken string
+
+	// topicsGate, when non-nil, holds topic.getTopics answers until
+	// ReleaseTopics.
+	topicsGate chan struct{}
+
+	trpcRequests []TRPCRequest
 
 	// chatStatus, when non-zero, makes the chat route answer it with
 	// chatErrorBody instead of streaming chunks; chatChunks are the text
@@ -187,6 +237,91 @@ func (s *Server) RequireChatToken(token string) {
 	s.mu.Lock()
 	s.requireChatToken = token
 	s.mu.Unlock()
+}
+
+// SetTopics sets the conversations topic.getTopics answers with for
+// agentId, in order.
+func (s *Server) SetTopics(agentId string, topics ...Topic) {
+	s.mu.Lock()
+	if s.topics == nil {
+		s.topics = map[string][]Topic{}
+	}
+	s.topics[agentId] = append([]Topic(nil), topics...)
+	s.mu.Unlock()
+}
+
+// SetMessages sets the messages message.getMessages answers with for
+// topicId, in order.
+func (s *Server) SetMessages(topicId string, messages ...Message) {
+	s.mu.Lock()
+	if s.messages == nil {
+		s.messages = map[string][]Message{}
+	}
+	s.messages[topicId] = append([]Message(nil), messages...)
+	s.mu.Unlock()
+}
+
+// FailTopics makes topic.getTopics answer status with a tRPC error message;
+// status 0 makes it succeed again.
+func (s *Server) FailTopics(status int, message string) {
+	s.mu.Lock()
+	s.failTopics, s.failTopicsMessage = status, message
+	s.mu.Unlock()
+}
+
+// FailMessages makes message.getMessages answer status with a tRPC error
+// message; status 0 makes it succeed again.
+func (s *Server) FailMessages(status int, message string) {
+	s.mu.Lock()
+	s.failMessages, s.failMessagesMessage = status, message
+	s.mu.Unlock()
+}
+
+// RequireTopicsToken makes topic.getTopics answer 401 unless the request
+// carries Authorization: Bearer token; "" accepts any token again.
+func (s *Server) RequireTopicsToken(token string) {
+	s.mu.Lock()
+	s.requireTopicsToken = token
+	s.mu.Unlock()
+}
+
+// RequireMessagesToken makes message.getMessages answer 401 unless the
+// request carries Authorization: Bearer token; "" accepts any token again.
+func (s *Server) RequireMessagesToken(token string) {
+	s.mu.Lock()
+	s.requireMessagesToken = token
+	s.mu.Unlock()
+}
+
+// HoldTopics makes topic.getTopics wait to answer until ReleaseTopics is
+// called, so a test can see the loading state.
+func (s *Server) HoldTopics() {
+	s.mu.Lock()
+	s.topicsGate = make(chan struct{})
+	s.mu.Unlock()
+}
+
+// ReleaseTopics lets held topic.getTopics answers through.
+func (s *Server) ReleaseTopics() {
+	s.mu.Lock()
+	gate := s.topicsGate
+	s.topicsGate = nil
+	s.mu.Unlock()
+	if gate != nil {
+		close(gate)
+	}
+}
+
+// TRPCRequests returns the lambda tRPC requests received, in order.
+func (s *Server) TRPCRequests() []TRPCRequest {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]TRPCRequest, len(s.trpcRequests))
+	for i, r := range s.trpcRequests {
+		r.Input = append(json.RawMessage(nil), r.Input...)
+		out[i] = r
+	}
+	return out
 }
 
 // FailToken makes the token endpoint answer status with the OIDC error
@@ -313,10 +448,179 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveList(w, r, false)
 	case r.URL.Path == "/api/v1/agents":
 		s.serveList(w, r, true)
+	case strings.HasPrefix(r.URL.Path, "/trpc/lambda/"):
+		s.serveTRPC(w, r)
 	case strings.HasPrefix(r.URL.Path, "/webapi/chat/"):
 		s.serveChat(w, r)
 	default:
 		http.NotFound(w, r)
+	}
+}
+
+// serveTRPC answers the lambda tRPC procedures the app calls: the agent's
+// conversations (topic.getTopics) and a topic's messages
+// (message.getMessages), with superjson results carrying Date annotations.
+func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
+	procedure := strings.TrimPrefix(r.URL.Path, "/trpc/lambda/")
+	input := decodeTRPCInput(r.URL.Query().Get("input"))
+	s.mu.Lock()
+	s.trpcRequests = append(s.trpcRequests, TRPCRequest{
+		Method:        r.Method,
+		Path:          r.URL.Path,
+		Procedure:     procedure,
+		Query:         r.URL.RawQuery,
+		Authorization: r.Header.Get("Authorization"),
+		Input:         append(json.RawMessage(nil), input...),
+	})
+	gate := s.topicsGate
+	s.mu.Unlock()
+	if procedure == "topic.getTopics" && gate != nil {
+		<-gate
+	}
+
+	s.mu.Lock()
+	require := s.requireMessagesToken
+	fail, failMessage := s.failMessages, s.failMessagesMessage
+	if procedure == "topic.getTopics" {
+		require = s.requireTopicsToken
+		fail, failMessage = s.failTopics, s.failTopicsMessage
+	}
+	s.mu.Unlock()
+	switch procedure {
+	case "topic.getTopics", "message.getMessages":
+	default:
+		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
+		return
+	}
+	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
+		writeTRPCError(w, http.StatusUnauthorized, "UNAUTHORIZED", "the access token was refused", procedure)
+		return
+	}
+	if fail != 0 {
+		writeTRPCError(w, fail, trpcErrorCode(fail), failMessage, procedure)
+		return
+	}
+	var in struct {
+		AgentId  string `json:"agentId"`
+		TopicId  string `json:"topicId"`
+		PageSize int    `json:"pageSize"`
+	}
+	_ = json.Unmarshal(input, &in)
+	if procedure == "topic.getTopics" {
+		s.serveTopics(w, in.AgentId)
+		return
+	}
+	s.serveMessages(w, in.TopicId)
+}
+
+// decodeTRPCInput returns the json payload of the superjson envelope in a
+// tRPC input query parameter.
+func decodeTRPCInput(raw string) json.RawMessage {
+	if raw == "" {
+		return nil
+	}
+	var envelope struct {
+		JSON json.RawMessage `json:"json"`
+	}
+	if err := json.Unmarshal([]byte(raw), &envelope); err != nil {
+		return nil
+	}
+	return envelope.JSON
+}
+
+// serveTopics answers topic.getTopics for agentId with {items, total}.
+func (s *Server) serveTopics(w http.ResponseWriter, agentId string) {
+	s.mu.Lock()
+	topics := append([]Topic(nil), s.topics[agentId]...)
+	s.mu.Unlock()
+	items := make([]map[string]any, 0, len(topics))
+	values := map[string][]string{}
+	for i, topic := range topics {
+		title := any(nil)
+		if topic.Title != nil {
+			title = *topic.Title
+		}
+		items = append(items, map[string]any{
+			"id":        topic.Id,
+			"title":     title,
+			"createdAt": stamp,
+			"updatedAt": stamp,
+		})
+		values[fmt.Sprintf("items.%d.createdAt", i)] = []string{"Date"}
+		values[fmt.Sprintf("items.%d.updatedAt", i)] = []string{"Date"}
+	}
+	writeSuperJSONResult(w, map[string]any{"items": items, "total": len(items)}, values)
+}
+
+// serveMessages answers message.getMessages for topicId with the messages
+// array.
+func (s *Server) serveMessages(w http.ResponseWriter, topicId string) {
+	s.mu.Lock()
+	list := append([]Message(nil), s.messages[topicId]...)
+	s.mu.Unlock()
+	items := make([]map[string]any, 0, len(list))
+	values := map[string][]string{}
+	for i, message := range list {
+		content := any(nil)
+		if message.Content != nil {
+			content = *message.Content
+		}
+		items = append(items, map[string]any{
+			"id":        message.Id,
+			"role":      message.Role,
+			"content":   content,
+			"createdAt": stamp,
+			"updatedAt": stamp,
+		})
+		values[fmt.Sprintf("%d.createdAt", i)] = []string{"Date"}
+		values[fmt.Sprintf("%d.updatedAt", i)] = []string{"Date"}
+	}
+	writeSuperJSONResult(w, items, values)
+}
+
+// writeSuperJSONResult answers a tRPC query result with jsonValue and the
+// superjson Date annotations for it.
+func writeSuperJSONResult(w http.ResponseWriter, jsonValue any, values map[string][]string) {
+	data := map[string]any{"json": jsonValue}
+	if len(values) > 0 {
+		data["meta"] = map[string]any{"values": values, "v": 1}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"result": map[string]any{"data": data},
+	})
+}
+
+// writeTRPCError answers a tRPC error envelope with the HTTP status, the
+// error code, message and procedure path.
+func writeTRPCError(w http.ResponseWriter, status int, code, message, path string) {
+	writeJSON(w, status, map[string]any{
+		"error": map[string]any{
+			"json": map[string]any{
+				"message": message,
+				"code":    -32000,
+				"data": map[string]any{
+					"code":       code,
+					"httpStatus": status,
+					"path":       path,
+				},
+			},
+		},
+	})
+}
+
+// trpcErrorCode maps an HTTP status to the tRPC error code for it.
+func trpcErrorCode(status int) string {
+	switch status {
+	case http.StatusBadRequest:
+		return "BAD_REQUEST"
+	case http.StatusUnauthorized:
+		return "UNAUTHORIZED"
+	case http.StatusForbidden:
+		return "FORBIDDEN"
+	case http.StatusNotFound:
+		return "NOT_FOUND"
+	default:
+		return "INTERNAL_SERVER_ERROR"
 	}
 }
 

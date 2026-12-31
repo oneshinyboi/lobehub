@@ -306,6 +306,9 @@ func TestShellChatEnterSendsShiftEnterNewline(t *testing.T) {
 
 	f.tt.Key(0, ui.KeyEnter)
 	eventually(t, f.tt, "the chat request from Enter", func() bool { return len(f.stub.ChatRequests()) == 1 })
+	eventually(t, f.tt, "the reply stream from Enter to finish", func() bool {
+		return !f.sh.chatStreaming.Peek() && len(f.sh.chatMessages.Peek()) == 2
+	})
 	body := sentBodies(t, f.stub)[0]
 	if len(body.Messages) != 1 || body.Messages[0] != (chat.Message{Role: chat.RoleUser, Content: "line one\nline two"}) {
 		t.Errorf("messages = %+v, want the two-line user message only (no system role)", body.Messages)

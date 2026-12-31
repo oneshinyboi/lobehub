@@ -69,6 +69,9 @@ func (a *App) Stop() {
 	if a.cancel != nil {
 		a.cancel()
 	}
+	if a.Shell != nil {
+		a.Shell.Close()
+	}
 	if a.Session != nil {
 		a.Session.Close()
 	}

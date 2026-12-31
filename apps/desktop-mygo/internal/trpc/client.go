@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,15 @@ import (
 )
 
 const defaultLambdaPath = "/trpc/lambda"
+
+// TokenSource supplies the access token sent with each tRPC call and
+// refreshes it once after a 401 answer. An *auth.Service implements it.
+type TokenSource interface {
+	// AccessToken returns a currently valid access token.
+	AccessToken(ctx context.Context) (string, error)
+	// Refresh refreshes the access token after a 401 answer.
+	Refresh(ctx context.Context) error
+}
 
 // ClientOption configures a Client.
 type ClientOption func(*Client)
@@ -22,6 +32,7 @@ type Client struct {
 	lambdaPath string
 	httpClient *http.Client
 	header     http.Header
+	tokens     TokenSource
 }
 
 // NewClient creates a client for the LobeHub server at baseURL (for example
@@ -57,6 +68,18 @@ func WithHeader(key, value string) ClientOption {
 	}
 }
 
+// WithTokenSource makes every call send Authorization: Bearer <access token>
+// from source, with one token refresh and a retry on a 401 answer. The token
+// is read through source for each call, so a refreshed token is used by the
+// retry and by later calls.
+func WithTokenSource(source TokenSource) ClientOption {
+	return func(c *Client) {
+		if source != nil {
+			c.tokens = source
+		}
+	}
+}
+
 // WithLambdaPath overrides the tRPC lambda path prefix (default "/trpc/lambda").
 func WithLambdaPath(lambdaPath string) ClientOption {
 	return func(c *Client) {
@@ -75,6 +98,10 @@ func WithLambdaPath(lambdaPath string) ClientOption {
 // superjson JSON body. The superjson result envelope is decoded into Go values
 // (time.Time for Dates, Undefined for undefined). A tRPC error envelope is
 // returned as *Error.
+//
+// When the client has a token source, each call sends Authorization: Bearer
+// <access token>; a 401 answer refreshes the token once through the source and
+// retries the call with the refreshed token.
 func (c *Client) Call(ctx context.Context, procedure string, input any) (any, error) {
 	definition, ok := LookupProcedure(procedure)
 	if !ok {
@@ -91,7 +118,21 @@ func (c *Client) Call(ctx context.Context, procedure string, input any) (any, er
 	default:
 		return nil, fmt.Errorf("trpc: procedure %q has unsupported kind %q", procedure, definition.Kind)
 	}
-	return c.call(ctx, method, procedure, input)
+	value, err := c.call(ctx, method, procedure, input)
+	if err != nil && c.tokens != nil && ctx.Err() == nil && isUnauthorized(err) {
+		if rerr := c.tokens.Refresh(ctx); rerr != nil {
+			return nil, rerr
+		}
+		return c.call(ctx, method, procedure, input)
+	}
+	return value, err
+}
+
+// isUnauthorized reports whether err is a 401 answer: the access token was
+// refused.
+func isUnauthorized(err error) bool {
+	var trpcErr *Error
+	return errors.As(err, &trpcErr) && trpcErr.HTTPStatus == http.StatusUnauthorized
 }
 
 func (c *Client) call(ctx context.Context, method, procedure string, input any) (any, error) {
@@ -123,6 +164,15 @@ func (c *Client) call(ctx context.Context, method, procedure string, input any) 
 	for key, values := range c.header {
 		for _, value := range values {
 			request.Header.Add(key, value)
+		}
+	}
+	if c.tokens != nil {
+		token, err := c.tokens.AccessToken(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if token != "" {
+			request.Header.Set("Authorization", "Bearer "+token)
 		}
 	}
 	if method != http.MethodGet && request.Header.Get("Content-Type") == "" {
