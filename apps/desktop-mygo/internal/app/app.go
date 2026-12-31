@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/shell"
 )
 
@@ -22,18 +23,21 @@ const (
 	MinHeight     = 600
 )
 
-// App is the app's state: the sign-in service and the shell showing it.
+// App is the app's state: the sign-in service, the session of the signed-in
+// user and the shell showing them.
 type App struct {
-	Auth  *auth.Service
-	Shell *shell.Shell
+	Auth    *auth.Service
+	Session *session.Manager
+	Shell   *shell.Shell
 
 	cancel context.CancelFunc
 }
 
 // New returns the app as a user starts it: the sign-in service reads
 // config.json from the LobeHub user data directory and the stored session
-// tokens from the OS credential store (stored tokens mean signed in), and the
-// shell shows that state.
+// tokens from the OS credential store (stored tokens mean signed in), the
+// session loads the workspace and the agents when signed in, and the shell
+// shows that state.
 func New() *App {
 	return NewWith(auth.Options{})
 }
@@ -48,7 +52,8 @@ func NewWith(opts auth.Options) *App {
 	}
 	svc := auth.New(opts)
 	svc.Load()
-	return &App{Auth: svc, Shell: shell.NewWithAuth(svc)}
+	sess := session.New(svc)
+	return &App{Auth: svc, Session: sess, Shell: shell.NewWithSession(svc, sess)}
 }
 
 // Start begins the app's background work: refreshing the access token when
@@ -63,6 +68,9 @@ func (a *App) Start() {
 func (a *App) Stop() {
 	if a.cancel != nil {
 		a.cancel()
+	}
+	if a.Session != nil {
+		a.Session.Close()
 	}
 	a.Auth.Close()
 }

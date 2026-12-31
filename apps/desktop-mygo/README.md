@@ -45,3 +45,20 @@ For dev launchers and tests, setting `LOBEHUB_DESKTOP_AUTH_URL_FILE` makes the
 app write the authorization URL to that file (mode 0600, atomically renamed)
 instead of opening the browser, as the Electron app's
 `LOBE_DESKTOP_AUTH_URL_FILE` does.
+
+## Workspace and agents
+
+While signed in, `internal/session` loads the first workspace and the agents
+from the server: `GET <server>/api/v1/workspaces` and
+`GET <server>/api/v1/agents`, each with
+`Authorization: Bearer <access token>`, through the generated REST clients
+(`internal/api/workspaces`, `internal/api/agents`). The access token comes
+from `auth.Service.AccessToken`, which refreshes it through the existing
+refresh path when it is within the ten-minute buffer and never writes it to
+a file or a log; a 401 refreshes the token once and retries the requests.
+
+The sidebar shows the first workspace's name. The **Agents** section shows
+the agents in server order (their Title, falling back to their Id),
+"Loading agents…" while the request runs, "No agents yet" for an empty list,
+and the error message with a **Retry** button (which reloads both requests)
+when loading failed. Signing out clears the workspace name and the agents.

@@ -1,0 +1,371 @@
+// Package sessiontest is an in-process LobeHub server for tests of the
+// session, the shell and the app: it answers the workspace list and the
+// agent list endpoints as the server does, the OIDC handoff and token
+// endpoints for sign-in and refresh, and records the API requests it
+// receives.
+package sessiontest
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"sync"
+)
+
+// The tokens the token endpoint answers with: a code exchange gives
+// AccessToken/RefreshToken, a refresh_token grant NewAccessToken/NewRefreshToken.
+const (
+	AccessToken     = "access-1"
+	RefreshToken    = "refresh-1"
+	NewAccessToken  = "access-2"
+	NewRefreshToken = "refresh-2"
+)
+
+// stamp is the timestamp the answers carry.
+const stamp = "2026-01-01T00:00:00Z"
+
+// Workspace is a workspace the workspace list answers with.
+type Workspace struct {
+	Id   string
+	Name string
+}
+
+// Agent is an agent the agent list answers with; a nil Title sends no
+// title.
+type Agent struct {
+	Id    string
+	Title *string
+}
+
+// Request is one API request the server received.
+type Request struct {
+	Method        string
+	Path          string
+	Query         string
+	Authorization string
+}
+
+// Server is the LobeHub server of a test.
+type Server struct {
+	mu  sync.Mutex
+	srv *httptest.Server
+
+	workspaces []Workspace
+	agents     []Agent
+
+	// failWorkspaces and failAgents, when non-zero, are the HTTP status the
+	// endpoint answers with failWorkspacesMessage / failAgentsMessage.
+	failWorkspaces        int
+	failWorkspacesMessage string
+	failAgents            int
+	failAgentsMessage     string
+
+	// requireToken, when set, makes the list endpoints answer 401 unless the
+	// request carries Authorization: Bearer requireToken;
+	// requireAgentsToken narrows that rule to the agent list.
+	requireToken       string
+	requireAgentsToken string
+
+	// ready makes the handoff endpoint answer the payload; until it is true
+	// it answers 404.
+	ready        bool
+	handoffCalls int
+
+	// tokenFailStatus, when non-zero, is the HTTP status the token endpoint
+	// answers with the OIDC error tokenFailCode / tokenFailDesc.
+	tokenFailStatus int
+	tokenFailCode   string
+	tokenFailDesc   string
+
+	// gate, when non-nil, holds every list answer until Release.
+	gate chan struct{}
+
+	requests   []Request
+	tokenForms []url.Values
+}
+
+// New starts a LobeHub server; call Close when done.
+func New() *Server {
+	s := &Server{}
+	s.srv = httptest.NewServer(http.HandlerFunc(s.serve))
+	return s
+}
+
+// Close stops the server.
+func (s *Server) Close() { s.srv.Close() }
+
+// URL is the server's URL, e.g. http://127.0.0.1:41234.
+func (s *Server) URL() string { return s.srv.URL }
+
+// Ready makes the handoff endpoint answer the current sign-in.
+func (s *Server) Ready(ready bool) {
+	s.mu.Lock()
+	s.ready = ready
+	s.mu.Unlock()
+}
+
+// SetWorkspaces sets the workspaces the workspace list answers with.
+func (s *Server) SetWorkspaces(ws ...Workspace) {
+	s.mu.Lock()
+	s.workspaces = append([]Workspace(nil), ws...)
+	s.mu.Unlock()
+}
+
+// SetAgents sets the agents the agent list answers with.
+func (s *Server) SetAgents(as ...Agent) {
+	s.mu.Lock()
+	s.agents = append([]Agent(nil), as...)
+	s.mu.Unlock()
+}
+
+// FailWorkspaces makes the workspace list answer status with message;
+// status 0 makes it succeed again.
+func (s *Server) FailWorkspaces(status int, message string) {
+	s.mu.Lock()
+	s.failWorkspaces, s.failWorkspacesMessage = status, message
+	s.mu.Unlock()
+}
+
+// FailAgents makes the agent list answer status with message; status 0
+// makes it succeed again.
+func (s *Server) FailAgents(status int, message string) {
+	s.mu.Lock()
+	s.failAgents, s.failAgentsMessage = status, message
+	s.mu.Unlock()
+}
+
+// RequireToken makes both list endpoints answer 401 unless the request
+// carries Authorization: Bearer token; "" accepts any token again.
+func (s *Server) RequireToken(token string) {
+	s.mu.Lock()
+	s.requireToken = token
+	s.mu.Unlock()
+}
+
+// RequireAgentsToken makes the agent list answer 401 unless the request
+// carries Authorization: Bearer token; "" makes it accept any token again.
+func (s *Server) RequireAgentsToken(token string) {
+	s.mu.Lock()
+	s.requireAgentsToken = token
+	s.mu.Unlock()
+}
+
+// FailToken makes the token endpoint answer status with the OIDC error
+// code and description; status 0 makes it succeed again.
+func (s *Server) FailToken(status int, code, desc string) {
+	s.mu.Lock()
+	s.tokenFailStatus, s.tokenFailCode, s.tokenFailDesc = status, code, desc
+	s.mu.Unlock()
+}
+
+// Hold makes the list endpoints wait to answer until Release is called, so
+// a test can see the loading state.
+func (s *Server) Hold() {
+	s.mu.Lock()
+	s.gate = make(chan struct{})
+	s.mu.Unlock()
+}
+
+// Release lets the held list answers through.
+func (s *Server) Release() {
+	s.mu.Lock()
+	gate := s.gate
+	s.gate = nil
+	s.mu.Unlock()
+	if gate != nil {
+		close(gate)
+	}
+}
+
+// Requests returns the API requests received, in order.
+func (s *Server) Requests() []Request {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]Request(nil), s.requests...)
+}
+
+// TokenForms returns the forms posted to the token endpoint, in order.
+func (s *Server) TokenForms() []url.Values {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]url.Values, len(s.tokenForms))
+	for i, f := range s.tokenForms {
+		out[i] = url.Values{}
+		for k, v := range f {
+			out[i][k] = append([]string(nil), v...)
+		}
+	}
+	return out
+}
+
+// HandoffCalls returns how many handoff requests were made.
+func (s *Server) HandoffCalls() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.handoffCalls
+}
+
+func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case "/oidc/handoff":
+		s.serveHandoff(w, r)
+	case "/oidc/token":
+		s.serveToken(w, r)
+	case "/api/v1/workspaces":
+		s.serveList(w, r, false)
+	case "/api/v1/agents":
+		s.serveList(w, r, true)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func (s *Server) serveHandoff(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	s.handoffCalls++
+	ready := s.ready
+	s.mu.Unlock()
+	if !ready {
+		http.Error(w, "not ready", http.StatusNotFound)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"success": true,
+		"data": map[string]any{"payload": map[string]any{
+			"code":  "the-code",
+			"state": r.URL.Query().Get("id"),
+		}},
+	})
+}
+
+func (s *Server) serveToken(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	s.mu.Lock()
+	s.tokenForms = append(s.tokenForms, r.PostForm)
+	status, code, desc := s.tokenFailStatus, s.tokenFailCode, s.tokenFailDesc
+	s.mu.Unlock()
+	if status != 0 {
+		writeJSON(w, status, map[string]string{"error": code, "error_description": desc})
+		return
+	}
+	access, refresh := AccessToken, RefreshToken
+	if r.PostForm.Get("grant_type") == "refresh_token" {
+		access, refresh = NewAccessToken, NewRefreshToken
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"access_token":  access,
+		"refresh_token": refresh,
+		"expires_in":    3600,
+	})
+}
+
+// serveList answers /api/v1/workspaces (agents false) and /api/v1/agents
+// (agents true).
+func (s *Server) serveList(w http.ResponseWriter, r *http.Request, agents bool) {
+	s.mu.Lock()
+	s.requests = append(s.requests, Request{
+		Method:        r.Method,
+		Path:          r.URL.Path,
+		Query:         r.URL.RawQuery,
+		Authorization: r.Header.Get("Authorization"),
+	})
+	gate := s.gate
+	s.mu.Unlock()
+	if gate != nil {
+		<-gate
+	}
+
+	s.mu.Lock()
+	require := s.requireToken
+	fail, failMessage := s.failWorkspaces, s.failWorkspacesMessage
+	workspaces := append([]Workspace(nil), s.workspaces...)
+	list := append([]Agent(nil), s.agents...)
+	if agents {
+		if s.requireAgentsToken != "" {
+			require = s.requireAgentsToken
+		}
+		fail, failMessage = s.failAgents, s.failAgentsMessage
+	}
+	s.mu.Unlock()
+
+	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
+		writeAPIError(w, http.StatusUnauthorized, "unauthorized", "the access token was refused")
+		return
+	}
+	if fail != 0 {
+		writeAPIError(w, fail, "internal_error", failMessage)
+		return
+	}
+
+	if !agents {
+		items := make([]map[string]any, 0, len(workspaces))
+		for _, ws := range workspaces {
+			items = append(items, map[string]any{
+				"id":        ws.Id,
+				"name":      ws.Name,
+				"slug":      ws.Id,
+				"createdAt": stamp,
+				"updatedAt": stamp,
+			})
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"success":   true,
+			"timestamp": stamp,
+			"data": map[string]any{
+				"items":      items,
+				"hasMore":    false,
+				"nextCursor": nil,
+				"total":      len(items),
+			},
+		})
+		return
+	}
+
+	items := make([]map[string]any, 0, len(list))
+	for _, a := range list {
+		item := map[string]any{
+			"id":        a.Id,
+			"createdAt": stamp,
+			"updatedAt": stamp,
+			"personal":  false,
+			"plugins":   []any{},
+		}
+		if a.Title != nil {
+			item["title"] = *a.Title
+		} else {
+			item["title"] = nil
+		}
+		items = append(items, item)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"success":   true,
+		"timestamp": stamp,
+		"data": map[string]any{
+			"agents":     items,
+			"hasMore":    false,
+			"nextCursor": nil,
+			"total":      len(items),
+		},
+	})
+}
+
+func writeAPIError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, map[string]any{
+		"success":   false,
+		"code":      code,
+		"error":     message,
+		"message":   message,
+		"requestId": "req-1",
+		"timestamp": stamp,
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}

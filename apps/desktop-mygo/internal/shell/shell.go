@@ -9,7 +9,9 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/agents"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 )
 
 // Brand is the product name shown at the top of the sidebar.
@@ -80,7 +82,8 @@ var (
 )
 
 // Shell is the desktop shell's state: the selected section and, when the app
-// has one, the sign-in area's view of the auth service.
+// has them, the sign-in area's view of the auth service and the workspace
+// and agents of the session.
 type Shell struct {
 	selected *ui.Signal[string]
 
@@ -91,6 +94,14 @@ type Shell struct {
 	serverURL   *ui.Signal[string]
 	authError   *ui.Signal[string]
 	serverInput *ui.Signal[string]
+
+	// sess is the session manager; nil leaves the sidebar and the Agents
+	// section without workspace and agents.
+	sess          *session.Manager
+	workspaceName *ui.Signal[string]
+	agentList     *ui.Signal[[]agents.Agent]
+	sessionStatus *ui.Signal[session.Status]
+	sessionError  *ui.Signal[string]
 }
 
 // New returns a shell with the Chats section selected and no sign-in area.
@@ -116,9 +127,19 @@ func (sh *Shell) View() {
 	if sh.authSvc != nil {
 		sh.bindAuth()
 	}
+	if sh.sess != nil {
+		sh.bindSession()
+	}
 	ui.Row().Style(layout).Children(func() {
 		ui.Sidebar(sh.selected, func() {
 			ui.Text(Brand).Style(brand)
+			if sh.sess != nil {
+				ui.Show(func() bool {
+					return sh.workspaceName.Get() != "" && sh.phase.Get() == auth.SignedIn
+				}, func() {
+					ui.Text(func() string { return sh.workspaceName.Get() }).Style(workspaceText).Key("workspace")
+				})
+			}
 			for _, sec := range Sections {
 				ui.SidebarItem(sec.ID, nil, sec.Label)
 			}
@@ -133,7 +154,17 @@ func (sh *Shell) View() {
 			ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
 				sh.authPanel()
 			}, func() {
-				ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+				if sh.sess == nil {
+					ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+					return
+				}
+				ui.Show(func() bool {
+					return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+				}, func() {
+					sh.agentsSection()
+				}, func() {
+					ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+				})
 			})
 		})
 	})
