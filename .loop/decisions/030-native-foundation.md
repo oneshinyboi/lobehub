@@ -1,6 +1,6 @@
 # 030 — Native LobeHub desktop foundation: MyGo + lobe-mygo (Go), generated contracts, parity ledger
 
-Status: proposed
+Status: proposed — spike gate passed 2026-12-31 (design/spikes-native-foundation.md)
 Date: 2026-12-30
 Supersedes: 029 (framework section; direction unchanged: native UI everywhere, system webview only for web pages)
 
