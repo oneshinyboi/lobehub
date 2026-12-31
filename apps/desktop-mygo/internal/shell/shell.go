@@ -139,6 +139,11 @@ type Shell struct {
 	chatMessagesErr    *ui.Signal[string]
 	chatHistoryMsgs    []history.Message
 
+	// chatComposer is the new chat's Message field, when it shows: Edit
+	// gives it the focus. It is nil while a saved topic's read-only history
+	// shows instead.
+	chatComposer *ui.TextAreaElement
+
 	// browser is the Browser section's one tab, with the web view of the
 	// shell's window; nil leaves the section as a placeholder.
 	browser *browserTab

@@ -94,7 +94,7 @@ var (
 		s.Gap(4),
 		s.Align(s.Center),
 	)
-	chatCopyButton = s.Of(
+	chatIconButton = s.Of(
 		s.Padding(4),
 		s.Radius(6),
 		s.Cursor(s.CursorPointer),
@@ -108,6 +108,14 @@ var (
 
 // copyIcon is Lucide's copy icon, the glyph of each message's Copy button.
 var copyIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`))
+
+// pencilIcon is Lucide's pencil icon, the glyph of each user message's Edit
+// button.
+var pencilIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>`))
+
+// trashIcon is Lucide's trash icon, the glyph of each message's Delete
+// button.
+var trashIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`))
 
 // chatMessage is one message of the open chat: the user's shown plain, the
 // assistant's rendered as native Markdown that grows while the reply
@@ -420,6 +428,7 @@ func (sh *Shell) conversationsColumnView() {
 // chatComposerView is the F-052 composer: a TextArea for the message, a
 // TokenField for context chips and Send.
 func (sh *Shell) chatComposerView(configured bool) {
+	ui.OnCleanup(func() { sh.chatComposer = nil })
 	ui.Column().Style(chatField).Children(func() {
 		ta := ui.TextArea(sh.chatInput).Lines(1, 6).Placeholder("Message")
 		ta.Style(s.MinHeight(0), s.Width(s.Fill))
@@ -433,6 +442,7 @@ func (sh *Shell) chatComposerView(configured bool) {
 		})
 		ta.Label("Message")
 		ta.AutoFocus()
+		sh.chatComposer = ta
 		ui.Row().Style(chatRow).Children(func() {
 			ui.TokenField(sh.chatTokens, []string(nil)).Placeholder("Add context").Label("Context").Style(s.Width(280))
 			ui.Spacer()
@@ -465,19 +475,31 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 	})
 }
 
-// chatMessageActions is one message's action bar: the mini icon button
-// that copies the message's raw text through MyGo's clipboard, and for the
-// last assistant reply of a new chat the Regenerate button.
+// chatMessageActions is one message's action bar: the mini icon buttons
+// that copy the message's raw text through MyGo's clipboard and, for a new
+// chat, edit a user message or delete any message, and for the last
+// assistant reply of a new chat the Regenerate button.
 func (sh *Shell) chatMessageActions(m *chatMessage) {
 	ui.Row().Style(chatActions).Children(func() {
 		ui.ButtonBase().
 			Key("copy-" + strconv.Itoa(m.id)).
 			Label("Copy").
-			Style(chatCopyButton).
+			Style(chatIconButton).
 			OnClick(func() { ui.Current().WriteClipboard(m.text.Peek()) }).
 			Children(func() {
 				ui.Icon(copyIcon).Style(s.Width(14), s.Height(14))
 			})
+		if sh.canEdit(m) {
+			ui.ButtonBase().
+				Key("edit-" + strconv.Itoa(m.id)).
+				Label("Edit").
+				Style(chatIconButton).
+				Disabled(func() bool { return sh.chatStreaming.Get() }).
+				OnClick(func() { sh.editChatMessage(m) }).
+				Children(func() {
+					ui.Icon(pencilIcon).Style(s.Width(14), s.Height(14))
+				})
+		}
 		ui.Show(func() bool { return sh.canRegenerate(m) }, func() {
 			ui.Button("Regenerate").
 				Key("regenerate-" + strconv.Itoa(m.id)).
@@ -485,7 +507,74 @@ func (sh *Shell) chatMessageActions(m *chatMessage) {
 				Disabled(func() bool { return sh.chatStreaming.Get() }).
 				OnClick(sh.regenerateLastReply)
 		})
+		if sh.canDelete(m) {
+			ui.ButtonBase().
+				Key("delete-" + strconv.Itoa(m.id)).
+				Label("Delete").
+				Style(chatIconButton).
+				Disabled(func() bool { return sh.chatStreaming.Get() }).
+				OnClick(func() { sh.deleteChatMessage(m) }).
+				Children(func() {
+					ui.Icon(trashIcon).Style(s.Width(14), s.Height(14))
+				})
+		}
 	})
+}
+
+// canEdit reports whether m can be edited: a user message of a new
+// (in-memory) chat, never one loaded from a saved topic.
+func (sh *Shell) canEdit(m *chatMessage) bool {
+	return m != nil && !m.fromHistory && m.role == chat.RoleUser
+}
+
+// canDelete reports whether m can be deleted: any user or assistant message
+// of a new (in-memory) chat. Messages loaded from a saved topic stay
+// read-only.
+func (sh *Shell) canDelete(m *chatMessage) bool {
+	return m != nil && !m.fromHistory && (m.role == chat.RoleUser || m.role == chat.RoleAssistant)
+}
+
+// editChatMessage edits a user message of a new chat: that message and every
+// message after it leave the conversation, its text replaces the composer's
+// text and the composer takes the focus. Nothing is sent until the user
+// sends the message, which then carries the remaining conversation and the
+// new user text through the F-052 path. Saved-topic history never edits, and
+// a reply in flight keeps Edit disabled.
+func (sh *Shell) editChatMessage(target *chatMessage) {
+	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
+		return
+	}
+	if sh.chatStreaming.Peek() || !sh.canEdit(target) {
+		return
+	}
+	ms := sh.chatMessages.Peek()
+	at := slices.Index(ms, target)
+	if at < 0 {
+		return
+	}
+	text := target.text.Peek()
+	sh.chatMessages.Set(slices.Clone(ms[:at]))
+	sh.chatInput.Set(text)
+	if sh.chatComposer != nil {
+		sh.chatComposer.Focus()
+	}
+}
+
+// deleteChatMessage removes a message of a new chat from the conversation,
+// keeping the other messages in order. It sends no request and never touches
+// a saved topic's read-only history; a reply in flight keeps Delete
+// disabled.
+func (sh *Shell) deleteChatMessage(target *chatMessage) {
+	if sh.chatSvc == nil || sh.chatOpen == nil || !sh.chatOpen.Peek() {
+		return
+	}
+	if sh.chatStreaming.Peek() || !sh.canDelete(target) {
+		return
+	}
+	if !slices.Contains(sh.chatMessages.Peek(), target) {
+		return
+	}
+	sh.removeChatMessage(target)
 }
 
 // canRegenerate reports whether m is the last assistant message of a new
