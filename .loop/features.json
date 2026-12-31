@@ -3914,6 +3914,36 @@
       ],
       "contractHash": "d3a1924f4b02b5193d88617a69636fe3aef56b80ec176da9d4871e3a119e606e",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-059",
+      "title": "Chat message actions: copy a message and regenerate the last reply",
+      "description": "P1 chat core: message actions slice 1. Copy on every user and assistant message (MyGo clipboard, raw text); Regenerate on the last assistant message of a new (in-memory F-052) chat: drops that reply and re-sends the preceding user message through the F-052 SSE path, disabled while streaming; no Regenerate in read-only topic history (F-058); ui.Tester + httptest tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-059.json",
+      "branch": "feature/F-059-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T18:40:17.050Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-060",
+      "title": "REST client: regenerate for the task-config OpenAPI change",
+      "description": "After a94d888803 changed packages/openapi/openapi.yml (task config types) without regenerating the client, TestGeneratedClientMatchesOpenAPISpec fails (spec sha 7d61544c… vs recorded). Run bash scripts/native/gen-openapi.sh (Go-only, ~28 s) and commit the regenerated output: openapi.sha256 + internal/api packages; no hand edits; other tests stay green; gofmt clean.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-060.json",
+      "branch": "feature/F-060-a1",
+      "origin": {
+        "stampedAt": "2026-12-31T18:41:15.180Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
