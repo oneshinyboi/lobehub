@@ -37,7 +37,7 @@ HtmlPreview, Mermaid/LaTeX — fill gaps in lobe-mygo, not with webviews).
 
 Criterion: balance of **most complete experience · easiest to port · best performance**.
 Surveyed state as of 2026-12: Flutter 3.47 (Dart), Compose Multiplatform 1.13 (Kotlin/JVM),
-Avalonia 12 (.NET), MyGo 1.0-beta (Go), Rust (gpui 0.3, iced 0.14, Slint).
+Avalonia 12 (.NET), MyGo 1.0-beta (Go), Rust (gpui 0.3 + gpui-kit 1.2, iced 0.14, Slint).
 
 | Stack | Complete experience | Easiest to port | Performance |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Avalonia 12 (.NET), MyGo 1.0-beta (Go), Rust (gpui 0.3, iced 0.14, Slint).
 | Flutter 3.47 (Dart) | largest ecosystem; Impeller default on desktop since 3.47; **no Lobe kit**; Linux webview fragmented across community WPE/WebKitGTK packages (no first-party); Oct 2026 Linux Impeller jank issue on AMD/Mesa Wayland | widgets ≈ components, but `lobe_flutter` (70+ components, tokens) must be built first; tray/notification/sqlite/terminal from community plugins | ~80–130 MB; Impeller |
 | Compose Multiplatform 1.13 (Kotlin/JVM) | stable desktop; Window/Tray/Notification built in; KCEF (Chromium) for webview | closest model to React (composable ≈ component, `remember` ≈ hook); still no Lobe kit; smaller desktop ecosystem | JVM; AppCDS/AOT startup; ~90–130 MB |
 | Avalonia 12 (.NET) | mature XAML toolkit; WebView open-sourced in 12 (WPE on Linux) | XAML/MVVM is not React-like; no Lobe kit | good; .NET runtime |
-| Rust (gpui 0.3 / iced 0.14) | gpui still has no built-in text input; no editor/markdown/table ecosystem | slowest port | best raw |
+| Rust (gpui + gpui-kit 1.2) | **not thin** (corrected 2026-12-30): gpui core still has no text input of its own, but gpui-kit 1.2 is 75+ components built on gpui-base — Input/Textarea/Editor (rope, tree-sitter, LSP), TextView (Markdown/HTML), DataTable, Tree, Chart, Dock, GridLayout, chat components (Bubble, Message, MessageScroller), Command palette, AccessKit a11y, headless UI integration tests, wasm, JS extension shell; **no built-in** tray/updater/terminal/screencapture/sqlite/webview Page API (Rust crates per feature) | no Lobe design system (build on gpui-base); Rust entity/context model + lifetimes make a 200-screen agent port much harder than Go; webview automation not built in | best raw: GPUI 33.7 MB idle vs MyGo 34.1; GPUI lower input latency (MyGo's own benchmark) |
 
 **Pick: MyGo + lobe-mygo (Go).** It is the only stack where the Lobe design system already
 exists, the plugin set covers the Electron main process's hard parts, `ui.WebView` + `Page`
@@ -55,9 +55,14 @@ lobe-mygo's TODO gaps (Table/ProTable, Tree, CodeEditor, CodeDiff, HtmlPreview) 
 over `ui` components that already exist (table, tree, code-editor, diff-viewer) — a styling
 job on our critical path, not a from-scratch build.
 
-Runner-up if the maturity risk is judged too high: **Flutter 3.47** — mature and complete,
-but loses lobe-mygo, the plugin correspondence and half the memory story, and has no
-first-party Linux webview.
+Runner-up: **Rust + gpui-kit 1.2** (correction, 2026-12-30 — gpui-kit's Input and 75+
+components invalidate the earlier "gpui has no text input, thin ecosystem" line). It beats
+Flutter for this app (chat components, DataTable, LSP editor, Markdown/HTML TextView,
+AccessKit a11y, headless input tests, 24.1k stars, proven at Longbridge). It loses to MyGo on
+the two things that dominate a 200-screen agent-driven port: no Lobe design system, and no
+built-in desktop suite (tray/updater/terminal/screencapture/sqlite/automation/webview Page
+API); plus Rust's borrow/entity model makes each screen's port slower. **If maturity is
+weighted above port ease, gpui-kit is the pick.**
 
 ## Decision
 
