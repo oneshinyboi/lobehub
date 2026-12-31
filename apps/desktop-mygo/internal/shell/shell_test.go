@@ -10,7 +10,7 @@ import (
 )
 
 // labels are the sidebar item labels, in sidebar order.
-var labels = []string{"Chats", "Agents", "Pages", "Library", "Settings"}
+var labels = []string{"Chats", "Agents", "Pages", "Library", "Browser", "Settings"}
 
 func newTester(t *testing.T) *ui.Tester {
 	t.Helper()
@@ -91,7 +91,7 @@ func TestShellSwitchesSections(t *testing.T) {
 	tt := newTester(t)
 	assertSection(t, tt, "Chats")
 
-	for _, label := range []string{"Agents", "Pages", "Library", "Settings", "Chats"} {
+	for _, label := range []string{"Agents", "Pages", "Library", "Browser", "Settings", "Chats"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %q: %v", label, err)
 		}

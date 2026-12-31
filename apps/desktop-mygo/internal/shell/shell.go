@@ -41,6 +41,7 @@ var Sections = []Section{
 	{ID: "agents", Label: "Agents", Placeholder: "Agents placeholder"},
 	{ID: "pages", Label: "Pages", Placeholder: "Pages placeholder"},
 	{ID: "library", Label: "Library", Placeholder: "Library placeholder"},
+	{ID: "browser", Label: "Browser", Placeholder: "Browser placeholder"},
 	{ID: "settings", Label: "Settings", Placeholder: "Settings placeholder"},
 }
 
@@ -124,6 +125,10 @@ type Shell struct {
 	chatNext      int
 	chatSeq       int
 	chatCancel    context.CancelFunc
+
+	// browser is the Browser section's one tab, with the web view of the
+	// shell's window; nil leaves the section as a placeholder.
+	browser *browserTab
 }
 
 // New returns a shell with the Chats section selected and no sign-in area.
@@ -146,6 +151,7 @@ func (sh *Shell) current() Section {
 // View builds the shell's elements. It runs once, as the window opens, and
 // the bindings read the selected section again as the sidebar changes it.
 func (sh *Shell) View() {
+	sh.ensureBrowser()
 	if sh.chatSvc != nil {
 		sh.chatCtx = ui.Current()
 	}
@@ -172,23 +178,27 @@ func (sh *Shell) View() {
 		ui.Column().Style(content).Children(func() {
 			ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
 			ui.Divider()
-			if sh.authSvc == nil {
-				ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
-				return
-			}
-			ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
-				sh.authPanel()
+			ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
+				sh.browserSection()
 			}, func() {
-				if sh.sess == nil {
+				if sh.authSvc == nil {
 					ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
 					return
 				}
-				ui.Show(func() bool {
-					return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+				ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
+					sh.authPanel()
 				}, func() {
-					sh.agentsSection()
-				}, func() {
-					ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+					if sh.sess == nil {
+						ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+						return
+					}
+					ui.Show(func() bool {
+						return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+					}, func() {
+						sh.agentsSection()
+					}, func() {
+						ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+					})
 				})
 			})
 		})

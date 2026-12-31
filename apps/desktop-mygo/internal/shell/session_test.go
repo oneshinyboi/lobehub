@@ -249,7 +249,7 @@ func TestShellAgentsEmpty(t *testing.T) {
 	}
 	// Nothing stands where a workspace name would: just the sections and
 	// the empty state.
-	want := []string{"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Settings", "Agents", "No agents yet"}
+	want := []string{"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Browser", "Settings", "Agents", "No agents yet"}
 	if got := f.tt.Texts(); !slices.Equal(got, want) {
 		t.Errorf("texts %q, want %q (no workspace name in the sidebar)", got, want)
 	}

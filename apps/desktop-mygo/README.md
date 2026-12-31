@@ -2,13 +2,14 @@
 
 The native LobeHub desktop app: a Go module on
 [MyGo](https://github.com/egoist/mygo) `v1.0.0-beta.19` whose window is drawn
-with MyGo's native `ui` package (no web page and no webview).
+with MyGo's native `ui` package, with one `ui.WebView` leaf for the Browser
+section.
 
 This is the programme's foundation slice: one native window titled `LobeHub`
 (1280×800 by default, no smaller than 960×600) showing the desktop shell — a
 left sidebar with the brand and the **Chats**, **Agents**, **Pages**,
-**Library** and **Settings** items, a header naming the selected section, and
-that section's placeholder content. Colours come from the window theme's
+**Library**, **Browser** and **Settings** items, a header naming the selected
+section, and that section's content. Colours come from the window theme's
 palette, so the shell follows the system light and dark appearance through
 MyGo's default themes.
 
@@ -87,3 +88,21 @@ LobeHub SSE events are read too). A 401 refreshes the token once and retries.
 A non-2xx JSON error (`error.message` / `errorType`) or a stream error shows
 an error line under the last message and re-enables Send. Signing out clears
 the open chat, and tokens never appear in files, logs or the window.
+
+## Browser
+
+The **Browser** section is one browser tab: a native chrome row with
+**Back**, **Forward** and **Reload**, an address field (`ui.TextInput`,
+labelled Address) and a **Go** button (Enter in the field navigates too),
+above a `ui.WebView` of the window's web view filling the rest of the
+section. A new `*mygo.WebView` is made from the window
+(`win.NewWebView(mygo.WebViewOptions{})`) for the shell and destroyed with
+the window; switching to another section hides the element while keeping the
+page, and returning shows it again. Typing an address and pressing Go or
+Enter loads it: text without a scheme gets `https://` in front, an explicit
+`http://` or `https://` is used as given, and an empty address does nothing.
+After navigation the address field shows the page's current URL and the
+page's title shows under the chrome. The chrome drives the page through a
+small `page` interface (`LoadURL`, `GoBack`, `GoForward`, `Reload`, `URL`,
+`Title`), so the shell tests run headlessly with a fake page and a
+`ui.TestWebView`.
