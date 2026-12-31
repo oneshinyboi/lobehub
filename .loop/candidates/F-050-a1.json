@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "feature": "F-050",
+  "attempt": 1,
+  "attemptId": "F-050-a1",
+  "base": "f168ae4326fb6b945e1b95d43e71507c9f059f1e",
+  "head": "aaca64326b09b6550939c0a110228aa5298c59f9",
+  "branch": "feature/F-050-a1",
+  "contractHash": "b9ddcab349cc5b26e747172d550304d3b80955dcee9592fbf348926178598b23",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/cmd/lobehub-desktop/main.go",
+    "apps/desktop-mygo/internal/app/app.go",
+    "apps/desktop-mygo/internal/app/app_test.go",
+    "apps/desktop-mygo/internal/app/auth_test.go",
+    "apps/desktop-mygo/internal/auth/auth.go",
+    "apps/desktop-mygo/internal/auth/auth_test.go",
+    "apps/desktop-mygo/internal/auth/authtest/authtest.go",
+    "apps/desktop-mygo/internal/auth/config.go",
+    "apps/desktop-mygo/internal/auth/refresh_test.go",
+    "apps/desktop-mygo/internal/auth/secrets.go",
+    "apps/desktop-mygo/internal/auth/secrets_test.go",
+    "apps/desktop-mygo/internal/shell/auth.go",
+    "apps/desktop-mygo/internal/shell/auth_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/cmd/lobehub-desktop/main.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/app.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/app_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/app/auth_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/auth/auth.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/auth/auth_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/auth/authtest/authtest.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/auth/config.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/auth/refresh_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/auth/secrets.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/auth/secrets_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/auth.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/auth_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T09:54:27.624Z"
+}

@@ -3231,8 +3231,8 @@
       "id": "F-050",
       "title": "Sign in with LobeHub: OIDC via the system browser, token in the OS keychain, server URL",
       "description": "Design native-foundation.md section 4; decision 030 section 6 (AuthCtr: OIDC via the default browser plus polling, /oidc/auth with redirect_uri <server>/oidc/callback/desktop and state). Go: open the system browser, poll for completion, store the session in the OS keychain (or MyGo preferences), server URL and sign-out control. Acceptance against https://chat.veryshiny.net using the stored chat.veryshiny.net test credentials; any server URL stays configurable.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-050.json",
       "branch": "feature/F-050-a1",
@@ -3240,7 +3240,44 @@
         "stampedAt": "2026-12-31T07:18:05.212Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-050-a1",
+          "number": 1,
+          "base": "f168ae4326fb6b945e1b95d43e71507c9f059f1e",
+          "branch": "feature/F-050-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-050-a1",
+          "contractHash": "b9ddcab349cc5b26e747172d550304d3b80955dcee9592fbf348926178598b23",
+          "state": "landed",
+          "createdAt": "2026-12-31T09:34:04.070Z",
+          "implementTaskId": "task_7yAAQ3BI3uYg",
+          "implementTaskIdentifier": "T-180",
+          "head": "aaca64326b09b6550939c0a110228aa5298c59f9",
+          "candidate": ".loop/candidates/F-050-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_1029nhjfDQIj",
+              "taskIdentifier": "T-183",
+              "sha": "aaca64326b09b6550939c0a110228aa5298c59f9",
+              "at": "2026-12-31T09:54:31.492Z"
+            }
+          ],
+          "evaluatorTaskId": "task_1029nhjfDQIj",
+          "evaluatorTaskIdentifier": "T-183",
+          "verificationRound": 1,
+          "mergeSha": "aaca64326b09b6550939c0a110228aa5298c59f9",
+          "receipt": ".loop/evaluations/F-050-a1-aaca64326b09.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-050 a1: PASS at aaca64326b09b6550939c0a110228aa5298c59f9. OIDC sign-in via browser, tokens in OS Secret Service (not files), restart persistence, refresh-on-start, refresh failure clears session, sign-out removes tokens, server URL persisted — all exercised on the built app in a headless desk; real chat.veryshiny.net accepts the auth URL and shows its sign-in page (test-account completion not verifiable: vault entry unreachable from self-connected device)\n\n# F-050 evaluation notes — candidate aaca64326b09b6550939c0a110228aa5298c59f9\n\n## Verdict: pass (one surface unverified — see Limitations)\n\nAll work done in a private headless niri desk (`f050`), with the candidate built from its worktree\n(`apps/desktop-mygo`, plain `go build -o /tmp/f050-eval-lobehub-desktop ./cmd/lobehub-desktop`), isolated\n`XDG_CONFIG_HOME`/`XDG_CACHE_HOME`/`XDG_DATA_HOME` under `/tmp/f050-eval`, and a private gnome-keyring\nSecret Service on the desk's own session bus (`gnome-keyring-daemon --unlock --components=secrets`,\nisolated `XDG_DATA_HOME=/tmp/f050-eval/keyrings-home`, password known and local). The host keyring\ndaemon (pid 1611), the user's LobeHub app (299156) and the user's desktop were never touched or killed.\nDesk stopped, app/mock/keyring stopped, temp keyring and mock-token files removed.\n\nNote: the desk's session bus has no Secret Service by default; without the private gnome-keyring daemon\non the desk bus, MyGo `Secrets` (libsecret) reports \"no credential store\" and sign-in cannot store the\nsession. That is an environment fact, not a product defect.\n\n## What was exercised on the real product (observations)\n\nSetup + shell (F-047 invariants):\n- Window title `LobeHub`, sections Chats/Agents/Pages/Library/Settings; sidebar switching changes the\n  heading; Chats shows its placeholder. (auto snapshot)\n- Settings shows the sign-in area: \"Account\", hint text, \"Server URL\" text field defaulting to\n  `https://app.lobehub.com`, \"Sign in\" button. (snapshot)\n\nReal server, auth URL only:\n- Set Server URL `https://chat.veryshiny.net` → `Sign in`: UI moves to Waiting (spinner \"Waiting for\n  authorization\", \"Browser opened — waiting for authorization…\", Cancel). `config.json` in\n  `$XDG_CONFIG_HOME/LobeHub/config.json` became `{\"serverUrl\": \"https://chat.veryshiny.net\"}` (0600).\n  `LOBEHUB_DESKTOP_AUTH_URL_FILE` was written (0600, atomic) and no browser was opened.\n- Auth URL (from the file):\n  `https://chat.veryshiny.net/oidc/auth?client_id=lobehub-desktop&code_challenge=…&code_challenge_method=S256&prompt=consent&redirect_uri=https%3A%2F%2Fchat.veryshiny.net%2Foidc%2Fcallback%2Fdesktop&resource=urn%3Alobehub%3Achat&response_type=code&scope=profile%20email%20offline_access&state=<32 hex>`\n  — every parameter as specified; spaces as `%20`.\n- Opening that exact URL in a real Chrome (Playwright with /usr/bin/google-chrome, inside the desk\n  env): HTTP 200 → redirected to `https://chat.veryshiny.net/signin?callbackUrl=…` and the page title\n  is \"Sign in\" (the real LobeHub sign-in page). So the real server accepts the authorization request.\n- Cancel while waiting returns to signed out and keeps the server URL.\n\nFull OIDC flow (local OIDC server implementing the same LobeHub endpoints, real Chrome inside the desk):\n- `/oidc/auth` (all params checked), HTML sign-in form, submit → 302 to `/oidc/callback/desktop?code…&state…`\n  → \"Sign-in complete\" page.\n- App polled `GET /oidc/handoff?id=<state>&client=desktop` every 3 s (404 until ready), then\n  `POST /oidc/token` (x-www-form-urlencoded: client_id=lobehub-desktop, code, code_verifier=43 chars,\n  grant_type=authorization_code, redirect_uri); server checked S256(verifier) == code_challenge → true.\n- Within ~1 s the app showed \"Signed in to http://127.0.0.1:47900\" and a \"Sign out\" button.\n  The app never asked for a password (no password field anywhere in the app UI).\n- Tokens in the OS credential store: `secret-tool lookup service LobeHub account auth.access_token`\n  / `auth.refresh_token` / `auth.expires_at` returned exactly the issued access token, refresh token and\n  expiry (lengths 46/46, epoch seconds). (Checked via the Secret Service D-Bus API, i.e. the same store\n  MyGo `Secrets` uses; service = \"LobeHub\" because a plain `go build` has no embedded identifier.)\n- No plaintext tokens in files/logs: grep of `$XDG_CONFIG_HOME/LobeHub`, `$XDG_DATA_HOME`,\n  `$XDG_CACHE_HOME`, the app stdout log and the auth-url file for both token values → no match.\n  `config.json` only holds `{\"serverUrl\": …}` (0600).\n- Restart: killed the app PID, relaunched with the same dirs/env → Settings shows \"Signed in to\n  http://127.0.0.1:47900\" + Sign out; no re-sign-in. (stored tokens mean signed in)\n- Refresh on start: signed in against a server returning `expires_in=300` (inside the 10-minute buffer);\n  restart → `POST /oidc/token grant=refresh_token ok`; the keyring access/refresh tokens changed to the\n  newly issued values; UI stayed signed in.\n- Non-retryable refresh failure: revoked the refresh token server-side; restart → refresh got\n  `400 invalid_grant`; the app cleared all three keyring items and showed, inline on the signed-out\n  Server URL field, \"Your session has expired (Token refresh failed: 400 Bad Request invalid_grant).\n  Sign in again.\" with Sign in + Retry; Server URL kept. (matches the contract)\n- Sign out: pressed Sign out → signed-out UI with the Server URL kept and Sign in; all three keyring\n  keys removed (lookup length 0).\n\nSystem-browser path (no `LOBEHUB_DESKTOP_AUTH_URL_FILE`):\n- Relaunched the app without the hook, pressed Sign in: the app called `mygo.Shell.OpenExternal` and the\n  desktop's default browser (Helium via GIO) actually loaded the auth URL — the OIDC server logged\n  `GET /oidc/auth … ok=True` from that browser; the app moved to Waiting; Cancel returned to signed out.\n  (Side effect to be aware of: the system default browser is the user's already-running Helium, so the\n  localhost mock auth page opened as a tab in it; nothing was entered, the URL dies with the mock\n  server. I did not touch or close the user's browser.)\n\nStill-true checks:\n- `git diff --name-only base..candidate` is 0 files outside `apps/desktop-mygo`; the parity ledger,\n  catalogs, Electron/web/server code and generated contracts are unchanged.\n- No `t.Skip`/`SkipNow`/`.Only(` in the candidate's Go code; no test-server credentials in the\n  candidate; tests use `httptest`/`apptest` (no network).\n\n## Not exercised / limitations\n\n1. **Real-server test-account sign-in was not completed.** The LobeHub credential store entry\n   `chat.veryshin.net test credentials` is not readable from this evaluator run: this is a\n   self-connected device, so the Credentials tool refuses (`Select a managed cloud computer…`;\n   `Self-connected devices cannot receive saved credentials`), the agent-run JWT is blocked from\n   `market.creds.*` (403 FORBIDDEN), and `lh` refuses the machine login inside an agent run. So the\n   step \"enter the test account credentials on chat.veryshiny.net\" could not be performed. What WAS\n   verified on the real server: the app's authorization URL is accepted and redirects to the real\n   sign-in page. The full flow was verified against a local OIDC server implementing the same\n   endpoints, and the app's request/response shapes match the Electron AuthCtr oracle\n   (`apps/desktop/src/main/controllers/AuthCtr.ts`: `/oidc/handoff?id=<state>&client=desktop`,\n   `{success, data:{payload:{code,state}}}`, same `/oidc/token` form fields and access/refresh/expires_in\n   parsing), which is what the contract says to copy.\n2. The 2-minute poll timeout and the state-mismatch rejection were covered by the candidate's unit\n   tests only (I did not wait 2 minutes or fake a mismatched state at product level).\n3. macOS/Windows not exercised (Linux-only verification per spec).\n\n## Acceptance commands\n\nNot re-run by me (per evaluator instructions); `agent-loop verdict` re-runs all six acceptance\ncommands in a fresh detached worktree at this SHA.\n Landed as aaca64326b09b6550939c0a110228aa5298c59f9.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "b9ddcab349cc5b26e747172d550304d3b80955dcee9592fbf348926178598b23",
+      "currentAttempt": 1
     },
     {
       "id": "F-051",

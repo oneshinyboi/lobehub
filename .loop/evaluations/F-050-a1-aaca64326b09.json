@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-050",
+  "attempt": 1,
+  "attemptId": "F-050-a1",
+  "round": 1,
+  "sha": "aaca64326b09b6550939c0a110228aa5298c59f9",
+  "base": "f168ae4326fb6b945e1b95d43e71507c9f059f1e",
+  "contractHash": "b9ddcab349cc5b26e747172d550304d3b80955dcee9592fbf348926178598b23",
+  "changedFiles": "M\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/cmd/lobehub-desktop/main.go\nM\tapps/desktop-mygo/internal/app/app.go\nM\tapps/desktop-mygo/internal/app/app_test.go\nA\tapps/desktop-mygo/internal/app/auth_test.go\nA\tapps/desktop-mygo/internal/auth/auth.go\nA\tapps/desktop-mygo/internal/auth/auth_test.go\nA\tapps/desktop-mygo/internal/auth/authtest/authtest.go\nA\tapps/desktop-mygo/internal/auth/config.go\nA\tapps/desktop-mygo/internal/auth/refresh_test.go\nA\tapps/desktop-mygo/internal/auth/secrets.go\nA\tapps/desktop-mygo/internal/auth/secrets_test.go\nA\tapps/desktop-mygo/internal/shell/auth.go\nA\tapps/desktop-mygo/internal/shell/auth_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2026-12-31T10:14:19.463Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'LOBEHUB_DESKTOP_AUTH_URL_FILE' apps/desktop-mygo/internal",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'oidc/handoff' apps/desktop-mygo/internal",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-050-a1-aaca64326b09.log"
+}
