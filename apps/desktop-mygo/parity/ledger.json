@@ -1,0 +1,4072 @@
+{
+  "items": [
+    {
+      "id": "route:*",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.config.desktop.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:/",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:/acceptance/:acceptanceId",
+      "kind": "route",
+      "source": "src/spa/router/mobileRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:/acceptance/:acceptanceId/check/:checkId",
+      "kind": "route",
+      "source": "src/spa/router/mobileRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:/desktop-onboarding",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.config.desktop.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:/onboarding",
+      "kind": "route",
+      "source": "src/spa/router/mobileRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:/popup",
+      "kind": "route",
+      "source": "src/spa/router/popupRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:/popup/processes",
+      "kind": "route",
+      "source": "src/spa/router/popupRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:/verify-im",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::acceptanceId",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::acceptanceId/check/:checkId",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::aid",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::aid/task/:taskId/:slug?",
+      "kind": "route",
+      "source": "src/spa/router/mobileWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::category",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::dashboardId",
+      "kind": "route",
+      "source": "src/spa/router/collaborationRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::docId",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::gid",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::goalId",
+      "kind": "route",
+      "source": "src/spa/router/taskWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::id",
+      "kind": "route",
+      "source": "src/spa/router/mobileWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::id/permission",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::providerId",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::slug",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::tab",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::tab/:sub",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::taskId/:slug?",
+      "kind": "route",
+      "source": "src/spa/router/taskWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::topicId",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route::workspaceSlug",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:about",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:acceptance",
+      "kind": "route",
+      "source": "src/spa/router/projectAcceptanceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:acceptance/:acceptanceId",
+      "kind": "route",
+      "source": "src/spa/router/mobileRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:acceptance/:acceptanceId/check/:checkId",
+      "kind": "route",
+      "source": "src/spa/router/mobileRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:activities",
+      "kind": "route",
+      "source": "src/spa/router/memoryRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:advanced",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:agent",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:agent/:aid",
+      "kind": "route",
+      "source": "src/spa/router/popupRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:agent/:aid/:tid",
+      "kind": "route",
+      "source": "src/spa/router/popupRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:agent/:slug",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:agents",
+      "kind": "route",
+      "source": "src/spa/router/collaborationRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:apikey",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:app",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:app/:appId",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:appearance",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:apps",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:artboards",
+      "kind": "route",
+      "source": "src/spa/router/mobileWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:artboards/:id",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:audit-log",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:auth-error",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:automations",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:bench/:benchmarkId",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:benchmarks/:benchmarkId",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:billing",
+      "kind": "route",
+      "source": "src/spa/router/legacySettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:budget",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:cases/:caseId",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:channel",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:channel-topic/:topicId",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:channel/:platform",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:channels/*",
+      "kind": "route",
+      "source": "src/spa/router/mobileWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:chat-preference",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:coding-plans",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:connector",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:connector/installed",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:contenders",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:contexts",
+      "kind": "route",
+      "source": "src/spa/router/memoryRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:conversation",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:conversation/:topicId?",
+      "kind": "route",
+      "source": "src/spa/router/projectWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:credential",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:credentials",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:credits",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:creds",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:dashboard",
+      "kind": "route",
+      "source": "src/spa/router/collaborationRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:datasets/:datasetId",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:deliveries",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:devices",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:devices/:sub",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:docs",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:docs/:itemId",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:drive",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:drive/:category",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:drive/audios",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:drive/documents",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:drive/files",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:drive/images",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:drive/videos",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:engine",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:environment",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:environments",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:environments/:sub",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:eval",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:eval/*",
+      "kind": "route",
+      "source": "src/spa/router/mobileWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:experience",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:experience/:lessonId",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:experiments/:experimentId",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:experiments/new",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:file/:id",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:file/:itemId",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:folder/:folderId",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:general",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:goal",
+      "kind": "route",
+      "source": "src/spa/router/taskWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:goal/:goalId",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:goals",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:graph",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:group",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:group/:gid/:tid",
+      "kind": "route",
+      "source": "src/spa/router/popupRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:group_agent/:slug",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:hotkey",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:identities",
+      "kind": "route",
+      "source": "src/spa/router/memoryRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:image",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:inbox",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:instruction",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:integrations/:sub?",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:knowledge",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:labels",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:labs",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:library",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:library/:id",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:lobe-bench",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:mail/:messageId?",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:market-auth-callback",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:mcp",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:mcp/:slug",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:mcp/installed",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:me",
+      "kind": "route",
+      "source": "src/spa/router/mobileRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:members",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:memory",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:messenger/:sub?",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:model",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:model/:slug",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:music",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:notification",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:notification/:sub",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth-apps",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth-apps/:sub",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth/callback/error",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth/callback/social",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth/callback/success",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth/consent/:uid",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth/device",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth/device/confirm",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth/device/success",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:oauth/error",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:opening",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:org/:slug",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:page",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:page/:id",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:permission",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:plans",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:preferences",
+      "kind": "route",
+      "source": "src/spa/router/memoryRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:profile",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:project/:projectId",
+      "kind": "route",
+      "source": "src/spa/router/mobileWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:projects",
+      "kind": "route",
+      "source": "src/spa/router/collaborationRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:provider",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:provider/:providerId",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:provider/:slug",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:reset-password",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:resource",
+      "kind": "route",
+      "source": "src/spa/router/mobileWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:rules",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:rules/:lessonId",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:runs/:runId",
+      "kind": "route",
+      "source": "src/spa/router/evalRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:sandbox-storage",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:self-evolving",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:self-evolving/:domainId",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:self-evolving/new",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:self-learning/*",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:service-model",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:settings",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:settings/:section?",
+      "kind": "route",
+      "source": "src/spa/router/projectWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:share",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:signin",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:signin/:app",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:signup",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:signup/:app",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:skill",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:skill/:slug",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:skill/installed",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:skills",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:statistics",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:stats",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:storage",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:subscription-accounts",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:task",
+      "kind": "route",
+      "source": "src/spa/router/taskWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:task/:taskId/:slug?",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:tasks",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:teams",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:teams/:teamId",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:tools",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:topic/:topicId?",
+      "kind": "route",
+      "source": "src/spa/router/projectWorkspaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:topics",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:trash",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:usage",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:user/:slug",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:verify-email",
+      "kind": "route",
+      "source": "src/spa/router/authRouter.config.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:video",
+      "kind": "route",
+      "source": "src/spa/router/desktopRouter.shared.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:visitor",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:visitor/:topicId",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:webhook",
+      "kind": "route",
+      "source": "src/spa/router/agentPageRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:webhooks",
+      "kind": "route",
+      "source": "src/spa/router/workspaceSettingsRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:works",
+      "kind": "route",
+      "source": "src/spa/router/resourceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:workspace",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "route:workspace/settings",
+      "kind": "route",
+      "source": "src/spa/router/marketplaceRoutes.tsx",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:Layout",
+      "kind": "settings-section",
+      "source": "src/features/Settings/Layout",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:about",
+      "kind": "settings-section",
+      "source": "src/features/Settings/about",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:advanced",
+      "kind": "settings-section",
+      "source": "src/features/Settings/advanced",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:apikey",
+      "kind": "settings-section",
+      "source": "src/features/Settings/apikey",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:appearance",
+      "kind": "settings-section",
+      "source": "src/features/Settings/appearance",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:automations",
+      "kind": "settings-section",
+      "source": "src/features/Settings/automations",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:common",
+      "kind": "settings-section",
+      "source": "src/features/Settings/common",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:conversation",
+      "kind": "settings-section",
+      "source": "src/features/Settings/conversation",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:creds",
+      "kind": "settings-section",
+      "source": "src/features/Settings/creds",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:devices",
+      "kind": "settings-section",
+      "source": "src/features/Settings/devices",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:environments",
+      "kind": "settings-section",
+      "source": "src/features/Settings/environments",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:features",
+      "kind": "settings-section",
+      "source": "src/features/Settings/features",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:hooks",
+      "kind": "settings-section",
+      "source": "src/features/Settings/hooks",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:hotkey",
+      "kind": "settings-section",
+      "source": "src/features/Settings/hotkey",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:image",
+      "kind": "settings-section",
+      "source": "src/features/Settings/image",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:labels",
+      "kind": "settings-section",
+      "source": "src/features/Settings/labels",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:labs",
+      "kind": "settings-section",
+      "source": "src/features/Settings/labs",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:memory",
+      "kind": "settings-section",
+      "source": "src/features/Settings/memory",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:notification",
+      "kind": "settings-section",
+      "source": "src/features/Settings/notification",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:oauth-apps",
+      "kind": "settings-section",
+      "source": "src/features/Settings/oauth-apps",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:profile",
+      "kind": "settings-section",
+      "source": "src/features/Settings/profile",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:provider",
+      "kind": "settings-section",
+      "source": "src/features/Settings/provider",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:proxy",
+      "kind": "settings-section",
+      "source": "src/features/Settings/proxy",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:security",
+      "kind": "settings-section",
+      "source": "src/features/Settings/security",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:service-model",
+      "kind": "settings-section",
+      "source": "src/features/Settings/service-model",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:skill",
+      "kind": "settings-section",
+      "source": "src/features/Settings/skill",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:stats",
+      "kind": "settings-section",
+      "source": "src/features/Settings/stats",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:storage",
+      "kind": "settings-section",
+      "source": "src/features/Settings/storage",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:subscription-accounts",
+      "kind": "settings-section",
+      "source": "src/features/Settings/subscription-accounts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:system-tools",
+      "kind": "settings-section",
+      "source": "src/features/Settings/system-tools",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:tools",
+      "kind": "settings-section",
+      "source": "src/features/Settings/tools",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:trash",
+      "kind": "settings-section",
+      "source": "src/features/Settings/trash",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "settings-section:webhooks",
+      "kind": "settings-section",
+      "source": "src/features/Settings/webhooks",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:AppLaunchCtr.clientReady",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/AppLaunchCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:AuthCtr.cancelAuthorization",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/AuthCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:AuthCtr.requestAuthorization",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/AuthCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:AuthCtr.requestMarketAuthorization",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/AuthCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:AuvCtr.connect",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/AuvCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:AuvCtr.disconnect",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/AuvCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:AuvCtr.getStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/AuvCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:AuvCtr.runCommand",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/AuvCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.clearCache",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.detect",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.detectAll",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.detectCategory",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.detectHeterogeneousAgentCommand",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.getAllStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.getBestTool",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.getCategories",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.getClaudeAuthStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.getInCategory",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.getRegistered",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BinaryCtr.getStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BinaryCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.click",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.fill",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.press",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.readPage",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.reportGatewayToolResult",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.reportPanelSize",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.screenshot",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.scroll",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.setViewport",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.snapshot",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserControlCtr.waitFor",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserControlCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.cancelElementPick",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.captureScreenshot",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.getState",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.goBack",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.goForward",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.importChromeLoginData",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.navigate",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.openExternal",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.pickElement",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.registerWebview",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.reload",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.setOverlayLabels",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserSidebarCtr.stop",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserSidebarCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.closeWindow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.closeWindowsByTemplate",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.createMultiInstanceWindow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.focusTopicPopup",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.getWindowsByTemplate",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.interceptRoute",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.isWindowAlwaysOnTop",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.isWindowFullScreen",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.isWindowMaximized",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.listTopicPopups",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.maximizeWindow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.minimizeWindow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.openSettingsWindow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.setWindowAlwaysOnTop",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.setWindowMinimumSize",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:BrowserWindowsCtr.setWindowSize",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/BrowserWindowsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:CliCtr.runCliCommand",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/CliCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:CompletionSoundCtr.getNotificationSoundFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/CompletionSoundCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:CompletionSoundCtr.getPlayback",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/CompletionSoundCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:CompletionSoundCtr.getSettings",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/CompletionSoundCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:CompletionSoundCtr.importSound",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/CompletionSoundCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:CompletionSoundCtr.setSettings",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/CompletionSoundCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ConnectorOAuthCtr.authorize",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ConnectorOAuthCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ConnectorOAuthCtr.cancel",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ConnectorOAuthCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:DevtoolsCtr.captureMemoryDump",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/DevtoolsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:DevtoolsCtr.collectRendererGarbage",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/DevtoolsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:DevtoolsCtr.getAppProcessMetrics",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/DevtoolsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:DevtoolsCtr.getGpuStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/DevtoolsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:DevtoolsCtr.getManagedProcesses",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/DevtoolsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:DevtoolsCtr.openDevtools",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/DevtoolsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:DevtoolsCtr.openProcessExplorer",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/DevtoolsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:DevtoolsCtr.stopManagedProcess",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/DevtoolsCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.connect",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.disconnect",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.getConnectionStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.getDeviceInfo",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.getGatewayEndpoint",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.getKeepAwake",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.getStableDeviceId",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.getWorkspaceDeviceId",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GatewayConnectionCtr.setKeepAwake",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GatewayConnectionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.addGitWorktree",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.checkoutGitBranch",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.cleanupOwnedWorktree",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.deleteGitBranch",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.detectRepoType",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getGitAheadBehind",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getGitBranch",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getGitBranchDiff",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getGitWorkingTreeFiles",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getGitWorkingTreePatches",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getGitWorkingTreeStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getLinkedPullRequest",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getPullRequestActivity",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getPullRequestDetail",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.getPullRequestMergeContext",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.gitInfo",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.listGitBranches",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.listGitRemoteBranches",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.listGitWorktrees",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.pullGitBranch",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.pushGitBranch",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.removeGitWorktree",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.renameGitBranch",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.restoreOwnedWorktree",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.revertGitFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:GitCtr.runPullRequestAction",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/GitCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeteroSessionCtr.getDirPrefs",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeteroSessionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeteroSessionCtr.listLocalSessions",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeteroSessionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeteroSessionCtr.readLocalSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeteroSessionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeteroSessionCtr.setDirPref",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeteroSessionCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.cancelClaudeCodeAccountLogin",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.cancelSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.cancelSteer",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.consumeCodexRateLimitResetCredit",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.getAntigravityQuota",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.getClaudeCodeIdentity",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.getClaudeCodeInheritedRoutingEnv",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.getClaudeCodeQuota",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.getCodexQuota",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.getKimiCodeQuota",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.getSessionInfo",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.listClaudeCodeAccounts",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.listInterruptedRuns",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.listModels",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.loginClaudeCodeAccount",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.probeTranscriptReplay",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.releaseInterruptedRun",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.resolveClaudeCodeAccount",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.sendPrompt",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.setCollaborationMode",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.setPermissionMode",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.startSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.steerSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.stopBackgroundTask",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.stopSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:HeterogeneousAgentCtr.submitIntervention",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/HeterogeneousAgentCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ImessageBridgeCtr.getStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ImessageBridgeCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ImessageBridgeCtr.removeConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ImessageBridgeCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ImessageBridgeCtr.start",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ImessageBridgeCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ImessageBridgeCtr.stop",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ImessageBridgeCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ImessageBridgeCtr.testConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ImessageBridgeCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ImessageBridgeCtr.upsertConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ImessageBridgeCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.batch",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.delete",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.deleteByPrefix",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.entriesByPrefix",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.get",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.initialize",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.keyGroupsByPrefix",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.keysByPrefix",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.listCollections",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalDatabaseCtr.set",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalDatabaseCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.auditSafePaths",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.copyAssetForPublish",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.getExternalAssetForPublishUrl",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.getLocalFilePreview",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.getLocalFilePreviewUrl",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.getLocalFileStats",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.getProjectFileIndex",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleCopyFiles",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleCreateDirectory",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleCreateFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleEditFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleGlobFiles",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleGrepContent",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleLocalFilesSearch",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleMoveFiles",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleOpenLocalFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleOpenLocalFolder",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handlePickFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handlePrepareSkillDirectory",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleRenameFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleResolveSkillResourcePath",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleShowOpenDialog",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleShowSaveDialog",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.handleWriteFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.hashLocalFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.listLocalFiles",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.listProjectDirectory",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.readFile",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.readFiles",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.searchProjectFiles",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:LocalFileCtr.trashLocalFiles",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/LocalFileCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:McpCtr.callTool",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/McpCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:McpCtr.getStdioMcpServerManifest",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/McpCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:McpCtr.getStreamableMcpServerManifest",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/McpCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:McpCtr.getToolTimeoutMs",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/McpCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:McpCtr.listTools",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/McpCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:McpCtr.readUiResource",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/McpCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:McpCtr.validMcpServerInstallable",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/McpCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:MenuCtr.closePopupContextMenu",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/MenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:MenuCtr.getAppMenu",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/MenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:MenuCtr.invokeAppMenuItem",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/MenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:MenuCtr.popupContextMenu",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/MenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:MenuCtr.refreshAppMenu",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/MenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:MenuCtr.setDevMenuVisibility",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/MenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:MenuCtr.showContextMenu",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/MenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NetworkProxyCtr.getDesktopSettings",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NetworkProxyCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NetworkProxyCtr.setProxySettings",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NetworkProxyCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NetworkProxyCtr.testProxyConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NetworkProxyCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NetworkProxyCtr.testProxyConnection",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NetworkProxyCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.getNotificationPermissionStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.isMainWindowHidden",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.mac.getNotificationPermissionStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.mac.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.mac.isMainWindowHidden",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.mac.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.mac.requestNotificationPermission",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.mac.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.mac.setBadgeCount",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.mac.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.mac.showDesktopNotification",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.mac.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.requestNotificationPermission",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.setBadgeCount",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:NotificationCtr.showDesktopNotification",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/NotificationCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:OpenInAppCtr.detectApps",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/OpenInAppCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:OpenInAppCtr.openInApp",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/OpenInAppCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RemoteServerConfigCtr.clearRemoteServerConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RemoteServerConfigCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RemoteServerConfigCtr.getRemoteServerConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RemoteServerConfigCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RemoteServerConfigCtr.isRemoteServerConfigured",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RemoteServerConfigCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RemoteServerConfigCtr.setRemoteServerConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RemoteServerConfigCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RemoteServerConfigCtr.setupSubscriptionWebviewSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RemoteServerConfigCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RendererOtaCtr.applyNow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RendererOtaCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RendererOtaCtr.bootPing",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RendererOtaCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RendererOtaCtr.checkNow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RendererOtaCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RendererOtaCtr.dismissAppliedNotice",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RendererOtaCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RendererOtaCtr.getStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RendererOtaCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:RendererOtaCtr.resolveUnloadConfirmation",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/RendererOtaCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ScreenCaptureCtr.beginCapture",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ScreenCaptureCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ScreenCaptureCtr.close",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ScreenCaptureCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ScreenCaptureCtr.previewRect",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ScreenCaptureCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ScreenCaptureCtr.previewWindow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ScreenCaptureCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ScreenCaptureCtr.publishOverlaySnapshot",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ScreenCaptureCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ScreenCaptureCtr.reportUploadStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ScreenCaptureCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ScreenCaptureCtr.submit",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ScreenCaptureCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ScreenCaptureCtr.traceOverlayEvent",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ScreenCaptureCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShellCommandCtr.ensureSandboxWorkspace",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShellCommandCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShellCommandCtr.getSandboxCapability",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShellCommandCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShellCommandCtr.getShellSettings",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShellCommandCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShellCommandCtr.handleGetCommandOutput",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShellCommandCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShellCommandCtr.handleKillCommand",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShellCommandCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShellCommandCtr.handleRunCommand",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShellCommandCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShellCommandCtr.installSandbox",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShellCommandCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShellCommandCtr.setShellMode",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShellCommandCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShortcutCtr.getShortcutsConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShortcutCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:ShortcutCtr.updateShortcutConfig",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/ShortcutCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:StreamingCtr.closeStreamPortal",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/StreamingCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:StreamingCtr.fitViewerWindow",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/StreamingCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:StreamingCtr.listUnattendedViewers",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/StreamingCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:StreamingCtr.openLoopbackViewer",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/StreamingCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:StreamingCtr.openStreamPortal",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/StreamingCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:StreamingCtr.openStreamViewer",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/StreamingCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:StreamingCtr.revokeUnattendedViewer",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/StreamingCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.exportDiagnostics",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getAccessibilityStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getAppState",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getDebugLoggingSettings",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getFullDiskAccessStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getMediaAccessStatus",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getRemoteDebuggingSettings",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getSystemFonts",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getSystemLocale",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getSystemMonospaceFonts",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.getSystemThemeMode",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.hasLegacyLocalDb",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.openExternalLink",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.openFullDiskAccessSettings",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.openLogDirectory",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.promptFullDiskAccessIfNotGranted",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.requestAccessibilityAccess",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.requestMicrophoneAccess",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.requestScreenAccess",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.selectFolder",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.setDebugLogging",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.setDesktopOnboardingCompleted",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.setLastWorkspaceSlug",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.setRemoteDebuggingEnabled",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.updateLocale",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:SystemCtr.updateThemeModeHandler",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/SystemCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TabPreviewCtr.capture",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TabPreviewCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TabPreviewCtr.get",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TabPreviewCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TerminalCtr.createSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TerminalCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TerminalCtr.killSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TerminalCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TerminalCtr.resizeSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TerminalCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TerminalCtr.writeSession",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TerminalCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TrayMenuCtr.getAppTrayVisible",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TrayMenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TrayMenuCtr.setAppTrayVisible",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TrayMenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TrayMenuCtr.showNotification",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TrayMenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TrayMenuCtr.updateNavigationSnapshot",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TrayMenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TrayMenuCtr.updateTrayIcon",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TrayMenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:TrayMenuCtr.updateTrayTooltip",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/TrayMenuCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:UpdaterCtr.checkForUpdates",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/UpdaterCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:UpdaterCtr.downloadUpdate",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/UpdaterCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:UpdaterCtr.getBuildChannel",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/UpdaterCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:UpdaterCtr.getUpdateChannel",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/UpdaterCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:UpdaterCtr.getUpdaterState",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/UpdaterCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:UpdaterCtr.installLater",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/UpdaterCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:UpdaterCtr.quitAndInstallUpdate",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/UpdaterCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:UpdaterCtr.setUpdateChannel",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/UpdaterCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:WorkspaceCtr.initWorkspace",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/WorkspaceCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:WorkspaceCtr.listClaudeCodeMemory",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/WorkspaceCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:WorkspaceCtr.listProjectSkills",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/WorkspaceCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:WorkspaceCtr.statPath",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/WorkspaceCtr.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipc-endpoint:_template.openDevtools",
+      "kind": "ipc-endpoint",
+      "source": "apps/desktop/src/main/controllers/_template.ts",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:a2ui",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-a2ui",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:acceptance-evidence",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-acceptance-evidence",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:activator",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-activator",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:agent-builder",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-agent-builder",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:agent-documents",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-agent-documents",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:agent-email",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-agent-email",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:agent-management",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-agent-management",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:agent-signal",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-agent-signal",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:artboard",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-artboard",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:attachments",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-attachments",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:auv",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-auv",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:brief",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-brief",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:browser",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-browser",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:calculator",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-calculator",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:canvas",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-canvas",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:claude-code",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-claude-code",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:cloud-sandbox",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-cloud-sandbox",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:creds",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-creds",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:dashboard",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-dashboard",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:goal",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-goal",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:group-agent-builder",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-group-agent-builder",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:group-management",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-group-management",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:image-generation",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-image-generation",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:knowledge-base",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-knowledge-base",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:lobe-agent",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-lobe-agent",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:local-system",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-local-system",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:mcp-events",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-mcp-events",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:memory",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-memory",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:message",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-message",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:notebook",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-notebook",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:page-agent",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-page-agent",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:project",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-project",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:remote-device",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-remote-device",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:self-iteration",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-self-iteration",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:skill-maintainer",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-skill-maintainer",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:skill-store",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-skill-store",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:skills",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-skills",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:task",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-task",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:user-interaction",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-user-interaction",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:verify",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-verify",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:video-generation",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-video-generation",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:web-browsing",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-web-browsing",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:webhook",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-webhook",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "builtin-tool:work",
+      "kind": "builtin-tool",
+      "source": "packages/builtin-tool-work",
+      "status": "todo",
+      "evidence": ""
+    }
+  ],
+  "version": 1
+}
