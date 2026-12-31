@@ -3461,7 +3461,7 @@
       "title": "Parity ledger: generator, ledger.json and drift gate",
       "description": "Decision 030 section 5; design .loop/design/native-foundation.md section 7. A committed generator (Go, runnable in a clean worktree without node_modules — e.g. a Go program under scripts/native or a -update mode of the parity package test) derives ledger items from the tree and writes apps/desktop-mygo/parity/ledger.json. Item kinds and derivations at this commit: routes — unique path strings (path: '...') under src/spa/router (*.ts, *.tsx; ~207 unique); settings sections — the immediate subdirectories of src/features/Settings (33); IPC endpoints — every @IpcMethod()-decorated method under apps/desktop/src/main/controllers/**/*.ts (306), named by controller and method; builtin tools — every packages/builtin-tool-* directory (46). Each item carries a stable id, kind, source path and status (initially todo); regeneration preserves existing status/evidence by id and adds new ids as todo. A Go test in apps/desktop-mygo/parity re-derives the item set from the tree and fails when ledger.json differs (missing/extra ids, kind or source), naming the regeneration command; it runs with no node_modules and no network.",
       "passes": false,
-      "state": "open",
+      "state": "implementing",
       "evidence": null,
       "contract": ".loop/contracts/F-056.json",
       "branch": "feature/F-056-a1",
@@ -3469,7 +3469,50 @@
         "stampedAt": "2026-12-31T08:37:36.485Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-056-a1",
+          "number": 1,
+          "base": "59048c1a6c65baabf199297f004b02c88d56c4de",
+          "branch": "feature/F-056-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-056-a1",
+          "contractHash": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a",
+          "state": "implementing",
+          "createdAt": "2026-12-31T08:38:03.748Z",
+          "implementTaskId": "task_RR2lhD6Eydyr",
+          "implementTaskIdentifier": "T-170",
+          "outcomes": [
+            {
+              "kind": "contract_defect",
+              "comment": "F-056 a1: CONTRACT_DEFECT (implementer) at base 4f1b79bf360c. The contract's provides claim \"At this checkout the ledger shall hold the derived set: 207 route ids, 33 settings section ids, 306 IPC endpoint ids and 46 builtin tool ids (592 items)\" is false under the contract's own derivations at this checkout (base 4f1b79bf).\n\nVerified exact counts:\n- routes: 207 unique `path: '...'` literals under src/spa/router (*.ts, *.tsx) — matches (grep -rhoE \"path:[[:space:]]*'[^']*'\" src/spa/router --include='*.ts' --include='*.tsx' | sort -u | wc -l = 207).\n- settings sections: 33 immediate subdirectories of src/features/Settings — matches.\n- IPC endpoints: 305, not 306. `grep -rnE '^[[:space:]]*@IpcMethod\\(\\)[[:space:]]*$' apps/desktop/src/main/controllers --include='*.ts' | wc -l` = 305, across 37 files, each decorator directly followed by a method (per-file decorator count equals parsed method count; no manual registerMethod calls in controllers; no non-.ts files under controllers). The 306 figure matches a loose `grep -rn '@IpcMethod' apps/desktop/src/main/controllers --include='*.ts' | wc -l` = 306, whose extra line is a comment: apps/desktop/src/main/controllers/__tests__/DevtoolsCtr.test.ts:61 \"// Instantiate DevtoolsCtr. Its @IpcMethod decorator will execute and interact with the real IoCContainer.\" — not a decorated method.\n- builtin tools: 44, not 46. `find packages -maxdepth 1 -type d -name 'builtin-tool-*' | wc -l` = 44 (no nested matches). The 46 figure matches `find packages -type d -name 'builtin-tool*'` = 46, which also matches packages/builtin-tools and packages/business/builtin-tools. Those are aggregate packages (@lobechat/builtin-tools manifest/registry and @lobechat/business-builtin-tools wrappers), not `packages/builtin-tool-*` directories.\n\nSo the literal derived set is 207 + 33 + 305 + 44 = 589 items, not 592. To keep the ledger 592 we would have to hand-write items or include the two aggregate packages as tools — both contradict the goal and derivations. Please correct the counts in provides/description to 305 IPC endpoints, 44 builtin tools, 589 items (or specify a different, explicit derivation if 46/306 were intended some other way). Note also the 207 route count comes from the literal rule including `path: '...'` strings in the router's *.test.ts(x) files (199 unique without tests); that matches the 207 figure, so no change needed there unless tests should be excluded. Planner intervention required.",
+              "recordedAt": "2026-12-31T08:44:10.253Z"
+            }
+          ],
+          "contractRevisions": [
+            {
+              "at": "2026-12-31T08:44:10.253Z",
+              "from": "2f77d7812e0c56be0ddd36d571375cc91050424ba260d1d67b71ca65d958ed7b",
+              "to": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a"
+            }
+          ],
+          "verifications": [],
+          "wakes": [
+            {
+              "at": "2026-12-31T08:44:10.253Z",
+              "contractHash": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a",
+              "message": "F-056 contract revised (62afb6fc8599). This is the same attempt F-056-a1 — do not create a new task.\nRead the revised contract: .loop/contracts/F-056.json.\nBase: 59048c1a6c65baabf199297f004b02c88d56c4de. Worktree: /home/diamond/Projects/AI/lobehub/.loop/worktrees/F-056-a1.\nPlanner note: Contract F-056 was revised and accepted — re-read .loop/contracts/F-056.json. Counts corrected per your report: 199 route ids (unique path: '...' strings under src/spa/router, *.ts/*.tsx, excluding *.test.ts and *.test.tsx), 33 settings section ids, 305 IPC endpoint ids (@IpcMethod()-decorated methods; the 306th loose grep hit was the prose comment in DevtoolsCtr.test.ts), 44 builtin tool ids (packages/builtin-tool-* directories in a clean checkout; the two empty untracked leftovers in the dev checkout do not count) — 581 items total. The derivation text now says so. Carry on with the generator, ledger.json and the Go drift test.\nEnd command: `agent-loop submit --feature F-056 --base 59048c1a6c65baabf199297f004b02c88d56c4de --head <candidate-sha> --task task_RR2lhD6Eydyr`",
+              "operationId": "op_1798706651491_agt_adp46NawrCBP_tpc_chGlNdnQBVUA_4uvue6yv",
+              "role": "implementer",
+              "taskId": "task_RR2lhD6Eydyr",
+              "topicId": "tpc_chGlNdnQBVUA",
+              "startedAt": "2026-12-31T08:44:12.381Z"
+            }
+          ]
+        }
+      ],
+      "contractHash": "62afb6fc8599e19bad1c4a6bac2c977f8fe95637048915ccf6d62e32b77c706a",
+      "currentAttempt": 1
     },
     {
       "id": "F-057",
