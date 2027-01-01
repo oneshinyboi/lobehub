@@ -285,10 +285,13 @@ func TestShellChatListFollowsEnd(t *testing.T) {
 	}
 }
 
-// TestShellChatEnterSendsShiftEnterNewline checks the composer's keys:
-// Enter sends the message, Shift+Enter adds a newline to it, and Cmd+Enter
-// sends through OnSubmit.
-func TestShellChatEnterSendsShiftEnterNewline(t *testing.T) {
+// TestShellChatEnterSendsShiftAndCtrlEnterNewline checks the composer's keys
+// with LobeHub's default Enter-to-send preference: Enter sends the message,
+// Shift+Enter adds a newline to it, and Cmd/Ctrl+Enter breaks the line at the
+// selection too — LobeHub's onPressEnter leaves Cmd/Ctrl+Enter to the editor
+// when Enter sends and the host offers no alternate send, which the native
+// app does not.
+func TestShellChatEnterSendsShiftAndCtrlEnterNewline(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
@@ -323,15 +326,42 @@ func TestShellChatEnterSendsShiftEnterNewline(t *testing.T) {
 		t.Errorf("composer after Enter = %q, want empty", msg.Value)
 	}
 
-	// Cmd+Enter runs OnSubmit and sends too.
+	// Cmd/Ctrl+Enter breaks the line at the caret and does not send.
 	if err := f.tt.Click("Message"); err != nil {
 		t.Fatalf("focus Message again: %v", err)
 	}
 	f.tt.Type("second")
+	// The break is an edit like typing: the conversation's draft holds it.
+	if got := f.sh.draftText(f.sh.currentDraftKey()); got != "second" {
+		t.Errorf("draft after typing = %q, want %q", got, "second")
+	}
 	f.tt.Key(ui.Cmd, ui.KeyEnter)
-	eventually(t, f.tt, "the chat request from Cmd+Enter", func() bool { return len(f.stub.ChatRequests()) == 2 })
+	if got := f.sh.draftText(f.sh.currentDraftKey()); got != "second\n" {
+		t.Errorf("draft after Cmd/Ctrl+Enter = %q, want %q", got, "second\n")
+	}
+	f.tt.Type("line")
+	field, ok = f.tt.AccessByRole(ui.RoleTextField, "Message")
+	if !ok || field.Value != "second\nline" {
+		t.Errorf("Message value after Cmd/Ctrl+Enter = %q, want %q (Cmd/Ctrl+Enter breaks the line)", field.Value, "second\nline")
+	}
+	if got := len(f.stub.ChatRequests()); got != 1 {
+		t.Errorf("chat requests after Cmd/Ctrl+Enter = %d, want 1 (Cmd/Ctrl+Enter breaks the line, it does not send)", got)
+	}
+	if got := f.sh.chatInput.Peek(); got != "second\nline" {
+		t.Errorf("composer draft after Cmd/Ctrl+Enter = %q, want %q", got, "second\nline")
+	}
+
+	// Enter sends the two-line message.
+	f.tt.Key(0, ui.KeyEnter)
+	eventually(t, f.tt, "the chat request from Enter after Cmd/Ctrl+Enter", func() bool {
+		return len(f.stub.ChatRequests()) == 2
+	})
 	if msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); !ok || msg.Value != "" {
-		t.Errorf("composer after Cmd+Enter = %q, want empty", msg.Value)
+		t.Errorf("composer after the second Enter = %q, want empty", msg.Value)
+	}
+	second := sentBodies(t, f.stub)[1]
+	if len(second.Messages) == 0 || second.Messages[len(second.Messages)-1] != (chat.Message{Role: chat.RoleUser, Content: "second\nline"}) {
+		t.Errorf("second request's last message = %+v, want the two-line user message", second.Messages)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

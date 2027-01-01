@@ -8,14 +8,10 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
-// sendPlaceholderPlain is the composer's new-chat placeholder as plain text:
+// sendPlaceholderPlain is the composer's default placeholder as plain text:
 // LobeHub's sendPlaceholder without the agent-assignment hint the native app
 // does not offer, with its line-break key as text.
 const sendPlaceholderPlain = "Ask, create, or start a task, Press Ctrl Enter to insert a line break..."
-
-// alternateFollowUpPlain is the composer's follow-up placeholder while a reply
-// streams: LobeHub's followUpPlaceholderAlternate.queue with its key as text.
-const alternateFollowUpPlain = "Follow up. Ctrl Enter to queue it instead"
 
 // composerPlaceholder returns the Message field's accessible placeholder.
 func composerPlaceholder(t *testing.T, f *sessionFixture) string {
@@ -103,34 +99,36 @@ func TestShellChatComposerPlaceholderNewChat(t *testing.T) {
 	}
 }
 
-// TestShellChatComposerPlaceholderFollowUp checks the composer's placeholder
-// in a conversation with messages: LobeHub's "Follow up.", without the
-// alternate-send keys while no reply streams.
-func TestShellChatComposerPlaceholderFollowUp(t *testing.T) {
+// TestShellChatComposerPlaceholderIdleConversation checks the composer's
+// placeholder in an idle conversation with messages: LobeHub's state rule
+// (followUp = isInputLoading && isInputEmpty) keeps the default send
+// placeholder — "Follow up." shows only while a reply loads in the empty
+// composer.
+func TestShellChatComposerPlaceholderIdleConversation(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openSavedTopic(t, f)
 
-	if got := composerPlaceholder(t, f); got != followUpPlaceholder {
-		t.Errorf("Message placeholder in a conversation with messages = %q, want %q", got, followUpPlaceholder)
+	if got := composerPlaceholder(t, f); got != sendPlaceholderPlain {
+		t.Errorf("Message placeholder in an idle conversation = %q, want the default send placeholder %q", got, sendPlaceholderPlain)
 	}
-	if !f.tt.HasExactText(followUpPlaceholder) {
-		t.Errorf("follow-up placeholder %q not shown; texts %q", followUpPlaceholder, f.tt.Texts())
+	if !f.tt.HasExactText("Ask, create, or start a task, Press") {
+		t.Errorf("default send placeholder text not shown; texts %q", f.tt.Texts())
 	}
-	if f.tt.HasExactText("Ctrl") || f.tt.HasExactText("Enter") {
-		t.Errorf("alternate-send keys shown while no reply streams; texts %q", f.tt.Texts())
-	}
-	if f.tt.HasExactText("Ask, create, or start a task, Press") {
-		t.Errorf("new-chat placeholder shown in a conversation with messages; texts %q", f.tt.Texts())
+	placeholderKeyInField(t, f, "Ctrl")
+	placeholderKeyInField(t, f, "Enter")
+	if f.tt.HasExactText(followUpPlaceholder) {
+		t.Errorf("follow-up placeholder shown while no reply loads; texts %q", f.tt.Texts())
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
-// TestShellChatComposerPlaceholderWhileStreaming checks the composer's
-// placeholder while a reply streams: the alternate send is offered, so it
-// reads LobeHub's "Follow up. Ctrl Enter to queue it instead" with the keys as
-// key caps, and falls back to "Follow up." once the reply finishes.
+// TestShellChatComposerPlaceholderWhileStreaming checks LobeHub's state rule
+// while a reply loads: "Follow up." shows in the empty composer — plain, with
+// no alternate-send hint (the native app offers no alternate send) — that
+// Enter does not send while the reply streams, and that the default send
+// placeholder returns once the reply finishes.
 func TestShellChatComposerPlaceholderWhileStreaming(t *testing.T) {
 	f := newChatFixture(t, func(s *sessiontest.Server) {
 		s.SetLobeChatDeltas(sessiontest.ChatDelta{Content: "Working"})
@@ -143,29 +141,87 @@ func TestShellChatComposerPlaceholderWhileStreaming(t *testing.T) {
 	}
 	sendChatMessage(t, f, "Hello")
 	eventually(t, f.tt, "the reply to stream", func() bool { return f.sh.chatStreaming.Peek() })
-	eventually(t, f.tt, "the alternate-send placeholder", func() bool {
-		return composerPlaceholder(t, f) == alternateFollowUpPlain
+	eventually(t, f.tt, "the follow-up placeholder while the reply loads", func() bool {
+		return composerPlaceholder(t, f) == followUpPlaceholder
 	})
-	for _, part := range []string{"Follow up.", "to queue it instead"} {
-		if !f.tt.HasExactText(part) {
-			t.Errorf("alternate-send placeholder text %q not shown; texts %q", part, f.tt.Texts())
-		}
+	if !f.tt.HasExactText(followUpPlaceholder) {
+		t.Errorf("follow-up placeholder %q not shown; texts %q", followUpPlaceholder, f.tt.Texts())
 	}
-	placeholderKeyInField(t, f, "Ctrl")
-	placeholderKeyInField(t, f, "Enter")
+	if f.tt.HasExactText("Ctrl") || f.tt.HasExactText("Enter") {
+		t.Errorf("line-break keys shown with the follow-up placeholder; texts %q", f.tt.Texts())
+	}
+	if f.tt.HasExactText("Ask, create, or start a task, Press") || f.tt.HasText("to queue it instead") {
+		t.Errorf("default or alternate-send placeholder shown while the reply loads; texts %q", f.tt.Texts())
+	}
 
-	// Once the reply finishes the alternate send is no longer offered: the
-	// placeholder reads "Follow up." alone.
+	// Enter does not send while a reply streams.
+	if err := f.tt.Click("Message"); err != nil {
+		t.Fatalf("focus Message mid-stream: %v", err)
+	}
+	f.tt.Type("next")
+	f.tt.Key(0, ui.KeyEnter)
+	f.tt.Frame()
+	if got := len(f.stub.ChatRequests()); got != 1 {
+		t.Errorf("chat requests after Enter while the reply streams = %d, want 1", got)
+	}
+	if got := f.sh.chatInput.Peek(); got != "next" {
+		t.Errorf("composer after Enter while the reply streams = %q, want %q", got, "next")
+	}
+
+	// Once the reply finishes the default send placeholder is back, with its
+	// keys.
+	f.sh.chatInput.Set("")
 	f.stub.ReleaseChat()
 	eventually(t, f.tt, "the stream to finish", func() bool {
 		return !f.sh.chatStreaming.Peek() && f.tt.HasText("Working")
 	})
-	eventually(t, f.tt, "the follow-up placeholder", func() bool {
+	eventually(t, f.tt, "the default send placeholder after the reply", func() bool {
+		return composerPlaceholder(t, f) == sendPlaceholderPlain
+	})
+	if !f.tt.HasExactText("Ask, create, or start a task, Press") {
+		t.Errorf("default send placeholder text missing after the reply; texts %q", f.tt.Texts())
+	}
+	placeholderKeyInField(t, f, "Ctrl")
+	placeholderKeyInField(t, f, "Enter")
+	if f.tt.HasExactText(followUpPlaceholder) {
+		t.Errorf("follow-up placeholder still shown after the reply finished; texts %q", f.tt.Texts())
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatComposerPlaceholderStreamingWithUpload checks LobeHub's
+// isInputEmpty in the follow-up rule: an upload attached to the empty
+// composer makes it non-empty, so the placeholder keeps the default send
+// text even while a reply loads.
+func TestShellChatComposerPlaceholderStreamingWithUpload(t *testing.T) {
+	notes := uploadTempFile(t, "notes.txt", "hello notes")
+	f := newChatFixture(t, func(s *sessiontest.Server) {
+		s.SetLobeChatDeltas(sessiontest.ChatDelta{Content: "Working"})
+		s.HoldChat()
+	})
+	t.Cleanup(f.stub.ReleaseChat)
+	picker := &uploadPicker{}
+	picker.set(notes)
+	useUploadPicker(f, picker)
+
+	sendChatMessage(t, f, "Hello")
+	eventually(t, f.tt, "the reply to stream", func() bool { return f.sh.chatStreaming.Peek() })
+	eventually(t, f.tt, "the follow-up placeholder while the reply loads", func() bool {
 		return composerPlaceholder(t, f) == followUpPlaceholder
 	})
-	if f.tt.HasExactText("Ctrl") || f.tt.HasExactText("Enter") {
-		t.Errorf("alternate-send keys shown after the reply finished; texts %q", f.tt.Texts())
+
+	chooseUpload(t, f)
+	waitUploadedChip(t, f, "notes.txt")
+	eventually(t, f.tt, "the default placeholder once an upload is attached", func() bool {
+		return composerPlaceholder(t, f) == sendPlaceholderPlain
+	})
+	if f.tt.HasExactText(followUpPlaceholder) {
+		t.Errorf("follow-up placeholder shown with an upload attached; texts %q", f.tt.Texts())
 	}
+	placeholderKeyInField(t, f, "Ctrl")
+	placeholderKeyInField(t, f, "Enter")
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}

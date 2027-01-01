@@ -2,21 +2,22 @@ package shell
 
 import (
 	"runtime"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // The composer's contextual placeholder, as LobeHub's chat locale words it:
-// the follow-up placeholder of a conversation with messages
-// (followUpPlaceholder), its alternate-send hint — the opposite follow-up
-// behaviour the other send key gives (followUpPlaceholderAlternate.queue) —
-// and the send placeholder of a new chat, which names the line-break key
-// (sendPlaceholder + input.warpWithKey).
+// the follow-up placeholder shown while a reply loads in an empty composer
+// (followUpPlaceholder), and the send placeholder a new chat and an idle
+// conversation show, which names the line-break key (sendPlaceholder +
+// input.warpWithKey). LobeHub's alternate-send hint
+// (followUpPlaceholderAlternate) has no place here: the native app offers no
+// alternate send, and LobeHub's Placeholder shows the plain follow-up text
+// when offersAlternateSend is false.
 const (
 	followUpPlaceholder        = "Follow up."
-	followUpAlternatePrefix    = "Follow up."
-	followUpAlternateSuffix    = "to queue it instead"
 	sendPlaceholderPrefix      = "Ask, create, or start a task, Press"
 	sendPlaceholderSuffix      = "to insert a line break..."
 	placeholderEnterKey        = "Enter"
@@ -65,8 +66,8 @@ var (
 	)
 )
 
-// placeholderModKey is the modifier key the composer's alternate send uses:
-// Cmd on macOS and Ctrl elsewhere, as LobeHub's Mod key reads.
+// placeholderModKey is the modifier key the composer's line-break shortcut
+// uses: Cmd on macOS and Ctrl elsewhere, as LobeHub's Mod key reads.
 func placeholderModKey() string {
 	if runtime.GOOS == "darwin" {
 		return placeholderModKeyDarwin
@@ -74,53 +75,54 @@ func placeholderModKey() string {
 	return placeholderModKeyElsewhere
 }
 
-// chatHasMessages reports, for a binding, whether the open conversation has
-// messages: a conversation with messages asks for a follow-up, a new chat for
-// the first message.
-func (sh *Shell) chatHasMessages() bool {
-	if sh.chatMessages == nil {
-		return false
-	}
-	return len(sh.chatMessages.Get()) > 0
+// chatInputLoading reports, for a binding, whether a reply is loading in the
+// open conversation — streaming its answer — which is LobeHub's
+// isInputLoading for the conversation's composer.
+func (sh *Shell) chatInputLoading() bool {
+	return sh.chatStreaming != nil && sh.chatStreaming.Get()
 }
 
-// chatPlaceholderAltSend reports, for a binding, whether the alternate send
-// is offered: a reply streams in the open conversation, so the next message
-// could go the other way behind it, as LobeHub offers while a run is going
-// with Cmd/Ctrl+Enter sending the opposite follow-up behavior.
-func (sh *Shell) chatPlaceholderAltSend() bool {
-	return sh.chatStreaming != nil && sh.chatStreaming.Get()
+// chatComposerEmpty reports, for a binding, whether the composer is empty as
+// LobeHub's isInputEmpty counts it: the Message field holds nothing but
+// spaces and no uploads are attached (the native composer has no context
+// items).
+func (sh *Shell) chatComposerEmpty() bool {
+	if strings.TrimSpace(sh.chatInput.Get()) != "" {
+		return false
+	}
+	if sh.chatUploadList == nil {
+		return true
+	}
+	return len(sh.chatUploadList.Get()) == 0
+}
+
+// chatPlaceholderFollowUp reports, for a binding, whether the placeholder
+// takes LobeHub's followUp variant:
+// getConversationChatInputUiState's followUp = isInputLoading &&
+// isInputEmpty — only while a reply loads and the composer is empty.
+func (sh *Shell) chatPlaceholderFollowUp() bool {
+	return sh.chatInputLoading() && sh.chatComposerEmpty()
 }
 
 // chatPlaceholderText is the composer's contextual placeholder as plain text,
 // for the field's accessible placeholder:
 //
-//   - a new chat: LobeHub's sendPlaceholder — "Ask, create, or start a task,
-//     Press Ctrl Enter to insert a line break...";
-//   - a conversation with messages: "Follow up.", and while a reply streams
-//     the alternate-send hint "Follow up. Ctrl Enter to queue it instead".
+//   - while a reply loads in the empty composer: LobeHub's "Follow up.";
+//   - otherwise — a new chat or an idle conversation: LobeHub's
+//     sendPlaceholder, "Ask, create, or start a task, Press Ctrl Enter to
+//     insert a line break...".
 //
 // It reads the chat's signals, so it is called inside a binding.
 func (sh *Shell) chatPlaceholderText() string {
-	if !sh.chatHasMessages() {
-		return chatPlaceholderPlain(sendPlaceholderPrefix, sendPlaceholderSuffix)
+	if sh.chatPlaceholderFollowUp() {
+		return followUpPlaceholder
 	}
-	if sh.chatPlaceholderAltSend() {
-		return chatPlaceholderPlain(followUpAlternatePrefix, followUpAlternateSuffix)
-	}
-	return followUpPlaceholder
-}
-
-// chatPlaceholderPlain joins one placeholder line's text around the modifier
-// key and Enter: "<prefix> Ctrl Enter <suffix>".
-func chatPlaceholderPlain(prefix, suffix string) string {
-	return prefix + " " + placeholderModKey() + " " + placeholderEnterKey + " " + suffix
+	return sendPlaceholderPrefix + " " + placeholderModKey() + " " + placeholderEnterKey + " " + sendPlaceholderSuffix
 }
 
 // chatPlaceholderView draws the composer's contextual placeholder over the
-// empty Message field: LobeHub's send placeholder for a new chat, "Follow up."
-// for a conversation with messages, and "Follow up. Ctrl Enter to queue it
-// instead" while a reply streams and the alternate send is offered — the
+// empty Message field: "Follow up." while a reply loads in the empty
+// composer, and otherwise LobeHub's send placeholder with the line-break
 // shortcut's keys drawn as key caps. With text in the field nothing shows.
 func (sh *Shell) chatPlaceholderView() {
 	ui.Show(func() bool { return sh.chatInput.Get() == "" }, func() {
@@ -133,31 +135,23 @@ func (sh *Shell) chatPlaceholderView() {
 			AccessHidden(true).
 			PassThrough(true).
 			Children(func() {
-				ui.Show(func() bool { return !sh.chatHasMessages() }, func() {
-					sh.chatPlaceholderLine(sendPlaceholderPrefix, sendPlaceholderSuffix)
-				})
-				ui.Show(func() bool {
-					return sh.chatHasMessages() && !sh.chatPlaceholderAltSend()
-				}, func() {
+				ui.Show(sh.chatPlaceholderFollowUp, func() {
 					ui.Text(followUpPlaceholder).Style(chatPlaceholderTextStyle)
 				})
-				ui.Show(func() bool {
-					return sh.chatHasMessages() && sh.chatPlaceholderAltSend()
-				}, func() {
-					sh.chatPlaceholderLine(followUpAlternatePrefix, followUpAlternateSuffix)
+				ui.Show(func() bool { return !sh.chatPlaceholderFollowUp() }, func() {
+					sh.chatPlaceholderLine()
 				})
 			})
 	})
 }
 
-// chatPlaceholderLine lays out one placeholder line that names the
-// alternate-send shortcut: its text before the keys, the modifier key and
-// Enter as key caps, then its text after them.
-func (sh *Shell) chatPlaceholderLine(prefix, suffix string) {
-	ui.Text(prefix).Style(chatPlaceholderTextStyle)
+// chatPlaceholderLine lays out the send placeholder's line: its text before
+// the keys, the modifier key and Enter as key caps, then its text after them.
+func (sh *Shell) chatPlaceholderLine() {
+	ui.Text(sendPlaceholderPrefix).Style(chatPlaceholderTextStyle)
 	sh.chatPlaceholderKey(placeholderModKey())
 	sh.chatPlaceholderKey(placeholderEnterKey)
-	ui.Text(suffix).Style(chatPlaceholderTextStyle)
+	ui.Text(sendPlaceholderSuffix).Style(chatPlaceholderTextStyle)
 }
 
 // chatPlaceholderKey draws one key of a placeholder's shortcut as a small

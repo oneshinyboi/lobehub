@@ -62,9 +62,11 @@ func (sh *Shell) chatComposerDisabledPeek() bool {
 // field and the control bar (chatControlBar) is the 28 DIP row under the
 // bordered composer. It shows under a new chat and under a selected
 // conversation's loaded messages; while those messages load or after their
-// load failed the whole composer is disabled. ArrowUp on the empty field opens
-// the input-history popup above the composer while the open agent has sent
-// prompts.
+// load failed the whole composer is disabled. Enter sends (while a reply
+// streams it does not), and Cmd/Ctrl+Enter breaks the line at the caret, as
+// LobeHub's composer with its default Enter-to-send preference does. ArrowUp
+// on the empty field opens the input-history popup above the composer while
+// the open agent has sent prompts.
 func (sh *Shell) chatComposerView() {
 	ui.OnCleanup(func() { sh.chatComposer = nil })
 	stack := ui.Column().Style(chatComposerStack)
@@ -93,8 +95,23 @@ func (sh *Shell) chatComposerView() {
 					if sh.chatInputHistoryKey(k) {
 						return true
 					}
-					if k.Key == ui.KeyEnter && k.Mods == 0 {
+					if k.Key != ui.KeyEnter {
+						return false
+					}
+					switch {
+					case k.Mods == 0:
+						// Enter sends, as LobeHub's Enter-to-send
+						// preference (useCmdEnterToSend false) does.
 						sh.chatSend()
+						return true
+					case k.Mods == ui.Cmd:
+						// Cmd/Ctrl+Enter breaks the line at the selection:
+						// LobeHub's onPressEnter leaves the key to the
+						// editor where Enter sends and the host offers no
+						// alternate send, which the native app does not.
+						// MyGo's own Cmd+Enter would submit instead.
+						start, end := ta.TextSelection()
+						ta.ReplaceText(start, end, "\n")
 						return true
 					}
 					return false
