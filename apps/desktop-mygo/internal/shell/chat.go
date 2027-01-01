@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -162,13 +163,20 @@ type chatFailedAttempt struct {
 
 // chatMessage is one message of the open chat: the user's shown plain, the
 // assistant's rendered as native Markdown that grows while the reply
-// streams, with its reasoning in a collapsible Thinking block above the
-// answer, its tool calls as one card each between the answer and the
-// actions, and, once the reply is done, its stats line under the actions.
+// streams, with a header row above it — the assistant's avatar, name and
+// time, or the user's name and time — its reasoning in a collapsible
+// Thinking block above the answer, its tool calls as one card each between
+// the answer and the actions, and, once the reply is done, its stats line
+// under the actions.
 type chatMessage struct {
 	id   int
 	role chat.Role
 	mine bool
+	// createdAt is when the message was created: the server's createdAt for
+	// a saved message, and the view's clock when the message was sent or its
+	// reply started; the zero time when unknown. The header shows it as
+	// LobeHub's activity time.
+	createdAt time.Time
 	// fromHistory marks a message loaded from a saved topic: loaded
 	// history is never edited, deleted or regenerated.
 	fromHistory bool
@@ -196,6 +204,14 @@ type chatMessage struct {
 	// reasoning is the reasoning the model streamed with the message, in
 	// plain text; empty when the message has none.
 	reasoning *ui.Signal[string]
+	// thinking is where the message's reasoning stands — still running, or
+	// done after the milliseconds it took (0 when no duration was measured)
+	// — for the Thinking header's wording; a saved message starts done
+	// with the duration its ModelReasoning recorded.
+	thinking *ui.Signal[thinkingState]
+	// thinkingStart is when the first reasoning chunk arrived, on the view's
+	// clock: the zero time until then.
+	thinkingStart time.Time
 	// thinkingOpen is whether the Thinking block shows the reasoning text:
 	// expanded while the reasoning streams, collapsed when the reply is
 	// done, and toggled by the row.
@@ -209,10 +225,10 @@ type chatMessage struct {
 	// reported, shared with the streaming goroutine so Stop keeps the cards
 	// received before it.
 	toolCallsNow *chatToolCallsNow
-	// stats is the token usage and speed the server reported for the reply;
-	// its muted line shows under the actions once the reply is done. A
-	// history message keeps none of its own line but carries the usage its
-	// saved row recorded, which the context-window indicator reads.
+	// stats is the token usage and speed the server reported for the reply,
+	// or the usage and performance message.getMessages recorded for a saved
+	// one; its muted line shows under the actions once the reply is done,
+	// and the context-window indicator reads the token total of the latest.
 	stats *ui.Signal[chat.Stats]
 	// statsNow holds the latest stats snapshot the stream reported, shared
 	// with the streaming goroutine so Stop keeps what arrived before it.
@@ -359,6 +375,7 @@ func (sh *Shell) openAgentChat(a agents.Agent) bool {
 	sh.chatAgent = chat.FromAgent(a)
 	sh.chatAgentId = a.Id
 	sh.chatAgentTitle = session.AgentTitle(a)
+	sh.chatAgentInfo = a
 	sh.recordRecent(a.Id)
 	sh.chatTitle.Set(sh.chatAgentTitle)
 	sh.chatMessages.Set(nil)
@@ -403,6 +420,7 @@ func (sh *Shell) closeChat() {
 	sh.chatAgent = chat.Agent{}
 	sh.chatAgentId = ""
 	sh.chatAgentTitle = ""
+	sh.chatAgentInfo = agents.Agent{}
 	sh.chatTitle.Set("")
 	sh.chatMessages.Set(nil)
 	sh.chatHistoryMsgs = nil
@@ -515,12 +533,14 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 			id:           sh.chatNext,
 			role:         chat.Role(m.Role),
 			mine:         m.Role == history.RoleUser,
+			createdAt:    m.CreatedAt,
 			fromHistory:  true,
 			serverId:     m.Id,
 			saved:        ui.NewSignal(m.Id != ""),
 			text:         ui.NewSignal(m.Content),
 			files:        chatFilesFromHistory(m.Files),
 			reasoning:    ui.NewSignal(m.Reasoning),
+			thinking:     ui.NewSignal(thinkingState{done: true, ms: m.ReasoningDuration}),
 			thinkingOpen: ui.NewSignal(false),
 			done:         ui.NewSignal(true),
 			stats:        ui.NewSignal(statsFromHistory(m)),
@@ -627,6 +647,7 @@ func (sh *Shell) stopChatStream() {
 	if reply.thinkingOpen != nil {
 		reply.thinkingOpen.Set(false)
 	}
+	endThinking(reply)
 	if reply.stats != nil && reply.statsNow != nil {
 		reply.stats.Set(reply.statsNow.get())
 	}
@@ -730,81 +751,6 @@ func (sh *Shell) chatView() {
 				})
 				sh.chatComposerView()
 				sh.chatClearDialog()
-			})
-		})
-	})
-}
-
-// chatMessageRow renders one message: the user's plain in a bubble on the
-// right, the assistant's as Markdown with ui/markdown streaming, the
-// message's attachment names under its text when it carries any, its
-// Thinking block above the answer when it carries reasoning, one tool-call
-// card per call it streamed between the answer and the action bar, and the
-// message's action bar under them.
-func (sh *Shell) chatMessageRow(m *chatMessage) {
-	if m.mine {
-		ui.Column().Style(s.Grow(1), s.Align(s.End), s.Gap(2)).Children(func() {
-			ui.Text(m.text).Selectable().Style(chatBubble)
-			sh.chatMessageFilesUnder(m)
-			sh.chatMessageActions(m)
-		})
-		return
-	}
-	ui.Column().Style(s.Grow(1), s.MaxWidth(760)).Children(func() {
-		sh.chatThinkingBlock(m)
-		markdown.Stream(m.text, m.done, &sh.chatMD)
-		sh.chatMessageFilesUnder(m)
-		sh.chatToolCalls(m)
-		sh.chatMessageActions(m)
-		sh.chatTranslationBlock(m)
-		sh.chatReplyStats(m)
-	})
-}
-
-// chatReplyStats renders the muted stats line under an assistant message's
-// actions row: the reply's total tokens, generation speed and time to first
-// token as the server reported them, shown once the reply is done. While the
-// reply streams, when the server reported no stat, and for a message loaded
-// from a saved conversation, nothing shows.
-func (sh *Shell) chatReplyStats(m *chatMessage) {
-	if m == nil || m.fromHistory || m.stats == nil || m.done == nil {
-		return
-	}
-	ui.Show(func() bool { return m.done.Get() && m.stats.Get().Line() != "" }, func() {
-		ui.Text(func() string { return m.stats.Get().Line() }).
-			Key("stats-" + strconv.Itoa(m.id)).
-			Style(chatStatsLine)
-	})
-}
-
-// chatThinkingBlock renders the collapsible Thinking block of an assistant
-// message that carries reasoning: a muted row with a chevron and the
-// "Thinking" label, and while expanded the plain reasoning text above the
-// answer. The block is expanded while the reasoning streams and collapses
-// when the reply is done; clicking the row or pressing Enter or Space on it
-// toggles it. A message without reasoning renders nothing here.
-func (sh *Shell) chatThinkingBlock(m *chatMessage) {
-	if m == nil || m.reasoning == nil || m.thinkingOpen == nil {
-		return
-	}
-	ui.Show(func() bool { return strings.TrimSpace(m.reasoning.Get()) != "" }, func() {
-		ui.Column().Style(thinkingBlock).Children(func() {
-			ui.ButtonBase().
-				Key("thinking-" + strconv.Itoa(m.id)).
-				Label("Thinking").
-				Expanded(func() bool { return m.thinkingOpen.Get() }).
-				Style(thinkingRow).
-				OnClick(func() { m.thinkingOpen.Set(!m.thinkingOpen.Peek()) }).
-				Children(func() {
-					ui.Show(func() bool { return m.thinkingOpen.Get() }, func() {
-						ui.Icon(chevronDownIcon).Style(thinkingChevron)
-					}, func() {
-						ui.Icon(chevronRightIcon).Style(thinkingChevron)
-					})
-					ui.Text("Thinking").Style(thinkingLabel)
-				})
-			ui.Show(func() bool { return m.thinkingOpen.Get() }, func() {
-				ui.Text(m.reasoning).Style(thinkingText)
 			})
 		})
 	})
@@ -1009,15 +955,16 @@ func (sh *Shell) chatSend() {
 	sh.recordInputHistory(text)
 	sh.chatNext++
 	user := &chatMessage{
-		id:       sh.chatNext,
-		role:     chat.RoleUser,
-		mine:     true,
-		clientId: history.NewMessageId(),
-		save:     &messageSave{},
-		saved:    ui.NewSignal(false),
-		text:     ui.NewSignal(text),
-		files:    files,
-		done:     ui.NewSignal(true),
+		id:        sh.chatNext,
+		role:      chat.RoleUser,
+		mine:      true,
+		createdAt: ui.Current().Now(),
+		clientId:  history.NewMessageId(),
+		save:      &messageSave{},
+		saved:     ui.NewSignal(false),
+		text:      ui.NewSignal(text),
+		files:     files,
+		done:      ui.NewSignal(true),
 	}
 	prior := sh.chatHistory()
 	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, user) })
@@ -1054,12 +1001,13 @@ func (sh *Shell) regenerateLastReply() {
 // message list and streams the reply for prior and userText through the
 // chat service: the shared send path of F-052, Regenerate and Retry. The
 // answer streams into the message's Markdown, its reasoning into an expanded
-// Thinking block, which collapses when the stream completes, and its tool
-// calls into one card each under the answer. Send is replaced by Stop while
-// the reply streams and Regenerate stays disabled; a failed request or
-// stream shows its error line with Retry and, when no text, reasoning or
-// tool call arrived, leaves no empty assistant message, keeping the user
-// message.
+// Thinking block — the header reading "Thinking" while it reasons and its
+// duration once it is done — which collapses when the stream completes, and
+// its tool calls into one card each under the answer. Send is replaced by
+// Stop while the reply streams and Regenerate stays disabled; a failed
+// request or stream shows its error line with Retry and, when no text,
+// reasoning or tool call arrived, leaves no empty assistant message, keeping
+// the user message.
 //
 // newUser is whether the attempt adds a user message to the conversation
 // (Send and Edit): the attempt saves the chat's server conversation on the
@@ -1091,11 +1039,13 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 	reply := &chatMessage{
 		id:           sh.chatNext,
 		role:         chat.RoleAssistant,
+		createdAt:    ui.Current().Now(),
 		clientId:     history.NewMessageId(),
 		save:         &messageSave{},
 		saved:        ui.NewSignal(false),
 		text:         ui.NewSignal(""),
 		reasoning:    ui.NewSignal(""),
+		thinking:     ui.NewSignal(thinkingState{}),
 		thinkingOpen: ui.NewSignal(true),
 		done:         ui.NewSignal(false),
 		toolCalls:    ui.NewSignalFunc([]chat.ToolCall(nil), slices.Equal[[]chat.ToolCall]),
@@ -1128,6 +1078,7 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 					if seq != sh.chatSeq {
 						return
 					}
+					endThinking(reply)
 					reply.text.Set(full)
 				})
 			},
@@ -1138,6 +1089,7 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 					if seq != sh.chatSeq {
 						return
 					}
+					startThinking(reply)
 					reply.reasoning.Set(full)
 				})
 			},
@@ -1156,6 +1108,7 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 					if seq != sh.chatSeq {
 						return
 					}
+					endThinking(reply)
 					reply.toolCalls.Set(calls)
 				})
 			})
@@ -1182,6 +1135,7 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 			}
 			reply.stats.Set(finalStats)
 			reply.toolCalls.Set(reply.toolCallsNow.get())
+			endThinking(reply)
 			reply.thinkingOpen.Set(false)
 			reply.done.Set(true)
 			sh.chatStreaming.Set(false)

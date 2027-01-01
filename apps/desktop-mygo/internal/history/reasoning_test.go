@@ -11,7 +11,9 @@ import (
 // the reasoning text beside the content answer for the server's real
 // ModelReasoning object shape ({"content":"...","duration":...}) and for a
 // plain JSON string (the compatibility shape), while rows without reasoning
-// or with an empty content leave it empty.
+// or with an empty content leave it empty. The object's duration — the
+// milliseconds its reasoning took — is kept with the text; the plain-string
+// shape has none.
 func TestManagerReadsMessageReasoning(t *testing.T) {
 	const objectReasoning = "Let me think it through."
 	const stringReasoning = "Legacy plain-string reasoning."
@@ -49,11 +51,17 @@ func TestManagerReadsMessageReasoning(t *testing.T) {
 	if ms[0].Reasoning != objectReasoning || ms[0].Content != answer {
 		t.Errorf("ModelReasoning object message = %+v, want content %q with reasoning %q", ms[0], answer, objectReasoning)
 	}
-	if ms[1].Reasoning != "" {
-		t.Errorf("user message reasoning = %q, want empty", ms[1].Reasoning)
+	if ms[0].ReasoningDuration != 1200 {
+		t.Errorf("ModelReasoning duration = %d, want 1200", ms[0].ReasoningDuration)
+	}
+	if ms[1].Reasoning != "" || ms[1].ReasoningDuration != 0 {
+		t.Errorf("user message reasoning = %q (duration %d), want none", ms[1].Reasoning, ms[1].ReasoningDuration)
 	}
 	if ms[2].Reasoning != stringReasoning || ms[2].Content != answer {
 		t.Errorf("plain-string reasoning message = %+v, want content %q with reasoning %q", ms[2], answer, stringReasoning)
+	}
+	if ms[2].ReasoningDuration != 0 {
+		t.Errorf("plain-string reasoning duration = %d, want 0", ms[2].ReasoningDuration)
 	}
 	if ms[3].Reasoning != "" || ms[3].Content != answer {
 		t.Errorf("empty reasoning message = %+v, want content %q and empty reasoning", ms[3], answer)

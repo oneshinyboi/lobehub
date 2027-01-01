@@ -83,6 +83,11 @@ type ModelReasoning struct {
 // non-nil, sends a plain JSON string in the reasoning field instead (the
 // legacy shape). Usage, when non-nil, is the ModelUsage object the message's
 // usage field carries ({"totalTokens": ...}); a nil Usage sends no usage.
+// Metadata, when non-nil, is the message's metadata object ({"performance":
+// {"tps": ..., "ttft": ...}}); a nil Metadata sends none. CreatedAt is the
+// message's createdAt timestamp (an RFC 3339 string); empty sends stamp, and
+// NoCreatedAt leaves the field out altogether, for a row the server sent no
+// time for.
 // Files are the ids of the uploaded files the message carries;
 // message.getMessages answers with them as the message's fileList, one
 // ChatFileItem per id whose name FileName derives from the id.
@@ -93,6 +98,9 @@ type Message struct {
 	Reasoning     *ModelReasoning
 	ReasoningText *string
 	Usage         map[string]any
+	Metadata      map[string]any
+	CreatedAt     string
+	NoCreatedAt   bool
 	Files         []string
 }
 
@@ -710,16 +718,25 @@ func (s *Server) serveMessages(w http.ResponseWriter, topicId string) {
 		case message.ReasoningText != nil:
 			reasoning = *message.ReasoningText
 		}
+		createdAt := stamp
+		if message.CreatedAt != "" {
+			createdAt = message.CreatedAt
+		}
 		item := map[string]any{
 			"id":        message.Id,
 			"role":      message.Role,
 			"content":   content,
 			"reasoning": reasoning,
-			"createdAt": stamp,
-			"updatedAt": stamp,
+		}
+		if !message.NoCreatedAt {
+			item["createdAt"] = createdAt
+			item["updatedAt"] = createdAt
 		}
 		if message.Usage != nil {
 			item["usage"] = message.Usage
+		}
+		if message.Metadata != nil {
+			item["metadata"] = message.Metadata
 		}
 		if len(message.Files) > 0 {
 			fileList := make([]map[string]any, 0, len(message.Files))
@@ -729,8 +746,10 @@ func (s *Server) serveMessages(w http.ResponseWriter, topicId string) {
 			item["fileList"] = fileList
 		}
 		items = append(items, item)
-		values[fmt.Sprintf("%d.createdAt", i)] = []string{"Date"}
-		values[fmt.Sprintf("%d.updatedAt", i)] = []string{"Date"}
+		if !message.NoCreatedAt {
+			values[fmt.Sprintf("%d.createdAt", i)] = []string{"Date"}
+			values[fmt.Sprintf("%d.updatedAt", i)] = []string{"Date"}
+		}
 	}
 	writeSuperJSONResult(w, items, values)
 }

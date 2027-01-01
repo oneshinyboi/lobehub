@@ -171,11 +171,15 @@ type Shell struct {
 	chatTabsByAgent map[string]*agentTabState
 
 	// chatOpen is whether the Agents section shows an open chat.
-	chatOpen           *ui.Signal[bool]
-	chatTitle          *ui.Signal[string]
+	chatOpen  *ui.Signal[bool]
+	chatTitle *ui.Signal[string]
+	// chatAgent is the open agent's chat configuration, and chatAgentId,
+	// chatAgentTitle and chatAgentInfo its id, display title and the agent
+	// the Agents list holds — the one whose avatar its message headers draw.
 	chatAgent          chat.Agent
 	chatAgentId        string
 	chatAgentTitle     string
+	chatAgentInfo      agents.Agent
 	chatMessages       *ui.Signal[[]*chatMessage]
 	chatInput          *ui.Signal[string]
 	chatError          *ui.Signal[string]

@@ -2,6 +2,7 @@ package shell
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -9,33 +10,74 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
+// isThinkingHeader reports whether label is a Thinking row's header: the row
+// reads "Thinking" while its reasoning runs and LobeHub's "Deeply thought"
+// wording — "Deeply thought (in N seconds)" when the duration is known —
+// once it is done.
+func isThinkingHeader(label string) bool {
+	return label == thinkingInProgress || label == thinkingDone ||
+		strings.HasPrefix(label, thinkingDone+" (in ")
+}
+
 // thinkingButton returns the accessible info of the message's Thinking
-// toggle row, the button named "Thinking".
+// toggle row, named by its header text.
 func thinkingButton(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 	t.Helper()
-	b, ok := tt.AccessByRole(ui.RoleButton, "Thinking")
-	if !ok {
-		t.Fatalf("Thinking row missing; texts %q", tt.Texts())
+	rows := thinkingButtons(tt)
+	if len(rows) != 1 {
+		t.Fatalf("Thinking rows = %d, want 1; texts %q", len(rows), tt.Texts())
 	}
-	return b
+	return rows[0]
 }
 
 // thinkingButtons returns the accessible info of every Thinking toggle row,
 // top to bottom.
 func thinkingButtons(tt *ui.Tester) []ui.AccessInfo {
-	rows := buttonsNamed(tt, "Thinking")
+	var rows []ui.AccessInfo
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && isThinkingHeader(a.Name) {
+			rows = append(rows, a)
+		}
+	}
 	slices.SortFunc(rows, byPosition)
 	return rows
+}
+
+// clickThinkingRow clicks the i-th Thinking row, top to bottom.
+func clickThinkingRow(t *testing.T, tt *ui.Tester, i int) {
+	t.Helper()
+	rows := thinkingButtons(tt)
+	if len(rows) <= i {
+		t.Fatalf("Thinking rows = %d, want at least %d; texts %q", len(rows), i+1, tt.Texts())
+	}
+	b := rows[i]
+	if b.Bounds.Empty() {
+		t.Fatalf("Thinking row %d has no visible bounds: %+v", i, b)
+	}
+	tt.ClickAt(b.Bounds.Center())
+}
+
+// focusThinkingRow gives the keyboard focus to the i-th Thinking row.
+func focusThinkingRow(t *testing.T, tt *ui.Tester, i int) {
+	t.Helper()
+	rows := thinkingButtons(tt)
+	if len(rows) <= i {
+		t.Fatalf("Thinking rows = %d, want at least %d; texts %q", len(rows), i+1, tt.Texts())
+	}
+	if err := tt.Focus(rows[i].Name); err != nil {
+		t.Fatalf("focus the Thinking row: %v", err)
+	}
 }
 
 // TestShellChatThinkingStreamsThenCollapsesAndToggles checks the Thinking
 // block of a streamed reply over the real LobeHub SSE protocol (event:
 // reasoning / event: text JSON-string events): while the reasoning streams
-// the block is expanded and shows the reasoning text live; when the stream
-// completes it collapses to a single muted "Thinking" row above the answer
-// (still rendered as native Markdown); clicking the row or pressing
-// Enter/Space on it toggles the reasoning text; Copy copies the answer
-// content only.
+// the block is expanded, its header reads "Thinking" and it shows the
+// reasoning text live; when the stream completes it collapses to a single
+// muted row above the answer whose header reads LobeHub's "Deeply thought
+// (in N seconds)" with the reasoning's duration (still rendered as native
+// Markdown); clicking the row or pressing Enter/Space on it toggles the
+// reasoning text; Copy copies the answer content only.
 func TestShellChatThinkingStreamsThenCollapsesAndToggles(t *testing.T) {
 	const reasoningText = "First thought, second thought."
 	const answerRaw = "The **answer**."
@@ -81,8 +123,8 @@ func TestShellChatThinkingStreamsThenCollapsesAndToggles(t *testing.T) {
 	if f.tt.HasText("First thought,") || f.tt.HasText("second thought.") {
 		t.Errorf("collapsed Thinking block still shows reasoning; texts %q", f.tt.Texts())
 	}
-	if !f.tt.HasExactText("Thinking") {
-		t.Errorf("collapsed Thinking row missing; texts %q", f.tt.Texts())
+	if !strings.HasPrefix(done.Name, thinkingDone) {
+		t.Errorf("collapsed Thinking row = %q, want LobeHub's %q wording; texts %q", done.Name, thinkingDone, f.tt.Texts())
 	}
 	// The Thinking row sits above the answer text.
 	answerBox, ok := f.tt.Find("The answer.")
@@ -95,14 +137,14 @@ func TestShellChatThinkingStreamsThenCollapsesAndToggles(t *testing.T) {
 
 	// Clicking the row expands the block to the whole reasoning text; a
 	// second click collapses it.
-	clickButtonNamed(t, f.tt, "Thinking", 0)
+	clickThinkingRow(t, f.tt, 0)
 	eventually(t, f.tt, "the expanded Thinking block", func() bool {
 		return f.tt.HasText(reasoningText)
 	})
 	if b := thinkingButton(t, f.tt); !b.Expanded {
 		t.Errorf("Thinking row after click = %+v, want expanded", b)
 	}
-	clickButtonNamed(t, f.tt, "Thinking", 0)
+	clickThinkingRow(t, f.tt, 0)
 	eventually(t, f.tt, "the collapsed Thinking block", func() bool {
 		return !f.tt.HasText("First thought,") && !f.tt.HasText("second thought.")
 	})
@@ -111,9 +153,7 @@ func TestShellChatThinkingStreamsThenCollapsesAndToggles(t *testing.T) {
 	}
 
 	// Enter and Space on the focused row toggle it too.
-	if err := f.tt.Focus("Thinking"); err != nil {
-		t.Fatalf("focus the Thinking row: %v", err)
-	}
+	focusThinkingRow(t, f.tt, 0)
 	f.tt.Key(0, ui.KeyEnter)
 	eventually(t, f.tt, "the Thinking block expanded by Enter", func() bool {
 		return f.tt.HasText(reasoningText)
@@ -164,19 +204,19 @@ func TestShellChatNoThinkingWithoutReasoning(t *testing.T) {
 	if f.tt.HasText("Thinking") {
 		t.Errorf("Thinking shown mid-stream without reasoning; texts %q", f.tt.Texts())
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Thinking"); ok {
-		t.Errorf("Thinking row shown mid-stream without reasoning")
+	if got := thinkingButtons(f.tt); len(got) != 0 {
+		t.Errorf("Thinking row shown mid-stream without reasoning: %+v", got)
 	}
 
 	f.stub.ReleaseChat()
 	eventually(t, f.tt, "the reply to finish", func() bool {
 		return !f.sh.chatStreaming.Peek() && f.tt.HasText("Plain reply")
 	})
-	if f.tt.HasText("Thinking") {
+	if f.tt.HasText("Thinking") || f.tt.HasText(thinkingDone) {
 		t.Errorf("Thinking shown after a reply without reasoning; texts %q", f.tt.Texts())
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Thinking"); ok {
-		t.Errorf("Thinking row shown after a reply without reasoning")
+	if got := thinkingButtons(f.tt); len(got) != 0 {
+		t.Errorf("Thinking row shown after a reply without reasoning: %+v", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -233,13 +273,19 @@ func TestShellChatHistoryReasoningCollapsedAndToggleable(t *testing.T) {
 	if f.tt.HasText(reasoning) || f.tt.HasText(legacyReasoning) {
 		t.Errorf("collapsed history Thinking blocks show reasoning; texts %q", f.tt.Texts())
 	}
-	if !f.tt.HasExactText("Thinking") {
-		t.Errorf("history Thinking row missing; texts %q", f.tt.Texts())
+	// The ModelReasoning object's duration is in the header, in LobeHub's
+	// wording and to one decimal; the plain-string reasoning has none, so
+	// its header carries the wording without a duration.
+	if rows[0].Name != "Deeply thought (in 1.2 seconds)" {
+		t.Errorf("history Thinking row with a duration = %q, want %q", rows[0].Name, "Deeply thought (in 1.2 seconds)")
+	}
+	if rows[1].Name != thinkingDone {
+		t.Errorf("history Thinking row without a duration = %q, want %q", rows[1].Name, thinkingDone)
 	}
 
 	// Clicking the first row expands the ModelReasoning content only;
 	// clicking the second expands the plain-string reasoning too.
-	clickButtonNamed(t, f.tt, "Thinking", 0)
+	clickThinkingRow(t, f.tt, 0)
 	eventually(t, f.tt, "the expanded ModelReasoning Thinking block", func() bool {
 		return f.tt.HasText(reasoning) && !f.tt.HasText(legacyReasoning)
 	})
@@ -247,7 +293,7 @@ func TestShellChatHistoryReasoningCollapsedAndToggleable(t *testing.T) {
 	if !rows[0].Expanded || rows[1].Expanded {
 		t.Errorf("history Thinking rows after the first click = %+v, want only the first expanded", rows)
 	}
-	clickButtonNamed(t, f.tt, "Thinking", 1)
+	clickThinkingRow(t, f.tt, 1)
 	eventually(t, f.tt, "the expanded plain-string Thinking block", func() bool {
 		return f.tt.HasText(legacyReasoning)
 	})
@@ -257,9 +303,7 @@ func TestShellChatHistoryReasoningCollapsedAndToggleable(t *testing.T) {
 	}
 
 	// Enter on the first focused row collapses it and Space expands it again.
-	if err := f.tt.Focus("Thinking"); err != nil {
-		t.Fatalf("focus the history Thinking row: %v", err)
-	}
+	focusThinkingRow(t, f.tt, 0)
 	f.tt.Key(0, ui.KeyEnter)
 	eventually(t, f.tt, "the first history Thinking block collapsed by Enter", func() bool {
 		return !f.tt.HasText(reasoning)
@@ -326,13 +370,13 @@ func TestShellChatStreamErrorKeepsReasoningAndPartialAnswer(t *testing.T) {
 	if got := len(f.sh.chatMessages.Peek()); got != 2 {
 		t.Errorf("messages after the stream error = %d, want the user's and the partial assistant message", got)
 	}
-	if got := buttonsNamed(f.tt, "Thinking"); len(got) != 1 {
+	if got := thinkingButtons(f.tt); len(got) != 1 {
 		t.Fatalf("Thinking rows after the stream error = %d, want 1; texts %q", len(got), f.tt.Texts())
 	}
 	if b := thinkingButton(t, f.tt); b.Expanded {
 		t.Errorf("Thinking row after the stream error = %+v, want collapsed", b)
 	}
-	clickButtonNamed(t, f.tt, "Thinking", 0)
+	clickThinkingRow(t, f.tt, 0)
 	eventually(t, f.tt, "the reasoning received before the error", func() bool {
 		return f.tt.HasText("Thought before the error.")
 	})
@@ -359,7 +403,7 @@ func TestShellChatReasoningFollowsMessageActions(t *testing.T) {
 	eventually(t, f.tt, "the first reasoning reply", func() bool {
 		ms := f.sh.chatMessages.Peek()
 		return len(ms) == 2 && !f.sh.chatStreaming.Peek() && f.tt.HasText("First answer") &&
-			len(buttonsNamed(f.tt, "Thinking")) == 1
+			len(thinkingButtons(f.tt)) == 1
 	})
 	if got := f.sh.chatMessages.Peek()[1].reasoning.Peek(); got != "First reasoning" {
 		t.Errorf("first reply reasoning = %q, want First reasoning", got)
@@ -376,12 +420,12 @@ func TestShellChatReasoningFollowsMessageActions(t *testing.T) {
 	eventually(t, f.tt, "the regenerated reasoning reply", func() bool {
 		ms := f.sh.chatMessages.Peek()
 		return len(f.stub.ChatRequests()) == 2 && len(ms) == 2 && !f.sh.chatStreaming.Peek() &&
-			f.tt.HasText("Second answer") && len(buttonsNamed(f.tt, "Thinking")) == 1
+			f.tt.HasText("Second answer") && len(thinkingButtons(f.tt)) == 1
 	})
 	if got := f.sh.chatMessages.Peek()[1].reasoning.Peek(); got != "Second reasoning" {
 		t.Errorf("regenerated reply reasoning = %q, want Second reasoning", got)
 	}
-	clickButtonNamed(t, f.tt, "Thinking", 0)
+	clickThinkingRow(t, f.tt, 0)
 	eventually(t, f.tt, "the regenerated reasoning expanded", func() bool {
 		return f.tt.HasText("Second reasoning")
 	})
@@ -393,9 +437,9 @@ func TestShellChatReasoningFollowsMessageActions(t *testing.T) {
 	clickMessageButtonNamed(t, f.tt, "Delete", 1)
 	eventually(t, f.tt, "the deleted reasoning reply", func() bool {
 		ms := f.sh.chatMessages.Peek()
-		return len(ms) == 1 && len(buttonsNamed(f.tt, "Thinking")) == 0 && !f.tt.HasText("Second answer")
+		return len(ms) == 1 && len(thinkingButtons(f.tt)) == 0 && !f.tt.HasText("Second answer")
 	})
-	if f.tt.HasText("Second reasoning") || f.tt.HasExactText("Thinking") {
+	if f.tt.HasText("Second reasoning") || f.tt.HasText(thinkingDone) || f.tt.HasText(thinkingInProgress) {
 		t.Errorf("deleted message's reasoning still shown; texts %q", f.tt.Texts())
 	}
 
@@ -409,14 +453,14 @@ func TestShellChatReasoningFollowsMessageActions(t *testing.T) {
 	eventually(t, f.tt, "the third reasoning reply", func() bool {
 		ms := f.sh.chatMessages.Peek()
 		return len(ms) == 3 && !f.sh.chatStreaming.Peek() && f.tt.HasText("Third answer") &&
-			len(buttonsNamed(f.tt, "Thinking")) == 1
+			len(thinkingButtons(f.tt)) == 1
 	})
 	clickButtonNamed(t, f.tt, "Edit", 1) // the second user message, "Third question"
 	eventually(t, f.tt, "the edited conversation", func() bool {
 		ms := f.sh.chatMessages.Peek()
 		return len(ms) == 1 && ms[0].text.Peek() == "First question"
 	})
-	if got := buttonsNamed(f.tt, "Thinking"); len(got) != 0 {
+	if got := thinkingButtons(f.tt); len(got) != 0 {
 		t.Errorf("Thinking rows after Edit = %d, want 0 (the reply was dropped with its reasoning)", len(got))
 	}
 	if f.tt.HasText("Third reasoning") || f.tt.HasText("Third answer") {

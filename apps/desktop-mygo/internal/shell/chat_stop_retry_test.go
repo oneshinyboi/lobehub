@@ -108,14 +108,14 @@ func TestShellChatStopCancelsAndKeepsPartialReply(t *testing.T) {
 
 	// The Thinking block keeps the partial reasoning, collapsed after the
 	// stream ended and toggleable.
-	rows := buttonsNamed(f.tt, "Thinking")
+	rows := thinkingButtons(f.tt)
 	if len(rows) != 1 {
 		t.Fatalf("Thinking rows after Stop = %d, want 1; texts %q", len(rows), f.tt.Texts())
 	}
 	if rows[0].Expanded {
 		t.Errorf("Thinking row after Stop = %+v, want collapsed", rows[0])
 	}
-	clickButtonNamed(t, f.tt, "Thinking", 0)
+	clickThinkingRow(t, f.tt, 0)
 	eventually(t, f.tt, "the partial reasoning after Stop", func() bool {
 		return f.tt.HasText("First thought,")
 	})
@@ -168,7 +168,7 @@ func TestShellChatStopCancelsAndKeepsPartialReply(t *testing.T) {
 	if f.tt.HasText("Partial") || f.tt.HasText("First thought,") {
 		t.Errorf("the stopped partial reply is still shown after Regenerate; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Thinking")); got != 0 {
+	if got := len(thinkingButtons(f.tt)); got != 0 {
 		t.Errorf("Thinking rows after Regenerate = %d, want 0 (the partial reasoning went with the reply)", got)
 	}
 	bodies := sentBodies(t, f.stub)
@@ -445,10 +445,10 @@ func TestShellChatRetryDiscardsStreamErrorPartial(t *testing.T) {
 	if f.tt.HasText("Partial answer") || f.tt.HasText("Old thought") {
 		t.Errorf("the failed partial reply is still shown after the retry; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Thinking")); got != 1 {
+	if got := len(thinkingButtons(f.tt)); got != 1 {
 		t.Errorf("Thinking rows after the retry = %d, want 1 (the fresh reply's reasoning only); texts %q", got, f.tt.Texts())
 	}
-	clickButtonNamed(t, f.tt, "Thinking", 0)
+	clickThinkingRow(t, f.tt, 0)
 	eventually(t, f.tt, "the fresh reply's reasoning", func() bool {
 		return f.tt.HasText("New thought,")
 	})

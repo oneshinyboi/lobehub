@@ -198,10 +198,7 @@ func TestShellChatToolCallCardWithinMessageOrder(t *testing.T) {
 			f.tt.HasExactText(`{"city":"Paris"}`) &&
 			f.tt.HasExactText(statsLine)
 	})
-	thinking, ok := f.tt.AccessByRole(ui.RoleButton, "Thinking")
-	if !ok {
-		t.Fatalf("Thinking row missing; texts %q", f.tt.Texts())
-	}
+	thinking := thinkingButton(t, f.tt)
 	answerBox, ok := f.tt.Find("The answer.")
 	if !ok {
 		t.Fatalf("answer text not found; texts %q", f.tt.Texts())

@@ -79,18 +79,22 @@ func replyTokens(st chat.Stats) (float64, bool) {
 	return 0, false
 }
 
-// statsFromHistory returns the reply stats a saved history message carries
-// from its usage object: its total, input and output token counts, with no
-// speed or time to first token.
+// statsFromHistory returns the reply stats a saved history message carries:
+// its usage object's total, input and output token counts and its
+// metadata's performance — tokens per second and time to first token. A
+// stat the saved row does not carry stays nil.
 func statsFromHistory(m history.Message) chat.Stats {
-	if m.Usage == nil {
-		return chat.Stats{}
+	var stats chat.Stats
+	if m.Usage != nil {
+		stats.TotalTokens = m.Usage.TotalTokens
+		stats.TotalInputTokens = m.Usage.TotalInputTokens
+		stats.TotalOutputTokens = m.Usage.TotalOutputTokens
 	}
-	return chat.Stats{
-		TotalTokens:       m.Usage.TotalTokens,
-		TotalInputTokens:  m.Usage.TotalInputTokens,
-		TotalOutputTokens: m.Usage.TotalOutputTokens,
+	if m.Performance != nil {
+		stats.TPS = m.Performance.TPS
+		stats.TTFT = m.Performance.TTFT
 	}
+	return stats
 }
 
 // latestReplyTokens returns the token total of the open conversation's latest

@@ -674,14 +674,15 @@ func (sh *Shell) homeSendPrompt(text string) {
 	sh.recordInputHistory(text)
 	sh.chatNext++
 	user := &chatMessage{
-		id:       sh.chatNext,
-		role:     chat.RoleUser,
-		mine:     true,
-		clientId: history.NewMessageId(),
-		save:     &messageSave{},
-		saved:    ui.NewSignal(false),
-		text:     ui.NewSignal(text),
-		done:     ui.NewSignal(true),
+		id:        sh.chatNext,
+		role:      chat.RoleUser,
+		mine:      true,
+		createdAt: ui.Current().Now(),
+		clientId:  history.NewMessageId(),
+		save:      &messageSave{},
+		saved:     ui.NewSignal(false),
+		text:      ui.NewSignal(text),
+		done:      ui.NewSignal(true),
 	}
 	prior := sh.chatHistory()
 	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, user) })

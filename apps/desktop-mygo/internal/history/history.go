@@ -124,9 +124,17 @@ type Message struct {
 	// Reasoning is the reasoning the model streamed beside the message,
 	// when the server stored one; empty when the message has none.
 	Reasoning string
+	// ReasoningDuration is how long the reasoning took in milliseconds, from
+	// the ModelReasoning object's duration field; 0 when the server sent
+	// none or its reasoning is the plain-string shape.
+	ReasoningDuration int
 	// Usage is the token usage the server recorded for the message, from
 	// its usage field; nil when the message has none.
 	Usage *Usage
+	// Performance is the generation speed the server recorded for the
+	// message, from its metadata's performance object; nil when the message
+	// carries none.
+	Performance *Performance
 	// Files are the attachments the message carries, in the order
 	// message.getMessages sent them in its fileList; empty when the
 	// message has none.
@@ -146,6 +154,18 @@ type Usage struct {
 	TotalInputTokens *float64
 	// TotalOutputTokens is the reply's output token count.
 	TotalOutputTokens *float64
+}
+
+// Performance is the generation speed message.getMessages sends in a
+// message's metadata.performance (a ModelPerformance object, with legacy
+// rows carrying the two fields flat beside it): the reply's tokens per
+// second and its time to the first token in milliseconds. A field the
+// server sent no number for is nil.
+type Performance struct {
+	// TPS is the generation speed in tokens per second.
+	TPS *float64
+	// TTFT is the time to the first token in milliseconds.
+	TTFT *float64
 }
 
 // State is what the shell shows of the open agent's history.
@@ -858,10 +878,10 @@ type fileRow struct {
 }
 
 // parseMessages decodes the superjson-decoded result of message.getMessages:
-// an array of messages with id, role, content, reasoning, usage, createdAt and
-// fileList (its attachments, read into Message.Files in order). Only user and
-// assistant messages are kept, in server order; a message without a fileList
-// gets an empty list.
+// an array of messages with id, role, content, reasoning, usage, metadata,
+// createdAt and fileList (its attachments, read into Message.Files in order).
+// Only user and assistant messages are kept, in server order; a message
+// without a fileList gets an empty list.
 func parseMessages(value any) ([]Message, error) {
 	items, ok := value.([]any)
 	if !ok {
@@ -877,6 +897,7 @@ func parseMessages(value any) ([]Message, error) {
 		Content   json.RawMessage `json:"content"`
 		Reasoning json.RawMessage `json:"reasoning"`
 		Usage     json.RawMessage `json:"usage"`
+		Metadata  json.RawMessage `json:"metadata"`
 		FileList  []fileRow       `json:"fileList"`
 		CreatedAt *time.Time      `json:"createdAt"`
 	}
@@ -896,9 +917,10 @@ func parseMessages(value any) ([]Message, error) {
 			}
 		}
 		if len(item.Reasoning) > 0 {
-			message.Reasoning = parseReasoning(item.Reasoning)
+			message.Reasoning, message.ReasoningDuration = parseReasoning(item.Reasoning)
 		}
 		message.Usage = parseUsage(item.Usage)
+		message.Performance = parsePerformance(item.Metadata)
 		for _, row := range item.FileList {
 			message.Files = append(message.Files, File{Id: row.Id, Name: row.Name})
 		}
@@ -949,21 +971,62 @@ func parseUsageNumber(raw json.RawMessage) *float64 {
 
 // parseReasoning reads the reasoning field of a message.getMessages row: the
 // server stores it as a ModelReasoning object ({"content":"...","duration":
-// ...}) whose content is the reasoning text, and older payloads carry a plain
-// JSON string; both shapes yield the reasoning text.
-func parseReasoning(raw json.RawMessage) string {
+// ...}) whose content is the reasoning text and whose duration is the time
+// it took in milliseconds, and older payloads carry a plain JSON string;
+// both shapes yield the reasoning text, and the object its duration (0 for
+// a missing, non-numeric, negative or plain-string one).
+func parseReasoning(raw json.RawMessage) (string, int) {
 	var text string
 	if json.Unmarshal(raw, &text) == nil {
-		return text
+		return text, 0
 	}
 	var object struct {
-		Content json.RawMessage `json:"content"`
+		Content  json.RawMessage `json:"content"`
+		Duration json.RawMessage `json:"duration"`
 	}
-	if json.Unmarshal(raw, &object) != nil || len(object.Content) == 0 {
-		return ""
+	if json.Unmarshal(raw, &object) != nil {
+		return "", 0
+	}
+	duration := 0
+	if ms := parseUsageNumber(object.Duration); ms != nil && *ms > 0 {
+		duration = int(*ms)
+	}
+	if len(object.Content) == 0 {
+		return "", 0
 	}
 	if json.Unmarshal(object.Content, &text) != nil {
-		return ""
+		return "", 0
 	}
-	return text
+	return text, duration
+}
+
+// parsePerformance reads the metadata object of a message.getMessages row
+// for the reply's generation speed: its canonical performance object (a
+// ModelPerformance with numeric tps and ttft), falling back to the
+// deprecated flat tps and ttft beside it. Nil when the row carries neither.
+func parsePerformance(raw json.RawMessage) *Performance {
+	if len(raw) == 0 {
+		return nil
+	}
+	var metadata map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &metadata); err != nil || metadata == nil {
+		return nil
+	}
+	var performance map[string]json.RawMessage
+	if len(metadata["performance"]) > 0 {
+		if json.Unmarshal(metadata["performance"], &performance) != nil {
+			performance = nil
+		}
+	}
+	field := func(name string) *float64 {
+		if n := parseUsageNumber(performance[name]); n != nil {
+			return n
+		}
+		return parseUsageNumber(metadata[name])
+	}
+	perf := &Performance{TPS: field("tps"), TTFT: field("ttft")}
+	if perf.TPS == nil && perf.TTFT == nil {
+		return nil
+	}
+	return perf
 }
