@@ -5899,10 +5899,10 @@
     },
     {
       "id": "F-090",
-      "title": "Chat view message chrome: header avatar, name, time, reasoning duration, history reply stats",
+      "title": "Chat message chrome: avatar, name, time, reasoning duration, history reply stats",
       "description": "Chat message identity header (avatar, name, time), reasoning duration header and reply stats on saved replies (audit A-001 #10); topic menu + working panel split to F-099.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-090.json",
       "branch": "feature/F-090-a1",
@@ -5910,7 +5910,44 @@
         "stampedAt": "2027-01-01T06:19:49.418Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-090-a1",
+          "number": 1,
+          "base": "c66c5de4e27afed80cf7e408c3030c05bfb0a30c",
+          "branch": "feature/F-090-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-090-a1",
+          "contractHash": "2594f6967a923592044924850c2aed4e2b21dbb4a49683fc55d3c93c7c7e1ce6",
+          "state": "landed",
+          "createdAt": "2027-01-01T09:46:45.437Z",
+          "implementTaskId": "task_IOdTa6AyttSC",
+          "implementTaskIdentifier": "T-381",
+          "head": "d8c9d4b2036657d6e17a968978f3edb7980dd126",
+          "candidate": ".loop/candidates/F-090-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_FbGLtTq99aa1",
+              "taskIdentifier": "T-384",
+              "sha": "d8c9d4b2036657d6e17a968978f3edb7980dd126",
+              "at": "2027-01-01T10:22:47.338Z"
+            }
+          ],
+          "evaluatorTaskId": "task_FbGLtTq99aa1",
+          "evaluatorTaskIdentifier": "T-384",
+          "verificationRound": 1,
+          "mergeSha": "d8c9d4b2036657d6e17a968978f3edb7980dd126",
+          "receipt": ".loop/evaluations/F-090-a1-d8c9d4b20366.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-090 a1: PASS at d8c9d4b2036657d6e17a968978f3edb7980dd126. F-090 a1: chat message chrome verified on the real native app — assistant avatar/name/time, user name/time, thinking duration header and saved-reply stats line all appear correctly and the rest of chat is intact.\n\n# F-090 evaluation — product-check observations\nCandidate d8c9d4b2036657d6e17a968978f3edb7980dd126 (detached worktree at SHA; app built to /tmp/f090eval/lobehub-desktop).\n\nEnvironment: real MyGo native app in a private headless niri desk `f090ev` (1920x1080), private HOME/XDG, private\ngnome-keyring on the desk bus, seeded sessiontest stub server (workspace Acme; user Diamond; agent Researcher with\nagent-avatar:cat:red, gpt-4o; topics Deep dive + Pinned chat). Signed in through the app's own OIDC flow\n(LOBEHUB_DESKTOP_AUTH_URL_FILE hook; handoff/token from the stub). Driven through the app's automation socket.\n\nSeed (topic Deep dive, 7 saved messages):\n- m1 user \"Explain how the timer works.\" (3h ago)\n- m2 assistant \"The timer schedules...\" Reasoning{content, duration 1500} Usage{totalTokens 15360,...}\n      metadata.performance{tps 200.2, ttft 900} (3h ago)\n- m3 assistant \"Older answer...\" (72h ago = Dec 29 2026)\n- m4 assistant \"Timeless answer...\" no createdAt\n- m5 assistant \"Usage only answer.\" Usage{totalTokens 500} (3h ago)\n- m6 assistant \"No stats answer.\" (3h ago)\n- m7 assistant \"Legacy reasoning answer.\" plain-string reasoning (3h ago)\n\n## Observed on the real app (saved topic opened)\n\n- Every message row shows a header above its body:\n  - user: text \"Diamond\" at x=804 (right half of the Messages list 520..936) then \"3 hours ago\" at x=869; body below.\n  - assistant: 24x24 red circle avatar (pixel sample (536,262)=(201,47,51), corners white -> circle; white initial at\n    centre), then \"Researcher\" at x=556 (8 DIP right of the avatar's 24 DIP box), then \"3 hours ago\" at x=634; body\n    below. The avatar colour is agentAvatarFill(agent-avatar:cat:red), the same shared helper the Agents cards use.\n- Assistant header time: \"3 hours ago\" while within 24h; \"Dec 29, 2026\" on the 72h-old message (cross-year absolute\n  date); the message with no createdAt shows no time text at all.\n- Full timestamp tooltip: the time text nodes carry description \"2027-01-01 02:27:12\" (3h ago) and\n  \"2026-12-29 05:27:12\" (Dec 29); hovering the live message time showed a [tooltip] \"2027-01-01 05:28:34\".\n- Thinking headers on saved replies: m2 \"Deeply thought (in 1.5 seconds)\" (duration 1500 ms -> 1.5, LobeHub's\n  Thinking.thought wording, one decimal); m7 legacy plain reasoning \"Deeply thought\" (no duration);\n  m1/m3/m4/m5/m6 (no reasoning) have no Thinking row.\n- Stats lines on saved replies: m2 \"15360 tokens · 200.2 tok/s · TTFT 0.90s\" under its actions row\n  (Copy/Branch/Translate, then stats); m5 \"500 tokens\"; m3/m4/m6/m7 have no stats line.\n- User name matches GET /api/v1/users/me: Home greeting showed \"Good evening, Diamond.\".\n\n## Observed live (New chat, sent \"Tell me about timers.\")\n\nStreamed reply with 1s gaps between SSE chunks (reasoning x2, text x2):\n- t+0.45s: question row \"Diamond · a few seconds ago · Tell me about timers.\" (Edit/Delete enabled);\n  reply row \"Researcher · a few seconds ago · Thinking (expanded) · Let me think about this.\" with Stop button.\n- t+1.47s: still \"Thinking\" expanded, reasoning grew (\"...It is a simple timer.\").\n- t+2.48s: header now \"Deeply thought (in 2.0 seconds)\" as the answer starts streaming.\n- t+4.5s: reply done, collapsed Thinking row \"Deeply thought (in 2.0 seconds)\", answer \"Certainly. Here is the answer.\",\n  stats \"2048 tokens · 120.4 tok/s · TTFT 0.85s\", actions Copy/Branch/Translate/Regenerate/Delete, context 2%.\n- Avatar for the live assistant row also sampled red 24x24 circle.\n\n## Other chat behaviour stays intact (spot checks on the real app)\n\n- Stop mid-reasoning: partial reply kept collapsed, header \"Deeply thought (in 0.6 seconds)\", actions Regenerate/Delete,\n  no answer shown; Regenerate then streamed a fresh reply with \"Thinking\" -> \"Deeply thought (in 2.0 seconds)\" and the\n  stats line.\n- Persistence: the send created topic \"Tell me about timers.\" (chat-topic-t-new-1, tab renamed) and the conversation\n  list shows it; saved topic still reloads.\n- Agents directory still renders heading \"Agents\", search field, cards Researcher/Writer; Back to agents works.\n- Chats/Home still shows \"Good evening, Diamond.\" greeting, Prompt, starters, disabled Send.\n- After navigating away and back, relative times re-rendered (\"2 minutes ago\" / \"a minute ago\").\n\n## Reference comparison\n\n- Read LobeHub source: packages/utils/src/time.ts formatActivityTime + dayjs relativeTime thresholds (candidate\n  relativeSpan matches dayjs for the observed bands), ChatItem.tsx header row (avatar + Title: name + time), Title.tsx\n  (<time> text + title tooltip), Thinking/Title.tsx \"Deeply thought (in <duration/1000 toFixed(1)> seconds)\" /\n  \"Deeply thought\" fallback, Usage footer from message usage/performance.\n- Prior same-build reference captures were used (ref-04/04b: LobeHub's \"Deeply thought\" wording visible; base native\n  captures 17/18 show the pre-feature gap: no header/avatar/name/time, bare \"Thinking\", no saved-reply stats).\n- No fresh reference Electron window was launched (one-app-copy rule); reference source + prior captures used.\n\n## Limitations\n\n- Did not exercise Branch, Translate, Edit, Delete, attachments or drafts live this round (existing tests cover them;\n  actions were present and enabled/disabled correctly in snapshots).\n- Window was 960 DIP wide inside the 1920x1080 desk (niri tiling); narrow-width inline-time behaviour from LobeHub's\n  description was not separately compared (contract asks for the header time on both placements).\n- No desktop reference app launched alongside (one instrumented copy at a time).\n Landed as d8c9d4b2036657d6e17a968978f3edb7980dd126.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "2594f6967a923592044924850c2aed4e2b21dbb4a49683fc55d3c93c7c7e1ce6",
+      "currentAttempt": 1
     },
     {
       "id": "F-091",

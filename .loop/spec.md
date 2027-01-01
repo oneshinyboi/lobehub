@@ -8,11 +8,33 @@ fork), 033 (webview harness + input gaps).
 Designs: `.loop/design/native-foundation.md`, `native-go-app.md`, `ui-parity-mygo.md`,
 `spikes-native-foundation.md`.
 
+## Origin (user story)
+
+Late 2026-12-30, after the Desktop performance epic (decisions 023–027), the user asked:
+"look at the codebase and determine the best way to achieve a native lobehub application
+with 100% feature parity compared to the desktop one" — pointing at lobehub/lobe-mygo.
+What prompted it: the Electron desktop app is resource-hungry (30 processes, ~3.9 GB RSS,
+7.7 GB of 8 GB swap in use — decision 023) and "can we drop Electron for a native renderer
+or the system web view?" was on the table.
+
+The user's ground rules, set while it was scoped:
+- "native means WebKitGTK for the agent browser and anything that needs to render a
+  webpage, native for everything else" (029);
+- any native framework, any language — the one offering "the most complete experience, the
+  easiest to port, and the best performance", balanced; Qt excluded (029, 030);
+- a fork of lobe-mygo (not MyGo) if the UI kit has gaps against the Electron app (032);
+- trusted pointer input in the agent browser is an accepted gap (033).
+
+Parity is three things, **all equally important** (user, 2027-01-01): **feature parity, UX
+parity and UI parity** — the same capabilities, the same flows and the same look; UX and UI
+parity are a big part of this programme, not an afterthought to feature parity.
+
 ## Outcome
 
-A native LobeHub desktop app (`apps/desktop-mygo`, Go + MyGo) reaches feature parity with the
-Electron desktop app (`apps/desktop`) — the same server (cloud or self-hosted), the same
-accounts, workspaces, agents, chats, pages, knowledge and device features — with native UI
+A native LobeHub desktop app (`apps/desktop-mygo`, Go + MyGo) reaches **feature, UX and UI
+parity** — all equally important — with the Electron desktop app (`apps/desktop`): the same
+server (cloud or self-hosted), the same accounts, workspaces, agents, chats, pages,
+knowledge and device features, the same flows and the same look — with native UI
 everywhere except the web-page leaves (agent browser tabs, HTML preview, MCP-App UI,
 connector OAuth), which use the system webview (`ui.WebView`).
 

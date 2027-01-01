@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "feature": "F-090",
+  "attempt": 1,
+  "attemptId": "F-090-a1",
+  "base": "c66c5de4e27afed80cf7e408c3030c05bfb0a30c",
+  "head": "d8c9d4b2036657d6e17a968978f3edb7980dd126",
+  "branch": "feature/F-090-a1",
+  "contractHash": "2594f6967a923592044924850c2aed4e2b21dbb4a49683fc55d3c93c7c7e1ce6",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/history/performance_test.go",
+    "apps/desktop-mygo/internal/history/reasoning_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_context_window.go",
+    "apps/desktop-mygo/internal/shell/chat_message_chrome.go",
+    "apps/desktop-mygo/internal/shell/chat_message_chrome_test.go",
+    "apps/desktop-mygo/internal/shell/chat_stop_retry_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tool_calls_test.go",
+    "apps/desktop-mygo/internal/shell/home.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/thinking_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/performance_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/reasoning_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_context_window.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_message_chrome.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_message_chrome_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_stop_retry_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tool_calls_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/home.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/thinking_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T10:22:40.799Z"
+}

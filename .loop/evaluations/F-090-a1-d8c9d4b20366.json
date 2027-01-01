@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-090",
+  "attempt": 1,
+  "attemptId": "F-090-a1",
+  "round": 1,
+  "sha": "d8c9d4b2036657d6e17a968978f3edb7980dd126",
+  "base": "c66c5de4e27afed80cf7e408c3030c05bfb0a30c",
+  "contractHash": "2594f6967a923592044924850c2aed4e2b21dbb4a49683fc55d3c93c7c7e1ce6",
+  "changedFiles": "M\tapps/desktop-mygo/internal/history/history.go\nA\tapps/desktop-mygo/internal/history/performance_test.go\nM\tapps/desktop-mygo/internal/history/reasoning_test.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_context_window.go\nA\tapps/desktop-mygo/internal/shell/chat_message_chrome.go\nA\tapps/desktop-mygo/internal/shell/chat_message_chrome_test.go\nM\tapps/desktop-mygo/internal/shell/chat_stop_retry_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tool_calls_test.go\nM\tapps/desktop-mygo/internal/shell/home.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/thinking_test.go",
+  "createdAt": "2027-01-01T10:31:29.134Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-090-a1-d8c9d4b20366.log"
+}

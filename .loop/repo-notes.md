@@ -218,9 +218,11 @@ desk, never on the host display. The harness setup recipe is in
 - Watch `df -h /home`: each attempt worktree carries `node_modules` (several GB). Remove landed ones after every PASS, and stale `verify-*` worktrees left by evaluators.
 - Never remove another live attempt's worktree or a fork repo's in-flight worktree.
 
-## UI parity is a first-class requirement (user, 2026-01-01)
+## Feature, UX and UI parity — all equally important (user, 2027-01-01)
 
-The native app must match LobeHub's **UI** as closely as its behaviour: screens, layout, chrome and
+Feature parity, UX parity and UI parity are all equally important (user, 2027-01-01): the same
+capabilities, the same flows and the same look. The native app must match LobeHub's **UI** as
+closely as its behaviour: screens, layout, chrome and
 controls — not only the features behind them. The ledger must hold the missing UI surfaces as
 features (audit LobeHub's routes under `src/routes/(main)/*` and the Electron chrome under
 `src/features/Electron/*` — tab bar, titlebar, navigation — against the native shell's sections).

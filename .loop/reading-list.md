@@ -16,7 +16,7 @@ Resolve titles with `listDocuments` (`titleContains`) and read with `readDocumen
 
 ## 2. Repo files (this repository)
 
-- `.loop/spec.md` — the outcome spec
+- `.loop/spec.md` — the outcome spec; starts with `## Origin (user story)` — the ask that started the programme and the user's ground rules
 - `.loop/repo-notes.md` — ground rules, gotchas (source of the addenda on the live implementer/evaluator prompts)
 - `.loop/features.json` — in-flight feature, state, attempt base
 - the in-flight contract `.loop/contracts/F-0xx.json` (+ `.md`)
@@ -27,3 +27,7 @@ Resolve titles with `listDocuments` (`titleContains`) and read with `readDocumen
 
 - `git log --oneline -1`, `git worktree list`
 - `agent-loop status`, `agent-loop sessions <feature>`, `agent-loop audit list`
+
+## Notes
+
+Free-form: anything else the planner should know after a reset.
