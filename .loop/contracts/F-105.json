@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "F-105",
+  "title": "Agents directory: loading skeleton and empty state",
+  "goal": "After this ships, the Agents directory shows LobeHub's row skeleton while the agents load and its centred empty state when there are no agents or the search matches nothing — while search, cards and the rest of the directory stay as they are.",
+  "goalRef": "UI parity audit A-001 #19 (loading/empty/error states: plain text vs LobeHub Skeleton/Empty). LobeHub: src/features/AgentViewAll/AgentViewAllPage.tsx (!isInit -> AgentViewAllRowsSkeleton; filteredItems.length === 0 -> Empty description keyword ? navPanel.searchResultEmpty : agentViewAll.empty), src/components/Skeleton/AgentViewAll.tsx (AgentViewAllRowsSkeleton rows=8: 28px square avatar bar + name 14 + role 12 + description 12 + time bar + two 24px action placeholders, aria-busy), packages/locales/src/default/common.ts ('agentViewAll.empty': 'No agents yet', 'navPanel.searchResultEmpty': 'No search results found').",
+  "description": "The native Agents directory still shows plain text while loading (ui.Text('Loading agents…'), key agents-loading) and for its empty/search-empty states. LobeHub renders a skeleton of 8 rows while the list initialises and a centred Empty block with the description text afterwards.",
+  "base": "524295a56cb22ebadb260d737400362d13a21776",
+  "branch": "feature/F-105-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "While the agent list is not initialised (loading), the Agents directory replaces the plain 'Loading agents…' text with LobeHub's row skeleton: 8 placeholder rows (AgentViewAllRowsSkeleton's default rows = 8), each a rounded square avatar block (about 28 DIP) followed by three horizontal bars (name bar 14 DIP tall, role bar 12, description bar 12, varied widths like LobeHub's 50+% / 40+% / 30+% patrons) and a trailing short bar; the list is marked busy (accessible busy state) and no 'Loading agents…' text node is shown. The list container keeps the existing agents key.",
+    "When loading has finished and the directory holds no agents, it shows LobeHub's centred Empty block: an empty-state mark and the description text 'No agents yet' (LobeHub common:agentViewAll.empty), centred in the content area; when a search matches no agent, the description reads 'No search results found' (LobeHub common:navPanel.searchResultEmpty). No skeleton rows remain in either state.",
+    "The load-error state with its Retry control stays as it is today.",
+    "ui.Tester tests cover: the loading state showing 8 skeleton rows, the list busy and no 'Loading agents…' text; the empty state showing 'No agents yet' with no skeleton rows; a search matching nothing showing 'No search results found'; and the existing Agents directory tests (cards, search, error+Retry) staying green."
+  ],
+  "invariants": [
+    "Everything else behaves as today: the Agents directory cards, search field and filtering, error+Retry, agent chat, composer, tabs, working panel fit, context ring, settings, Docs surface, browser tab, model picker, Home.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "LobeHub's 'In sidebar' block and its skeleton, Recommended agents, the workspace/private Segmented tabs, list/card view toggle, group headers, agent row/card menus",
+    "loading/empty states of other screens (Home, Docs, Settings)",
+    "server, web app and Electron app changes"
+  ]
+}

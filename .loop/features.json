@@ -7085,6 +7085,21 @@
       ],
       "contractHash": "5fa957e38fc2d42fff661368170da74159e1edbe816653ee7a73e24f85f91965",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-105",
+      "title": "Agents directory: loading skeleton and empty state",
+      "description": "UI parity audit A-001 #19 (loading/empty states — plain text vs Skeleton/Empty)",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-105.json",
+      "branch": "feature/F-105-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T20:51:59.092Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
