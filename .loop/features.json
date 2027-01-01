@@ -7189,6 +7189,21 @@
       ],
       "contractHash": "504f500b674cdc088c1d473d0490bf17896a9fd82a7dbb3999195b1adc765e65",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-107",
+      "title": "Docs: refresh the desktop-mygo README to the current shell",
+      "description": "F-106 evaluator note: apps/desktop-mygo/README.md still lists Pages and Browser rows",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-107.json",
+      "branch": "feature/F-107-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T21:27:07.064Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

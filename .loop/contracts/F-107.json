@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "F-107",
+  "title": "Docs: refresh the desktop-mygo README to the current shell",
+  "goal": "After this ships, the desktop-mygo README describes the shell as it is today — Chats, Agents, Library, Settings with no Pages row, and the browser inside the conversation working panel — while the code stays as it is.",
+  "goalRef": "F-106 evaluator verdict note (README stale: 'Chats, Agents, Pages, Library, Browser and Settings', 'Library and Pages (Docs)'); the current shell: Sections in internal/shell/shell.go (chats, agents, library, settings) and F-095's browser as the working panel's Browser tab.",
+  "description": "apps/desktop-mygo/README.md still describes the old shell (Pages row, Browser section, 'Library and Pages (Docs)'). Update the prose to match the shipped shell.",
+  "base": "a0a64eb67b607ef03150fd1f0827f193fe743e5e",
+  "branch": "feature/F-107-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "apps/desktop-mygo/README.md no longer claims a Pages or Browser sidebar row: every section list it states names Chats, Agents, Library and Settings (Library opens the Docs surface; Chats shows the Home surface), and phrases like 'Library and Pages (Docs)' become Library only.",
+    "Where the README mentioned a Browser section, view or 'one ui.WebView leaf for the Browser', it describes the browser where the app now keeps it: the conversation's working panel Browser tab (Overview + Browser tabs, LobeHub's browser panel), with the one-window-level-webview note if it keeps that sentence.",
+    "The rest of the README's statements about the shell (sidebar icons, Back/Forward chrome bar, footer, settings) still match the code — no other section was made stale by the recent changes (F-106 dropped Pages; F-095 moved the browser); the code under apps/desktop-mygo is unchanged apart from the README.",
+    "Manual acceptance: grep apps/desktop-mygo/README.md for 'Pages' and 'Browser' claims and confirm each remaining mention matches the current shell (PagesToDocsRedirect history may stay if described as history, a Pages row must not)."
+  ],
+  "invariants": [
+    "No Go source or test file changes beyond what keeping the README truthful needs (expected: only apps/desktop-mygo/README.md).",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green.",
+    "Server, web app, Electron app, generated contracts and catalogs are untouched."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": [
+      "Read apps/desktop-mygo/README.md: no Pages or Browser row is claimed, Library is the Docs entry, the browser is described in the conversation working panel"
+    ]
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "new README sections beyond the corrections",
+    "code or UI changes",
+    "server, web app and Electron app changes"
+  ]
+}
