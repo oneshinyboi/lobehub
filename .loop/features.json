@@ -6771,6 +6771,21 @@
       ],
       "contractHash": "39cd49d7cbe4c831b90ccea005a55708f666cbbdcf201a37e1011485457fb74a",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-102",
+      "title": "Composer send area: circular Send/Stop button and running indicator",
+      "description": "UI parity audit A-001 #11 (composer gaps: 6.6 circular send icon, running indication) — LobeHub ChatInput/SendArea",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-102.json",
+      "branch": "feature/F-102-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T19:19:32.739Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
