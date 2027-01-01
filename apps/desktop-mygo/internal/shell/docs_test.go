@@ -11,17 +11,35 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
+// docsTreeItem returns the Docs sidebar tree item named name: the tree item
+// right of the shell's sidebar. The shell sidebar has a Home row of its own,
+// so a lookup by name alone would find that one first.
+func docsTreeItem(tt *ui.Tester, name string) (ui.AccessInfo, bool) {
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleTreeItem && a.Name == name && a.UnclippedBounds.X >= SidebarWidth {
+			return a, true
+		}
+	}
+	return ui.AccessInfo{}, false
+}
+
 // docsRow returns the Docs sidebar row named name: the tree item right of
 // the shell's sidebar.
 func docsRow(t *testing.T, tt *ui.Tester, name string) ui.AccessInfo {
 	t.Helper()
-	for _, a := range tt.AccessAll() {
-		if a.Role == ui.RoleTreeItem && a.Name == name && a.UnclippedBounds.X >= SidebarWidth {
-			return a
-		}
+	if info, ok := docsTreeItem(tt, name); ok {
+		return info
 	}
 	t.Fatalf("no Docs sidebar row %q; texts %q", name, tt.Texts())
 	return ui.AccessInfo{}
+}
+
+// clickDocsRow clicks the Docs sidebar row named name: the row right of the
+// shell's sidebar. A plain Click("Home") would click the shell sidebar's Home
+// row instead.
+func clickDocsRow(t *testing.T, tt *ui.Tester, name string) {
+	t.Helper()
+	tt.ClickAt(docsRow(t, tt, name).Bounds.Center())
 }
 
 // docsSidebarNames returns the names of the Docs sidebar's tree items — its
@@ -103,9 +121,7 @@ func TestShellDocsLibraryOpenDocsSurface(t *testing.T) {
 	// The Docs home is still the Docs sidebar's Home section: the sidebar
 	// stays and the content pane shows the Home heading with the gallery's
 	// cards gone.
-	if err := f.tt.Click("Home"); err != nil {
-		t.Fatalf("click Home: %v", err)
-	}
+	clickDocsRow(t, f.tt, "Home")
 	f.tt.Frame()
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsHomeTitle {
 		t.Errorf("Docs home: headings %q, want [Home]", hs)
@@ -177,9 +193,7 @@ func TestShellDocsSectionMenu(t *testing.T) {
 		{"Knowledge bases", docsLibraryTitle},
 	}
 	for _, tc := range cases {
-		if err := f.tt.Click(tc.click); err != nil {
-			t.Fatalf("click %s: %v", tc.click, err)
-		}
+		clickDocsRow(t, f.tt, tc.click)
 		f.tt.Frame()
 		if hs := headings(f.tt); len(hs) != 1 || hs[0] != tc.title {
 			t.Errorf("after %s: headings %q, want [%q]", tc.click, hs, tc.title)
@@ -538,9 +552,7 @@ func TestShellDocsSectionHistory(t *testing.T) {
 	})
 	eventually(t, f.tt, "the Docs lists", func() bool { return f.tt.HasExactText("Homeserver") })
 
-	if err := f.tt.Click("Home"); err != nil {
-		t.Fatalf("click Home: %v", err)
-	}
+	clickDocsRow(t, f.tt, "Home")
 	f.tt.Frame()
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsHomeTitle {
 		t.Fatalf("headings %q, want [Home]", hs)
@@ -587,7 +599,7 @@ func TestShellDocsSectionHistory(t *testing.T) {
 	}
 
 	// A Docs place other than the landing survives Back and Forward across
-	// another section: Library > Works > Chats > Back returns to Works.
+	// another section: Library > Works > Home > Back returns to Works.
 	if err := f.tt.Click("Library"); err != nil {
 		t.Fatalf("click Library: %v", err)
 	}
@@ -596,11 +608,9 @@ func TestShellDocsSectionHistory(t *testing.T) {
 		t.Fatalf("click Works: %v", err)
 	}
 	f.tt.Frame()
-	if err := f.tt.Click("Chats"); err != nil {
-		t.Fatalf("click Chats: %v", err)
-	}
+	clickShellRow(t, f.tt, "Home")
 	f.tt.Frame()
-	assertSection(t, f.tt, "Chats")
+	assertSection(t, f.tt, "Home")
 	clickChromeButton(t, f.tt, "Back")
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsWorksTitle {
 		t.Errorf("after Back: headings %q, want [Works]", hs)
@@ -609,7 +619,7 @@ func TestShellDocsSectionHistory(t *testing.T) {
 		t.Errorf("selected items %q, want [Library Works]", sel)
 	}
 	clickChromeButton(t, f.tt, "Forward")
-	assertSection(t, f.tt, "Chats")
+	assertSection(t, f.tt, "Home")
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
@@ -623,9 +633,7 @@ func TestShellDocsAllLibrariesLink(t *testing.T) {
 		s.SetKnowledgeBases(sessiontest.KnowledgeBase{Id: "kb-1", Name: "Homeserver"})
 	})
 	eventually(t, f.tt, "the Docs lists", func() bool { return f.tt.HasExactText("Homeserver") })
-	if err := f.tt.Click("Home"); err != nil {
-		t.Fatalf("click Home: %v", err)
-	}
+	clickDocsRow(t, f.tt, "Home")
 	f.tt.Frame()
 	if err := f.tt.Click("All knowledge bases"); err != nil {
 		t.Fatalf("click All knowledge bases: %v", err)

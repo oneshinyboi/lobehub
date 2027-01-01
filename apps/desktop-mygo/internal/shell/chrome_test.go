@@ -159,7 +159,7 @@ func TestShellTitleBarRow(t *testing.T) {
 // discards the views ahead.
 func TestShellChromeHistory(t *testing.T) {
 	tt := newTester(t)
-	assertSection(t, tt, "Chats")
+	assertSection(t, tt, "Home")
 
 	if err := tt.Click("Agents"); err != nil {
 		t.Fatalf("click Agents: %v", err)
@@ -209,7 +209,7 @@ func TestShellChromeHistory(t *testing.T) {
 	clickChromeButton(t, tt, "Back")
 	assertSection(t, tt, "Agents")
 	clickChromeButton(t, tt, "Back")
-	assertSection(t, tt, "Chats")
+	assertSection(t, tt, "Home")
 	if !chromeButton(t, tt, "Back").Disabled {
 		t.Errorf("Back enabled at the first view, want it disabled")
 	}
@@ -251,7 +251,7 @@ func TestShellChromeChatHistory(t *testing.T) {
 	waitSelectedTab(t, f, "Alpha chat active again", "Alpha chat")
 
 	// Back walks the views: the New chat tab, then the Alpha chat tab, then
-	// the agent's chat with no active tab, then the Agents list, then Chats.
+	// the agent's chat with no active tab, then the Agents list, then Home.
 	clickChromeButton(t, f.tt, "Back")
 	waitSelectedTab(t, f, "New chat after Back", "New chat")
 	clickChromeButton(t, f.tt, "Back")
@@ -275,7 +275,7 @@ func TestShellChromeChatHistory(t *testing.T) {
 		t.Errorf("headings after Back to the Agents list = %q, want [Agents]", hs)
 	}
 	clickChromeButton(t, f.tt, "Back")
-	assertSection(t, f.tt, "Chats")
+	assertSection(t, f.tt, "Home")
 	if !chromeButton(t, f.tt, "Back").Disabled {
 		t.Errorf("Back enabled at the first view, want it disabled")
 	}
@@ -304,13 +304,13 @@ func TestShellChromeChatHistory(t *testing.T) {
 	// A new navigation after going back discards the views ahead.
 	clickChromeButton(t, f.tt, "Back")
 	waitSelectedTab(t, f, "New chat after Back again", "New chat")
-	if err := f.tt.Click("Chats"); err != nil {
-		t.Fatalf("click Chats: %v", err)
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
 	}
 	f.tt.Frame()
-	assertSection(t, f.tt, "Chats")
+	assertSection(t, f.tt, "Home")
 	if !chromeButton(t, f.tt, "Forward").Disabled {
-		t.Errorf("Forward enabled after navigating to Chats from a view behind")
+		t.Errorf("Forward enabled after navigating to Home from a view behind")
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -406,11 +406,11 @@ func TestShellChromeReloadAgents(t *testing.T) {
 		t.Errorf("/api/v1/agents requests after Reload = %d, want 2", got)
 	}
 
-	// A view with no server data requests nothing: Chats and Settings keep
+	// A view with no server data requests nothing: Home and Settings keep
 	// the requests they had. (The Docs surface of the Library view reloads
 	// its lists; see docs_test.go.)
 	before := len(f.stub.Requests())
-	for _, label := range []string{"Chats", "Settings"} {
+	for _, label := range []string{"Home", "Settings"} {
 		if err := f.tt.Click(label); err != nil {
 			t.Fatalf("click %s: %v", label, err)
 		}
@@ -540,7 +540,7 @@ func TestShellChromeZoom(t *testing.T) {
 		t.Fatalf("zoom level after Zoom in again = %q, want 110%%", got)
 	}
 	clickChromeButton(t, tt, "Back")
-	assertSection(t, tt, "Chats")
+	assertSection(t, tt, "Home")
 	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
 		t.Errorf("zoom level after Back = %q, want 110%%", got)
 	}
@@ -622,8 +622,8 @@ func TestShellChromeWindowTitle(t *testing.T) {
 
 	// Leaving the chat view (another section) shows the bare brand again;
 	// returning shows the title again; closing the chat shows the brand.
-	if err := f.tt.Click("Chats"); err != nil {
-		t.Fatalf("click Chats: %v", err)
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
 	}
 	f.tt.Frame()
 	if got := f.sh.WindowTitle(); got != Brand {
@@ -702,7 +702,7 @@ func TestShellChromeHistoryClosedTab(t *testing.T) {
 		t.Errorf("window title after Back = %q, want %q", got, Brand)
 	}
 
-	// Back walks on to the Agents list, then to the Chats section.
+	// Back walks on to the Agents list, then to the Home section.
 	clickChromeButton(t, f.tt, "Back")
 	eventually(t, f.tt, "the Agents list after Back", func() bool {
 		return headingName(f.tt) == "Agents" && f.tt.HasExactText("Writer")
@@ -790,7 +790,7 @@ func TestShellChromeHistoryClaimedNewTab(t *testing.T) {
 		t.Errorf("window title after Back = %q, want %q", got, Brand)
 	}
 
-	// Back walks on to the Agents list and the Chats section.
+	// Back walks on to the Agents list and the Home section.
 	clickChromeButton(t, f.tt, "Back")
 	eventually(t, f.tt, "the Agents list after Back", func() bool { return headingName(f.tt) == "Agents" })
 	clickChromeButton(t, f.tt, "Back")

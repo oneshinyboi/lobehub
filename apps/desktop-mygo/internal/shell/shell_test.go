@@ -12,7 +12,7 @@ import (
 
 // labels are the sidebar item labels, in sidebar order. There is no Pages
 // row: Library is the single entry to the Docs surface, as in LobeHub.
-var labels = []string{"Chats", "Agents", "Library", "Settings"}
+var labels = []string{"Home", "Agents", "Library", "Settings"}
 
 // guestHomeHeading returns the Home heading of a shell with no signed-in
 // user, the guest greeting for the current hour.
@@ -20,7 +20,7 @@ func guestHomeHeading() string {
 	return homeGreetingText(time.Now().Hour(), "")
 }
 
-// assertHomeSection checks that the shell shows the Home surface in the Chats
+// assertHomeSection checks that the shell shows the Home surface in the Home
 // section: its greeting heading, the prompt field with its Send button and no
 // section placeholder.
 func assertHomeSection(t *testing.T, tt *ui.Tester) {
@@ -121,9 +121,9 @@ func TestShellShowsSidebar(t *testing.T) {
 // section's header and placeholder, and removes the previous section's.
 func TestShellSwitchesSections(t *testing.T) {
 	tt := newTester(t)
-	assertSection(t, tt, "Chats")
+	assertSection(t, tt, "Home")
 
-	for _, label := range []string{"Agents", "Library", "Settings", "Chats"} {
+	for _, label := range []string{"Agents", "Library", "Settings", "Home"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %q: %v", label, err)
 		}
@@ -135,12 +135,12 @@ func TestShellSwitchesSections(t *testing.T) {
 }
 
 // assertSection checks that the shell shows label as its selected section:
-// the Chats section's Home surface, the Docs surface in Library, or a single
-// header naming the section, its placeholder and no other section's, and
-// its sidebar item selected.
+// the Home surface in the Home section, the Docs surface in Library, or a
+// single header naming the section, its placeholder and no other section's,
+// and its sidebar item selected.
 func assertSection(t *testing.T, tt *ui.Tester, label string) {
 	t.Helper()
-	if label == "Chats" {
+	if label == "Home" {
 		assertHomeSection(t, tt)
 	} else if isDocsLabel(label) {
 		assertDocsSurface(t, tt, label)
@@ -181,6 +181,21 @@ func isDocsLabel(label string) bool {
 	return label == "Library"
 }
 
+// TestSectionsHomeLabel checks the sidebar's first section: its label reads
+// Home (LobeHub's tab.home) while its id stays chats and its icon is the
+// home icon; the row is the sidebar's first and selects the Home surface.
+func TestSectionsHomeLabel(t *testing.T) {
+	first := Sections[0]
+	if first.ID != "chats" || first.Label != "Home" || first.Icon != homeIcon {
+		t.Fatalf("Sections[0] = {ID: %q, Label: %q}, want id chats, label Home and the home icon", first.ID, first.Label)
+	}
+	tt := newTester(t)
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Home"); !ok || info.Name != "Home" {
+		t.Errorf("no sidebar row named Home; access %+v", tt.AccessAll())
+	}
+	assertSection(t, tt, "Home")
+}
+
 // TestShellSidebarKeyboardNavigation checks the sidebar's keyboard selection
 // over all four sections: Up/Down walk the rows (Agents goes straight to
 // Library, with no Pages row in between), Home and End jump to the ends,
@@ -189,8 +204,8 @@ func isDocsLabel(label string) bool {
 func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	tt := newTester(t)
 	// Clicking a sidebar row focuses the sidebar's tree.
-	if err := tt.Click("Chats"); err != nil {
-		t.Fatalf("click Chats: %v", err)
+	if err := tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
 	}
 	tt.Frame()
 
@@ -202,17 +217,17 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 		assertSection(t, tt, want)
 	}
 	// Up walks them back.
-	for _, want := range []string{"Library", "Agents", "Chats"} {
+	for _, want := range []string{"Library", "Agents", "Home"} {
 		tt.Key(0, ui.KeyUp)
 		tt.Frame()
 		assertSection(t, tt, want)
 	}
 
 	// Down from Library moves to the next row, not back to the top of the
-	// sidebar. (Returning to Chats puts the focus in the Home prompt, as it
+	// sidebar. (Returning to Home puts the focus in the Home prompt, as it
 	// does from a click: click the row again to focus the sidebar.)
-	if err := tt.Click("Chats"); err != nil {
-		t.Fatalf("focus Chats: %v", err)
+	if err := tt.Click("Home"); err != nil {
+		t.Fatalf("focus Home: %v", err)
 	}
 	tt.Frame()
 	tt.Key(0, ui.KeyDown)
@@ -229,9 +244,9 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	// prompt); End, from the sidebar focused again, to the last.
 	tt.Key(0, ui.KeyHome)
 	tt.Frame()
-	assertSection(t, tt, "Chats")
-	if err := tt.Click("Chats"); err != nil {
-		t.Fatalf("focus Chats: %v", err)
+	assertSection(t, tt, "Home")
+	if err := tt.Click("Home"); err != nil {
+		t.Fatalf("focus Home: %v", err)
 	}
 	tt.Frame()
 	tt.Key(0, ui.KeyEnd)
@@ -253,6 +268,19 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	}
 }
 
+// clickShellRow selects the shell sidebar's row named name: the tree item left
+// of the content, as the Docs sidebar has a Home row of its own.
+func clickShellRow(t *testing.T, tt *ui.Tester, name string) {
+	t.Helper()
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleTreeItem && a.Name == name && a.UnclippedBounds.X < SidebarWidth {
+			tt.ClickAt(a.Bounds.Center())
+			return
+		}
+	}
+	t.Fatalf("no shell sidebar row %q; texts %q", name, tt.Texts())
+}
+
 // assertDocsSurface checks that the shell shows the Docs surface in the
 // Library section: the Docs sidebar with the Library breadcrumb over the
 // Home, Drive, Knowledge bases and Works sections, the Knowledge bases
@@ -267,7 +295,7 @@ func assertDocsSurface(t *testing.T, tt *ui.Tester, label string) {
 		t.Errorf("%s: the Library breadcrumb missing; texts %q", label, tt.Texts())
 	}
 	for _, name := range []string{docsHomeTitle, docsDriveTitle, docsLibraryTitle, docsWorksTitle} {
-		info, ok := tt.AccessByRole(ui.RoleTreeItem, name)
+		info, ok := docsTreeItem(tt, name)
 		if !ok {
 			t.Errorf("%s: Docs section %q missing; texts %q", label, name, tt.Texts())
 			continue
@@ -280,7 +308,7 @@ func assertDocsSurface(t *testing.T, tt *ui.Tester, label string) {
 	if hs := headings(tt); len(hs) != 1 || hs[0] != landing {
 		t.Errorf("%s: headings %q, want [%q]", label, hs, landing)
 	}
-	info, ok := tt.AccessByRole(ui.RoleTreeItem, landing)
+	info, ok := docsTreeItem(tt, landing)
 	if !ok || !info.Selected {
 		t.Errorf("%s: Docs section %q not selected; access %+v", label, landing, tt.AccessAll())
 	}

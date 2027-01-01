@@ -38,8 +38,8 @@ func TestHomeGreetingText(t *testing.T) {
 }
 
 // TestShellHomeShowsHomeSurface checks the signed-out Home surface in the
-// Chats section: the guest greeting heading, the prompt field with its
-// placeholder and disabled Send, the starter suggestions, and no Chats
+// Home section: the guest greeting heading, the prompt field with its
+// placeholder and disabled Send, the starter suggestions, and no Home
 // placeholder any more.
 func TestShellHomeShowsHomeSurface(t *testing.T) {
 	tt := newTester(t)
@@ -169,8 +169,8 @@ func TestShellHomeSignedOutThenSignedIn(t *testing.T) {
 		t.Fatalf("click Sign in: %v", err)
 	}
 	eventually(t, f.tt, "signed in", func() bool { return f.tt.HasText("Signed in to " + f.stub.URL()) })
-	if err := f.tt.Click("Chats"); err != nil {
-		t.Fatalf("click Chats: %v", err)
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
 	}
 	f.tt.Frame()
 
@@ -211,8 +211,8 @@ func TestShellHomeSignOutReturnsToGuest(t *testing.T) {
 		_, ok := f.tt.Find("Sign in")
 		return ok && !f.tt.HasText("Signed in to ")
 	})
-	if err := f.tt.Click("Chats"); err != nil {
-		t.Fatalf("click Chats after Sign out: %v", err)
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home after Sign out: %v", err)
 	}
 	f.tt.Frame()
 	assertHomeSection(t, f.tt)
@@ -457,8 +457,8 @@ func TestShellHomeSendFreshAfterSavedTopic(t *testing.T) {
 	})
 
 	// Back to Home and send a prompt.
-	if err := f.tt.Click("Chats"); err != nil {
-		t.Fatalf("click Chats: %v", err)
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
 	}
 	f.tt.Frame()
 	eventually(t, f.tt, "the Home prompt field", func() bool {

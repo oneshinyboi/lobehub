@@ -278,7 +278,7 @@ func TestNormalizeAddress(t *testing.T) {
 }
 
 // TestShellBrowserNotInSidebar checks that the top-level Browser sidebar row
-// and its section are gone: the sidebar lists Chats, Agents, Library and
+// and its section are gone: the sidebar lists Home, Agents, Library and
 // Settings only and no section shows a browser toolbar or address field.
 func TestShellBrowserNotInSidebar(t *testing.T) {
 	tt := newTester(t)
@@ -289,7 +289,7 @@ func TestShellBrowserNotInSidebar(t *testing.T) {
 			items = append(items, a.Name)
 		}
 	}
-	want := []string{"Chats", "Agents", "Library", "Settings"}
+	want := []string{"Home", "Agents", "Library", "Settings"}
 	if !slices.Equal(items, want) {
 		t.Fatalf("sidebar items %q, want %q", items, want)
 	}

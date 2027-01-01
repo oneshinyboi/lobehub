@@ -43,18 +43,18 @@ type Section struct {
 }
 
 // Sections are the shell's sections, in sidebar order, each with LobeHub's
-// icon: Home for Chats, Bot for Agents, LibraryBig for Library and Settings
-// for Settings. Placeholder is the placeholder text of a section with no
-// surface yet: the Chats section shows the Home surface (homeSection),
-// Library the Docs surface (docsSurface) and Settings the sign-in panel or
-// the settings surface. LobeHub has no Browser section: the in-app browser
-// is the conversation working panel's Browser tab
-// (workingPanelBrowserContent). LobeHub has no Pages section either: the
-// Library row is the single entry to the Docs surface, as LobeHub's
-// useNavLayout lists only its resource row (the old /page URLs only
-// redirect to /resource).
+// icon: Home for the Home row (id chats, LobeHub's tab.home), Bot for
+// Agents, LibraryBig for Library and Settings for Settings. Placeholder is
+// the placeholder text of a section with no surface yet: the Home section
+// shows the Home surface (homeSection), Library the Docs surface
+// (docsSurface) and Settings the sign-in panel or the settings surface.
+// LobeHub has no Browser section: the in-app browser is the conversation
+// working panel's Browser tab (workingPanelBrowserContent). LobeHub has no
+// Pages section either: the Library row is the single entry to the Docs
+// surface, as LobeHub's useNavLayout lists only its resource row (the old
+// /page URLs only redirect to /resource).
 var Sections = []Section{
-	{ID: "chats", Label: "Chats", Icon: homeIcon},
+	{ID: "chats", Label: "Home", Icon: homeIcon},
 	{ID: "agents", Label: "Agents", Placeholder: "Agents placeholder", Icon: botIcon},
 	{ID: "library", Label: "Library", Icon: libraryIcon},
 	{ID: "settings", Label: "Settings", Placeholder: "Settings placeholder", Icon: settingsIcon},
@@ -554,7 +554,7 @@ type Shell struct {
 	windowTitle *ui.Signal[string]
 }
 
-// New returns a shell with the Chats section selected and no sign-in area.
+// New returns a shell with the Home section selected and no sign-in area.
 func New() *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID)}
 	sh.initChrome()

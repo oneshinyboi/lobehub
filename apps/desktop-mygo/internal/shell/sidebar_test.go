@@ -137,16 +137,16 @@ func TestShellSidebarHeader(t *testing.T) {
 	// The workspace name is in the sidebar, above the section rows, with the
 	// avatar tile to its left and the menu button to its right.
 	nameBox := sidebarText(t, f.tt, "Acme")
-	firstSection, ok := f.tt.AccessByRole(ui.RoleTreeItem, "Chats")
+	firstSection, ok := f.tt.AccessByRole(ui.RoleTreeItem, "Home")
 	if !ok {
-		t.Fatalf("no Chats section row; access %+v", f.tt.AccessAll())
+		t.Fatalf("no Home section row; access %+v", f.tt.AccessAll())
 	}
 	if nameBox.Y >= firstSection.Bounds.Y {
-		t.Errorf("workspace name at y=%.1f is not above the Chats row at y=%.1f", nameBox.Y, firstSection.Bounds.Y)
+		t.Errorf("workspace name at y=%.1f is not above the Home row at y=%.1f", nameBox.Y, firstSection.Bounds.Y)
 	}
 	menu := findSidebarButton(t, f.tt, "Workspace menu")
 	if menu.Bounds.Y >= firstSection.Bounds.Y {
-		t.Errorf("workspace menu at y=%.1f is not above the Chats row at y=%.1f", menu.Bounds.Y, firstSection.Bounds.Y)
+		t.Errorf("workspace menu at y=%.1f is not above the Home row at y=%.1f", menu.Bounds.Y, firstSection.Bounds.Y)
 	}
 	if menu.Bounds.X <= nameBox.X {
 		t.Errorf("workspace menu at x=%.1f is not after the workspace name at x=%.1f", menu.Bounds.X, nameBox.X)
@@ -305,11 +305,11 @@ func TestShellSidebarSectionIconsSignedIn(t *testing.T) {
 	}
 	f.tt.Frame()
 	assertSection(t, f.tt, "Library")
-	if err := f.tt.Click("Chats"); err != nil {
-		t.Fatalf("click Chats: %v", err)
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
 	}
 	f.tt.Frame()
-	assertSection(t, f.tt, "Chats")
+	assertSection(t, f.tt, "Home")
 }
 
 // TestShellSidebarGroups checks the Favorites / Agents / Recents area: the
@@ -688,16 +688,16 @@ func TestShellSidebarFooter(t *testing.T) {
 	// The 30 agents overflow the scrolling middle: the last agent row is
 	// scrolled out of sight while the section rows stay at the top and the
 	// footer, outside the scroll, stays reachable without scrolling.
-	chats, ok := f.tt.AccessByRole(ui.RoleTreeItem, "Chats")
+	home, ok := f.tt.AccessByRole(ui.RoleTreeItem, "Home")
 	if !ok {
-		t.Fatalf("no Chats section row; access %+v", f.tt.AccessAll())
+		t.Fatalf("no Home section row; access %+v", f.tt.AccessAll())
 	}
-	if chats.Bounds.Y > 120 {
-		t.Errorf("Chats row at y=%.1f is not at the top of the sidebar below the header", chats.Bounds.Y)
+	if home.Bounds.Y > 120 {
+		t.Errorf("Home row at y=%.1f is not at the top of the sidebar below the header", home.Bounds.Y)
 	}
 	firstAgent := findSidebarButton(t, f.tt, "Agent 01")
-	if firstAgent.Bounds.Y <= chats.Bounds.Y || firstAgent.Bounds.Y >= help.Bounds.Y {
-		t.Errorf("Agent 01 row at y=%.1f is not between the sections (y=%.1f) and the footer (y=%.1f)", firstAgent.Bounds.Y, chats.Bounds.Y, help.Bounds.Y)
+	if firstAgent.Bounds.Y <= home.Bounds.Y || firstAgent.Bounds.Y >= help.Bounds.Y {
+		t.Errorf("Agent 01 row at y=%.1f is not between the sections (y=%.1f) and the footer (y=%.1f)", firstAgent.Bounds.Y, home.Bounds.Y, help.Bounds.Y)
 	}
 	var lastAgent ui.AccessInfo
 	for _, a := range findSidebarButtons(f.tt, "Agent 30") {

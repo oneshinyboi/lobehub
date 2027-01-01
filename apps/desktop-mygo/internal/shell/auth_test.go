@@ -125,7 +125,7 @@ func eventually(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 // and the Sign in button.
 func TestShellSignedOutShowsServerURLAndSignIn(t *testing.T) {
 	f := newAuthFixture(t)
-	// The sign-in area belongs to Settings: the Chats section keeps the Home
+	// The sign-in area belongs to Settings: the Home section keeps its Home
 	// surface, the other sections their placeholder.
 	assertHomeSection(t, f.tt)
 	f.openSettings(t)
@@ -400,7 +400,7 @@ func TestShellStoredTokensMeanSignedIn(t *testing.T) {
 // signals only inside bindings while the user switches sections.
 func TestShellUntrackedWhileSwitching(t *testing.T) {
 	f := newAuthFixture(t)
-	for _, label := range []string{"Settings", "Chats", "Settings", "Agents"} {
+	for _, label := range []string{"Settings", "Home", "Settings", "Agents"} {
 		if err := f.tt.Click(label); err != nil {
 			t.Fatalf("click %q: %v", label, err)
 		}

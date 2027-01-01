@@ -7,9 +7,9 @@ the conversation working panel's Browser tab.
 
 This is the programme's foundation slice: one native window titled `LobeHub`
 (1280×800 by default, no smaller than 960×600) showing the desktop shell — a
-left sidebar with the brand and the **Chats**, **Agents**, **Library** and
+left sidebar with the brand and the **Home**, **Agents**, **Library** and
 **Settings** items, the selected section's content (LobeHub's Home surface in
-**Chats**, the Agents directory in **Agents**, the Docs surface in
+**Home**, the Agents directory in **Agents**, the Docs surface in
 **Library**, the settings surface in **Settings**), and the title bar's
 controls. Colours come from the window theme's palette, so the shell follows
 the system light and dark appearance through MyGo's default themes.
@@ -199,9 +199,10 @@ The **header** shows the workspace (its avatar tile and the name from
 **Settings**, which shows the Settings section, and **Sign out**, which signs
 out. Without a workspace (signed out) the header shows the brand `LobeHub`.
 
-Every section row shows its Lucide icon before its label — Home for Chats,
-Bot for Agents, LibraryBig for Library and Settings for Settings — and the
-selected section stays highlighted; clicking a row switches to that section.
+Every section row shows its Lucide icon before its label — the home icon for
+the Home row, Bot for Agents, LibraryBig for Library and Settings for
+Settings — and the selected section stays highlighted; clicking a row switches
+to that section.
 
 Under the sections, while signed in, the **Favorites / Agents / Recents** area
 lists the workspace's agents from the loaded agent list:
@@ -228,13 +229,13 @@ shows the Settings section; the Settings section's own Sign out keeps working.
 Being outside the scrolling section list, the footer stays reachable without
 scrolling it.
 
-## Home (Chats)
+## Home
 
-The **Chats** section is LobeHub's Home screen, the way the web app's home
-route and its Home components draw it: a greeting heading over a prompt
-composer in the middle of the content area, on the measure LobeHub gives the
-pair (max 760 px), with the starter suggestions under it. The section's
-generic header is gone: the greeting is the page's heading.
+The **Home** section (id `chats`) is LobeHub's Home screen, the way the web
+app's home route and its Home components draw it: a greeting heading over a
+prompt composer in the middle of the content area, on the measure LobeHub
+gives the pair (max 760 px), with the starter suggestions under it. The
+section's generic header is gone: the greeting is the page's heading.
 
 The greeting follows LobeHub's greeting for the time of day — `Good morning.`
 before noon, `Good afternoon.` before six, `Good evening.` otherwise — and

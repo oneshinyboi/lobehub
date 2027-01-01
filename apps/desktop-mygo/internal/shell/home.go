@@ -40,7 +40,7 @@ var (
 )
 
 var (
-	// homeScroll is the Home surface's scroll lane filling the Chats
+	// homeScroll is the Home surface's scroll lane filling the Home
 	// section's content area: as LobeHub's home scrolls, the page scrolls as
 	// one when its block outgrows the window.
 	homeScroll = s.Of(
@@ -438,7 +438,7 @@ func (sh *Shell) homeCanSendPeek() bool {
 	return ok && homeAgentConfigured(a)
 }
 
-// homeSection is the Chats section's Home surface — LobeHub's home page: the
+// homeSection is the Home section's surface — LobeHub's home page: the
 // greeting heading with the Home agent selector, the prompt composer that
 // starts a chat with what is typed, and the starter suggestions under it.
 func (sh *Shell) homeSection() {
