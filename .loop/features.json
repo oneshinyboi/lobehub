@@ -7012,8 +7012,8 @@
       "id": "F-104",
       "title": "Chat sidebar: Topics heading with count and Start new topic entry",
       "description": "UI parity audit A-001 #10 (agent sidebar + topic rows, 5.3/5.4) and #20 copy (Conversations vs Topics)",
-      "passes": false,
-      "state": "contract_defect",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-104.json",
       "branch": "feature/F-104-a1",
@@ -7026,22 +7026,64 @@
         {
           "id": "F-104-a1",
           "number": 1,
-          "base": "991c5371da2800373053a985ae356b16e376f33e",
+          "base": "e808d8e5e3307f5fa7ce5948e6a405fdb94b291b",
           "branch": "feature/F-104-a1",
           "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-104-a1",
-          "contractHash": "1a54a0f3c2887ac6937152515753f8bce747ffd47dfa8e86614fe0016ff63a74",
-          "state": "contract_defect",
+          "contractHash": "5fa957e38fc2d42fff661368170da74159e1edbe816653ee7a73e24f85f91965",
+          "state": "landed",
           "createdAt": "2027-01-01T20:33:54.725Z",
           "implementTaskId": "task_ZOAPFWORDjX1",
           "implementTaskIdentifier": "T-429",
-          "error": "F-104 cannot be verified or submitted as written. (1) acceptance.commands is empty (acceptance: {commands: [], manual: []}); the kit's verifyCandidate returns result 'error: contract has no acceptance commands configured' for every candidate, so any submit is unverifiable. Add the native acceptance commands (go build ./..., go vet ./..., go test -count=1 ./..., gofmt check). (2) testPolicy.allowedModifications is [] with modifyExisting 'needs_approval', while the contract's provides requires 'the existing conversations-column tests updated from Conversations to Topics and else unchanged' and the invariant requires 'go test -count=1 ./...' green. Existing tests assert Conversations and will fail once the heading becomes Topics: apps/desktop-mygo/internal/shell/chat_history_test.go:70,103,151,443; chat_topic_header_test.go:257,833; chat_topic_pin_test.go:337; topic_search_test.go:501,551. submit's checkCandidate rejects any modified test file not in allowedModifications, so the contract cannot be both met and submitted. Set modifyExisting: allowed and allowlist apps/desktop-mygo/internal/shell/*_test.go (or the exact files). (3) Minor factual point: the heading ui.Text(\"Conversations\").Style(conversationsTitle) has no existing element key and no explicit role (only the column has Key chat-topics); say whether the heading should get a key (e.g. chat-topics-title). (4) Count source: LobeHub currentTopicCount = currentTopicData(s)?.total (server total), which is the native chatTopicsTotal, not len(chatTopics) (50 loaded of a 60 total); specify chatTopicsTotal so the count matches LobeHub.",
+          "outcomes": [
+            {
+              "kind": "contract_defect",
+              "comment": "F-104 a1: CONTRACT_DEFECT (implementer) at base 991c5371da28. F-104 cannot be verified or submitted as written. (1) acceptance.commands is empty (acceptance: {commands: [], manual: []}); the kit's verifyCandidate returns result 'error: contract has no acceptance commands configured' for every candidate, so any submit is unverifiable. Add the native acceptance commands (go build ./..., go vet ./..., go test -count=1 ./..., gofmt check). (2) testPolicy.allowedModifications is [] with modifyExisting 'needs_approval', while the contract's provides requires 'the existing conversations-column tests updated from Conversations to Topics and else unchanged' and the invariant requires 'go test -count=1 ./...' green. Existing tests assert Conversations and will fail once the heading becomes Topics: apps/desktop-mygo/internal/shell/chat_history_test.go:70,103,151,443; chat_topic_header_test.go:257,833; chat_topic_pin_test.go:337; topic_search_test.go:501,551. submit's checkCandidate rejects any modified test file not in allowedModifications, so the contract cannot be both met and submitted. Set modifyExisting: allowed and allowlist apps/desktop-mygo/internal/shell/*_test.go (or the exact files). (3) Minor factual point: the heading ui.Text(\"Conversations\").Style(conversationsTitle) has no existing element key and no explicit role (only the column has Key chat-topics); say whether the heading should get a key (e.g. chat-topics-title). (4) Count source: LobeHub currentTopicCount = currentTopicData(s)?.total (server total), which is the native chatTopicsTotal, not len(chatTopics) (50 loaded of a 60 total); specify chatTopicsTotal so the count matches LobeHub. Planner intervention required.",
+              "recordedAt": "2027-01-01T20:36:45.191Z"
+            }
+          ],
+          "contractRevisions": [
+            {
+              "at": "2027-01-01T20:36:45.191Z",
+              "from": "1a54a0f3c2887ac6937152515753f8bce747ffd47dfa8e86614fe0016ff63a74",
+              "to": "5fa957e38fc2d42fff661368170da74159e1edbe816653ee7a73e24f85f91965"
+            }
+          ],
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_XetvHCG4RZxB",
+              "taskIdentifier": "T-430",
+              "sha": "4b2dbdf9059e7accaf79cbfc583cb1f7a49b81dc",
+              "at": "2027-01-01T20:42:50.493Z"
+            }
+          ],
+          "wakes": [
+            {
+              "at": "2027-01-01T20:36:45.191Z",
+              "contractHash": "5fa957e38fc2d42fff661368170da74159e1edbe816653ee7a73e24f85f91965",
+              "message": "F-104 contract revised (5fa957e38fc2). This is the same attempt F-104-a1 — do not create a new task.\nRead the revised contract: .loop/contracts/F-104.json.\nBase: e808d8e5e3307f5fa7ce5948e6a405fdb94b291b. Worktree: /home/diamond/Projects/AI/lobehub/.loop/worktrees/F-104-a1.\nPlanner note: Contract revised (5fa957e38fc2): acceptance.commands now list go build/vet/test -count=1/gofmt for apps/desktop-mygo; testPolicy.modifyExisting allowed with allowedModifications apps/desktop-mygo/internal/shell/*_test.go (so the existing Conversations tests may be updated to Topics); heading element gets Key(\"chat-topics-title\"); the count label gets Key(\"chat-topics-count\") and reads the agent server-side topic total chatTopicsTotal (not len(chatTopics)); Start new topic entry Key(\"chat-start-new-topic\"), Label \"Start new topic\". Proceed on attempt a1.\nEnd command: `agent-loop submit --feature F-104 --base e808d8e5e3307f5fa7ce5948e6a405fdb94b291b --head <candidate-sha> --task task_ZOAPFWORDjX1`",
+              "operationId": "op_1798835806416_agt_adp46NawrCBP_tpc_0gdLu88PjdRE_pHwmYnRA",
+              "role": "implementer",
+              "taskId": "task_ZOAPFWORDjX1",
+              "topicId": "tpc_0gdLu88PjdRE",
+              "startedAt": "2027-01-01T20:36:47.316Z"
+            }
+          ],
+          "head": "4b2dbdf9059e7accaf79cbfc583cb1f7a49b81dc",
+          "candidate": ".loop/candidates/F-104-a1.json",
+          "evaluatorTaskId": "task_XetvHCG4RZxB",
+          "evaluatorTaskIdentifier": "T-430",
+          "verificationRound": 1,
+          "mergeSha": "4b2dbdf9059e7accaf79cbfc583cb1f7a49b81dc",
+          "receipt": ".loop/evaluations/F-104-a1-4b2dbdf9059e.json",
           "outcome": {
-            "kind": "contract_defect",
-            "comment": "F-104 a1: CONTRACT_DEFECT (implementer) at base 991c5371da28. F-104 cannot be verified or submitted as written. (1) acceptance.commands is empty (acceptance: {commands: [], manual: []}); the kit's verifyCandidate returns result 'error: contract has no acceptance commands configured' for every candidate, so any submit is unverifiable. Add the native acceptance commands (go build ./..., go vet ./..., go test -count=1 ./..., gofmt check). (2) testPolicy.allowedModifications is [] with modifyExisting 'needs_approval', while the contract's provides requires 'the existing conversations-column tests updated from Conversations to Topics and else unchanged' and the invariant requires 'go test -count=1 ./...' green. Existing tests assert Conversations and will fail once the heading becomes Topics: apps/desktop-mygo/internal/shell/chat_history_test.go:70,103,151,443; chat_topic_header_test.go:257,833; chat_topic_pin_test.go:337; topic_search_test.go:501,551. submit's checkCandidate rejects any modified test file not in allowedModifications, so the contract cannot be both met and submitted. Set modifyExisting: allowed and allowlist apps/desktop-mygo/internal/shell/*_test.go (or the exact files). (3) Minor factual point: the heading ui.Text(\"Conversations\").Style(conversationsTitle) has no existing element key and no explicit role (only the column has Key chat-topics); say whether the heading should get a key (e.g. chat-topics-title). (4) Count source: LobeHub currentTopicCount = currentTopicData(s)?.total (server total), which is the native chatTopicsTotal, not len(chatTopics) (50 loaded of a 60 total); specify chatTopicsTotal so the count matches LobeHub. Planner intervention required."
+            "kind": "pass",
+            "comment": "F-104 a1: PASS at 4b2dbdf9059e7accaf79cbfc583cb1f7a49b81dc. F-104: Topics heading with server topic count and a working Start new topic entry verified in the real native app; list behaviours unchanged.\n\n# F-104 evaluation notes — candidate 4b2dbdf9059e7accaf79cbfc583cb1f7a49b81dc\n\n## Product exercised\nBuilt the candidate desktop-mygo app from the candidate worktree (`go build -o /tmp/f104-probe/lobehub-desktop ./cmd/lobehub-desktop`) and ran it in a headless desk (`niri-computer-use desk start --size 1600x1000 f104eval`), with a fake LobeHub server built from the candidate's own `internal/session/sessiontest` package (private copy under /tmp, worktree untouched) behind a small proxy with message-hold/fail controls. Signed in through the app's real OIDC flow (`LOBEHUB_DESKTOP_AUTH_URL_FILE` + fake `/oidc/*`), tokens in a private gnome-keyring Secret Service on the desk's DBus, `config.json` serverUrl pointing at the fake server. Driven via the app's `MYGO_AUTOMATION` socket (`mygo-automation snapshot/press/fill/key/screenshot`). Seeded agents: Researcher (3 topics; \"Planning\" with messages \"Hello there\"/\"Old answer\"), Empty (0 topics), Prolific (60 topics).\n\n## What I saw (accessibility snapshot, real running app)\n1. Researcher chat: heading text `Topics`, key `chat-topics-title` (x=264, w≈41.7, y≈228.4); count text `3`, key `chat-topics-count` (x≈309.7 i.e. right of the heading, y≈230.2 same band). No \"Conversations\" text.\n2. Empty agent: heading `Topics`, `No conversations yet`, no `chat-topics-count` node and no numeric texts (count hidden at zero).\n3. Prolific (60 topics): only 50 rows loaded (Chat 1..Chat 50, \"Show more\" present, Chat 51/60 absent) while the count shows `60` — server total, not loaded rows. Pressing Show more loaded all 60 (Chat 51..Chat 60 present, Show more gone) and the count stayed `60`.\n4. `Start new topic` button: key `chat-start-new-topic`, label `Start new topic`, y≈191.6 — above the Topics heading (y≈228.4) and above the search field (y≈253.2), x=264 w=227. From a new chat it is enabled. With Planning selected (Planning tab checked; \"Hello there\"/\"Old answer\" shown), pressing it added a `New chat` tab, made it checked/active, showed heading \"Researcher\", cleared the old messages, composer empty and enabled. Pressing it again kept exactly one New chat tab (Planning, Notes, New chat).\n5. Loading: with message.getMessages held by the harness, clicking Planning showed \"Loading messages…\" and a disabled composer; `Start new topic` was states ['disabled']; pressing it did nothing (Planning stayed checked, loading state intact). After release, messages appeared and the button became enabled.\n6. Load error: with message.getMessages failing HTTP 500, Notes showed the error line and disabled composer; `Start new topic` was ['disabled']; pressing it did nothing (Notes stayed active, error shown). After clearing the failure and selecting Planning, messages loaded and the button was enabled again.\n7. Search unchanged: field key `chat-topics-search`, label `Search topics`, placeholder `Search topics...`; filling \"Notes\" + Enter showed only the Notes row (count still 3); clearing + Enter restored Planning/Notes/History. Topic rows show Pin/Rename/Delete actions (3 each on Researcher, 50 rows on Prolific loaded).\n8. LobeHub source oracle read: `topic:sidebar.title` 'Topics', count rendered when topicCount>0 beside the title (fontSize 11, secondary, gap 4); `Header/Nav.tsx` NavItem MessageSquarePlusIcon + `topic:actions.addNewTopic` 'Start new topic'; `searchPlaceholder` 'Search topics...'.\n\n## Cleanup / limitations\nCleanup: stopped only our PIDs (app, fake server, keyring), `niri-computer-use desk stop f104eval`, desk list is `[]`, no leftover /tmp/f104-probe processes; candidate worktree clean and untouched. Scratch: /tmp/f104-probe/final.png (960x929 screenshot).\nLimitations: did not launch the Electron LobeHub reference window (the oracle was the LobeHub source cited in the goal); pixel-level visual parity not judged. Acceptance commands were not re-run by me — the verdict command reruns them.\n Landed as 4b2dbdf9059e7accaf79cbfc583cb1f7a49b81dc.",
+            "from": 1
           }
         }
       ],
-      "contractHash": "1a54a0f3c2887ac6937152515753f8bce747ffd47dfa8e86614fe0016ff63a74",
+      "contractHash": "5fa957e38fc2d42fff661368170da74159e1edbe816653ee7a73e24f85f91965",
       "currentAttempt": 1
     }
   ]
