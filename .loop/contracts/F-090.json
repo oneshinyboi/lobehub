@@ -1,26 +1,50 @@
 {
   "version": 1,
   "id": "F-090",
-  "title": "Chat view parity: avatars, timestamps, reply stats, reasoning header, topic menu, working panel",
-  "goal": "After this ships, the chat view matches LobeHub's — message avatars and timestamps, reply stats, the reasoning header, the topic menu and the right working panel — while sending and reading messages behaves as today.",
+  "title": "Chat view message chrome: header avatar, name, time, reasoning duration, history reply stats",
+  "goal": "After this ships, chat messages carry LobeHub's message identity — the assistant's avatar and name with a message time, the user's name and time, a reasoning header showing its duration, and saved replies showing their stats line — while everything else in the chat stays as it is.",
   "goalRef": "",
-  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
-  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "description": "UI parity audit A-001 #10: the native chat view shows no avatar, name or timestamps, a Thinking block with no duration, and no stats on history replies. LobeHub source: src/features/Conversation/ChatItem/ChatItem.tsx (header row: avatar + Title; placement left for assistant, right/horizontal-reverse for user; time inline in the actions row on narrow widths via shouldInlineTimeInActions), ChatItem/components/Title.tsx (name + <time> from useActivityTime → @lobechat/utils/time formatActivityTime: relative within 24h, absolute date after; full timestamp as the time title), Messages/Assistant/index.tsx (showTitle, avatar, time=createdAt), Messages/User/index.tsx (placement right, showTitle, avatar, time=createdAt), Messages/components/Reasoning.tsx + locale components.ts Thinking.thought 'Deeply thought (in {{duration}} seconds)' / Thinking.thoughtWithDuration. Native: chatMessageRow (apps/desktop-mygo/internal/shell/chat.go) renders body + actions + chatReplyStats (returns early for fromHistory) + chatThinkingBlock (Thinking, no duration); chatMessage has no CreatedAt; history.Message carries CreatedAt; sh.userName carries the user's name (home.go). Implement the header row per message (assistant: agent avatar + session.AgentTitle + time on the left; user: user name + time on the right), activity time formatting with the full timestamp as tooltip, reasoning header with duration once finished (LobeHub wording), and chatReplyStats for saved replies (history Usage/Speed) hidden when empty.",
+  "base": "73ad369a19bbe013d37a7d432b27bd01f430277c",
   "branch": "feature/F-090-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "Each chat message shows LobeHub's message header: assistant messages show the agent's circular avatar (same avatar rendering as the Agents cards/sidebar), the agent display name (session.AgentTitle) and the message time on the left; user messages show the signed-in user's name (users/me, the name the Home greeting uses) and the message time on the right.",
+    "Message time follows LobeHub's activity time: relative within 24 hours, absolute date after (useActivityTime/formatActivityTime), full timestamp shown as a tooltip; saved history messages show their created time too (history.Message.CreatedAt), and a message without a time shows none.",
+    "The reasoning block header shows its duration once the reasoning is done, in LobeHub's wording (Thinking.thought: 'Deeply thought (in N seconds)'); while streaming it keeps 'Thinking'.",
+    "Saved (history) replies show their stats line when the message carries usage/speed (chatReplyStats no longer skips history messages); hidden when there is no stats line.",
+    "ui.Tester tests cover: header avatar/name/time for assistant and user messages, a history message's time, the reasoning duration header, a saved reply's stats line; existing chat tests stay green."
+  ],
+  "invariants": [
+    "Sending, streaming, stop/retry, edit/delete, branch, translate, attachments, message actions, persistence, drafts, tabs, composer and the Agents directory behave as before.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
   "acceptance": {
-    "commands": [],
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
     "manual": []
   },
   "testPolicy": {
     "newTests": "allowed",
-    "modifyExisting": "needs_approval",
+    "modifyExisting": "allowed",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/history/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "the topic header ⋯ menu, Share, Overview and the right working panel (F-099), agent sidebar and topic groups, tool-call card redesign, hover-revealed message actions, long-message collapse, context ring, floating New chat",
+    "server, web app and Electron app changes"
+  ]
 }

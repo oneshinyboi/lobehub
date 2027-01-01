@@ -5899,8 +5899,8 @@
     },
     {
       "id": "F-090",
-      "title": "Chat view parity: avatars, timestamps, reply stats, reasoning header, topic menu, working panel",
-      "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
+      "title": "Chat view message chrome: header avatar, name, time, reasoning duration, history reply stats",
+      "description": "Chat message identity header (avatar, name, time), reasoning duration header and reply stats on saved replies (audit A-001 #10); topic menu + working panel split to F-099.",
       "passes": false,
       "state": "open",
       "evidence": null,
@@ -6028,6 +6028,21 @@
       "branch": "feature/F-098-a1",
       "origin": {
         "stampedAt": "2027-01-01T07:29:52.068Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
+    },
+    {
+      "id": "F-099",
+      "title": "Chat topic header: overview menu and right working panel",
+      "description": "The chat view's topic header ⋯ menu (Overview, Share, …) and the right working panel from LobeHub (audit A-001 #10/#117); split from F-090.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-099.json",
+      "branch": "feature/F-099-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T09:46:43.487Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }

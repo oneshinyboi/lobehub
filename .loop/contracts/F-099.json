@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-099",
+  "title": "Chat topic header: overview menu and right working panel",
+  "goal": "After this ships, the chat view has LobeHub's topic header menu and right working panel.",
+  "goalRef": "",
+  "description": "The chat view's topic header ⋯ menu (Overview, Share, …) and the right working panel from LobeHub (audit A-001 #10/#117); split from F-090.",
+  "base": "73ad369a19bbe013d37a7d432b27bd01f430277c",
+  "branch": "feature/F-099-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}
