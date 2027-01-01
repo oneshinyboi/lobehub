@@ -5147,13 +5147,65 @@
       "id": "F-079",
       "title": "Composer Plus menu: Upload file or image attaches files to the message",
       "description": "LobeHub Plus action (ActionBar/Plus: PlusIcon trigger title t('plus.contextTooltip') = 'Add files, tools, and more context…'; menu first item 'Upload file or image' t('upload.action.fileOrImageUpload') FileUp icon, Upload multiple, onFiles -> useChatInputUpload uploads to the file store). App: Plus button on the composer action row (key chat-plus, name 'Add files, tools, and more context…'), menu item 'Upload file or image' (key chat-plus-upload) opens mygo.Dialog.Open (multiple), each file uploads with the generated files client FilesCreate (POST /api/v1/files multipart {file}; response data.file = File{id,name,size,url,...}, Bearer + 401 refresh/retry); chips above the Message field while uploading and when done (name + remove button chat-upload-remove-<n>), failure line chat-upload-error; files kept per conversation in memory (cleared on send, on clear conversation, on that conversation's draft clear); on Send the saved user message carries the file ids in message.createMessage files and shows each attachment's name under its text; chat stream request unchanged; sessiontest gains POST /api/v1/files.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-079.json",
       "branch": "feature/F-079-a1",
       "origin": {
         "stampedAt": "2027-01-01T03:18:49.807Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-079-a1",
+          "number": 1,
+          "base": "164fe93950b1215dc06ce2156eb946018b1ff355",
+          "branch": "feature/F-079-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-079-a1",
+          "contractHash": "afd3ea6ff561ae1c1a1b5e6020603b21fabe52e0837df4f1114028953bd0a20b",
+          "state": "landed",
+          "createdAt": "2027-01-01T03:19:05.388Z",
+          "implementTaskId": "task_aJeTGfFbNP79",
+          "implementTaskIdentifier": "T-305",
+          "head": "6157ffe6de3c5ed5f0c70e14475272a530c8630a",
+          "candidate": ".loop/candidates/F-079-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_uAh712kQgR4u",
+              "taskIdentifier": "T-310",
+              "sha": "6157ffe6de3c5ed5f0c70e14475272a530c8630a",
+              "at": "2027-01-01T03:37:39.220Z"
+            }
+          ],
+          "evaluatorTaskId": "task_uAh712kQgR4u",
+          "evaluatorTaskIdentifier": "T-310",
+          "verificationRound": 1,
+          "mergeSha": "6157ffe6de3c5ed5f0c70e14475272a530c8630a",
+          "receipt": ".loop/evaluations/F-079-a1-6157ffe6de3c.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-079 a1: PASS at 6157ffe6de3c5ed5f0c70e14475272a530c8630a. Plus menu uploads files: picker, POST /api/v1/files chips, per-conversation retention, send saves files ids and shows names; composer otherwise as before\n\n# F-079 evaluation notes — candidate 6157ffe6de3c5ed5f0c70e14475272a530c8630a\n\n## Verdict: pass (pending the verdict command's rerun of the acceptance commands)\n\n## How the real product was exercised\n\n- Candidate built unmodified from the clean worktree `.loop/worktrees/F-079-a1` at\n  6157ffe6de (`GOPROXY=off go build -o /tmp/f079-eval/lobehub-desktop ./cmd/lobehub-desktop`);\n  mygo-automation built from the same MyGo v1.0.0-beta.19.\n- Ran the native app in a private headless niri desk `f079` (1920x1080), isolated HOME/XDG dirs,\n  private gnome-keyring Secret Service on the desk bus, `MYGO_AUTOMATION`,\n  `LOBEHUB_DESKTOP_AUTH_URL_FILE`; driven with mygo-automation snapshot/press/fill/click/wait/\n  screenshot and the desk's own Wayland keyboard (`wtype`) for the GTK file dialog.\n- Server: evaluator-owned stand-in built from the candidate's unchanged\n  `internal/session/sessiontest` package (package main, 127.0.0.1:18079) plus HTTP controls:\n  workspaces \"Acme\", agents \"Researcher\" (agt-1) / \"Writer\" (agt-2), topics t-1 \"First chat\",\n  t-2 \"Second chat\", t-3 \"Third chat\", t-w1 \"Writer chat\", seeded messages, and the candidate's\n  own POST /api/v1/files route (multipart parse, `{success:true,data:{file:{id:name-derived,\n  name,size,url,fileType}}}`); controls fail_files/hold_files/release_files/require_files_token,\n  and /__state dumps tRPC inputs, files requests, chat bodies.\n- Signed in through the real Settings -> Server URL http://127.0.0.1:18079 -> Sign in OIDC\n  handoff/token flow; keyring stored the tokens.\n- Evidence: /tmp/f079-eval/snap-*.txt, act-*.txt, shot-*.png (menu, dialog, select-all, uploading,\n  uploaded chips), state-after-send.json, server.log.\n\n## Observed product checks (all passed)\n\n1. Plus button in the composer action row, left end: `[button] \"Add files, tools, and more\n   context…\" key=chat-plus` at bounds x=531 (then Clear x=757, Model x=787, Send x=865);\n   icon is a plus glyph in the screenshot. It is the first control of the row.\n2. Plus opens a menu below the button: `[popup] key=chat-plus-menu` at y=972.6 (button bottom\n   970.6) with `[button] \"Upload file or image\" key=chat-plus-upload` (FileUp icon). Screenshot\n   shot-01-plus-menu.png shows the dropdown.\n3. Menu closes on Escape (snapshot: popup + item gone, chat-plus no longer expanded) and on a\n   click outside (click at 700,300 closed it; focus left the Message field as expected);\n   choosing the item closes the menu before the picker opens (no chat-plus-menu in snapshots\n   once the dialog appeared).\n4. Choosing Upload file or image opened the system file picker: niri showed a new focused window\n   \"Upload file or image\" (GTK file dialog); Ctrl+L location entry accepted a path; Ctrl+A\n   selected all three files at once (multiple selection works); screenshot shot-05.\n5. Dismissing the picker (Escape) closed the dialog and changed nothing: chips unchanged\n   (notes.txt, picture.png), no error line.\n6. Uploads: choosing notes.txt, picture.png, report.md made three POST /api/v1/files multipart\n   `file` parts with the exact file bytes (20/17/12 bytes) and `Authorization: Bearer access-1`.\n   The server's answer's file id/name was used (received file ids `file-notes.txt` etc.).\n7. In-flight chips: with hold_files the composer showed `[list] \"Uploads\"` above the Message field\n   with a chip per file: name + \"Uploading…\" and NO remove button (shot-06, snap-06).\n8. After release: chips show the uploaded name with a Remove button `key=chat-upload-remove-<seq>`\n   named \"Remove <name>\" (chat-upload-remove-1/-2/-3), no error line (shot-07).\n9. Remove: pressing `chat-upload-remove-2` dropped picture.png's chip and left the other two\n   chips (notes.txt, report.md) in place.\n10. Re-upload through the real dialog (Ctrl+L -> full path -> Return) added picture.png again\n    as a new chip (seq 4) with its Remove button.\n11. Send with uploaded files: message.createMessage posted\n    `{\"role\":\"user\",\"content\":\"Please read my notes\",\"files\":[\"file-notes.txt\",\"file-report.md\",\n    \"file-picture.png\"],...}` — the ids of exactly the completed uploads, in chosen order;\n    the assistant save carried no files; topic.createTopic preceded it.\n    UI: the sent user message shows \"Please read my notes\" with notes.txt / report.md /\n    picture.png listed under it; composer and chips cleared after send.\n12. Chat stream body unchanged: captured POST /webapi/chat/openai body\n    `{\"model\":\"gpt-4o\",\"provider\":\"openai\",\"messages\":[{\"role\":\"system\",\"content\":\"You are\n    helpful.\"},{\"role\":\"user\",\"content\":\"Please read my notes\"}],\"temperature\":1,\"stream\":true}`\n    — no files field, same shape as before.\n13. Failure path: fail_files 500 \"the file store is down\"; uploading picture.png removed its\n    chip and showed `[text] key=chat-upload-error` \"Could not upload picture.png: HTTP 500\n    Internal Server Error: internal_error: the file store is down\"; the existing notes.txt chip\n    stayed. A later upload cleared the error line.\n14. 401 refresh + retry: require_files_token=access-2; the upload sent Bearer access-1 (401),\n    POST /oidc/token grant_type=refresh_token refresh_token=refresh-1, retried with\n    Bearer access-2 and succeeded (chip shown, no error line).\n15. Per-conversation retention (in memory): uploaded notes.txt in the conversation of the\n    just-created topic t-new-1; switched to \"First chat\" (no Uploads list), uploaded report.md\n    there; switched back to t-new-1 -> notes.txt chip restored (same seq); switched to\n    \"Second chat\" -> no chips. drafts.json at $XDG_CONFIG_HOME/LobeHub/drafts.json contained\n    only draft text (`{}` then the one text draft), never file names/paths/ids.\n16. Sending clears only the sent conversation's files: after uploading report.md in t-2 and\n    sending \"Second with file\" (createMessage files [\"file-report.md\"], names shown under the\n    message), chips for t-2 cleared; switching to t-new-1 still showed notes.txt + picture.png.\n17. Clearing the conversation (F-078) clears its files: in \"First chat\" with report.md chip,\n    Clear -> dialog -> OK removed t-1 from the list, returned to new chat with no Uploads list;\n    switching to t-new-1 still showed notes.txt + picture.png. Server topics: t-1 gone.\n18. Composer disabled state: with hold_messages while selecting \"Third chat\", the Message field,\n    Plus (chat-plus), Clear and Send were all `disabled`; pressing the disabled Plus opened no\n    menu; after release the Plus was enabled again.\n19. Zero state / no files: before any upload the composer rendered Message, Plus, Clear, Model\n    (GPT-4o), Send; sending \"No files here\" in \"Second chat\" posted message.createMessage with\n    NO `files` key (omitempty), reply streamed and saved normally; drafts round-tripped with\n    uploads (\"draft with uploads\" + chips restored together).\n20. Drafts + uploads: typed \"draft with uploads\" in t-new-1, switched to \"Third chat\" (composer\n    empty, no chips), back -> text draft and both chips restored.\n\n## Invariants / non-product checks\n\n- Diff is 15 files, all under apps/desktop-mygo (none outside). Line counts: chat_upload.go 697,\n  chat_upload_test.go 961, sessiontest/files.go 184, history/files_test.go 58, chat.go 1176,\n  sessiontest/sessiontest.go 1116 — all ≤1200. No t.Skip/SkipNow in added files.\n- ui.Tester tests exist in internal/shell (chat_upload_test.go: plus button, menu open/close,\n  uploads chip/remove, failure, 401, per-conversation, send files+names, clear, agent switch,\n  zero state, disabled plus) and history/files_test.go.\n- Acceptance commands (go build/vet/test/gofmt, greps) left to `agent-loop verdict`; not re-run\n  here. Note: /tmp/f079-test.log records a failure at 22:36:09 in an intermediate draft; the\n  candidate commit is 22:37:02 and the test file was edited at 22:36:21, so that log is not the\n  candidate — the verdict command reruns the suite at the exact SHA.\n- Static analysis not run by the evaluator.\n\n## Limitations / observations outside the contract\n\n- Exercised against the evaluator-owned stand-in built from the candidate's own sessiontest\n  (real binary, real OIDC flow, keyring, generated REST clients, HTTP/tRPC, native UI and the\n  real GTK file dialog), not the live chat.veryshiny.net server.\n- The GTK file dialog was driven with the desk's Wayland virtual keyboard (wtype); the\n  picker's own buttons were not clicked with the pointer.\n- After a save with files, switching away and back reloads the message from message.getMessages:\n  the app's history parser has no files field, so the reloaded message shows only its text\n  (the attachment names show right after send, as the contract requires). History parsing was\n  not in the contract's provides; noted only.\n- macOS/Windows not exercised (Linux-only verification per spec).\n Landed as 6157ffe6de3c5ed5f0c70e14475272a530c8630a.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "afd3ea6ff561ae1c1a1b5e6020603b21fabe52e0837df4f1114028953bd0a20b",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-080",
+      "title": "Chat: show a saved message's attachments on reload (fileList)",
+      "description": "LobeHub message.getMessages returns each message's attachments in fileList: ChatFileItem[] (id, name, url, size, type...) — UIChatMessage.fileList. App: internal/history's message parser reads fileList into the message model; loaded user/assistant messages render their attachment names under the text in the same way F-079 shows them right after sending, in the given order; no fileList = unchanged; edit/delete still work; sessiontest returns fileList for saved/seeded attachments (id + name).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-080.json",
+      "branch": "feature/F-080-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T03:49:57.108Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }

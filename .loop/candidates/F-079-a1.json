@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "feature": "F-079",
+  "attempt": 1,
+  "attemptId": "F-079-a1",
+  "base": "164fe93950b1215dc06ce2156eb946018b1ff355",
+  "head": "6157ffe6de3c5ed5f0c70e14475272a530c8630a",
+  "branch": "feature/F-079-a1",
+  "contractHash": "afd3ea6ff561ae1c1a1b5e6020603b21fabe52e0837df4f1114028953bd0a20b",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/history/files_test.go",
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/history/save.go",
+    "apps/desktop-mygo/internal/session/sessiontest/files.go",
+    "apps/desktop-mygo/internal/session/sessiontest/save.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/auth.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_clear.go",
+    "apps/desktop-mygo/internal/shell/chat_composer.go",
+    "apps/desktop-mygo/internal/shell/chat_save.go",
+    "apps/desktop-mygo/internal/shell/chat_upload.go",
+    "apps/desktop-mygo/internal/shell/chat_upload_test.go",
+    "apps/desktop-mygo/internal/shell/drafts.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/files_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/save.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/files.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/save.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/auth.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_clear.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_composer.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_save.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_upload.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_upload_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/drafts.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T03:37:33.583Z"
+}

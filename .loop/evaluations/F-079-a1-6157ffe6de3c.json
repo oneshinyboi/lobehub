@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-079",
+  "attempt": 1,
+  "attemptId": "F-079-a1",
+  "round": 1,
+  "sha": "6157ffe6de3c5ed5f0c70e14475272a530c8630a",
+  "base": "164fe93950b1215dc06ce2156eb946018b1ff355",
+  "contractHash": "afd3ea6ff561ae1c1a1b5e6020603b21fabe52e0837df4f1114028953bd0a20b",
+  "changedFiles": "A\tapps/desktop-mygo/internal/history/files_test.go\nM\tapps/desktop-mygo/internal/history/history.go\nM\tapps/desktop-mygo/internal/history/save.go\nA\tapps/desktop-mygo/internal/session/sessiontest/files.go\nM\tapps/desktop-mygo/internal/session/sessiontest/save.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_clear.go\nM\tapps/desktop-mygo/internal/shell/chat_composer.go\nM\tapps/desktop-mygo/internal/shell/chat_save.go\nA\tapps/desktop-mygo/internal/shell/chat_upload.go\nA\tapps/desktop-mygo/internal/shell/chat_upload_test.go\nM\tapps/desktop-mygo/internal/shell/drafts.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2027-01-01T03:48:25.511Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'chat-plus' apps/desktop-mygo/internal/shell",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'FilesCreate' apps/desktop-mygo/internal/shell",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-079-a1-6157ffe6de3c.log"
+}
