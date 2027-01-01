@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "feature": "F-075",
+  "attempt": 1,
+  "attemptId": "F-075-a1",
+  "base": "785b56c0df052bafa82f215b7fc23725f327d5bf",
+  "head": "43e77f4b6296ae951d4cc9573492d0ed969d9834",
+  "branch": "feature/F-075-a1",
+  "contractHash": "99056f040333040ecfffc6ac662d8e202dd0b583d81a126f35f5d68d3e186799",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_composer.go",
+    "apps/desktop-mygo/internal/shell/chat_continue_test.go",
+    "apps/desktop-mygo/internal/shell/chat_history_test.go",
+    "apps/desktop-mygo/internal/shell/chat_model.go",
+    "apps/desktop-mygo/internal/shell/chat_model_test.go",
+    "apps/desktop-mygo/internal/shell/chat_test.go",
+    "apps/desktop-mygo/internal/shell/chat_topic_model.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_composer.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_continue_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_history_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_model.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_model_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_topic_model.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T01:51:10.789Z"
+}

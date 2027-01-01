@@ -4939,13 +4939,65 @@
       "id": "F-075",
       "title": "Chat composer: LobeHub layout — model chip by Send, drop the placeholder context field",
       "description": "LobeHub parity (MainChatInput: rightActions model next to Send): move the model control from the chat header into the composer action row as a chip before Send; remove the placeholder Add context TokenField and its unused chatTokens signal. Tests updated; model behaviour unchanged.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-075.json",
       "branch": "feature/F-075-a1",
       "origin": {
         "stampedAt": "2027-01-01T01:46:26.621Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-075-a1",
+          "number": 1,
+          "base": "785b56c0df052bafa82f215b7fc23725f327d5bf",
+          "branch": "feature/F-075-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-075-a1",
+          "contractHash": "99056f040333040ecfffc6ac662d8e202dd0b583d81a126f35f5d68d3e186799",
+          "state": "landed",
+          "createdAt": "2027-01-01T01:46:28.575Z",
+          "implementTaskId": "task_oUsT7VSmkbjt",
+          "implementTaskIdentifier": "T-286",
+          "head": "43e77f4b6296ae951d4cc9573492d0ed969d9834",
+          "candidate": ".loop/candidates/F-075-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_jICMadHzWYO7",
+              "taskIdentifier": "T-288",
+              "sha": "43e77f4b6296ae951d4cc9573492d0ed969d9834",
+              "at": "2027-01-01T01:51:15.938Z"
+            }
+          ],
+          "evaluatorTaskId": "task_jICMadHzWYO7",
+          "evaluatorTaskIdentifier": "T-288",
+          "verificationRound": 1,
+          "mergeSha": "43e77f4b6296ae951d4cc9573492d0ed969d9834",
+          "receipt": ".loop/evaluations/F-075-a1-43e77f4b6296.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-075 a1: PASS at 43e77f4b6296ae951d4cc9573492d0ed969d9834. Composer action row now shows the model chip (display name / No model configured, accessible name Model, key chat-model) directly before Send/Stop and it opens the model picker; the header Model control and the Add context TokenField are gone; send/enter/stop/retry and model pick (per-agent override, per-topic pin, busy/error) verified unchanged on the running native app.\n\n# F-075 evaluation notes — candidate 43e77f4b6296ae951d4cc9573492d0ed969d9834\n\n## Verdict: pass\n\n## How the product was exercised\n\n- Built the candidate app unmodified from the detached attempt worktree at the exact SHA\n  (`.loop/worktrees/F-075-a1`, HEAD `43e77f4b6296ae951d4cc9573492d0ed969d9834`):\n  `GOPROXY=off go build -o /tmp/f075-eval/lobehub-desktop ./cmd/lobehub-desktop` (ok).\n- Ran it in a private headless niri desk `f075eval` (1600x1000, own Wayland/bus/AT-SPI),\n  isolated XDG dirs/HOME under `/tmp/f075-eval`, a private gnome-keyring Secret Service on the\n  desk bus, `MYGO_AUTOMATION=/tmp/f075-eval/mygo.sock`, `LOBEHUB_DESKTOP_AUTH_URL_FILE` set,\n  driven with `/tmp/mygo-automation` (`snapshot`/`press`/`fill`/`key`/`screenshot`).\n- Server: evaluator-owned stand-in built from the candidate's own `internal/session/sessiontest`\n  package (copied to /tmp as package main + HTTP control wrapper), on `127.0.0.1:18075`.\n  Seeded workspace `Acme`; agents `Researcher` (openai/gpt-4o, system role) and `Plain`\n  (no model/provider); topics `t-saved` \"Planning the launch\", `t-other` \"Other notes\",\n  `t-pinned` \"Pinned chat\" (model deepseek-v4-pro, provider deepseek), `t-plain` \"Plain notes\";\n  messages for each; chat stream \"Streamed reply answer.\".\n- Signed in via Settings -> Server URL `http://127.0.0.1:18075` -> Sign in (real OIDC\n  handoff + token flow; tokens in the private keyring). Signed out and in once more to check\n  overrides clearing.\n\n## Observed product checks (all passed)\n\n1. **Goal — model chip next to Send in the composer action row.** New chat for Researcher:\n   header shows only heading \"Researcher\" (no Model control); the composer action row has one\n   button accessible name \"Model\", key `chat-model`, visible text \"GPT-4o\" (catalog display\n   name), directly left of \"Send\" — snapshot JSON bounds chip x=759.8 w=98.1 y=866.2, Send\n   x=865.9 y=865.2 (8 px gap, same row; Message textarea above at y=826.4).\n   Screenshot `shot-01-newchat.png`.\n\n2. **Goal — the chip opens the model picker.** Clicking the chip opens a popup with focused\n   \"Search models\" field, \"104 matches — type to narrow\" (key `model-matches`), list \"Models\"\n   with exactly 50 rows ordered by provider then display name; typing \"deepseek v4 pro\"\n   filters to the `DeepSeek V4 Pro DeepSeek` row; clicking the chip again closes the popup.\n   Picking the row closes the picker and the chip text becomes \"DeepSeek V4 Pro\"\n   (`shot-02-picked.png`). Picker search/cap/caption matches F-065's behaviour.\n\n3. **Goal — the empty Add context placeholder is gone.** No context TokenField, no \"Context\"\n   field and no \"Add context\" text in any chat view (new chat, selected conversation,\n   streaming, picker open, Plain agent; snapshots `snap-01..60`). The base composer had\n   `ui.TokenField(..., Placeholder(\"Add context\"), Label(\"Context\"))`; the candidate composer\n   has only the Message textarea and the chip + Send/Stop row. `Add context` survives only in\n   tests as negative assertions; `chatTokens` is absent from non-test code and in the base was\n   bound only to that TokenField (verified with `git grep` on 785b56c0df).\n\n4. **Chip label rules.** Agent model -> \"GPT-4o\"; picks -> \"DeepSeek V4 Pro\", \"GPT-6 Astra\",\n   \"GPT-5.6 Luna\", \"GPT-5.6 Sol\"; agent with no model (Plain) -> \"No model configured\";\n   accessible name always \"Model\", key `chat-model`; exactly one node labelled \"Model\" in the\n   whole tree, none in the header band.\n\n5. **Disabled states.** While a reply streams (`hold_chat`) the chip is disabled and Stop\n   (key `chat-stop`) replaces Send directly to its right (`shot-03-streaming.png`). While the\n   composer is disabled during \"Loading messages…\" (`hold_messages`) the chip and textarea\n   are disabled; after the \"Could not load messages: … the topic store is down\" failure the\n   chip stays disabled with Retry; clearing and pressing Retry loads and re-enables the chip.\n   Also disabled while `topic.updateTopicModel` is in flight (`hold_update_topic_model`;\n   `shot-04-model-busy.png`).\n\n6. **Header no longer shows a Model control.** Every chat view (new chat, selected\n   conversation, Plain agent, streaming) has only the heading in the header row; the single\n   Model control is the composer chip (geometry: no node labelled Model above y=200).\n\n7. **Existing composer behaviour unchanged.** Send disabled when empty / enabled after typing;\n   Enter sends (\"Enter test\"); streamed replies appear; Stop during a stream aborts the chat\n   request (stand-in `chatAborts` 1), brings Send back and re-enables the chip; Stop before\n   any delta removes the empty assistant row (chatAborts 2); a 500 chat failure shows\n   \"Could not send the message: HTTP 500 Internal Server Error: ProviderBizError: the provider\n   is down\" (key `chat-error`) with Retry, and Retry re-sends and streams; message persistence\n   (`topic.createTopic`, `message.createMessage`) still happens; saved-topic history loads as\n   before.\n\n8. **Existing model behaviour unchanged — F-065 per-agent override.** In a new chat with no\n   topic, picking DeepSeek V4 Pro sent no `topic.updateTopicModel`; send posted\n   `/webapi/chat/deepseek` with `{\"model\":\"deepseek-v4-pro\",\"provider\":\"deepseek\",...}` and\n   `topic.createTopic` carried model/provider `deepseek-v4-pro/deepseek`; reopening Researcher's\n   new chat showed its override \"GPT-6 Astra\"; Plain kept its own \"GPT-5.6 Sol\" (per-agent\n   separation); after Sign out + Sign in, Researcher's new chat showed \"GPT-4o\" again.\n\n9. **Existing model behaviour unchanged — F-073 per-conversation pin.** Selecting \"Pinned\n   chat\" shows its pinned \"DeepSeek V4 Pro\" although the agent override is \"GPT-6 Astra\";\n   a no-pin topic falls back to the override. Picking GPT-5.6 Sol in the open new-chat topic\n   t-new-1 sent `topic.updateTopicModel {id:t-new-1, model:gpt-5.6-sol, provider:openai}`,\n   disabled the chip in flight, then showed \"GPT-5.6 Sol\"; the next send used\n   `/webapi/chat/openai` gpt-5.6-sol. With `fail_update_topic_model` 500 \"the model store is\n   down\", picking showed the red line \"Could not update the model: trpc error\n   INTERNAL_SERVER_ERROR (HTTP 500) topic.updateTopicModel: the model store is down\"\n   (key `chat-model-error`) and kept \"GPT-6 Astra\"; after clearing the failure, picking\n   GPT-5.6 Luna succeeded, the error line disappeared and the chip became \"GPT-5.6 Luna\".\n   Switching to \"Other notes\" and reopening \"Planning the launch\" showed \"GPT-5.6 Luna\"\n   (persisted on the server row) and its send used gpt-5.6-luna.\n\n10. **No-model agent.** Plain's new chat chip reads \"No model configured\"; typing leaves Send\n    disabled; picking GPT-5.6 Sol clears it, enables Send (blue), sends\n    `/webapi/chat/openai` gpt-5.6-sol and creates t-new-2 pinned gpt-5.6-sol/openai.\n\n## Scope / hygiene\n\n- `git diff --name-status 785b56c0df..43e77f4b62`: 9 files, all under `apps/desktop-mygo`\n  (`internal/shell/{chat,chat_composer,chat_model,chat_topic_model,shell}.go` + 4 modified\n  existing `*_test.go`); no deleted files, no `t.Skip`, no go.mod/go.sum, no server/web/\n  Electron/catalog/contract change.\n- Acceptance commands (`go build/vet/test/gofmt`, two greps) left to `agent-loop verdict`.\n- No bypass seen: real product binary, real HTTP/OIDC/SSE, no skipped tests, no disabled auth.\n\n## Limitations\n\n- Exercised against an evaluator-owned stand-in built from the candidate's `sessiontest`\n  package (OIDC handoff/token, REST, tRPC, SSE), not the live `chat.veryshiny.net` account;\n  the real binary, OIDC flow, keyring, HTTP client and native UI were exercised.\n- Branch/pin/load-more/translate were only seen present and untouched (buttons/lists in the\n  snapshots and server state); they are outside the diff and covered by the Go tests the\n  verdict reruns.\n- macOS/Windows not exercised (Linux-only verification per spec).\n\n## Teardown\n\n- App PID, fakeserver PID and private keyring daemon killed by exact PID;\n  `niri-computer-use desk stop f075eval` -> desk list `[]`; no `/tmp/f075-eval` processes left;\n  user's Electron LobeHub (PID 1777533) untouched.\n Landed as 43e77f4b6296ae951d4cc9573492d0ed969d9834.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "99056f040333040ecfffc6ac662d8e202dd0b583d81a126f35f5d68d3e186799",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-076",
+      "title": "Chat composer: keep a draft per conversation, [Draft] hint on conversation rows",
+      "description": "LobeHub keeps the composer's unsent text per conversation (src/features/ChatInput/draftStorage.ts, hooks/useChatInputDraft.ts: drafts keyed by the conversation, debounced save, swapped when the conversation changes, removed when emptied or sent, MAX_DRAFTS 50; the topic list shows a red [Draft] prefix from useHasDraft in AgentSidebar/Topic/List/Item). Native app: one draft per conversation (the agent's new chat and each saved topic), saved on switch, restored on return, cleared on send or empty text, drafts.json in the user-data directory next to config.json, red [Draft] hint before the title of conversation rows holding a draft.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-076.json",
+      "branch": "feature/F-076-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T02:09:31.297Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
