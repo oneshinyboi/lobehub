@@ -2,17 +2,17 @@
 
 The native LobeHub desktop app: a Go module on
 [MyGo](https://github.com/egoist/mygo) `v1.0.0-beta.19` whose window is drawn
-with MyGo's native `ui` package, with one `ui.WebView` leaf for the Browser
-section.
+with MyGo's native `ui` package, with one window-level `ui.WebView` leaf for
+the conversation working panel's Browser tab.
 
 This is the programme's foundation slice: one native window titled `LobeHub`
 (1280×800 by default, no smaller than 960×600) showing the desktop shell — a
-left sidebar with the brand and the **Chats**, **Agents**, **Pages**,
-**Library**, **Browser** and **Settings** items, the selected section's
-content (LobeHub's Home surface in **Chats**, a header naming any other
-section), and the title bar's controls. Colours come from the window theme's
-palette, so the shell follows the system light and dark appearance through
-MyGo's default themes.
+left sidebar with the brand and the **Chats**, **Agents**, **Library** and
+**Settings** items, the selected section's content (LobeHub's Home surface in
+**Chats**, the Agents directory in **Agents**, the Docs surface in
+**Library**, the settings surface in **Settings**), and the title bar's
+controls. Colours come from the window theme's palette, so the shell follows
+the system light and dark appearance through MyGo's default themes.
 
 ## Run
 
@@ -37,23 +37,24 @@ title bar row (`chrome-bar`, `TitleBarHeight` = 38 as the Electron app's
 `TITLE_BAR_HEIGHT`): the brand `LobeHub` at the left and the controls at the
 right. **Back** (`ArrowLeft`) and **Forward** (`ArrowRight`) walk the app's
 view history — every view change (the sidebar section, an agent's chat, a
-selected conversation or chat tab, the Browser) is recorded, the buttons are
-disabled when there is no entry in that direction, and a new navigation
-after going back discards the views ahead. A closed conversation's views
-leave the history with its tab, the New chat tab a first send claims becomes
-the created conversation's entry, and navigation skips a view that can no
-longer be shown, so an enabled Back or Forward always changes the view.
-**Reload** re-reads the current
-view's data as opening it does: a chat conversation's conversations and its
-selected conversation's messages from the server, the agents list in the
-Agents view, the page in the Browser view, and nothing in the views with no
-server data. **Zoom out**, the level text (e.g. `100%`) and **Zoom in** step
-the window's zoom through LobeHub's steps (100 → 110 → 125 → 150 → 175 →
-200, and 100 → 90 → 80 → 75 → 67 → 50); clicking the level resets it to
-100%, the zoom scales the native UI and stays across view changes. The OS
-window title is `<tab title> · LobeHub` while the chat view has an active
-conversation tab with a title (a conversation's title or `New chat`), and
-bare `LobeHub` otherwise, as LobeHub's `useDesktopDocumentTitle` writes it.
+selected conversation or chat tab, the Docs surface's place) is recorded,
+the buttons are disabled when there is no entry in that direction, and a new
+navigation after going back discards the views ahead. A closed conversation's
+views leave the history with its tab, the New chat tab a first send claims
+becomes the created conversation's entry, and navigation skips a view that
+can no longer be shown, so an enabled Back or Forward always changes the
+view. **Reload** re-reads the current view's data as opening it does: a chat
+conversation's conversations and its selected conversation's messages from
+the server, the agents list in the Agents view, the Docs surface's lists in
+the Library view, and nothing in the views with no server data; a
+conversation's Browser tab reloads its page with its own Reload control.
+**Zoom out**, the level text (e.g. `100%`) and **Zoom in** step the window's
+zoom through LobeHub's steps (100 → 110 → 125 → 150 → 175 → 200, and 100 →
+90 → 80 → 75 → 67 → 50); clicking the level resets it to 100%, the zoom
+scales the native UI and stays across view changes. The OS window title is
+`<tab title> · LobeHub` while the chat view has an active conversation tab
+with a title (a conversation's title or `New chat`), and bare `LobeHub`
+otherwise, as LobeHub's `useDesktopDocumentTitle` writes it.
 
 ## Sign in
 
@@ -199,9 +200,8 @@ The **header** shows the workspace (its avatar tile and the name from
 out. Without a workspace (signed out) the header shows the brand `LobeHub`.
 
 Every section row shows its Lucide icon before its label — Home for Chats,
-Bot for Agents, FilePen for Pages, LibraryBig for Library, Globe for Browser
-and Settings for Settings — and the selected section stays highlighted;
-clicking a row switches to that section.
+Bot for Agents, LibraryBig for Library and Settings for Settings — and the
+selected section stays highlighted; clicking a row switches to that section.
 
 Under the sections, while signed in, the **Favorites / Agents / Recents** area
 lists the workspace's agents from the loaded agent list:
@@ -317,30 +317,62 @@ A non-2xx JSON error (`error.message` / `errorType`) or a stream error shows
 an error line under the last message and re-enables Send. Signing out clears
 the open chat, and tokens never appear in files, logs or the window.
 
-## Browser
+## Working panel (Overview and Browser)
 
-The **Browser** section is one browser tab: a native chrome row with
-**Back**, **Forward** and **Reload**, an address field (`ui.TextInput`,
-labelled Address) and a **Go** button (Enter in the field navigates too),
-above a `ui.WebView` of the window's web view filling the rest of the
-section. A new `*mygo.WebView` is made from the window
-(`win.NewWebView(mygo.WebViewOptions{})`) for the shell and destroyed with
-the window; switching to another section hides the element while keeping the
-page, and returning shows it again. Typing an address and pressing Go or
-Enter loads it: text without a scheme gets `https://` in front, an explicit
-`http://` or `https://` is used as given, and an empty address does nothing.
-After navigation the address field shows the page's current URL and the
-page's title shows under the chrome. The chrome drives the page through a
-small `page` interface (`LoadURL`, `GoBack`, `GoForward`, `Reload`, `URL`,
-`Title`), so the shell tests run headlessly with a fake page and a
-`ui.TestWebView`.
+An open conversation's right-hand working panel, LobeHub's
+`AgentWorkingSidebar`, sits beside the message column: a bordered, rounded
+340 DIP column holding a tab strip — the **Overview** tab and the **Browser**
+tab (Globe2, label `Browser`) — beside a **Close panel** control, with the
+active tab's content under it. The chat header's right end carries the
+**Overview** toggle, pressed while the panel renders (it opens the panel on
+the Overview tab, or closes it), and, while the panel is not rendered, the
+**Working panel** button, which opens the panel on the tab it last had. The
+panel renders only while the message column keeps LobeHub's 300 DIP minimum
+beside it — from a 1200 DIP window up, since the sidebar, the conversations
+column, the gaps, the padding and the 340 DIP panel take 900 DIP — and below
+that the user's choice is kept, so the panel returns when the window widens.
 
-## Library and Pages (Docs)
+The **Overview** tab shows the Overview heading over LobeHub's empty state:
+`Ready to work` and `Workspace activity and outputs will appear here as the
+agent works.`
 
-The **Pages** and **Library** sections open LobeHub's Docs surface — the
-resource manager where pages and knowledge live: a Docs sidebar on the left,
-beside the shell's own sidebar, and the selected place's content pane on the
-right. The old placeholder texts are gone.
+The **Browser** tab is LobeHub's browser panel for the conversation: a
+toolbar of **Back**, **Forward**, **Reload** (which becomes **Stop loading**
+while the page loads), an address field (`ui.TextInput`, labelled Address,
+placeholder `Search or enter address`, Enter navigates) and **Open in system
+browser**, above the page in the window's web view or, before any page is
+opened, LobeHub's empty state — `Start browsing` over `Enter an address or
+search above to open a page`; a load error shows a line under the toolbar.
+Typing an address and pressing Enter loads it: an explicit `http://` or
+`https://` URL or `about:blank` is used as given, a local address
+(`localhost`, a `127.x` address or `[::1]`, with an optional port and path)
+gets `http://`, text with spaces or no dot is a Bing search, anything else
+gets `https://` in front, and an empty address does nothing. **Open in
+system browser** hands the page's current URL to the system browser.
+
+Each conversation keeps its own browser state — the address, the visited
+URLs, its Back and Forward history and any load error; Back and Forward walk
+that conversation's history, a redirect replaces the entry asked for and a
+link click on the page adds a new one — and a draft's browser state is left
+behind when its first send creates the topic, so the next new chat starts
+empty. The shell keeps one browser page and one web view per window: a new
+`*mygo.WebView` is made from the window
+(`win.NewWebView(mygo.WebViewOptions{})`) when a conversation first shows its
+Browser tab and destroyed with the window (signing out drops it). Every
+conversation shares that one page, because MyGo 1.0.0-beta.19 on Linux paints
+only the first live web view of a window: showing a conversation that has
+opened a page re-loads its URL, and one with none shows the empty state. The
+chrome drives the page through a small `page` interface (`LoadURL`, `Reload`,
+`Stop`, `URL`, `IsLoading`), with an optional `pageEvents` (`OnChange`) it
+follows for navigation and load changes, so the shell tests run headlessly
+with a fake page and a `ui.TestWebView` (`SetBrowserFactory`).
+
+## Library (Docs)
+
+The **Library** section opens LobeHub's Docs surface — the resource manager
+where pages and knowledge live: a Docs sidebar on the left, beside the
+shell's own sidebar, and the selected place's content pane on the right. The
+old placeholder texts are gone.
 
 The **Docs sidebar** is headed by the breadcrumb **Library** (common
 `tab.resource`: the home glyph, a chevron and "Library") over the section menu,
@@ -372,10 +404,10 @@ Opening the Docs surface while signed in loads the lists; a failed load shows
 the error with **Retry** in the sidebar, **Reload** in the title bar re-reads
 the lists, and signing out clears them.
 
-The **Library** row lands on the **Knowledge bases** section and the
-**Pages** row on the **Docs home** (LobeHub's PagesToDocsRedirect sends
-`/page` to `/resource`). The content pane heads the selected place and shows
-its body:
+The **Library** row lands on the **Knowledge bases** section — Library is
+the single entry to the Docs surface (LobeHub's `PagesToDocsRedirect` sends
+the old `/page` paths to `/resource`). The content pane heads the selected
+place and shows its body:
 
 - **Knowledge bases** — the gallery: the server's knowledge bases as
   LobeHub's `LibraryCard` cover cards, in server order — a cover tinted with
@@ -390,5 +422,5 @@ yet`) when there are none. The list API's items carry no count fields, so
 
 Selecting a Docs section, a list row or a card switches the content pane and
 records a view: the title bar's **Back** and **Forward** walk through the
-visited places, and switching between the Library and Pages rows lands on
-each one's starting section again.
+visited places, and choosing the Library row again lands on the **Knowledge
+bases** section again.
