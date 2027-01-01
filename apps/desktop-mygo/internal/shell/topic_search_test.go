@@ -216,12 +216,13 @@ func TestShellTopicSearchEnterReplacesRowsAndRendersThemNormally(t *testing.T) {
 	if field, ok := searchField(f.tt); !ok || field.Value != "weekly" {
 		t.Errorf("search field while the search is in flight = %+v (present %v), want present with its text", field, ok)
 	}
-	if f.tt.HasExactText("Release notes") || f.tt.HasExactText("Weekly sync") {
-		t.Errorf("result rows still shown while the second search loads; texts %q", f.tt.Texts())
+	if got := columnTitles(f.tt, []string{"Release notes", "Weekly sync"}); len(got) != 0 {
+		t.Errorf("result rows still shown while the second search loads: %q; texts %q", got, f.tt.Texts())
 	}
 	f.stub.ReleaseSearchTopics()
 	eventually(t, f.tt, "the second search results", func() bool {
-		return f.tt.HasExactText("Weekly sync") && !f.tt.HasExactText("Release notes") &&
+		return len(columnTitles(f.tt, []string{"Weekly sync"})) == 1 &&
+			len(columnTitles(f.tt, []string{"Release notes"})) == 0 &&
 			len(buttonsNamed(f.tt, "Rename")) == 1 && !f.tt.HasExactText("Loading conversations…")
 	})
 	reqs = trpcRequestsFor(f.stub, "topic.searchTopics")

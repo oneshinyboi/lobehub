@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
@@ -39,23 +40,50 @@ func draftFixture(t *testing.T, configure func(*sessiontest.Server)) *sessionFix
 }
 
 // waitConversations waits for the open chat's conversation rows titled
-// titles to show.
+// titles to show in the Conversations column, with the list no longer
+// loading: an open tab of the same name does not count, since the column
+// reloads — showing "Loading conversations…" — when a new chat's first send
+// creates its topic.
 func waitConversations(t *testing.T, f *sessionFixture, titles ...string) {
 	t.Helper()
-	eventually(t, f.tt, "the conversations", func() bool {
-		for _, title := range titles {
-			if !f.tt.HasExactText(title) {
-				return false
-			}
+	eventually(t, f.tt, "the conversations in the Conversations column", func() bool {
+		if f.tt.HasExactText("Loading conversations…") {
+			return false
 		}
-		return true
+		return len(columnTitles(f.tt, titles)) == len(titles)
 	})
 }
 
+// waitConversationColumn waits until the Conversations column shows the
+// history's loaded list: the history finished loading, the column shows one
+// row per loaded conversation with its title (or "No conversations yet"
+// when there are none) and no "Loading conversations…". A tab of the same
+// name, or a message of the same text, does not count as a row.
+func waitConversationColumn(t *testing.T, f *sessionFixture) {
+	t.Helper()
+	eventually(t, f.tt, "the Conversations column loaded", func() bool {
+		return f.sh.hist.State().TopicsStatus == history.Ready
+	})
+	topics := f.sh.hist.State().Topics
+	if len(topics) == 0 {
+		eventually(t, f.tt, "the empty Conversations column", func() bool {
+			return f.tt.HasExactText("No conversations yet") && !f.tt.HasExactText("Loading conversations…")
+		})
+		return
+	}
+	titles := make([]string, 0, len(topics))
+	for _, topic := range topics {
+		titles = append(titles, history.TopicTitle(topic.Title))
+	}
+	waitConversations(t, f, titles...)
+}
+
 // openConversation clicks the conversation row titled title and waits for
-// its messages and the enabled composer.
+// its messages and the enabled composer. It waits for the row to show in
+// the Conversations column first.
 func openConversation(t *testing.T, f *sessionFixture, title string) {
 	t.Helper()
+	waitConversations(t, f, title)
 	if err := f.tt.Click(title); err != nil {
 		t.Fatalf("click conversation %q: %v", title, err)
 	}
@@ -185,7 +213,8 @@ func TestShellChatDraftSavedOnSwitchAndRestored(t *testing.T) {
 
 // TestShellChatDraftsSeparatePerAgent checks that two conversations of one
 // agent and two agents' chats never share a draft, and closing and
-// reopening a chat keeps the drafts.
+// reopening a chat restores the agent's tabs — its conversation with its
+// draft — and keeps the new-chat draft.
 func TestShellChatDraftsSeparatePerAgent(t *testing.T) {
 	f := draftFixture(t, nil)
 	openChat(t, f, "Researcher")
@@ -221,8 +250,9 @@ func TestShellChatDraftsSeparatePerAgent(t *testing.T) {
 	}
 	typeComposer(t, f, "writer third draft")
 
-	// Reopening Researcher restores its new-chat draft and its saved
-	// conversation's [Draft] hint, without Writer's draft.
+	// Reopening Researcher restores its open tab — First chat, its
+	// conversation and draft — without Writer's draft; the New chat
+	// control brings back its new-chat draft.
 	if err := f.tt.Click("Back to agents"); err != nil {
 		t.Fatalf("click Back to agents: %v", err)
 	}
@@ -231,11 +261,18 @@ func TestShellChatDraftsSeparatePerAgent(t *testing.T) {
 		t.Fatalf("reopen Researcher: %v", err)
 	}
 	waitConversations(t, f, "First chat", "Second chat")
-	if got := composerValue(t, f); got != "researcher new draft" {
-		t.Errorf("Researcher's new-chat composer after reopening = %q, want %q", got, "researcher new draft")
+	if got := composerValue(t, f); got != "researcher first draft" {
+		t.Errorf("Researcher's restored tab composer after reopening = %q, want %q", got, "researcher first draft")
 	}
 	if n := draftHintCount(f.tt); n != 1 {
 		t.Errorf("Researcher's [Draft] hints after reopening = %d, want 1; texts %q", n, f.tt.Texts())
+	}
+	if err := f.tt.Click("New chat"); err != nil {
+		t.Fatalf("click New chat after reopening: %v", err)
+	}
+	f.tt.Frame()
+	if got := composerValue(t, f); got != "researcher new draft" {
+		t.Errorf("Researcher's new-chat composer after reopening = %q, want %q", got, "researcher new draft")
 	}
 	openConversation(t, f, "First chat")
 	if got := composerValue(t, f); got != "researcher first draft" {
@@ -246,7 +283,8 @@ func TestShellChatDraftsSeparatePerAgent(t *testing.T) {
 		t.Errorf("composer in Second chat = %q, want empty", got)
 	}
 
-	// Writer's saved conversation still holds its draft.
+	// Writer's restored tab is its saved conversation with its draft; its
+	// new chat is still empty.
 	if err := f.tt.Click("Back to agents"); err != nil {
 		t.Fatalf("click Back to agents: %v", err)
 	}
@@ -255,6 +293,13 @@ func TestShellChatDraftsSeparatePerAgent(t *testing.T) {
 		t.Fatalf("reopen Writer: %v", err)
 	}
 	eventually(t, f.tt, "Writer's conversations", func() bool { return f.tt.HasExactText("Third chat") })
+	if got := composerValue(t, f); got != "writer third draft" {
+		t.Errorf("Writer's restored tab composer after reopening = %q, want %q", got, "writer third draft")
+	}
+	if err := f.tt.Click("New chat"); err != nil {
+		t.Fatalf("click New chat after reopening: %v", err)
+	}
+	f.tt.Frame()
 	if got := composerValue(t, f); got != "" {
 		t.Errorf("Writer's new-chat composer after reopening = %q, want empty", got)
 	}

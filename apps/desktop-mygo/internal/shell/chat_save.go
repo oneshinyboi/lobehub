@@ -189,6 +189,7 @@ func (a *chatSaveAttempt) saveUser() string {
 				return
 			}
 			a.sh.chatSaveTopicId = id
+			a.sh.claimChatTab(id, a.userText)
 			if a.sh.hist != nil {
 				a.sh.hist.LoadTopics(a.agentId)
 			}

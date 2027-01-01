@@ -10,9 +10,12 @@ import (
 )
 
 // selectConversation clicks a conversation in the Conversations column and
-// waits until its messages show with an enabled Model control.
+// waits until its messages show with an enabled Model control. It waits for
+// the row to show in the column first: the column reloads — "Loading
+// conversations…" — while a new chat's first send creates its topic.
 func selectConversation(t *testing.T, f *sessionFixture, title, reply string) {
 	t.Helper()
+	waitConversations(t, f, title)
 	if err := f.tt.Click(title); err != nil {
 		t.Fatalf("click conversation %q: %v", title, err)
 	}

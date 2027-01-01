@@ -334,7 +334,8 @@ func TestShellChatEditAndDeleteWithFilesStillWork(t *testing.T) {
 		}
 	}
 	eventually(t, f.tt, "the removed message's saved copy", func() bool {
-		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 1
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 1 &&
+			len(f.stub.Messages("t-1")) == 2
 	})
 	if got := removeMessageIds(t, f.stub); !slices.Equal(got, []string{ids[0]}) {
 		t.Errorf("removal ids = %v, want [%s] (the message that carried the files)", got, ids[0])
@@ -381,7 +382,8 @@ func TestShellChatEditAndDeleteWithFilesStillWork(t *testing.T) {
 		t.Errorf("the edited message or its attachment is still shown; texts %q", f.tt.Texts())
 	}
 	eventually(t, f.tt, "the edited message's and reply's removals", func() bool {
-		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 3
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 3 &&
+			len(f.stub.Messages("t-1")) == 2
 	})
 	if got := removeMessageIds(t, f.stub); !slices.Equal(got, []string{ids[0], ids[2], ids[3]}) {
 		t.Errorf("removal ids = %v, want [%s %s %s] (the deleted message, then the edited message and its reply)",

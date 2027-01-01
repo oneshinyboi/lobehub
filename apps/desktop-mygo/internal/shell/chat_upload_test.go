@@ -817,7 +817,8 @@ func TestShellChatUploadsRestoredAcrossAgentSwitch(t *testing.T) {
 	chooseUpload(t, f)
 	waitUploadedChip(t, f, "third-chat.txt")
 
-	// Reopening Researcher restores Researcher's uploads, without Writer's.
+	// Reopening Researcher restores its active tab — First chat with its
+	// upload — without Writer's; its new chat keeps its own upload.
 	if err := f.tt.Click("Back to agents"); err != nil {
 		t.Fatalf("click Back to agents again: %v", err)
 	}
@@ -826,6 +827,18 @@ func TestShellChatUploadsRestoredAcrossAgentSwitch(t *testing.T) {
 		t.Fatalf("reopen Researcher: %v", err)
 	}
 	waitConversations(t, f, "First chat", "Second chat")
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Remove first.txt"); !ok {
+		t.Errorf("First chat's upload not restored on reopening Researcher; texts %q", f.tt.Texts())
+	}
+	for _, other := range []string{"new-chat.txt", "third.txt", "third-chat.txt"} {
+		if f.tt.HasExactText(other) {
+			t.Errorf("another conversation's upload %q shown in First chat; texts %q", other, f.tt.Texts())
+		}
+	}
+	if err := f.tt.Click("New chat"); err != nil {
+		t.Fatalf("click New chat after reopening Researcher: %v", err)
+	}
+	f.tt.Frame()
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Remove new-chat.txt"); !ok {
 		t.Errorf("Researcher's new-chat upload not restored; texts %q", f.tt.Texts())
 	}
@@ -839,7 +852,8 @@ func TestShellChatUploadsRestoredAcrossAgentSwitch(t *testing.T) {
 		t.Errorf("First chat's upload not restored; texts %q", f.tt.Texts())
 	}
 
-	// Writer's conversations keep their own uploads.
+	// Writer's restored tab is its saved conversation with its upload;
+	// its new chat keeps its own.
 	if err := f.tt.Click("Back to agents"); err != nil {
 		t.Fatalf("click Back to agents a third time: %v", err)
 	}
@@ -848,6 +862,16 @@ func TestShellChatUploadsRestoredAcrossAgentSwitch(t *testing.T) {
 		t.Fatalf("reopen Writer: %v", err)
 	}
 	eventually(t, f.tt, "Writer's conversations", func() bool { return f.tt.HasExactText("Third chat") })
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Remove third-chat.txt"); !ok {
+		t.Errorf("Third chat's upload not restored on reopening Writer; texts %q", f.tt.Texts())
+	}
+	if f.tt.HasExactText("third.txt") {
+		t.Errorf("Writer's new-chat upload shown in Third chat; texts %q", f.tt.Texts())
+	}
+	if err := f.tt.Click("New chat"); err != nil {
+		t.Fatalf("click New chat after reopening Writer: %v", err)
+	}
+	f.tt.Frame()
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Remove third.txt"); !ok {
 		t.Errorf("Writer's new-chat upload not restored; texts %q", f.tt.Texts())
 	}

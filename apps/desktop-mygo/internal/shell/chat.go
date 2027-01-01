@@ -314,6 +314,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.initChatClear()
 	sh.initChatUpload()
 	sh.initChatTypoBar()
+	sh.initChatTabs()
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is
@@ -366,6 +367,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	if sh.hist != nil {
 		sh.hist.LoadTopics(a.Id)
 	}
+	sh.restoreAgentTabs(a.Id)
 }
 
 // closeChat closes the open chat, saving the composer's draft under the
@@ -376,6 +378,7 @@ func (sh *Shell) closeChat() {
 		return
 	}
 	sh.storeComposerDraft()
+	sh.leaveChatTabs()
 	sh.cancelChatStream()
 	sh.chatAgent = chat.Agent{}
 	sh.chatAgentId = ""
@@ -439,6 +442,7 @@ func (sh *Shell) applyHistory(st history.State) {
 	sh.chatTopicsStatus.Set(st.TopicsStatus)
 	sh.chatTopicsError.Set(st.TopicsError)
 	sh.chatTopicsTotal.Set(st.TopicsTotal)
+	sh.syncChatTabTitles(st.Topics)
 	sh.chatTopicId.Set(st.SelectedTopicId)
 	sh.chatMessagesStatus.Set(st.MessagesStatus)
 	sh.chatMessagesErr.Set(st.MessagesError)
@@ -518,6 +522,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	}
 	sh.storeComposerDraft()
 	sh.cancelChatStream()
+	sh.openTopicTab(t)
 	sh.chatError.Set("")
 	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
@@ -537,33 +542,12 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
 }
 
-// newChat returns to a new conversation with the F-052 composer holding
-// the open agent's new-chat draft, and an empty message list, keeping the
-// agent's loaded conversations.
+// newChat returns to a new conversation in the open agent's New chat tab:
+// the F-052 composer holds the agent's new-chat draft and the message list
+// is empty, keeping the agent's loaded conversations. It is the same state
+// the tab strip's + button opens.
 func (sh *Shell) newChat() {
-	if sh.chatOpen == nil {
-		return
-	}
-	sh.storeComposerDraft()
-	sh.cancelChatStream()
-	if sh.hist != nil {
-		sh.hist.NewChat()
-	}
-	sh.chatHistoryMsgs = nil
-	sh.chatMessages.Set(nil)
-	sh.chatError.Set("")
-	sh.chatFailed = nil
-	sh.chatStreaming.Set(false)
-	sh.chatTopicId.Set("")
-	sh.chatMessagesStatus.Set(history.Idle)
-	sh.chatMessagesErr.Set("")
-	sh.chatTitle.Set(sh.chatAgentTitle)
-	sh.resetChatSave()
-	sh.resetChatBranch()
-	sh.resetChatTranslation()
-	sh.resetChatClear()
-	sh.resetChatTopicModel()
-	sh.restoreComposerDraft(sh.chatAgentId, "")
+	sh.openNewChatTab()
 }
 
 // retryTopics reloads the open agent's conversations: the Retry button after
@@ -675,12 +659,14 @@ func (sh *Shell) retryChatSend() {
 	sh.startChatReply(failed.history, failed.userText, false)
 }
 
-// chatView is the Agents section with a chat open: the conversations column
-// left of the message column, the message list, the error lines, the F-052
-// composer (disabled while a selected conversation's messages load or after
-// their load failed) and, for a selected conversation, the New chat control.
+// chatView is the Agents section with a chat open: the tab strip of the
+// agent's open conversations, the conversations column left of the message
+// column, the message list, the error lines, the F-052 composer (disabled
+// while a selected conversation's messages load or after their load failed)
+// and, for a selected conversation, the New chat control.
 func (sh *Shell) chatView() {
 	ui.Column().Style(chatColumn).Children(func() {
+		sh.chatTabsView()
 		ui.Row().Style(chatRow).Children(func() {
 			ui.Button("Back to agents").Key("chat-back").OnClick(sh.closeChat)
 		})

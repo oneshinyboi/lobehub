@@ -226,6 +226,7 @@ func (sh *Shell) finishClearChat(seq int, agentId, topicId string, err error) {
 	if topicId != "" {
 		sh.removeTopicSearchRow(topicId)
 	}
+	sh.dropClearedTopicTab(topicId)
 	sh.cancelChatStream()
 	sh.chatStreaming.Set(false)
 	sh.chatError.Set("")

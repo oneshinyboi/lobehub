@@ -62,7 +62,8 @@ func confirmClear(t *testing.T, tt *ui.Tester) {
 // waitCleared waits until the open chat is back to a new chat for the agent
 // titled agentTitle after a clear: the header names the agent, no topic is
 // selected, the message view is empty, no clear is in flight and the
-// conversations finished reloading.
+// conversations finished reloading — the Conversations column showing the
+// loaded list again.
 func waitCleared(t *testing.T, f *sessionFixture, agentTitle string) {
 	t.Helper()
 	eventually(t, f.tt, "the cleared chat back to a new chat", func() bool {
@@ -73,6 +74,7 @@ func waitCleared(t *testing.T, f *sessionFixture, agentTitle string) {
 			len(f.sh.chatMessages.Peek()) == 0 && !f.sh.chatClearing.Peek() &&
 			f.sh.hist.State().TopicsStatus == history.Ready
 	})
+	waitConversationColumn(t, f)
 }
 
 // TestShellChatClearButtonInComposerActionRow checks the composer action
@@ -312,10 +314,12 @@ func TestShellChatClearSavedConversationRemovesItAndReturnsToNewChat(t *testing.
 
 	// The cleared conversation left the list and the server; the other
 	// conversation and its messages stay.
-	eventually(t, f.tt, "the conversations reloaded", func() bool {
-		return !f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat") &&
-			f.sh.hist.State().TopicsStatus == history.Ready
-	})
+	if got := columnTitles(f.tt, []string{"First chat"}); len(got) != 0 {
+		t.Errorf("the cleared conversation still listed = %q; texts %q", got, f.tt.Texts())
+	}
+	if got := columnTitles(f.tt, []string{"Second chat"}); len(got) != 1 {
+		t.Errorf("the other conversation listed = %q, want [Second chat]", got)
+	}
 	if topics := f.stub.Topics("agt-1"); len(topics) != 1 || topics[0].Id != "t-2" {
 		t.Errorf("server topics after the clear = %+v, want only t-2", topics)
 	}
@@ -612,10 +616,12 @@ func TestShellChatClearFailureShowsErrorAndKeepsView(t *testing.T) {
 	openClearDialog(t, f.tt)
 	confirmClear(t, f.tt)
 	waitCleared(t, f, "Researcher")
-	eventually(t, f.tt, "the cleared conversation after the retry", func() bool {
-		return !f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat") &&
-			f.sh.hist.State().TopicsStatus == history.Ready
-	})
+	if got := columnTitles(f.tt, []string{"First chat"}); len(got) != 0 {
+		t.Errorf("the cleared conversation still listed = %q; texts %q", got, f.tt.Texts())
+	}
+	if got := columnTitles(f.tt, []string{"Second chat"}); len(got) != 1 {
+		t.Errorf("the other conversation listed = %q, want [Second chat]", got)
+	}
 	if f.tt.HasText("Could not clear conversation") {
 		t.Errorf("error line still shown after the successful retry; texts %q", f.tt.Texts())
 	}
@@ -686,9 +692,9 @@ func TestShellChatClearTopicDeleteFailureKeepsView(t *testing.T) {
 	openClearDialog(t, f.tt)
 	confirmClear(t, f.tt)
 	waitCleared(t, f, "Researcher")
-	eventually(t, f.tt, "the cleared conversation after the retry", func() bool {
-		return !f.tt.HasExactText("First chat") && f.sh.hist.State().TopicsStatus == history.Ready
-	})
+	if got := columnTitles(f.tt, []string{"First chat"}); len(got) != 0 {
+		t.Errorf("the cleared conversation still listed = %q; texts %q", got, f.tt.Texts())
+	}
 	if got := len(trpcRequestsFor(f.stub, "topic.removeTopic")); got != 2 {
 		t.Errorf("topic.removeTopic requests after the retry = %d, want 2", got)
 	}
@@ -747,9 +753,9 @@ func TestShellChatClearDisabledInFlight(t *testing.T) {
 
 	f.stub.ReleaseRemoveMessagesByAssistant()
 	waitCleared(t, f, "Researcher")
-	eventually(t, f.tt, "the cleared conversation", func() bool {
-		return !f.tt.HasExactText("First chat") && f.sh.hist.State().TopicsStatus == history.Ready
-	})
+	if got := columnTitles(f.tt, []string{"First chat"}); len(got) != 0 {
+		t.Errorf("the cleared conversation still listed = %q; texts %q", got, f.tt.Texts())
+	}
 	if btn, ok := clearButton(f.tt); !ok || btn.Disabled {
 		t.Errorf("Clear button after the clear = %+v (present %v), want enabled", btn, ok)
 	}

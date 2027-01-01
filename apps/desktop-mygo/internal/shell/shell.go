@@ -115,6 +115,15 @@ type Shell struct {
 	// hist loads the open agent's conversations and the selected topic's
 	// messages; nil leaves the chat without conversation history.
 	hist *history.Manager
+	// chatTabs is the open agent's tab strip: its open conversations, in
+	// the order it opened them, as the strip shows them, and chatTabActive
+	// is the active tab's id ("" for the new-chat view with no active
+	// tab). chatTabsByAgent keeps every agent's tabs and active tab, so
+	// switching back to an agent restores them; signing out clears them.
+	chatTabs        *ui.Signal[[]chatTab]
+	chatTabActive   *ui.Signal[string]
+	chatTabsByAgent map[string]*agentTabState
+
 	// chatOpen is whether the Agents section shows an open chat.
 	chatOpen           *ui.Signal[bool]
 	chatTitle          *ui.Signal[string]

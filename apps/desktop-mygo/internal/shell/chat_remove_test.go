@@ -193,7 +193,8 @@ func TestShellChatDeleteRemovesSavedMessagesOnServer(t *testing.T) {
 		t.Errorf("the deleted reply is still shown; texts %q", f.tt.Texts())
 	}
 	eventually(t, f.tt, "the reply's removal on the server", func() bool {
-		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 1
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 1 &&
+			len(f.stub.Messages("t-new-1")) == 1
 	})
 	requireRemoveRequest(t, trpcRequestsFor(f.stub, "message.removeMessage")[0], replyId, sessiontest.AccessToken)
 	if stored := f.stub.Messages("t-new-1"); len(stored) != 1 || stored[0].Id != userId {
@@ -206,7 +207,8 @@ func TestShellChatDeleteRemovesSavedMessagesOnServer(t *testing.T) {
 		t.Errorf("messages after deleting the user message = %d, want 0", got)
 	}
 	eventually(t, f.tt, "the user message's removal on the server", func() bool {
-		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 2
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 2 &&
+			len(f.stub.Messages("t-new-1")) == 0
 	})
 	requireRemoveRequest(t, trpcRequestsFor(f.stub, "message.removeMessage")[1], userId, sessiontest.AccessToken)
 	if stored := f.stub.Messages("t-new-1"); len(stored) != 0 {
@@ -335,7 +337,8 @@ func TestShellChatEditRemovesSavedMessagesOnServer(t *testing.T) {
 		t.Errorf("the removed messages are still shown; texts %q", f.tt.Texts())
 	}
 	eventually(t, f.tt, "the removed messages' removals on the server", func() bool {
-		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 2
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 2 &&
+			len(f.stub.Messages("t-new-1")) == 2
 	})
 	reqs := trpcRequestsFor(f.stub, "message.removeMessage")
 	requireRemoveRequest(t, reqs[0], ids[2], sessiontest.AccessToken)
@@ -386,7 +389,8 @@ func TestShellChatEditRemovesSavedMessagesOnServer(t *testing.T) {
 		t.Errorf("messages after editing the first message = %d, want 0", got)
 	}
 	eventually(t, f.tt, "every removed message's removal on the server", func() bool {
-		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 6
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 6 &&
+			len(f.stub.Messages("t-new-1")) == 0
 	})
 	gotIds := removeMessageIds(t, f.stub)
 	wantLast := []string{ids[0], ids[1], newUserId, newReplyId}
@@ -487,6 +491,7 @@ func TestShellChatFailedRemoveShowsSaveErrorAndKeepsRemoval(t *testing.T) {
 	}
 	eventually(t, f.tt, "the save error line and both removal attempts", func() bool {
 		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 2 &&
+			len(f.stub.Messages("t-new-1")) == 4 &&
 			f.sh.chatSaveErr.Peek() != "" && f.tt.HasText("Could not save the conversation")
 	})
 	for _, wantText := range []string{"Could not save the conversation", "HTTP 500", "the message store is down"} {
@@ -713,7 +718,8 @@ func TestShellChatHistoryMessagesCarryServerIdsAndStayReadOnly(t *testing.T) {
 	}
 	clickMessageButtonNamed(t, f.tt, "Delete", 1) // the follow-up reply (history has no Delete)
 	eventually(t, f.tt, "the new reply's removal on the server", func() bool {
-		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 1
+		return len(trpcRequestsFor(f.stub, "message.removeMessage")) == 1 &&
+			len(f.stub.Messages("t-1")) == 3
 	})
 	requireRemoveRequest(t, trpcRequestsFor(f.stub, "message.removeMessage")[0], ids[1], sessiontest.AccessToken)
 	stored := f.stub.Messages("t-1")

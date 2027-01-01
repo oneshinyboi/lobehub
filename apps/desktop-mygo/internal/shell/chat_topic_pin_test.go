@@ -11,18 +11,25 @@ import (
 )
 
 // columnTitles returns the conversation titles the Conversations column
-// shows, top to bottom: the text nodes named in titles, leaving out the
-// header heading (the selected conversation's title heads the chat too).
+// shows, top to bottom: the text nodes named in titles that lie left of the
+// Messages list — a message whose text equals a title, an open tab named
+// like a conversation, or the header heading (the selected conversation's
+// title heads the chat too) does not count.
 func columnTitles(tt *ui.Tester, titles []string) []string {
 	wanted := make(map[string]bool, len(titles))
 	for _, title := range titles {
 		wanted[title] = true
 	}
+	list, hasList := tt.AccessByRole(ui.RoleList, "Messages")
 	var nodes []ui.AccessInfo
 	for _, a := range tt.AccessAll() {
-		if a.Role == ui.RoleText && wanted[a.Name] {
-			nodes = append(nodes, a)
+		if a.Role != ui.RoleText || !wanted[a.Name] {
+			continue
 		}
+		if hasList && a.Bounds.X >= list.Bounds.X {
+			continue
+		}
+		nodes = append(nodes, a)
 	}
 	slices.SortFunc(nodes, byPosition)
 	out := make([]string, 0, len(nodes))

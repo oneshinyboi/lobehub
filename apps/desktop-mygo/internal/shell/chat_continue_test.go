@@ -734,10 +734,13 @@ func TestShellChatNewChatAndAnotherTopicStartFresh(t *testing.T) {
 	}
 
 	// Selecting another saved conversation starts fresh from its messages
-	// and saves into its own topic.
-	eventually(t, f.tt, "the reloaded conversations", func() bool {
-		return f.tt.HasExactText("Fresh question") && len(trpcRequestsFor(f.stub, "topic.getTopics")) == 2
-	})
+	// and saves into its own topic. The fresh chat's first send reloaded
+	// the conversations, adding the created one: wait for the reloaded
+	// column before selecting another conversation.
+	waitConversations(t, f, "First chat", "Second chat", "Fresh question")
+	if got := len(trpcRequestsFor(f.stub, "topic.getTopics")); got != 2 {
+		t.Errorf("topic.getTopics requests = %d, want 2 (the open load and the new chat's reload)", got)
+	}
 	if err := f.tt.Click("Second chat"); err != nil {
 		t.Fatalf("click Second chat: %v", err)
 	}

@@ -606,6 +606,7 @@ func (sh *Shell) finishRenameTopic(id, title string, err error) {
 		sh.chatTopicActionErr.Set(err.Error())
 		return
 	}
+	sh.renameChatTab(id, title)
 	sh.updateTopicSearchRow(id, func(t history.Topic) history.Topic {
 		t.Title = title
 		return t
@@ -687,6 +688,7 @@ func (sh *Shell) finishDeleteTopic(id string, err error) {
 	}
 	sh.removeTopicSearchRow(id)
 	sh.removeDraft(draftKey(sh.chatAgentId, id))
+	sh.dropDeletedTopicTab(id)
 }
 
 // topicsMoreButton is the conversations column's Show more button under the
