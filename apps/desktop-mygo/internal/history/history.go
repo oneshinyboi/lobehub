@@ -1,9 +1,10 @@
 // Package history loads an agent's saved conversations (topics) and the
 // messages of a selected topic from the LobeHub server over its lambda tRPC
-// procedures: `topic.getTopics` with {agentId, pageSize: 50} and
+// procedures: `topic.getTopics` with {agentId, pageSize: 50, current} and
 // `message.getMessages` with {topicId, agentId}. It renames a conversation
-// with `topic.updateTopic` {id, value: {title}}, deletes one with
-// `topic.removeTopic` {id} and forks one from a message with
+// with `topic.updateTopic` {id, value: {title}}, pins and unpins one with
+// `topic.updateTopic` {id, value: {favorite}} (favorite.go), deletes one
+// with `topic.removeTopic` {id} and forks one from a message with
 // `topic.forkTopic` {id, messageId} (branch.go). It creates a new
 // conversation with `topic.createTopic` {title, agentId, model, provider} —
 // answered with the new topic's id — and saves its messages with
@@ -66,6 +67,9 @@ type Topic struct {
 	Id string
 	// Title is the topic's title; empty when the server sent none.
 	Title string
+	// Favorite reports whether the conversation is pinned to the top of
+	// the list; false when the server sent none.
+	Favorite bool
 	// UpdatedAt is when the topic last changed; the zero time when the
 	// server sent none.
 	UpdatedAt time.Time
@@ -104,6 +108,9 @@ type Message struct {
 type State struct {
 	// Topics are the agent's conversations in server order.
 	Topics []Topic
+	// TopicsTotal is how many conversations the agent has on the server
+	// (topic.getTopics' total); Topics holds the ones loaded so far.
+	TopicsTotal int
 	// TopicsStatus is where loading the conversations stands.
 	TopicsStatus Status
 	// TopicsError is the message to show when TopicsStatus is Error.
@@ -122,10 +129,13 @@ type State struct {
 	MessagesError string
 }
 
-// topicsRequest is the input of topic.getTopics.
+// topicsRequest is the input of topic.getTopics: the agent whose
+// conversations are listed, the page size and the 0-based page index (the
+// server's offset is Current * PageSize).
 type topicsRequest struct {
 	AgentId  string `json:"agentId"`
 	PageSize int    `json:"pageSize"`
+	Current  int    `json:"current"`
 }
 
 // messagesRequest is the input of message.getMessages.
@@ -145,6 +155,20 @@ type updateTopicRequest struct {
 // topic the mutation writes, of which a rename sets the title.
 type updateTopicRequestValue struct {
 	Title string `json:"title"`
+}
+
+// favoriteTopicRequest is the input of the topic.updateTopic mutation that
+// pins or unpins a conversation: the topic id and the value carrying only
+// the favorite flag.
+type favoriteTopicRequest struct {
+	Id    string                    `json:"id"`
+	Value favoriteTopicRequestValue `json:"value"`
+}
+
+// favoriteTopicRequestValue is the topic.updateTopic value a pin or unpin
+// sends: the favorite flag alone.
+type favoriteTopicRequestValue struct {
+	Favorite bool `json:"favorite"`
 }
 
 // removeTopicRequest is the input of the topic.removeTopic mutation.
@@ -468,7 +492,7 @@ func (m *Manager) client() *trpc.Client {
 // loadTopics requests the agent's conversations and publishes them unless
 // the load was superseded or the app signed out.
 func (m *Manager) loadTopics(ctx context.Context, seq int, agentId string) {
-	topics, err := m.fetchTopics(ctx, agentId)
+	topics, total, err := m.fetchTopics(ctx, agentId, 0)
 	if err != nil {
 		if ctx.Err() != nil || errors.Is(err, auth.ErrSignedOut) {
 			return
@@ -476,34 +500,38 @@ func (m *Manager) loadTopics(ctx context.Context, seq int, agentId string) {
 		m.failTopics(seq, err)
 		return
 	}
-	m.publishTopics(seq, topics)
+	m.publishTopics(seq, topics, total)
 }
 
-// fetchTopics calls topic.getTopics with {agentId, pageSize: 50}.
-func (m *Manager) fetchTopics(ctx context.Context, agentId string) ([]Topic, error) {
+// fetchTopics calls topic.getTopics with {agentId, pageSize: 50, current:
+// page} and returns the page's conversations in server order and the
+// server's total.
+func (m *Manager) fetchTopics(ctx context.Context, agentId string, page int) ([]Topic, int, error) {
 	value, err := m.client().Call(ctx, "topic.getTopics", topicsRequest{
 		AgentId:  agentId,
 		PageSize: TopicsPageSize,
+		Current:  page,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("Could not load conversations: %w", err)
+		return nil, 0, fmt.Errorf("Could not load conversations: %w", err)
 	}
-	topics, err := parseTopics(value)
+	topics, total, err := parseTopics(value)
 	if err != nil {
-		return nil, fmt.Errorf("Could not load conversations: %w", err)
+		return nil, 0, fmt.Errorf("Could not load conversations: %w", err)
 	}
-	return topics, nil
+	return topics, total, nil
 }
 
 // publishTopics makes topics the loaded conversation list, unless the load
 // was superseded or the manager closed.
-func (m *Manager) publishTopics(seq int, topics []Topic) {
+func (m *Manager) publishTopics(seq int, topics []Topic, total int) {
 	m.mu.Lock()
 	if m.closed || m.topicsSeq != seq {
 		m.mu.Unlock()
 		return
 	}
 	m.state.Topics = topics
+	m.state.TopicsTotal = total
 	m.state.TopicsStatus = Ready
 	m.state.TopicsError = ""
 	m.mu.Unlock()
@@ -519,10 +547,58 @@ func (m *Manager) failTopics(seq int, err error) {
 		return
 	}
 	m.state.Topics = nil
+	m.state.TopicsTotal = 0
 	m.state.TopicsStatus = Error
 	m.state.TopicsError = err.Error()
 	m.mu.Unlock()
 	m.notify()
+}
+
+// LoadMoreTopics loads the next page of the agent's conversations with
+// topic.getTopics: the page index len(topics) / TopicsPageSize, pageSize
+// 50. The page's conversations not already loaded — by id — are appended in
+// server order and the server's total becomes TopicsTotal. The call goes
+// through the auth service's tokens and the tRPC client's one 401 refresh
+// and retry, as loading does. A failure returns an error saying the
+// conversations could not be loaded and leaves the list as it was.
+func (m *Manager) LoadMoreTopics(agentId string) error {
+	if m == nil || !m.signedIn() {
+		return fmt.Errorf("Could not load conversations: %w", auth.ErrSignedOut)
+	}
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return fmt.Errorf("Could not load conversations: the history is closed")
+	}
+	page := len(m.state.Topics) / TopicsPageSize
+	seq := m.topicsSeq
+	m.mu.Unlock()
+	topics, total, err := m.fetchTopics(m.ctx, agentId, page)
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	if m.closed || m.topicsSeq != seq {
+		m.mu.Unlock()
+		return nil
+	}
+	merged := append([]Topic(nil), m.state.Topics...)
+	seen := make(map[string]bool, len(merged))
+	for _, topic := range merged {
+		seen[topic.Id] = true
+	}
+	for _, topic := range topics {
+		if seen[topic.Id] {
+			continue
+		}
+		seen[topic.Id] = true
+		merged = append(merged, topic)
+	}
+	m.state.Topics = merged
+	m.state.TopicsTotal = total
+	m.mu.Unlock()
+	m.notify()
+	return nil
 }
 
 // loadMessages requests the selected topic's messages and publishes them
@@ -600,26 +676,28 @@ func (m *Manager) notify() {
 }
 
 // parseTopics decodes the superjson-decoded result of topic.getTopics:
-// {items: [{id, title, updatedAt, ...}], total}. Titles are kept as sent
-// (empty when the server sent none) and order is kept as sent.
-func parseTopics(value any) ([]Topic, error) {
+// {items: [{id, title, favorite, updatedAt, ...}], total}. Titles are kept as
+// sent (empty when the server sent none), a missing favorite is false, and
+// order is kept as sent.
+func parseTopics(value any) ([]Topic, int, error) {
 	if _, ok := value.(map[string]any); !ok {
-		return nil, errors.New("the server sent no conversation list")
+		return nil, 0, errors.New("the server sent no conversation list")
 	}
 	raw, err := json.Marshal(value)
 	if err != nil {
-		return nil, fmt.Errorf("could not read the conversations: %w", err)
+		return nil, 0, fmt.Errorf("could not read the conversations: %w", err)
 	}
 	var payload struct {
 		Items []struct {
 			Id        string     `json:"id"`
 			Title     *string    `json:"title"`
+			Favorite  *bool      `json:"favorite"`
 			UpdatedAt *time.Time `json:"updatedAt"`
 		} `json:"items"`
 		Total int `json:"total"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil {
-		return nil, fmt.Errorf("unexpected conversations response: %w", err)
+		return nil, 0, fmt.Errorf("unexpected conversations response: %w", err)
 	}
 	topics := make([]Topic, 0, len(payload.Items))
 	for _, item := range payload.Items {
@@ -627,12 +705,15 @@ func parseTopics(value any) ([]Topic, error) {
 		if item.Title != nil {
 			topic.Title = *item.Title
 		}
+		if item.Favorite != nil {
+			topic.Favorite = *item.Favorite
+		}
 		if item.UpdatedAt != nil {
 			topic.UpdatedAt = *item.UpdatedAt
 		}
 		topics = append(topics, topic)
 	}
-	return topics, nil
+	return topics, payload.Total, nil
 }
 
 // parseMessages decodes the superjson-decoded result of message.getMessages:

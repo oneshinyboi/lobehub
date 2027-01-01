@@ -63,10 +63,29 @@ func (m *Manager) BranchTopic(agentId, topicId, messageId string) (Topic, error)
 // result dropped. It returns the loaded conversations; a failure publishes
 // the topics error state and returns the error.
 func (m *Manager) reloadTopics(agentId string) ([]Topic, error) {
+	topics, _, err := m.reloadTopicsKeeping(agentId, false)
+	return topics, err
+}
+
+// refreshTopics reloads the agent's conversations like reloadTopics,
+// keeping the selected topic and its messages, but leaves the list as it
+// was when the load fails: the error is the caller's to show.
+func (m *Manager) refreshTopics(agentId string) ([]Topic, error) {
+	topics, _, err := m.reloadTopicsKeeping(agentId, true)
+	return topics, err
+}
+
+// reloadTopicsKeeping loads the agent's first page of conversations with
+// topic.getTopics and publishes it as the loaded list with the server's
+// total, keeping the selected topic and its messages as they are. A topic
+// load already in flight is superseded and its result dropped. With
+// keepOnFailure, a failed load leaves the list as it was instead of
+// publishing the topics error state.
+func (m *Manager) reloadTopicsKeeping(agentId string, keepOnFailure bool) ([]Topic, int, error) {
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
-		return nil, fmt.Errorf("Could not load conversations: the history is closed")
+		return nil, 0, fmt.Errorf("Could not load conversations: the history is closed")
 	}
 	if m.cancelTopics != nil {
 		m.cancelTopics()
@@ -75,20 +94,23 @@ func (m *Manager) reloadTopics(agentId string) ([]Topic, error) {
 	m.topicsSeq++
 	seq := m.topicsSeq
 	m.mu.Unlock()
-	topics, err := m.fetchTopics(m.ctx, agentId)
+	topics, total, err := m.fetchTopics(m.ctx, agentId, 0)
 	if err != nil {
-		m.failTopics(seq, err)
-		return nil, err
+		if !keepOnFailure {
+			m.failTopics(seq, err)
+		}
+		return nil, 0, err
 	}
 	m.mu.Lock()
 	if m.closed || m.topicsSeq != seq {
 		m.mu.Unlock()
-		return topics, nil
+		return topics, total, nil
 	}
 	m.state.Topics = topics
+	m.state.TopicsTotal = total
 	m.state.TopicsStatus = Ready
 	m.state.TopicsError = ""
 	m.mu.Unlock()
 	m.notify()
-	return topics, nil
+	return topics, total, nil
 }

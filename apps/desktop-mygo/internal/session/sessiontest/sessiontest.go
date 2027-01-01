@@ -47,10 +47,11 @@ type Agent struct {
 }
 
 // Topic is a conversation topic.getTopics answers with; a nil Title sends
-// null.
+// null, and Favorite marks it pinned to the top of the list.
 type Topic struct {
-	Id    string
-	Title *string
+	Id       string
+	Title    *string
+	Favorite bool
 }
 
 // ModelReasoning is the server's ModelReasoning object in a message's
@@ -688,10 +689,11 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		AgentId  string `json:"agentId"`
 		TopicId  string `json:"topicId"`
 		PageSize int    `json:"pageSize"`
+		Current  int    `json:"current"`
 	}
 	_ = json.Unmarshal(input, &in)
 	if procedure == "topic.getTopics" {
-		s.serveTopics(w, in.AgentId)
+		s.serveTopics(w, in.AgentId, in.Current, in.PageSize)
 		return
 	}
 	s.serveMessages(w, in.TopicId)
@@ -710,30 +712,6 @@ func decodeTRPCInput(raw string) json.RawMessage {
 		return nil
 	}
 	return envelope.JSON
-}
-
-// serveTopics answers topic.getTopics for agentId with {items, total}.
-func (s *Server) serveTopics(w http.ResponseWriter, agentId string) {
-	s.mu.Lock()
-	topics := append([]Topic(nil), s.topics[agentId]...)
-	s.mu.Unlock()
-	items := make([]map[string]any, 0, len(topics))
-	values := map[string][]string{}
-	for i, topic := range topics {
-		title := any(nil)
-		if topic.Title != nil {
-			title = *topic.Title
-		}
-		items = append(items, map[string]any{
-			"id":        topic.Id,
-			"title":     title,
-			"createdAt": stamp,
-			"updatedAt": stamp,
-		})
-		values[fmt.Sprintf("items.%d.createdAt", i)] = []string{"Date"}
-		values[fmt.Sprintf("items.%d.updatedAt", i)] = []string{"Date"}
-	}
-	writeSuperJSONResult(w, map[string]any{"items": items, "total": len(items)}, values)
 }
 
 // serveMessages answers message.getMessages for topicId with the messages

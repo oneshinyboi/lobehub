@@ -135,6 +135,7 @@ type Shell struct {
 	chatTopics         *ui.Signal[[]history.Topic]
 	chatTopicsStatus   *ui.Signal[history.Status]
 	chatTopicsError    *ui.Signal[string]
+	chatTopicsTotal    *ui.Signal[int]
 	chatTopicId        *ui.Signal[string]
 	chatMessagesStatus *ui.Signal[history.Status]
 	chatMessagesErr    *ui.Signal[string]
@@ -162,13 +163,17 @@ type Shell struct {
 	// Conversations column, "" for none, and chatTopicDraft is the editor's
 	// text. chatTopicConfirm is the conversation awaiting delete
 	// confirmation, "" for none. chatTopicBusy is the conversation whose
-	// rename or delete request is in flight, "" for none, and
+	// rename, pin or delete request is in flight, "" for none, and
 	// chatTopicActionErr is the error line a failed one shows in the column.
 	chatTopicEdit      *ui.Signal[string]
 	chatTopicDraft     *ui.Signal[string]
 	chatTopicConfirm   *ui.Signal[string]
 	chatTopicBusy      *ui.Signal[string]
 	chatTopicActionErr *ui.Signal[string]
+
+	// chatTopicsMore is whether the next page of conversations (the column's
+	// Show more button) is loading: the button is disabled while it is.
+	chatTopicsMore *ui.Signal[bool]
 
 	// chatComposer is the chat's Message field, under a new chat and under
 	// a selected saved conversation's messages: Edit gives it the focus.

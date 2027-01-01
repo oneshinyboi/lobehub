@@ -302,6 +302,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTopics = ui.NewSignalFunc[[]history.Topic](nil, nil)
 	sh.chatTopicsStatus = ui.NewSignal(history.Idle)
 	sh.chatTopicsError = ui.NewSignal("")
+	sh.chatTopicsTotal = ui.NewSignal(0)
 	sh.chatTopicId = ui.NewSignal("")
 	sh.chatMessagesStatus = ui.NewSignal(history.Idle)
 	sh.chatMessagesErr = ui.NewSignal("")
@@ -310,6 +311,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTopicConfirm = ui.NewSignal("")
 	sh.chatTopicBusy = ui.NewSignal("")
 	sh.chatTopicActionErr = ui.NewSignal("")
+	sh.chatTopicsMore = ui.NewSignal(false)
 	sh.chatModelOverride = ui.NewSignal(modelChoice{})
 	sh.chatModelChoices = map[string]modelChoice{}
 	sh.chatModelOpen = ui.NewSignal(false)
@@ -354,6 +356,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatTopics.Set(nil)
 	sh.chatTopicsStatus.Set(history.Loading)
 	sh.chatTopicsError.Set("")
+	sh.chatTopicsTotal.Set(0)
 	sh.chatTopicId.Set("")
 	sh.chatMessagesStatus.Set(history.Idle)
 	sh.chatMessagesErr.Set("")
@@ -391,6 +394,7 @@ func (sh *Shell) closeChat() {
 		sh.chatTopics.Set(nil)
 		sh.chatTopicsStatus.Set(history.Idle)
 		sh.chatTopicsError.Set("")
+		sh.chatTopicsTotal.Set(0)
 		sh.chatTopicId.Set("")
 		sh.chatMessagesStatus.Set(history.Idle)
 		sh.chatMessagesErr.Set("")
@@ -429,6 +433,7 @@ func (sh *Shell) applyHistory(st history.State) {
 	sh.chatTopics.Set(st.Topics)
 	sh.chatTopicsStatus.Set(st.TopicsStatus)
 	sh.chatTopicsError.Set(st.TopicsError)
+	sh.chatTopicsTotal.Set(st.TopicsTotal)
 	sh.chatTopicId.Set(st.SelectedTopicId)
 	sh.chatMessagesStatus.Set(st.MessagesStatus)
 	sh.chatMessagesErr.Set(st.MessagesError)
@@ -690,37 +695,6 @@ func (sh *Shell) chatView() {
 				})
 				sh.chatComposerView()
 			})
-		})
-	})
-}
-
-// conversationsColumnView is the conversations column of the open chat: the
-// heading, the loading, empty and error states, or the agent's topics in
-// server order, each with its Rename and Delete actions, and the error line
-// of a failed rename or delete.
-func (sh *Shell) conversationsColumnView() {
-	ui.Column().Style(conversationsColumn).Key("chat-topics").Children(func() {
-		ui.Text("Conversations").Style(conversationsTitle)
-		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Loading }, func() {
-			ui.Text("Loading conversations…").Key("chat-topics-loading").Style(placeholder)
-		})
-		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Ready }, func() {
-			ui.Show(func() bool { return len(sh.chatTopics.Get()) == 0 }, func() {
-				ui.Text("No conversations yet").Key("chat-topics-empty").Style(placeholder)
-			}, func() {
-				ui.Column().Style(conversationsList).Children(func() {
-					ui.For(sh.chatTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
-						sh.conversationRow(t)
-					})
-				})
-			})
-		})
-		ui.Show(func() bool { return sh.chatTopicActionErr.Get() != "" }, func() {
-			ui.Text(func() string { return sh.chatTopicActionErr.Get() }).Key("chat-topics-action-error").Style(alertText)
-		})
-		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Error }, func() {
-			ui.Text(func() string { return sh.chatTopicsError.Get() }).Key("chat-topics-error").Style(alertText)
-			ui.Button("Retry").Key("chat-topics-retry").OnClick(sh.retryTopics)
 		})
 	})
 }

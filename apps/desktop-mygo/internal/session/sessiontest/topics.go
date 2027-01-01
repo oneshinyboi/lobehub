@@ -2,12 +2,59 @@ package sessiontest
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
-// This file holds the stub's answers for the two topic mutations the
-// conversation list calls: renaming (topic.updateTopic) and deleting
+// This file holds the stub's answers for the conversations list: reading it
+// with topic.getTopics (paged, with each conversation's favorite flag) and
+// the two topic mutations it calls: updating — renaming (topic.updateTopic
+// {title}) and pinning (topic.updateTopic {favorite}) — and deleting
 // (topic.removeTopic), with their failure, token and in-flight controls.
+
+// serveTopics answers topic.getTopics for agentId: the page of pageSize
+// conversations at the 0-based page index current, as {items, total}, where
+// total counts all the agent's conversations and each item carries its
+// favorite flag. A pageSize of 0 or less answers every conversation.
+func (s *Server) serveTopics(w http.ResponseWriter, agentId string, current, pageSize int) {
+	s.mu.Lock()
+	all := append([]Topic(nil), s.topics[agentId]...)
+	s.mu.Unlock()
+	total := len(all)
+	if current < 0 {
+		current = 0
+	}
+	if pageSize <= 0 {
+		pageSize = total
+	}
+	start := current * pageSize
+	if start > total {
+		start = total
+	}
+	end := start + pageSize
+	if end > total {
+		end = total
+	}
+	page := all[start:end]
+	items := make([]map[string]any, 0, len(page))
+	values := map[string][]string{}
+	for i, topic := range page {
+		title := any(nil)
+		if topic.Title != nil {
+			title = *topic.Title
+		}
+		items = append(items, map[string]any{
+			"id":        topic.Id,
+			"title":     title,
+			"favorite":  topic.Favorite,
+			"createdAt": stamp,
+			"updatedAt": stamp,
+		})
+		values[fmt.Sprintf("items.%d.createdAt", i)] = []string{"Date"}
+		values[fmt.Sprintf("items.%d.updatedAt", i)] = []string{"Date"}
+	}
+	writeSuperJSONResult(w, map[string]any{"items": items, "total": total}, values)
+}
 
 // FailUpdateTopic makes topic.updateTopic answer status with a tRPC error
 // message; status 0 makes it succeed again.
@@ -81,7 +128,8 @@ func (s *Server) ReleaseRemoveTopic() {
 
 // Topics returns the conversations topic.getTopics answers with for
 // agentId, as currently stored by the stub: after topic.updateTopic and
-// topic.removeTopic the list reflects the mutations.
+// topic.removeTopic the list reflects the mutations, favourites first after
+// a pin or unpin.
 func (s *Server) Topics(agentId string) []Topic {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -97,32 +145,48 @@ func (s *Server) Topics(agentId string) []Topic {
 	return out
 }
 
-// serveUpdateTopic answers topic.updateTopic {id, value: {title}}: it sets
-// the topic's title in the stored conversation list and answers the updated
-// rows as a superjson array, as the server's update returns the rows it
-// wrote. An id that matches no topic answers an empty array, as the server
-// does for a row it may not write.
+// serveUpdateTopic answers topic.updateTopic {id, value: {title}} and
+// {id, value: {favorite}}: it writes the fields the value carries on the
+// stored conversation and answers the updated row as a superjson array, as
+// the server's update returns the rows it wrote. A favorite change reorders
+// the stored list so favourites stay first, as the server's list does. An
+// id that matches no topic answers an empty array, as the server does for a
+// row it may not write.
 func (s *Server) serveUpdateTopic(w http.ResponseWriter, input json.RawMessage) {
 	var in struct {
 		Id    string `json:"id"`
 		Value struct {
-			Title *string `json:"title"`
+			Favorite *bool   `json:"favorite"`
+			Title    *string `json:"title"`
 		} `json:"value"`
 	}
-	if err := json.Unmarshal(input, &in); err != nil || in.Id == "" || in.Value.Title == nil {
-		writeTRPCError(w, http.StatusBadRequest, "BAD_REQUEST", "topic.updateTopic expects {id, value: {title}}", "topic.updateTopic")
+	if err := json.Unmarshal(input, &in); err != nil || in.Id == "" ||
+		(in.Value.Title == nil && in.Value.Favorite == nil) {
+		writeTRPCError(w, http.StatusBadRequest, "BAD_REQUEST",
+			"topic.updateTopic expects {id, value: {title}} or {id, value: {favorite}}", "topic.updateTopic")
 		return
 	}
-	title := *in.Value.Title
 	s.mu.Lock()
+	updated := Topic{}
 	found := false
 	for agentId, topics := range s.topics {
+		changed := false
 		for i := range topics {
-			if topics[i].Id == in.Id {
-				topics[i].Title = &title
-				s.topics[agentId] = topics
-				found = true
+			if topics[i].Id != in.Id {
+				continue
 			}
+			if in.Value.Title != nil {
+				title := *in.Value.Title
+				topics[i].Title = &title
+			}
+			if in.Value.Favorite != nil {
+				topics[i].Favorite = *in.Value.Favorite
+			}
+			updated = topics[i]
+			found, changed = true, true
+		}
+		if changed {
+			s.topics[agentId] = favoritesFirst(topics)
 		}
 	}
 	s.mu.Unlock()
@@ -130,11 +194,34 @@ func (s *Server) serveUpdateTopic(w http.ResponseWriter, input json.RawMessage) 
 		writeSuperJSONResult(w, []any{}, nil)
 		return
 	}
+	title := any(nil)
+	if updated.Title != nil {
+		title = *updated.Title
+	}
 	writeSuperJSONResult(w, []map[string]any{{
-		"id":        in.Id,
+		"id":        updated.Id,
 		"title":     title,
+		"favorite":  updated.Favorite,
 		"updatedAt": stamp,
 	}}, map[string][]string{"0.updatedAt": {"Date"}})
+}
+
+// favoritesFirst returns topics with the favourites ahead of the rest,
+// keeping the relative order of each group, as the server's conversation
+// list orders them.
+func favoritesFirst(topics []Topic) []Topic {
+	out := make([]Topic, 0, len(topics))
+	for _, topic := range topics {
+		if topic.Favorite {
+			out = append(out, topic)
+		}
+	}
+	for _, topic := range topics {
+		if !topic.Favorite {
+			out = append(out, topic)
+		}
+	}
+	return out
 }
 
 // serveRemoveTopic answers topic.removeTopic {id}: it takes the topic out of
