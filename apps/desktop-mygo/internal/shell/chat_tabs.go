@@ -289,13 +289,14 @@ type agentTabState struct {
 	closed  [][]chatClosedTab
 }
 
-// initChatTabs sets up the chat tab state: the visible signals and, per
-// agent, the open tabs with their active tab. It runs once, with the chat's
-// other state.
+// initChatTabs sets up the chat tab state: the visible signals — a drag's
+// candidate drop among them — and, per agent, the open tabs with their
+// active tab. It runs once, with the chat's other state.
 func (sh *Shell) initChatTabs() {
 	sh.chatTabs = ui.NewSignalFunc[[]chatTab](nil, nil)
 	sh.chatTabActive = ui.NewSignal("")
 	sh.chatTabOverflowOpen = ui.NewSignal(false)
+	sh.chatTabDrop = ui.NewSignal(chatTabDrop{})
 	sh.chatTabsByAgent = map[string]*agentTabState{}
 }
 
@@ -344,12 +345,12 @@ func (sh *Shell) publishTabs(agentId string) {
 
 // chatTabLayout is the strip's allocation for the open agent's tabs at the
 // width the strip measured: read in the bindings of the strip, it follows
-// the tabs, the active tab and the strip's width.
+// the tabs, the active tab, the strip's width and a drag's candidate drop.
 func (sh *Shell) chatTabLayout() chatTabStrip {
 	if sh.chatTabs == nil || sh.chatTabActive == nil {
 		return chatTabStrip{}
 	}
-	tabs := sh.chatTabs.Get()
+	tabs := sh.chatTabStripOrder()
 	if len(tabs) == 0 {
 		return chatTabStrip{}
 	}
@@ -358,6 +359,77 @@ func (sh *Shell) chatTabLayout() chatTabStrip {
 		width = sh.chatTabsSize.Get().Width
 	}
 	return layoutChatTabs(tabs, sh.chatTabActive.Get(), width)
+}
+
+// chatTabStripOrder is the tabs the strip lays out: the open agent's tabs
+// in strip order, with a drag's candidate drop placed over them while a
+// drag previews one — LobeHub's stripOrder, where the dragged tab leaves
+// the order and goes back at the candidate's slot, in the run the
+// candidate puts it, the others closing up around it.
+func (sh *Shell) chatTabStripOrder() []chatTab {
+	tabs := sh.chatTabs.Get()
+	if sh.chatTabDrop == nil {
+		return tabs
+	}
+	drop := sh.chatTabDrop.Get()
+	if drop.id == "" {
+		return tabs
+	}
+	rest := make([]chatTab, 0, len(tabs))
+	moved, found := chatTab{}, false
+	for _, t := range tabs {
+		if t.id == drop.id {
+			moved, found = t, true
+			continue
+		}
+		rest = append(rest, t)
+	}
+	if !found {
+		return tabs
+	}
+	moved.pinned = drop.pinned
+	at := min(max(drop.toIndex, 0), len(rest))
+	next := make([]chatTab, 0, len(tabs))
+	next = append(next, rest[:at]...)
+	next = append(next, moved)
+	next = append(next, rest[at:]...)
+	return next
+}
+
+// chatTabStripRow is one row of the strip's list: a tab with the width
+// the layout gives it, or the divider that marks the end of the pinned
+// run while any tab is pinned.
+type chatTabStripRow struct {
+	key     chatTabRowKey
+	tab     chatTab
+	width   float32
+	divider bool
+}
+
+// chatTabRowKey keys one row of the strip's list: a tab's id, or the
+// pinned divider.
+type chatTabRowKey struct {
+	id      string
+	divider bool
+}
+
+// chatTabStripRows is the strip's list in strip order: the pinned run,
+// the divider while any tab is pinned, then the flow tabs the strip
+// shows. LobeHub's strip is one keyed list for pinned and flowing tabs
+// alike, so a tab crossing between the runs keeps its row.
+func (sh *Shell) chatTabStripRows() []chatTabStripRow {
+	strip := sh.chatTabLayout()
+	rows := make([]chatTabStripRow, 0, len(strip.pinned)+len(strip.visible)+1)
+	for _, p := range strip.pinned {
+		rows = append(rows, chatTabStripRow{key: chatTabRowKey{id: p.tab.id}, tab: p.tab, width: p.width})
+	}
+	if strip.showDivider {
+		rows = append(rows, chatTabStripRow{key: chatTabRowKey{divider: true}, divider: true})
+	}
+	for _, p := range strip.visible {
+		rows = append(rows, chatTabStripRow{key: chatTabRowKey{id: p.tab.id}, tab: p.tab, width: p.width})
+	}
+	return rows
 }
 
 // chatTabsView is the browser-style tab strip above the chat view: one tab
@@ -372,22 +444,22 @@ func (sh *Shell) chatTabLayout() chatTabStrip {
 // control that reaches the flow tabs behind it. Pinned tabs never shrink
 // and never hide behind the overflow control.
 //
+// The strip is one keyed list of its rows — the tabs of both runs and the
+// divider between them — so a drag previewing another order moves and
+// reshapes the rows it reorders without taking away the tab the pointer
+// holds.
+//
 // The strip measures its own width (Element.Size) and lays its tabs out
 // across it; the width is known after the first frame, so the first frame
 // shows the strip without tabs.
 func (sh *Shell) chatTabsView() {
 	strip := ui.Row().Style(chatTabsRow).Key("chat-tabs").Role(ui.RoleTabList).Label("Chat tabs")
+	sh.chatTabsStrip = strip
 	sh.chatTabsSize = strip.Size()
 	strip.Children(func() {
-		ui.For(func() []chatTabPlacement { return sh.chatTabLayout().pinned },
-			func(p chatTabPlacement) string { return p.tab.id },
-			func(p chatTabPlacement) { sh.chatTabRow(p) })
-		ui.Show(func() bool { return sh.chatTabLayout().showDivider }, func() {
-			ui.Box().Key("chat-tab-pinned-divider").Role(ui.RoleSeparator).Style(chatTabPinnedDivider)
-		})
-		ui.For(func() []chatTabPlacement { return sh.chatTabLayout().visible },
-			func(p chatTabPlacement) string { return p.tab.id },
-			func(p chatTabPlacement) { sh.chatTabRow(p) })
+		ui.ForStore(func() []chatTabStripRow { return sh.chatTabStripRows() },
+			func(r chatTabStripRow) chatTabRowKey { return r.key },
+			func(r *ui.Store[chatTabStripRow]) { sh.chatTabRow(r) })
 		sh.newTabButton()
 		sh.chatTabOverflowControl()
 	})
@@ -401,46 +473,75 @@ func (sh *Shell) chatTabsView() {
 	sh.registerChatTabShortcuts()
 }
 
-// chatTabRow is one tab of the strip: the strip's RoleTab named by the
-// conversation's title, the agent's avatar leading the title while the tab
-// is wider than LobeHub's icon tier — the avatar alone, centred, below 58
-// DIP — with its close button at its end from the compact tier (96 DIP)
-// while the agent has more than one tab (LobeHub's isTabClosable). A pinned
-// tab is the 32 DIP pill: icon tier, so only the avatar. Clicking the tab
-// switches the chat view to its conversation and makes it the active tab;
-// clicking the close button closes it, a middle-click on the tab does the
-// same, and a right-click opens the tab context menu.
-func (sh *Shell) chatTabRow(p chatTabPlacement) {
-	t := p.tab
-	tier := resolveChatTabTier(p.width)
-	slot := ui.ZStack().Style(chatTabSlot, s.Width(p.width)).Key("chat-tab-" + t.id)
-	slot.ContextMenu(func(m *ui.Menu) { sh.chatTabContextMenu(m, t.id) })
+// chatTabRow is one row of the strip's list: the pinned divider, or a tab
+// of the strip. The divider row is the 1 DIP wide 18 DIP high separator
+// between the pinned run and the flow tabs.
+//
+// A tab row is the strip's RoleTab named by the conversation's title, the
+// agent's avatar leading the title while the tab is wider than LobeHub's
+// icon tier — the avatar alone, centred, below 58 DIP — with its close
+// button at its end from the compact tier (96 DIP) while the agent has
+// more than one tab (LobeHub's isTabClosable). A pinned tab is the 32 DIP
+// pill: icon tier, so only the avatar. Clicking the tab switches the chat
+// view to its conversation and makes it the active tab; dragging it moves
+// it to another place in the strip, the strip previewing the slot it
+// would take; clicking the close button closes it, a middle-click on the
+// tab does the same, and a right-click opens the tab context menu.
+//
+// The row is kept while its tab stays in the strip: the width the layout
+// gives it, its pinned state and its title are read through its store, so
+// a drag's preview reorders and reshapes the strip without taking the
+// pointer's tab away.
+func (sh *Shell) chatTabRow(row *ui.Store[chatTabStripRow]) {
+	if row.Peek().divider {
+		ui.Box().Key("chat-tab-pinned-divider").Role(ui.RoleSeparator).Style(chatTabPinnedDivider)
+		return
+	}
+	id := row.Peek().key.id
+	width := row.Select(func(r *chatTabStripRow) float32 { return r.width })
+	pinned := row.Select(func(r *chatTabStripRow) bool { return r.tab.pinned })
+	title := row.Select(func(r *chatTabStripRow) string { return r.tab.title })
+
+	slot := ui.ZStack().Style(chatTabSlot, s.Width(width)).Key("chat-tab-" + id)
+	slot.ContextMenu(func(m *ui.Menu) { sh.chatTabContextMenu(m, id) })
+	// A tab that leaves the strip while the pointer holds it takes the drag
+	// with it: there is nothing left to drop.
+	ui.OnCleanup(func() {
+		if d := sh.chatTabDrag; d != nil && d.id == id {
+			sh.finishChatTabDrag(false)
+		}
+	})
 	slot.Children(func() {
 		tab := ui.Row().
 			Role(ui.RoleTab).
-			Label(t.title).
-			Style(chatTabItemStyle(p), s.JustifySelf(s.Stretch), s.AlignSelf(s.Stretch)).
-			Selected(func() bool { return sh.chatTabActive.Get() == t.id })
-		tab.OnClick(func() { sh.activateTab(t.id) })
-		tab.OnPointer(func(ev ui.PointerEvent) { sh.middleClickTab(t.id, ev) })
+			Label(title).
+			Focusable().
+			Style(
+				s.Dynamic(func() s.Attr { return chatTabItemStyle(pinned.Get(), width.Get()) }),
+				s.JustifySelf(s.Stretch),
+				s.AlignSelf(s.Stretch),
+			).
+			Selected(func() bool { return sh.chatTabActive.Get() == id })
+		tab.OnPointer(func(ev ui.PointerEvent) { sh.chatTabPointer(id, tab, ev) })
+		tab.OnKey(func(k ui.KeyEvent) bool { return sh.chatTabKey(id, k) })
 		tab.Children(func() {
 			sh.chatTabAvatar()
-			if tier != chatTabTierIcon {
-				ui.Text(t.title).Style(chatTabTitle)
-			}
+			ui.Show(func() bool { return resolveChatTabTier(width.Get()) != chatTabTierIcon }, func() {
+				ui.Text(title).Style(chatTabTitle)
+			})
 		})
-		if tier == chatTabTierCompact || tier == chatTabTierFull {
+		ui.Show(func() bool { return resolveChatTabTier(width.Get()) >= chatTabTierCompact }, func() {
 			closeBtn := ui.ButtonBase().
-				Key("chat-tab-close-"+t.id).
-				Label("Close "+t.title).
+				Key("chat-tab-close-"+id).
+				Label(func() string { return "Close " + title.Get() }).
 				Style(chatTabClose, s.JustifySelf(s.End), s.AlignSelf(s.Center)).
-				Hidden(func() bool { return !sh.chatTabClosable(t.id) })
-			closeBtn.OnClick(func() { sh.closeTab(t.id) })
-			closeBtn.OnPointer(func(ev ui.PointerEvent) { sh.middleClickTab(t.id, ev) })
+				Hidden(func() bool { return !sh.chatTabClosable(id) })
+			closeBtn.OnClick(func() { sh.closeTab(id) })
+			closeBtn.OnPointer(func(ev ui.PointerEvent) { sh.middleClickTab(id, ev) })
 			closeBtn.Children(func() {
 				ui.Icon(xIcon).Style(s.Width(12), s.Height(12))
 			})
-		}
+		})
 	})
 }
 
@@ -448,11 +549,11 @@ func (sh *Shell) chatTabRow(p chatTabPlacement) {
 // surface, else its tier — LobeHub's icon tier is the avatar alone
 // centred; the narrow tier gives the title the room the close control
 // would take; the compact and full tiers show the close control's room too.
-func chatTabItemStyle(p chatTabPlacement) s.Attr {
-	if p.tab.pinned {
+func chatTabItemStyle(pinned bool, width float32) s.Attr {
+	if pinned {
 		return chatTabPinnedItem
 	}
-	switch resolveChatTabTier(p.width) {
+	switch resolveChatTabTier(width) {
 	case chatTabTierIcon:
 		return chatTabIconItem
 	case chatTabTierNarrow:
@@ -903,6 +1004,7 @@ func (sh *Shell) showTabAfterClose(st *agentTabState, next string) {
 func (sh *Shell) leaveChatTabs() {
 	sh.saveActiveNewChatState()
 	sh.closeChatTabOverflow()
+	sh.finishChatTabDrag(false)
 	if sh.chatTabs != nil {
 		sh.chatTabs.Set(nil)
 	}
@@ -916,6 +1018,7 @@ func (sh *Shell) leaveChatTabs() {
 func (sh *Shell) clearChatTabs() {
 	sh.chatTabsByAgent = map[string]*agentTabState{}
 	sh.closeChatTabOverflow()
+	sh.finishChatTabDrag(false)
 	if sh.chatTabs != nil {
 		sh.chatTabs.Set(nil)
 	}

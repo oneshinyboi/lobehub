@@ -219,11 +219,20 @@ type Shell struct {
 	// chatTabsSize is the width the strip measured (Element.Size) for the
 	// tab layout, and chatTabOverflowOpen whether the overflow control's
 	// menu of the tabs that did not fit shows.
+	//
+	// chatTabDrop is the candidate drop a drag of a tab previews — the
+	// strip's order with the dragged tab at that slot and in that run —
+	// empty while no drag previews one; chatTabDrag is the press on a tab
+	// that drives the drag (nil while no press is on a tab), and
+	// chatTabsStrip the strip the drag measures its pointer from.
 	chatTabs            *ui.Signal[[]chatTab]
 	chatTabActive       *ui.Signal[string]
 	chatTabsByAgent     map[string]*agentTabState
 	chatTabsSize        ui.Reader[ui.Size]
 	chatTabOverflowOpen *ui.Signal[bool]
+	chatTabDrop         *ui.Signal[chatTabDrop]
+	chatTabDrag         *chatTabDrag
+	chatTabsStrip       ui.Element
 
 	// chatOpen is whether the Agents section shows an open chat.
 	chatOpen  *ui.Signal[bool]

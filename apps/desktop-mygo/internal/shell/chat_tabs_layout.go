@@ -71,6 +71,39 @@ type chatTabStrip struct {
 	hidden      []chatTab
 }
 
+// placedChatTab is one tab's place across the strip as LobeHub's
+// resolvePlacements puts it: the tab, the run it is in, the width the
+// layout gives it and where it starts, in DIPs from the strip's start.
+type placedChatTab struct {
+	id     string
+	pinned bool
+	width  float32
+	x      float32
+}
+
+// placeChatTabs places a layout's tabs across the strip as LobeHub's
+// resolvePlacements does: each pinned pill 32 DIPs wide and 34 apart at
+// the head, the pinned divider's 13 DIPs after the pinned run while any
+// tab is pinned, then the flow tabs the strip shows at the widths the
+// layout gave them, 2 DIPs apart. The tabs the strip hides behind the
+// overflow control take no place.
+func placeChatTabs(strip chatTabStrip) []placedChatTab {
+	slots := make([]placedChatTab, 0, len(strip.pinned)+len(strip.visible))
+	x := float32(0)
+	for _, p := range strip.pinned {
+		slots = append(slots, placedChatTab{id: p.tab.id, pinned: true, width: chatTabPinnedWidth, x: x})
+		x += chatTabPinnedWidth + chatTabGap
+	}
+	if len(strip.pinned) > 0 {
+		x += chatTabPinnedDividerWidth
+	}
+	for _, p := range strip.visible {
+		slots = append(slots, placedChatTab{id: p.tab.id, pinned: false, width: p.width, x: x})
+		x += p.width + chatTabGap
+	}
+	return slots
+}
+
 // chatTabAttempt is one try at laying a number of tabs out within a budget:
 // which of the agent's tabs show (their places in its tabs), the width each
 // gets and the room the tabs and their gaps take together.
