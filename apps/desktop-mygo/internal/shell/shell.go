@@ -247,6 +247,23 @@ type Shell struct {
 	draftsRev   *ui.Signal[int]
 	draftsClock int64
 
+	// inputHistory holds each agent's sent prompts, newest first, kept in
+	// history.json beside drafts.json: the same trimmed prompt sent again
+	// moves to the front instead of duplicating, and at most
+	// MaxInputHistory entries are kept per agent. inputHistoryPath is
+	// history.json in the app's user data directory ("" keeps the history
+	// in memory only) and inputHistoryClock is the last timestamp used, so
+	// the timestamps stay in order. inputHistoryOpen and
+	// inputHistoryActive are the composer's input-history popup: whether
+	// it shows, and which of the rows inputHistoryShown — the open agent's
+	// entries as the popup opened, newest first — is the active one.
+	inputHistory       map[string][]inputHistoryEntry
+	inputHistoryPath   string
+	inputHistoryClock  int64
+	inputHistoryOpen   *ui.Signal[bool]
+	inputHistoryActive *ui.Signal[int]
+	inputHistoryShown  []inputHistoryEntry
+
 	// chatModelOverride is the open agent's model choice from the picker,
 	// zero while the agent's own Provider and Model are used;
 	// chatModelChoices holds each agent's choice for the signed-in session.

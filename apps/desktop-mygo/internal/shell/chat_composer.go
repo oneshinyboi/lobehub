@@ -46,7 +46,8 @@ func (sh *Shell) chatComposerDisabledPeek() bool {
 // model a context window) and Send (or Stop while a reply streams). It shows
 // under a new chat and under a selected conversation's loaded messages; while
 // those messages load or after their load failed the whole composer is
-// disabled.
+// disabled. ArrowUp on the empty field opens the input-history popup above
+// the composer while the open agent has sent prompts.
 func (sh *Shell) chatComposerView() {
 	ui.OnCleanup(func() { sh.chatComposer = nil })
 	col := ui.Column().Style(chatField)
@@ -59,6 +60,9 @@ func (sh *Shell) chatComposerView() {
 		ta.OnChange(sh.storeComposerDraft)
 		ta.OnSubmit(sh.chatSend)
 		ta.OnTextKey(func(k ui.TextKey) bool {
+			if sh.chatInputHistoryKey(k) {
+				return true
+			}
 			if k.Key == ui.KeyEnter && k.Mods == 0 {
 				sh.chatSend()
 				return true
@@ -86,6 +90,9 @@ func (sh *Shell) chatComposerView() {
 			})
 		})
 	})
+	ui.Popover(col, sh.inputHistoryOpen, func(panel ui.Element) {
+		sh.inputHistoryPopup(panel)
+	}, ui.Placement{Side: ui.SideTop, Offset: 8, MatchWidth: true})
 }
 
 // chatModelChip is the composer's model chip: a button in the action row,

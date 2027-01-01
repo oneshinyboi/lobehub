@@ -310,6 +310,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTranslateSeq = 0
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 	sh.initDrafts(svc)
+	sh.initInputHistory(svc)
 	sh.initChatClear()
 	sh.initChatUpload()
 }
@@ -997,6 +998,8 @@ func (sh *Shell) chatSend() {
 	sh.chatInput.Set("")
 	sh.removeDraft(key)
 	sh.clearChatUploads(key)
+	sh.closeInputHistory()
+	sh.recordInputHistory(text)
 	sh.chatNext++
 	user := &chatMessage{
 		id:       sh.chatNext,

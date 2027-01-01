@@ -158,10 +158,12 @@ func (sh *Shell) setDraftText(key, text string) {
 func (sh *Shell) removeDraft(key string) { sh.setDraftText(key, "") }
 
 // storeComposerDraft saves the composer's text under the open
-// conversation, removing its draft when the text is trimmed-empty. It
-// runs as the user edits the Message field (its OnChange) and after Edit
-// fills the composer with a message's text.
+// conversation, removing its draft when the text is trimmed-empty, and
+// closes the input-history popup as the composer's text changes. It runs
+// as the user edits the Message field (its OnChange) and after Edit fills
+// the composer with a message's text.
 func (sh *Shell) storeComposerDraft() {
+	sh.closeInputHistory()
 	key := sh.currentDraftKey()
 	if key == "" {
 		return
@@ -171,8 +173,10 @@ func (sh *Shell) storeComposerDraft() {
 
 // restoreComposerDraft puts the draft of the conversation (agentId,
 // topicId) in the composer, empty when it has none, and shows that
-// conversation's uploads (in memory) with it.
+// conversation's uploads (in memory) with it. The input-history popup
+// closes with the move to the conversation.
 func (sh *Shell) restoreComposerDraft(agentId, topicId string) {
+	sh.closeInputHistory()
 	sh.chatInput.Set(sh.draftText(draftKey(agentId, topicId)))
 	sh.restoreChatUploads(agentId, topicId)
 }
@@ -226,13 +230,14 @@ func (sh *Shell) writeDrafts() {
 	if err != nil {
 		return
 	}
-	_ = writeDraftsFile(sh.draftsPath, append(data, '\n'))
+	_ = writeUserDataFile(sh.draftsPath, append(data, '\n'))
 }
 
-// writeDraftsFile writes data to path through a temporary file beside it
-// renamed into place, so a reader never sees a partial file; the file is
-// mode 0600.
-func writeDraftsFile(path string, data []byte) error {
+// writeUserDataFile writes data to a file of the app's user data
+// directory — drafts.json, history.json — through a temporary file beside
+// it renamed into place, so a reader never sees a partial file; the file
+// is mode 0600.
+func writeUserDataFile(path string, data []byte) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
