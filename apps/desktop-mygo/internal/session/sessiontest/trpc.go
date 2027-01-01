@@ -53,6 +53,8 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		require = s.requireRemoveTopicToken
 		fail, failMessage = s.failRemoveTopic, s.failRemoveTopicMessage
 		gate = s.removeTopicGate
+	case "user.updateInterests":
+		fail, failMessage = s.prof.failInterests, s.prof.failInterestsMessage
 	}
 	s.applySaveControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyRemoveControls(procedure, &require, &fail, &failMessage, &gate)
@@ -71,7 +73,7 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		"topic.updateTopicModel", "topic.updateTopicMetadata", "topic.createTopic",
 		"message.createMessage", "message.removeMessage", "message.removeMessagesByAssistant",
 		"topic.forkTopic", "topic.searchTopics", "agent.updateAgentConfig",
-		"market.creds.listForContext":
+		"market.creds.listForContext", "user.getUserState", "user.updateInterests":
 	default:
 		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
 		return
@@ -85,6 +87,12 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch procedure {
+	case "user.getUserState":
+		s.serveUserState(w)
+		return
+	case "user.updateInterests":
+		s.serveUpdateInterests(w, input)
+		return
 	case "topic.updateTopic":
 		s.serveUpdateTopic(w, input)
 		return

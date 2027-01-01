@@ -133,6 +133,55 @@ type Shell struct {
 	profileSeq    int
 	profilePhase  auth.Phase
 
+	// settingsTab is the settings sidebar's selected tab ("profile" at
+	// start) and settingsQuery the settings search field's text: what the
+	// user typed to filter the setting rows.
+	settingsTab   *ui.Signal[string]
+	settingsQuery *ui.Signal[string]
+
+	// profile is the signed-in user's profile as the Profile page shows it,
+	// loaded from GET /api/v1/users/me when Settings opens (and when signing
+	// in); profileError what the page says when the load failed, and
+	// profileLoading marks a load in flight so one is not started twice.
+	profile        *ui.Signal[userProfile]
+	profileError   *ui.Signal[string]
+	profileLoading bool
+	// profileNameDraft and profileUsernameDraft are the Fullname and
+	// Username fields' text, profileFullNameSaving and profileUsernameSaving
+	// whether their save request is in flight (their fields are disabled
+	// while it is) and profileFullNameErr and profileUsernameErr the line
+	// under the field.
+	profileNameDraft      *ui.Signal[string]
+	profileFullNameSaving *ui.Signal[bool]
+	profileFullNameErr    *ui.Signal[string]
+	profileUsernameDraft  *ui.Signal[string]
+	profileUsernameSaving *ui.Signal[bool]
+	profileUsernameErr    *ui.Signal[string]
+	// profileInterests is the user's interests as the Interests row shows
+	// them — LobeHub's interest area keys and the user's own tags,
+	// normalized (user.getUserState) — with profileInterestsErr the line a
+	// failed save shows, profileInterestsSeq dropping a failed save's
+	// rollback a newer change superseded, profileInterestDraft the custom
+	// interest field's text and profileInterestInput whether it shows.
+	profileInterests     *ui.Signal[[]string]
+	profileInterestsErr  *ui.Signal[string]
+	profileInterestsSeq  int
+	profileInterestDraft *ui.Signal[string]
+	profileInterestInput *ui.Signal[bool]
+	// profileEmailEditing is whether the Email row shows its change-email
+	// field, profileEmailDraft that field's text, profileEmailSaving whether
+	// the change request is in flight, profileEmailErr the line under the
+	// field and profileEmailNotice the line a sent verification email shows.
+	profileEmailEditing *ui.Signal[bool]
+	profileEmailDraft   *ui.Signal[string]
+	profileEmailSaving  *ui.Signal[bool]
+	profileEmailErr     *ui.Signal[string]
+	profileEmailNotice  *ui.Signal[string]
+
+	// interestsSeq drops an interests answer (user.getUserState) the
+	// sign-in state moved under.
+	interestsSeq int
+
 	// sess is the session manager; nil leaves the sidebar and the Agents
 	// section without workspace and agents.
 	sess          *session.Manager
@@ -426,6 +475,7 @@ func New() *Shell {
 	sh.initSidebar()
 	sh.initHome()
 	sh.initAgents()
+	sh.initSettings()
 	return sh
 }
 
@@ -461,6 +511,7 @@ func (sh *Shell) View() {
 	if sh.authSvc != nil {
 		sh.bindAuth()
 	}
+	sh.bindSettings()
 	if sh.hist != nil {
 		sh.bindHistory()
 	}
@@ -481,37 +532,41 @@ func (sh *Shell) View() {
 				})
 				sh.sidebarFooter()
 			}).Label("Sections").Style(sidebar)
-			ui.Column().Style(content).Children(func() {
-				ui.Show(func() bool { return sh.current().ID == "chats" }, func() {
-					sh.homeSection()
-				}, func() {
-					ui.Row().Style(headerRow).Children(func() {
-						ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
-						sh.chatTopicMenuButton()
-						ui.Spacer()
-						sh.chatWorkingPanelToggles()
-					})
-					ui.Divider()
-					ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
-						sh.browserSection()
+			ui.Show(sh.settingsSurfaceShown, func() {
+				sh.settingsSurface()
+			}, func() {
+				ui.Column().Style(content).Children(func() {
+					ui.Show(func() bool { return sh.current().ID == "chats" }, func() {
+						sh.homeSection()
 					}, func() {
-						if sh.authSvc == nil {
-							ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
-							return
-						}
-						ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
-							sh.authPanel()
+						ui.Row().Style(headerRow).Children(func() {
+							ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
+							sh.chatTopicMenuButton()
+							ui.Spacer()
+							sh.chatWorkingPanelToggles()
+						})
+						ui.Divider()
+						ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
+							sh.browserSection()
 						}, func() {
-							if sh.sess == nil {
+							if sh.authSvc == nil {
 								ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
 								return
 							}
-							ui.Show(func() bool {
-								return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+							ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
+								sh.authPanel()
 							}, func() {
-								sh.agentsSection()
-							}, func() {
-								ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+								if sh.sess == nil {
+									ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+									return
+								}
+								ui.Show(func() bool {
+									return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+								}, func() {
+									sh.agentsSection()
+								}, func() {
+									ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+								})
 							})
 						})
 					})

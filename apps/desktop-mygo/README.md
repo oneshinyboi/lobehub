@@ -73,6 +73,74 @@ app write the authorization URL to that file (mode 0600, atomically renamed)
 instead of opening the browser, as the Electron app's
 `LOBE_DESKTOP_AUTH_URL_FILE` does.
 
+## Settings
+
+Signed out, the Settings section is the account and sign-in panel above: the
+server URL, **Sign in**, the phase while the browser sign-in runs and its
+errors, with no settings sidebar and no Profile page.
+
+Signed in, Settings is LobeHub's two-pane settings surface: a settings
+sidebar on the left — the Settings section's own left pane, beside the
+shell's sidebar — and the selected tab's page on the right.
+
+The **settings sidebar** holds, from the top, the breadcrumb row — a **Home**
+button that shows the Home surface's section and "Settings" — the search
+field (placeholder `Search settings...`, named **Search settings**) and,
+under it, LobeHub's setting rows grouped under the setting locale's category
+titles: **Account** (My account — the signed-in user's avatar and name, or
+`My account` while the profile has neither — Appearance, Conversation,
+Hotkeys, Notifications, Memory), **Agent** (Provider, Service model, Skills,
+Tools, Labels),
+**Runtime** (Devices, Subscription accounts, Environments & vault),
+**Connections** (MCP servers, Automations, Webhooks), **Data & developer**
+(Analytics, Storage, Trash, API keys) and **System & developer** (Proxy,
+System tools, Diagnostics & debugging, OAuth apps, Labs, About). Each row
+shows its Lucide icon (the rows that lead out of settings, Skills and MCP
+servers, also carry LobeHub's outbound cue), the active row is highlighted
+and the content pane shows the tab it selects. The sidebar's footer pins
+`Signed in to <server>` and **Sign out** (with the auth error and **Retry**
+when a session refresh failed).
+
+Typing in the search field filters the setting rows by their label,
+case-insensitively; a search matching no row shows LobeHub's
+`No settings found for "<keyword>"` line, and clearing the field restores
+every row.
+
+The **content pane** heads the selected tab with its title. Only the
+**Profile** tab has a page in this slice — heading `My account`, the
+**Account** group card — and every other tab shows its heading alone (their
+pages are follow-ups). The Profile page shows the signed-in user's profile
+in LobeHub's rows, loaded from `GET /api/v1/users/me` (and the interests
+from the user state's `interests`, `user.getUserState`, as the REST profile
+carries none) when Settings opens:
+
+- **Avatar** — the user's avatar picture, read-only, at the row's end (a
+  `/webapi/...` path is fetched from the signed-in server).
+- **Fullname** — edited inline; Enter in the field or leaving it saves with
+  `PATCH /api/v1/users/me/profile` `{fullName}`.
+- **Username** — edited inline, validated as LobeHub's row validates it
+  (required, at most 64 characters, letters, digits and underscores) and
+  saved the same way with `{username}`; a username another user holds (the
+  server's 409) shows `Username is already taken`.
+- **Interests** — LobeHub's onboarding interest areas as chips (Content
+  creation, Programming & development, Design & creativity, Learning &
+  research, Business & strategy, Marketing & promotion, Product &
+  management, Sales & customer relations, Operations & admin, People & HR,
+  Finance & legal, Creator economy, Investing & finance, Family & parenting,
+  Health & habits, Hobbies & culture, Personal life — on while the user's
+  interests hold the area), the user's own tags after them, and **Other
+  fields** opening the custom tag field. Clicking a chip or adding a tag
+  saves the list with the `user.updateInterests` mutation, LobeHub's own
+  call.
+- **Email address** — the current address and **Update email**, which opens
+  the change-email field (placeholder `new-email@example.com`) with **Save**
+  and **Cancel**; Save posts `{newEmail, callbackURL}` to the server's
+  `/api/auth/change-email` endpoint as LobeHub's row does and reports the
+  verification-email notice or the endpoint's refusal.
+
+The avatar upload, the password row, the SSO providers row and the Composio
+authorizations row are not in this slice.
+
 ## Workspace and agents
 
 While signed in, `internal/session` loads the first workspace and the agents

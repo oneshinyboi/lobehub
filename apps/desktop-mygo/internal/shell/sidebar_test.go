@@ -172,11 +172,12 @@ func TestShellSidebarHeader(t *testing.T) {
 		t.Errorf("workspace menu has no Sign out item; texts %q", f.tt.Texts())
 	}
 
-	// Choosing Settings shows the Settings section and closes the menu.
+	// Choosing Settings shows the Settings section — the settings surface
+	// signed in, its Profile tab first — and closes the menu.
 	f.tt.ClickAt(menuSettings.Bounds.Center())
 	f.tt.Frame()
-	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Settings" {
-		t.Errorf("headings after choosing Settings = %q, want [Settings]", hs)
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "My account" {
+		t.Errorf("headings after choosing Settings = %q, want [My account]", hs)
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleMenuItem, "Sign out"); ok {
 		t.Errorf("workspace menu still open after choosing Settings")
@@ -706,11 +707,12 @@ func TestShellSidebarFooter(t *testing.T) {
 		t.Errorf("Agent 30 row still shows at %+v with 30 agents in the middle scroll", lastAgent.Bounds)
 	}
 
-	// The Settings entry shows the Settings section without scrolling.
+	// The Settings entry shows the Settings section without scrolling: the
+	// settings surface opens on its Profile tab.
 	f.tt.ClickAt(settings.Bounds.Center())
 	eventually(t, f.tt, "the Settings section from the footer", func() bool {
 		hs := headings(f.tt)
-		return len(hs) == 1 && hs[0] == "Settings"
+		return len(hs) == 1 && hs[0] == "My account"
 	})
 
 	// The Help entry opens the account menu: Settings and Sign out.

@@ -51,6 +51,7 @@ func NewWithAuth(svc *auth.Service) *Shell {
 	sh.initSidebar()
 	sh.initHome()
 	sh.initAgents()
+	sh.initSettings()
 	sh.initChat(svc)
 	if svc != nil {
 		st := svc.State()
@@ -108,6 +109,7 @@ func (sh *Shell) applyAuth(st auth.State) {
 		sh.resetHomeState()
 		sh.resetSidebarState()
 		sh.resetAgentsState()
+		sh.resetSettingsState()
 	}
 }
 

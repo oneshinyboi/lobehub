@@ -37,11 +37,15 @@ type Workspace struct {
 }
 
 // User is the signed-in user GET /api/v1/users/me answers with: the Home
-// greeting shows its FullName, else Username, else Email when set.
+// greeting shows its FullName, else Username, else Email when set, and the
+// Profile page shows the four fields, the avatar and the interests
+// (user.getUserState).
 type User struct {
-	FullName string
-	Username string
-	Email    string
+	FullName  string
+	Username  string
+	Email     string
+	Avatar    string
+	Interests []string
 }
 
 // Agent is an agent the agent list answers with; a nil field sends no
@@ -283,6 +287,10 @@ type Server struct {
 	// creds holds the market.creds.listForContext query's controls, in
 	// creds.go.
 	creds *credsControls
+
+	// prof holds the Profile page's controls — the profile update, the user
+	// state's interests and the change-email request — in profile.go.
+	prof profileControls
 
 	trpcRequests []TRPCRequest
 
@@ -683,6 +691,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveList(w, r, true)
 	case r.URL.Path == "/api/v1/users/me":
 		s.serveUserMe(w, r)
+	case r.URL.Path == "/api/v1/users/me/profile":
+		s.serveProfileUpdate(w, r)
+	case r.URL.Path == "/api/auth/change-email":
+		s.serveChangeEmail(w, r)
 	case r.URL.Path == "/api/v1/chat/translate":
 		s.serveTranslate(w, r)
 	case r.URL.Path == "/api/v1/files":
@@ -1188,7 +1200,7 @@ func (s *Server) serveUserMe(w http.ResponseWriter, r *http.Request) {
 		"timestamp": stamp,
 		"data": map[string]any{
 			"id":          "user-1",
-			"avatar":      nil,
+			"avatar":      optional(user.Avatar),
 			"createdAt":   stamp,
 			"email":       optional(user.Email),
 			"firstName":   nil,
