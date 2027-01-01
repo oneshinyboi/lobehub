@@ -11,7 +11,7 @@ import (
 )
 
 // labels are the sidebar item labels, in sidebar order.
-var labels = []string{"Chats", "Agents", "Pages", "Library", "Browser", "Settings"}
+var labels = []string{"Chats", "Agents", "Pages", "Library", "Settings"}
 
 // guestHomeHeading returns the Home heading of a shell with no signed-in
 // user, the guest greeting for the current hour.
@@ -119,7 +119,7 @@ func TestShellSwitchesSections(t *testing.T) {
 	tt := newTester(t)
 	assertSection(t, tt, "Chats")
 
-	for _, label := range []string{"Agents", "Pages", "Library", "Browser", "Settings", "Chats"} {
+	for _, label := range []string{"Agents", "Pages", "Library", "Settings", "Chats"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %q: %v", label, err)
 		}
@@ -178,7 +178,7 @@ func isDocsLabel(label string) bool {
 }
 
 // TestShellSidebarKeyboardNavigation checks the sidebar's keyboard selection
-// over all six sections — Pages and Library included: Up/Down walk the rows,
+// over all five sections — Pages and Library included: Up/Down walk the rows,
 // Home and End jump to the ends, typing a row's first letter picks it, and a
 // Docs row chosen from the keyboard lands on its Docs section.
 func TestShellSidebarKeyboardNavigation(t *testing.T) {
@@ -189,15 +189,15 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	}
 	tt.Frame()
 
-	// Down walks the six sections in sidebar order (Pages and Library are
+	// Down walks the five sections in sidebar order (Pages and Library are
 	// not skipped), each landing where a click on its row lands.
-	for _, want := range []string{"Agents", "Pages", "Library", "Browser", "Settings"} {
+	for _, want := range []string{"Agents", "Pages", "Library", "Settings"} {
 		tt.Key(0, ui.KeyDown)
 		tt.Frame()
 		assertSection(t, tt, want)
 	}
 	// Up walks them back.
-	for _, want := range []string{"Browser", "Library", "Pages", "Agents", "Chats"} {
+	for _, want := range []string{"Library", "Pages", "Agents", "Chats"} {
 		tt.Key(0, ui.KeyUp)
 		tt.Frame()
 		assertSection(t, tt, want)
@@ -222,7 +222,7 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	assertSection(t, tt, "Library")
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
-	assertSection(t, tt, "Browser")
+	assertSection(t, tt, "Settings")
 
 	// Home jumps to the first row (which puts the focus in the Home
 	// prompt); End, from the sidebar focused again, to the last.

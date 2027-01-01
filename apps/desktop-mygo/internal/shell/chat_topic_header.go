@@ -14,7 +14,8 @@ import (
 // the topic menu's actions (topic.actions.pin/unpin, topic.actions.autoRename,
 // common.rename, topic.actions.copySessionId with its success toast, and
 // common.delete), the Overview toggle and the Working panel button
-// (workingPanel.overview.title, workingPanel.title), the working panel's close
+// (workingPanel.overview.title, workingPanel.title), the working panel's tabs
+// (workingPanel.overview.title, workingPanel.browser.title), its close
 // control (workingPanel.tabs.closePanel) and the Overview's empty state
 // (workingPanel.overview.emptyTitle, workingPanel.overview.empty).
 const (
@@ -30,6 +31,11 @@ const (
 	workingOverviewEmptyTitle = "Ready to work"
 	workingOverviewEmptyDesc  = "Workspace activity and outputs will appear here as the agent works."
 	topicUpdatedAtPrefix      = "Updated at "
+	// workingPanelTabOverview and workingPanelTabBrowser are the working
+	// panel's tab keys: the Overview tab and LobeHub's BROWSER_TAB_KEY
+	// ('browser').
+	workingPanelTabOverview = "overview"
+	workingPanelTabBrowser  = "browser"
 )
 
 var (
@@ -113,8 +119,9 @@ var (
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
 	// workingPanelStyle is the right-hand working panel beside the message
-	// column: LobeHub's Overview card — a bordered, rounded column of the
-	// Overview's width (340), holding the Overview heading and its content.
+	// column: LobeHub's working panel — a bordered, rounded column of the
+	// Overview's width (340), holding the tab strip (Overview and Browser),
+	// the active tab's content and the close control.
 	workingPanelStyle = s.Of(
 		s.Width(workingOverviewWidth),
 		s.NoShrink(true),
@@ -127,22 +134,57 @@ var (
 		s.Radius(12),
 		s.Background(s.Palette.Background),
 	)
-	// workingPanelHeader is the working panel's header row: the Overview
-	// heading and its close control.
+	// workingPanelHeader is the working panel's header row: the tab strip
+	// and its close control.
 	workingPanelHeaderStyle = s.Of(
 		s.Direction(s.Horizontal),
 		s.Align(s.Center),
 		s.Gap(8),
 	)
-	// workingPanelTitleStyle is the working panel's Overview heading.
+	// workingPanelTabsStyle is the working panel header's tab list: the
+	// Overview and Browser tabs in a row, as LobeHub's WorkspaceTab strip.
+	workingPanelTabsStyle = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(2),
+		s.MinWidth(0),
+	)
+	// workingPanelTabStyle is one tab of the working panel's tab strip: a
+	// small row of the tab's icon and label, the active one tinted.
+	workingPanelTabStyle = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(4),
+		s.Height(24),
+		s.Padding(0, 8),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.TextColor(s.Palette.Text)),
+		s.Checked(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
+	)
+	// workingPanelTabLabelStyle is a tab's label: one line of small text.
+	workingPanelTabLabelStyle = s.Of(
+		s.FontSize(12),
+		s.SingleLine(true),
+	)
+	// workingPanelContentStyle is the active tab's content under the header:
+	// a column filling what room the panel leaves.
+	workingPanelContentStyle = s.Of(
+		s.Grow(1),
+		s.MinHeight(0),
+		s.Gap(12),
+		s.Align(s.Stretch),
+	)
+	// workingPanelTitleStyle is the Overview tab's heading.
 	workingPanelTitleStyle = s.Of(
 		s.FontSize(14),
 		s.FontWeight(s.Bold),
 		s.TextColor(s.Palette.Text),
 		s.SingleLine(true),
 	)
-	// workingPanelEmptyStyle is the Overview's empty state: the icon, the
-	// title and its line centred in what room the panel leaves.
+	// workingPanelEmptyStyle is an empty state: the icon, the title and its
+	// line centred in what room the panel leaves.
 	workingPanelEmptyStyle = s.Of(
 		s.Grow(1),
 		s.Align(s.Center),
@@ -168,11 +210,12 @@ var (
 const workingOverviewWidth = 340
 
 // initChatTopicHeader sets up the chat view's topic header state: whether the
-// ⋯ topic menu shows and whether the right-hand working panel shows. It runs
-// once, from initChat.
+// ⋯ topic menu shows, whether the right-hand working panel shows and which
+// of its tabs (Overview or Browser) it shows. It runs once, from initChat.
 func (sh *Shell) initChatTopicHeader() {
 	sh.chatTopicMenuOpen = ui.NewSignal(false)
 	sh.chatWorkingPanelOpen = ui.NewSignal(false)
+	sh.chatWorkingPanelTab = ui.NewSignal(workingPanelTabOverview)
 }
 
 // resetChatTopicHeader closes the ⋯ topic menu: a chat being opened or closed
@@ -449,21 +492,39 @@ func (sh *Shell) chatWorkingPanelToggles() {
 	})
 }
 
-// toggleChatWorkingPanel opens the right-hand working panel, or collapses it
-// when it shows: the Overview toggle's click.
+// toggleChatWorkingPanel opens the right-hand working panel on its Overview
+// tab, or collapses it when it shows: the Overview toggle's click, which as
+// LobeHub's shows the Overview view when it opens.
 func (sh *Shell) toggleChatWorkingPanel() {
 	if sh.chatWorkingPanelOpen == nil {
 		return
 	}
-	sh.chatWorkingPanelOpen.Set(!sh.chatWorkingPanelOpen.Peek())
+	open := !sh.chatWorkingPanelOpen.Peek()
+	if open && sh.chatWorkingPanelTab != nil {
+		sh.chatWorkingPanelTab.Set(workingPanelTabOverview)
+	}
+	sh.chatWorkingPanelOpen.Set(open)
 }
 
 // openChatWorkingPanel opens the right-hand working panel: the Working panel
-// button's click.
+// button's click. It shows the tab the panel last had; a Browser tab makes
+// the open conversation's browser page when it has none.
 func (sh *Shell) openChatWorkingPanel() {
 	if sh.chatWorkingPanelOpen != nil {
 		sh.chatWorkingPanelOpen.Set(true)
+		sh.ensureWorkingBrowser()
 	}
+}
+
+// openChatWorkingPanelOverview opens the right-hand working panel on its
+// Overview tab: the Plus menu's Tools, Skills and advanced parameters rows,
+// which LobeHub opens on tabs of their own the native panel does not carry
+// yet.
+func (sh *Shell) openChatWorkingPanelOverview() {
+	if sh.chatWorkingPanelTab != nil {
+		sh.chatWorkingPanelTab.Set(workingPanelTabOverview)
+	}
+	sh.openChatWorkingPanel()
 }
 
 // closeChatWorkingPanel collapses the right-hand working panel: its close
@@ -475,24 +536,35 @@ func (sh *Shell) closeChatWorkingPanel() {
 }
 
 // chatWorkingPanelView is the right-hand working panel beside the message
-// column, as LobeHub's AgentWorkingSidebar sits right of the conversation in
-// its Overview view: the Overview heading with the close control that collapses
-// the panel and, while the conversation has no workspace data, LobeHub's
-// Overview empty state — "Ready to work" over its line about workspace activity
-// and outputs. LobeHub's other working panel tabs and its working-directory
-// sections are not built here.
+// column, as LobeHub's AgentWorkingSidebar sits right of the conversation:
+// its tab strip — the Overview tab and the Browser tab (Globe2Icon, label
+// workingPanel.browser.title) — with the panel's close control, and the
+// active tab's content. The Overview tab keeps F-099's Overview view: the
+// Overview heading and LobeHub's empty state — "Ready to work" over its line
+// about workspace activity and outputs. The Browser tab is
+// workingPanelBrowserContent. LobeHub's other working panel tabs and its
+// working-directory sections are not built here.
 func (sh *Shell) chatWorkingPanelView() {
 	ui.Show(func() bool { return sh.chatWorkingPanelOpen.Get() }, func() {
 		ui.Column().Style(workingPanelStyle).
 			Key("chat-working-panel").
 			Role(ui.RoleRegion).
-			Label(workingOverviewTitle).
+			Label(func() string {
+				if sh.chatWorkingPanelTab.Get() == workingPanelTabBrowser {
+					return browserTabTitle
+				}
+				return workingOverviewTitle
+			}).
 			Children(func() {
 				ui.Row().Style(workingPanelHeaderStyle).Children(func() {
-					ui.Text(workingOverviewTitle).
-						Key("chat-working-panel-title").
-						Role(ui.RoleHeading).Level(2).
-						Style(workingPanelTitleStyle)
+					ui.Row().Style(workingPanelTabsStyle).
+						Key("chat-working-panel-tabs").
+						Role(ui.RoleTabList).
+						Label("Working panel tabs").
+						Children(func() {
+							sh.workingPanelTabItem(workingPanelTabOverview, workingOverviewTitle, layoutDashboardIcon)
+							sh.workingPanelTabItem(workingPanelTabBrowser, browserTabTitle, globe2Icon)
+						})
 					ui.Spacer()
 					closeBtn := ui.ButtonBase().
 						Key("chat-working-panel-close").
@@ -504,11 +576,53 @@ func (sh *Shell) chatWorkingPanelView() {
 						ui.Icon(panelRightCloseIcon).Style(s.Width(14), s.Height(14))
 					})
 				})
-				ui.Column().Style(workingPanelEmptyStyle).Children(func() {
-					ui.Icon(boxesIcon).Style(s.Width(40), s.Height(40), s.TextColor(s.Palette.TextMuted))
-					ui.Text(workingOverviewEmptyTitle).Style(workingPanelEmptyTitleStyle)
-					ui.Text(workingOverviewEmptyDesc).Style(workingPanelEmptyDescStyle)
+				ui.Show(func() bool { return sh.chatWorkingPanelTab.Get() == workingPanelTabOverview }, func() {
+					sh.chatWorkingPanelOverview()
+				})
+				ui.Show(func() bool { return sh.chatWorkingPanelTab.Get() == workingPanelTabBrowser }, func() {
+					ui.DynamicOn(func() string {
+						if sh.chatConversation == nil {
+							return ""
+						}
+						return sh.chatConversation.Get()
+					}, func(conversation string) {
+						sh.workingPanelBrowserContent(conversation)
+					})
 				})
 			})
+	})
+}
+
+// workingPanelTabItem adds one tab of the working panel's tab strip: a tab
+// named label with the icon glyph, selected while it is the panel's tab,
+// which makes it the panel's tab when clicked.
+func (sh *Shell) workingPanelTabItem(tab, label string, icon *ui.SVG) {
+	el := ui.Row().
+		Key("chat-working-panel-tab-" + tab).
+		Role(ui.RoleTab).
+		Label(label).
+		Style(workingPanelTabStyle).
+		Selected(func() bool { return sh.chatWorkingPanelTab.Get() == tab })
+	el.OnClick(func() { sh.selectWorkingPanelTab(tab) })
+	el.Children(func() {
+		ui.Icon(icon).Style(s.Width(14), s.Height(14))
+		ui.Text(label).Style(workingPanelTabLabelStyle)
+	})
+}
+
+// chatWorkingPanelOverview is the working panel's Overview tab, as F-099
+// built it: the Overview heading over LobeHub's empty state — "Ready to
+// work" and its line about workspace activity and outputs.
+func (sh *Shell) chatWorkingPanelOverview() {
+	ui.Column().Style(workingPanelContentStyle).Key("chat-working-panel-overview").Children(func() {
+		ui.Text(workingOverviewTitle).
+			Key("chat-working-panel-title").
+			Role(ui.RoleHeading).Level(2).
+			Style(workingPanelTitleStyle)
+		ui.Column().Style(workingPanelEmptyStyle).Children(func() {
+			ui.Icon(boxesIcon).Style(s.Width(40), s.Height(40), s.TextColor(s.Palette.TextMuted))
+			ui.Text(workingOverviewEmptyTitle).Style(workingPanelEmptyTitleStyle)
+			ui.Text(workingOverviewEmptyDesc).Style(workingPanelEmptyDescStyle)
+		})
 	})
 }

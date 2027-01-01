@@ -110,6 +110,7 @@ func (sh *Shell) applyAuth(st auth.State) {
 	if st.Phase != auth.SignedIn {
 		sh.clearChatModelChoices()
 		sh.closeChat()
+		sh.resetBrowsers()
 		sh.clearChatTabs()
 		sh.resetChatUploads()
 		sh.resetHomeState()

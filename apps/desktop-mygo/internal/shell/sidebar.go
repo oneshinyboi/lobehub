@@ -31,9 +31,9 @@ const (
 )
 
 // The sidebar's icons, from Lucide as the rest of the shell's are: the
-// section rows' Home, Bot, FilePen, LibraryBig, Globe and Settings buttons,
-// the workspace menu's ChevronsUpDown, the footer's CircleHelp, and the
-// favorite toggle's Star.
+// section rows' Home, Bot, FilePen, LibraryBig and Settings buttons, the
+// workspace menu's ChevronsUpDown, the footer's CircleHelp, the favorite
+// toggle's Star, and Globe for an HTML artifact's row of the Docs surface.
 var (
 	homeIcon           = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`))
 	botIcon            = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>`))

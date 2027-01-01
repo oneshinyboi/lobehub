@@ -244,4 +244,5 @@ func (sh *Shell) finishClearChat(seq int, agentId, topicId string, err error) {
 	sh.resetChatTopicModel()
 	sh.restoreComposerDraft(agentId, "")
 	sh.hist.LoadTopics(agentId)
+	sh.syncChatConversation()
 }

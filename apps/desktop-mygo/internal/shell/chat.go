@@ -303,6 +303,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTopicsError = ui.NewSignal("")
 	sh.chatTopicsTotal = ui.NewSignal(0)
 	sh.chatTopicId = ui.NewSignal("")
+	sh.chatConversation = ui.NewSignal("")
 	sh.chatMessagesStatus = ui.NewSignal(history.Idle)
 	sh.chatMessagesErr = ui.NewSignal("")
 	sh.chatTopicEdit = ui.NewSignal("")
@@ -414,6 +415,7 @@ func (sh *Shell) openAgentChat(a agents.Agent) bool {
 	if sh.hist != nil {
 		sh.hist.LoadTopics(a.Id)
 	}
+	sh.syncChatConversation()
 	return true
 }
 
@@ -466,6 +468,7 @@ func (sh *Shell) closeChat() {
 	if sh.hist != nil {
 		sh.hist.Clear()
 	}
+	sh.syncChatConversation()
 }
 
 // bindHistory connects the view to the conversation history manager: state
@@ -526,6 +529,7 @@ func (sh *Shell) applyHistory(st history.State) {
 	if !sameHistoryMessages(st.Messages, sh.chatHistoryMsgs) {
 		sh.setHistoryMessages(st.Messages)
 	}
+	sh.syncChatConversation()
 }
 
 // setHistoryMessages replaces the message list with the selected topic's
@@ -593,6 +597,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.restoreComposerDraft(sh.chatAgentId, t.Id)
 	sh.bindChatTopicModel(t)
 	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
+	sh.syncChatConversation()
 }
 
 // newChat returns to a new conversation in the open agent's New chat tab:

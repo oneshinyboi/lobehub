@@ -31,8 +31,8 @@ func inBox(outer, inner ui.Rect) bool {
 }
 
 // chromeButton returns the title bar's button named name — the window's
-// control of that name, not the Browser section's own Back, Forward or
-// Reload below the title bar.
+// control of that name, not the working panel browser's own Back, Forward
+// or Reload in the conversation.
 func chromeButton(t *testing.T, tt *ui.Tester, name string) ui.AccessInfo {
 	t.Helper()
 	bar := titleBarBounds(t, tt)
@@ -214,17 +214,6 @@ func TestShellChromeHistory(t *testing.T) {
 		t.Errorf("Back enabled at the first view, want it disabled")
 	}
 
-	// Opening the Browser records that view too: Back leaves it, Forward
-	// returns to it.
-	if err := tt.Click("Browser"); err != nil {
-		t.Fatalf("click Browser: %v", err)
-	}
-	tt.Frame()
-	assertSection(t, tt, "Browser")
-	clickChromeButton(t, tt, "Back")
-	assertSection(t, tt, "Chats")
-	clickChromeButton(t, tt, "Forward")
-	assertSection(t, tt, "Browser")
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
@@ -437,24 +426,36 @@ func TestShellChromeReloadAgents(t *testing.T) {
 	}
 }
 
-// TestShellChromeReloadBrowser checks that Reload in the Browser view
-// reloads the page.
-func TestShellChromeReloadBrowser(t *testing.T) {
-	f := newBrowserFixture(t)
-	f.open(t)
-	f.typeAddress(t, "example.com/page")
-	f.pressGo(t)
-	if len(f.page.loads) != 1 {
-		t.Fatalf("LoadURL calls = %q, want the typed address", f.page.loads)
+// TestShellChromeReloadWithBrowserPanel checks that the title bar's Reload
+// in a conversation reloads the conversation's data, not the Browser tab's
+// page: the page reloads only with the Browser tab's own Reload control.
+func TestShellChromeReloadWithBrowserPanel(t *testing.T) {
+	f := newBrowserFixture(t, nil)
+	f.openPanel(t)
+	clickPanelTab(t, f.tt, "Browser")
+	f.enterAddress(t, "example.com/page")
+	page := f.pages["topic:t-1"]
+	page.finishLoad()
+	f.tt.Frame()
+	if len(page.loads) != 1 {
+		t.Fatalf("LoadURL calls = %q, want the typed address", page.loads)
 	}
 
+	before := trpcCount(f.stub, "message.getMessages")
 	clickChromeButton(t, f.tt, "Reload")
-	f.tt.Frame()
-	if f.page.reloads != 1 {
-		t.Errorf("Reload calls on the page = %d, want 1", f.page.reloads)
+	eventually(t, f.tt, "the reloaded conversation", func() bool {
+		return trpcCount(f.stub, "message.getMessages") > before
+	})
+	if page.reloads != 0 {
+		t.Errorf("title bar Reload reloaded the browser page %d times, want 0", page.reloads)
 	}
-	if !slices.Equal(f.page.reloaded, []string{"https://example.com/page"}) {
-		t.Errorf("the page reloaded %q, want its current URL https://example.com/page", f.page.reloaded)
+
+	clickPanelButton(t, f.tt, "Reload")
+	if page.reloads != 1 {
+		t.Errorf("browser Reload calls on the page = %d, want 1", page.reloads)
+	}
+	if !slices.Equal(page.reloaded, []string{"https://example.com/page"}) {
+		t.Errorf("the page reloaded %q, want its current URL https://example.com/page", page.reloaded)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

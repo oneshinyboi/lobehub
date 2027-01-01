@@ -273,7 +273,7 @@ func TestShellAgentsEmpty(t *testing.T) {
 	// search field and empty state.
 	want := []string{
 		"LobeHub", "Back", "Forward", "Reload", "Zoom out", "100%", "Zoom in",
-		"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Browser", "Settings",
+		"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Settings",
 		"Agents", "No agents yet", "Help", "Settings",
 		"Agents", "Search agents", "No agents yet",
 	}

@@ -162,28 +162,31 @@ func (sh *Shell) toggleChatPlusAttachments() {
 
 // chatPlusToolsItem adds the Plus menu's Tools row (key chat-plus-tools):
 // LobeHub's useToolsMenuItem, which closes the menu and opens the right-hand
-// working sidebar on its tools tab. The native working panel has no tabs yet
-// (F-099 builds its Overview), so the item opens that panel.
+// working sidebar on its tools tab. The native working panel has no tools tab
+// yet (it carries Overview and Browser), so the item opens the panel on its
+// Overview tab.
 func (sh *Shell) chatPlusToolsItem() {
-	sh.chatPlusActionItem("chat-plus-tools", toolsActionLabel, wrenchIcon, sh.openChatWorkingPanel)
+	sh.chatPlusActionItem("chat-plus-tools", toolsActionLabel, wrenchIcon, sh.openChatWorkingPanelOverview)
 }
 
 // chatPlusSkillsItem adds the Plus menu's Skills row (key chat-plus-skills):
 // LobeHub's useSkillsMenuItem, which closes the menu and opens the right-hand
-// working sidebar on its skills tab. The native working panel has no tabs yet
-// (F-099 builds its Overview), so the item opens that panel.
+// working sidebar on its skills tab. The native working panel has no skills
+// tab yet (it carries Overview and Browser), so the item opens the panel on
+// its Overview tab.
 func (sh *Shell) chatPlusSkillsItem() {
-	sh.chatPlusActionItem("chat-plus-skills", skillsActionLabel, skillsIcon, sh.openChatWorkingPanel)
+	sh.chatPlusActionItem("chat-plus-skills", skillsActionLabel, skillsIcon, sh.openChatWorkingPanelOverview)
 }
 
 // chatPlusParamsItem adds the Plus menu's Advanced parameters row (key
 // chat-plus-params): LobeHub's params item (setting:settingModel.params.title,
 // Settings2Icon), which closes the menu and opens the right-hand working
 // sidebar on its advanced parameters tab — or closes it when that tab is
-// already the active one. The native working panel has no tabs yet (F-099
-// builds its Overview), so the item opens that panel.
+// already the active one. The native working panel has no parameters tab yet
+// (it carries Overview and Browser), so the item opens the panel on its
+// Overview tab.
 func (sh *Shell) chatPlusParamsItem() {
-	sh.chatPlusActionItem("chat-plus-params", paramsActionLabel, settings2Icon, sh.openChatWorkingPanel)
+	sh.chatPlusActionItem("chat-plus-params", paramsActionLabel, settings2Icon, sh.openChatWorkingPanelOverview)
 }
 
 // chatPlusActionItem adds one plain row of the Plus menu: key, label and

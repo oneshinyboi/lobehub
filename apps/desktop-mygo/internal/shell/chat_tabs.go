@@ -350,6 +350,7 @@ func (sh *Shell) showNewChatView(agentId string) {
 	sh.resetChatTopicModel()
 	sh.restoreComposerDraft(agentId, "")
 	sh.restoreNewChatSnapshot(agentId)
+	sh.syncChatConversation()
 }
 
 // saveActiveNewChatState keeps the unsaved new chat's in-memory view when

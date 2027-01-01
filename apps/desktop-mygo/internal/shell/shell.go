@@ -44,17 +44,17 @@ type Section struct {
 
 // Sections are the shell's sections, in sidebar order, each with LobeHub's
 // icon: Home for Chats, Bot for Agents, FilePen for Pages, LibraryBig for
-// Library, Globe for Browser and Settings for Settings. Placeholder is the
-// placeholder text of a section with no surface yet: the Chats section shows
-// the Home surface (homeSection), Pages and Library the Docs surface
-// (docsSurface), Settings the sign-in panel or the settings surface and
-// Browser the browser tab.
+// Library and Settings for Settings. Placeholder is the placeholder text of
+// a section with no surface yet: the Chats section shows the Home surface
+// (homeSection), Pages and Library the Docs surface (docsSurface) and
+// Settings the sign-in panel or the settings surface. LobeHub has no Browser
+// section: the in-app browser is the conversation working panel's Browser
+// tab (workingPanelBrowserContent).
 var Sections = []Section{
 	{ID: "chats", Label: "Chats", Icon: homeIcon},
 	{ID: "agents", Label: "Agents", Placeholder: "Agents placeholder", Icon: botIcon},
 	{ID: "pages", Label: "Pages", Icon: pageIcon},
 	{ID: "library", Label: "Library", Icon: libraryIcon},
-	{ID: "browser", Label: "Browser", Placeholder: "Browser placeholder", Icon: globeIcon},
 	{ID: "settings", Label: "Settings", Placeholder: "Settings placeholder", Icon: settingsIcon},
 }
 
@@ -255,8 +255,13 @@ type Shell struct {
 	// a failed save shows in the chat, and chatSaveLive marks whether the
 	// chat a reply's save belongs to is still the open one.
 	chatSaveTopicId string
-	chatSaveErr     *ui.Signal[string]
-	chatSaveLive    *chatSaveLive
+	// chatConversation is the open conversation's key for state kept per
+	// conversation (its browser page): "topic:<id>" for a conversation saved
+	// on the server and "draft:<agentId>" for a new chat, "" with no chat
+	// open. syncChatConversation keeps it following the open conversation.
+	chatConversation *ui.Signal[string]
+	chatSaveErr      *ui.Signal[string]
+	chatSaveLive     *chatSaveLive
 
 	// chatBranching is whether a topic.forkTopic request for a message's
 	// Branch action is in flight: every Branch button shows disabled while
@@ -320,9 +325,11 @@ type Shell struct {
 	// chatTopicMenuOpen is whether the chat header's ⋯ topic menu shows — the
 	// open topic's information and its actions — and chatWorkingPanelOpen
 	// whether the right-hand working panel shows, which the header's Overview
-	// toggle and Working panel button open and close.
+	// toggle and Working panel button open and close. chatWorkingPanelTab is
+	// the tab shown in the panel: "overview" (the default) or "browser".
 	chatTopicMenuOpen    *ui.Signal[bool]
 	chatWorkingPanelOpen *ui.Signal[bool]
+	chatWorkingPanelTab  *ui.Signal[string]
 
 	// chatComposer is the chat's Message field, under a new chat and under
 	// a selected saved conversation's messages: Edit gives it the focus.
@@ -448,9 +455,14 @@ type Shell struct {
 	chatModelErr   *ui.Signal[string]
 	chatModelSeq   int
 
-	// browser is the Browser section's one tab, with the web view of the
-	// shell's window; nil leaves the section as a placeholder.
-	browser *browserTab
+	// browsers is each conversation's browser tab — its page, web view and
+	// chrome state — by the conversation's key ("topic:<id>" or
+	// "draft:<agentId>"), so each conversation keeps its own page while the
+	// working panel closes or another conversation opens. browserSource
+	// makes a conversation's page and web view: nil makes a web view of the
+	// shell's window (windowBrowserPage); SetBrowserFactory replaces it.
+	browsers      map[string]*browserTab
+	browserSource func(conversation string) (page, ui.NativeWebView)
 
 	// docsSection and docsItem are where the Docs surface — the Pages and
 	// Library sections' two-pane surface — shows: the category section's
@@ -556,7 +568,6 @@ func (sh *Shell) current() Section {
 // View builds the shell's elements. It runs once, as the window opens, and
 // the bindings read the selected section again as the sidebar changes it.
 func (sh *Shell) View() {
-	sh.ensureBrowser()
 	sh.zoomCtx = ui.Current()
 	if sh.chatSvc != nil {
 		sh.chatCtx = ui.Current()
@@ -607,27 +618,23 @@ func (sh *Shell) View() {
 								sh.chatWorkingPanelToggles()
 							})
 							ui.Divider()
-							ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
-								sh.browserSection()
+							if sh.authSvc == nil {
+								ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+								return
+							}
+							ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
+								sh.authPanel()
 							}, func() {
-								if sh.authSvc == nil {
+								if sh.sess == nil {
 									ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
 									return
 								}
-								ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
-									sh.authPanel()
+								ui.Show(func() bool {
+									return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
 								}, func() {
-									if sh.sess == nil {
-										ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
-										return
-									}
-									ui.Show(func() bool {
-										return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
-									}, func() {
-										sh.agentsSection()
-									}, func() {
-										ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
-									})
+									sh.agentsSection()
+								}, func() {
+									ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
 								})
 							})
 						})
