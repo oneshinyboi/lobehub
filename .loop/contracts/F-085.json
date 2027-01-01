@@ -2,25 +2,51 @@
   "version": 1,
   "id": "F-085",
   "title": "Chat tabs: browser-style tab bar over open conversations",
-  "goal": "After this ships, a chat user can keep several conversations open as browser-style tabs at the top of the window — switching, closing and adding them like LobeHub's desktop tab bar — while the rest of the app stays unchanged.",
-  "goalRef": "",
-  "description": "LobeHub Electron tab bar parity (src/features/Electron/titlebar/TabBar + TabHost + store/electron tabPages): a browser-style tab strip at the top of the window; each tab is an open conversation/topic, with title, close X, plus button, switch on click, close, reorder, context menu (close others/left/right), per-tab state.",
-  "base": "1e9a1b3f36995a8cc7a639221ff5d34b1a8a48cb",
+  "goal": "After this ships, a chat user can keep several conversations open as browser-style tabs across the top of the window — switching, closing and adding them like LobeHub's desktop tab bar — while the rest of the app stays unchanged.",
+  "goalRef": ".loop/spec.md",
+  "description": "LobeHub parity: the Electron tab bar (src/features/Electron/titlebar/TabBar, TabHost, store/electron tabPages: tabs carry a title, close, + new tab, click to switch; navigation inside a tab). Native shape in apps/desktop-mygo internal/shell: a tab strip (chat-tabs) above the agent chat view; a tab per open conversation of the open agent — key chat-tab-<topicId> (or chat-tab-new for the unsaved new chat), labelled by the topic title (or \"New chat\"), close button chat-tab-close-<id>, + button chat-tab-new. Opening a conversation from the Conversations column opens it in a new tab or activates its existing tab; clicking a tab switches the chat view to that conversation; closing the active tab falls to the neighbour (right, else left); closing the last tab returns to the agent's new chat. Tabs are per agent. Reorder/pin/context menu/split view/tab preview/persistence are later slices.",
+  "base": "ed830e1e5436db473560b3acf1938e1dc4911252",
   "branch": "feature/F-085-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "When an agent's chat is open (after choosing an agent), the shell shall show a browser-style tab strip (key chat-tabs) above the chat view: one tab per open conversation of that agent in the order they were opened, the active tab shown as selected, each tab labelled with the conversation's title — the topic's title for a saved conversation, \"New chat\" for the unsaved new chat — and keyed chat-tab-<id> (the topic id, or new for the unsaved new chat).",
+    "Opening a conversation from the Conversations column shall open it in a new tab when it is not already open, or activate its existing tab when it is; the chat view shall then show that tab's conversation (its messages, composer, draft and model as today).",
+    "The tab strip's + button (key chat-tab-new) shall open a new chat in a new tab and activate it (the same state as the existing New chat); clicking a tab shall switch the chat view to its conversation and make it the active tab.",
+    "Each tab shall have a close button (key chat-tab-close-<id>): closing an inactive tab leaves the active tab as it is; closing the active tab makes the neighbouring tab active — the next tab to the right, or the tab to the left when it was the last; closing the only tab (or the last one) leaves the agent's new-chat view with no tabs (the strip shows the + button only).",
+    "Tabs shall be per agent: switching to another agent shows that agent's own tabs (none to start) and switching back restores the previous agent's tabs with its active tab; signing out clears all tabs.",
+    "Tests (ui.Tester and/or the shell's existing test harness) shall cover: the strip appearing after opening an agent, opening conversations into tabs (new tab vs existing tab), + new chat tab, switching tabs, closing active/inactive tabs and fell-back neighbours, closing the last tab, per-agent tabs; existing chat and composer tests stay green."
+  ],
+  "invariants": [
+    "The chat view, Conversations column, composer (draft, uploads, model chip, context indicator, input history, Formatting tool, plus menu), message actions and the other sections behave as today outside the tab strip.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green; no skipped tests; files <= 1200 lines."
+  ],
   "acceptance": {
-    "commands": [],
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'chat-tabs' apps/desktop-mygo/internal/shell"
+    ],
     "manual": []
   },
   "testPolicy": {
     "newTests": "allowed",
-    "modifyExisting": "needs_approval",
+    "modifyExisting": "allowed",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "tab drag reorder, pinning, context menu (close others/left/right, close to the right), tab preview, closed-tab reopening, split view",
+    "persisting tabs across app restarts",
+    "tabs for non-chat surfaces (pages, agents, settings) and window titlebar controls",
+    "server, web app and Electron app changes"
+  ]
 }
