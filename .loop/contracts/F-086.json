@@ -2,25 +2,53 @@
   "version": 1,
   "id": "F-086",
   "title": "Window chrome: tab bar row, back/forward, reload, zoom, dynamic title",
-  "goal": "After this ships, the window chrome matches LobeHub's — a tab bar row with the app title, back/forward, reload and zoom controls and a dynamic window title — while the app content stays unchanged.",
+  "goal": "After this ships, the window has LobeHub's chrome: a title bar row across the top with Back, Forward, Reload and zoom controls, and the OS window title follows the active conversation — while the rest of the app stays unchanged.",
   "goalRef": "",
-  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
-  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "description": "LobeHub Electron titlebar parity (src/features/Electron/titlebar/TitleBar.tsx, NavigationBar.tsx, layout.ts; TITLE_BAR_HEIGHT = 38; useDesktopDocumentTitle: document.title = `<tab title> · LobeHub` or bare `LobeHub`). apps/desktop-mygo: a 38 DIP title bar row above the sidebar and content with the brand LobeHub and a navigation history (Back / Forward), a Reload control and zoom controls; the OS window title follows the active chat tab title.",
+  "base": "5330a6a8892ab60d1f0fe2f14c547330e33b3eed",
   "branch": "feature/F-086-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "A title bar row (`chrome-bar`) 38 DIP high across the top of the window, above the sidebar and the content area: brand text `LobeHub` at the left, the controls at the right.",
+    "Back (`chrome-back`, accessible name Back, ArrowLeft icon) and Forward (`chrome-forward`, accessible name Forward, ArrowRight icon) navigate the app's view history: every view change (switching sidebar section, entering an agent, selecting a conversation or a chat tab, opening the browser) is recorded; Back returns to the previous view, Forward to the next; each is disabled when there is no entry in that direction; a new navigation after going back discards the forward entries.",
+    "Reload (`chrome-reload`, accessible name Reload) reloads the current view's data exactly as opening it does: in a chat conversation it re-reads the topics and the selected conversation's messages from the server; in the Agents view the agent list; in the browser view the page reloads; in views with no server data nothing is requested.",
+    "Zoom controls: `chrome-zoom-out` (accessible name Zoom out), `chrome-zoom-in` (accessible name Zoom in) and a `chrome-zoom-level` text showing the current percentage (e.g. `100%`) that resets the zoom to 100% when clicked; zoom steps follow LobeHub's nextZoom (100 → 110 → 125 → 150 → 175 → 200, and 100 → 90 → 80 → 75 → 67 → 50); zoom scales the native UI and survives view changes.",
+    "Dynamic window title: the window's OS title is `<tab title> · LobeHub` when the chat view has an active conversation tab with a title (the topic title or `New chat`, from F-085), and bare `LobeHub` otherwise (the brand alone, as useDesktopDocumentTitle does for untitled routes); the title updates when the active tab/topic changes, on rename, and when leaving the chat view.",
+    "ui.Tester tests cover the title bar row and both controls, Back/Forward navigation enabled state and history behaviour, Reload requests, zoom level stepping and reset, and the window title for each state; existing tests stay green."
+  ],
+  "invariants": [
+    "The rest of the app is unchanged: sidebar, chat (tabs, messages, composer), agents, browser, settings behave as before when the new controls are not used.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
   "acceptance": {
-    "commands": [],
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -q 'chrome-bar' apps/desktop-mygo/internal/shell/*.go",
+      "grep -q 'chrome-back' apps/desktop-mygo/internal/shell/*.go",
+      "grep -q 'chrome-zoom-level' apps/desktop-mygo/internal/shell/*.go"
+    ],
     "manual": []
   },
   "testPolicy": {
     "newTests": "allowed",
-    "modifyExisting": "needs_approval",
+    "modifyExisting": "allowed",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "the recently-viewed clock popover, tab preview / closed-tab reopen, split view, window controls (min/max/close) and the Windows/Linux app menu",
+    "the Linux title bar drag area and pin-on-top",
+    "server, web app and Electron app changes"
+  ]
 }
