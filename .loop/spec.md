@@ -29,6 +29,11 @@ Parity is three things, **all equally important** (user, 2027-01-01): **feature 
 parity and UI parity** — the same capabilities, the same flows and the same look; UX and UI
 parity are a big part of this programme, not an afterthought to feature parity.
 
+UI parity is judged against LobeHub itself — its source and the running app: the goal is the
+specification and the contract is a brief (the goal outranks the contract); the workers map
+what LobeHub does for the feature themselves before building and before judging (decision 034,
+`.loop/design/ui-parity-workflow.md`).
+
 ## Outcome
 
 A native LobeHub desktop app (`apps/desktop-mygo`, Go + MyGo) reaches **feature, UX and UI
