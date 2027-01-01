@@ -201,12 +201,13 @@ func TestShellChatPlusButtonInComposerActionRow(t *testing.T) {
 	}
 }
 
-// TestShellChatPlusMenuOpensBelowAndCloses checks the Plus menu: closed
-// before the button is clicked, opened below the button with the Upload file
-// or image item, closed by Escape and by a click outside, and closed when
-// the item is chosen — choosing it opens the file picker, and dismissing the
-// picker changes nothing.
-func TestShellChatPlusMenuOpensBelowAndCloses(t *testing.T) {
+// TestShellChatPlusMenuOpensAndCloses checks the Plus menu: closed before
+// the button is clicked, opened beside the Plus button (above it, as the
+// composer sits at the window's bottom edge) with the Upload file or image
+// item, closed by Escape and by a click outside, and closed when the item is
+// chosen — choosing it opens the file picker, and dismissing the picker
+// changes nothing.
+func TestShellChatPlusMenuOpensAndCloses(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openSavedTopic(t, f)
 
@@ -225,9 +226,9 @@ func TestShellChatPlusMenuOpensBelowAndCloses(t *testing.T) {
 	if item.Disabled {
 		t.Errorf("Upload file or image item is disabled: %+v", item)
 	}
-	if item.Bounds.Y < plus.Bounds.Y+plus.Bounds.H-1 {
-		t.Errorf("Plus menu item at y=%.1f is not below the Plus button ending at y=%.1f",
-			item.Bounds.Y, plus.Bounds.Y+plus.Bounds.H)
+	if item.Bounds.Y+item.Bounds.H > plus.Bounds.Y+1 {
+		t.Errorf("Plus menu item at y=%.1f..%.1f is not above the Plus button starting at y=%.1f",
+			item.Bounds.Y, item.Bounds.Y+item.Bounds.H, plus.Bounds.Y)
 	}
 
 	// Escape closes the menu.

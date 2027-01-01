@@ -76,8 +76,9 @@ var (
 		s.SingleLine(true),
 	)
 	// chatPlusMenu is the Plus menu panel: a dropdown as wide as LobeHub's
-	// Plus menu, one item per row. Its padding is kept small so the panel
-	// fits below the Plus button, anchored at the bottom of the window.
+	// Plus menu, one item per row. It opens beside the Plus button and,
+	// as the composer sits at the window's bottom edge, the taller menu
+	// goes above it, where there is room, as LobeHub's Plus dropdown does.
 	chatPlusMenu = s.Of(
 		s.MinWidth(196),
 		s.Padding(2),
@@ -291,9 +292,10 @@ func chatFilesOf(list []chatUpload) []chatFile {
 // chatPlusButton is the composer action row's Plus button, at the row's left
 // end: an icon button named "Add files, tools, and more context…" with key
 // chat-plus, disabled while the composer is disabled. Clicking it opens the
-// Plus menu (key chat-plus-menu) below the button: a dropdown whose Upload
+// Plus menu (key chat-plus-menu) beside the button: a dropdown whose Upload
 // file or image item (key chat-plus-upload) picks files for the open
-// conversation.
+// conversation and, after a divider, whose Goal item (key chat-plus-goal) puts
+// the goal marker at the head of the message.
 func (sh *Shell) chatPlusButton() {
 	btn := ui.ButtonBase().
 		Key("chat-plus").
@@ -328,9 +330,11 @@ func (sh *Shell) toggleChatPlusMenu() {
 	sh.chatPlusOpen.Set(true)
 }
 
-// chatPlusMenuItems builds the Plus menu's items: the upload item, its
-// FileUp icon and its "Upload file or image" label. Choosing it closes the
-// menu and opens the file picker.
+// chatPlusMenuItems builds the Plus menu's items: the attachments group — the
+// upload item, its FileUp icon and its "Upload file or image" label — then,
+// after a divider, the goal group. Choosing Upload file or image closes the
+// menu and opens the file picker; choosing Goal closes it and puts "/goal " at
+// the head of the message.
 func (sh *Shell) chatPlusMenuItems() {
 	item := ui.ButtonBase().
 		Key("chat-plus-upload").
@@ -341,6 +345,7 @@ func (sh *Shell) chatPlusMenuItems() {
 		ui.Icon(fileUpIcon).Style(s.Width(14), s.Height(14))
 		ui.Text(uploadActionLabel)
 	})
+	sh.chatPlusGoalItem()
 }
 
 // pickUploadFiles is the Plus menu's Upload file or image item: it closes
