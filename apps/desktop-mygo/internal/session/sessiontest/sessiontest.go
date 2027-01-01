@@ -47,11 +47,14 @@ type Agent struct {
 }
 
 // Topic is a conversation topic.getTopics answers with; a nil Title sends
-// null, and Favorite marks it pinned to the top of the list.
+// null, Favorite marks it pinned to the top of the list, and Model and
+// Provider are the model pinned on the conversation (null when nil).
 type Topic struct {
 	Id       string
 	Title    *string
 	Favorite bool
+	Model    *string
+	Provider *string
 }
 
 // ModelReasoning is the server's ModelReasoning object in a message's
@@ -212,6 +215,10 @@ type Server struct {
 
 	// fork holds the topic.forkTopic mutation's controls, in fork.go.
 	fork *forkControls
+
+	// model holds the topic.updateTopicModel mutation's controls, in
+	// topicmodel.go.
+	model *modelControls
 
 	trpcRequests []TRPCRequest
 
@@ -649,13 +656,15 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	s.applySaveControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyRemoveControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyForkControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applyModelControls(procedure, &require, &fail, &failMessage, &gate)
 	s.mu.Unlock()
 	if gate != nil {
 		<-gate
 	}
 	switch procedure {
 	case "topic.getTopics", "message.getMessages", "topic.updateTopic", "topic.removeTopic",
-		"topic.createTopic", "message.createMessage", "message.removeMessage", "topic.forkTopic":
+		"topic.updateTopicModel", "topic.createTopic", "message.createMessage", "message.removeMessage",
+		"topic.forkTopic":
 	default:
 		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
 		return
@@ -674,6 +683,9 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		return
 	case "topic.removeTopic":
 		s.serveRemoveTopic(w, input)
+		return
+	case "topic.updateTopicModel":
+		s.serveUpdateTopicModel(w, input)
 		return
 	}
 	if s.serveSave(w, procedure, input) {

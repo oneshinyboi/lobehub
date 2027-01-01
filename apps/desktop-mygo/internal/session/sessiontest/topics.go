@@ -12,10 +12,20 @@ import (
 // {title}) and pinning (topic.updateTopic {favorite}) — and deleting
 // (topic.removeTopic), with their failure, token and in-flight controls.
 
+// strValue returns the string p points at, or nil when p is nil: a
+// conversation row's optional text field as the server sends it.
+func strValue(p *string) any {
+	if p == nil {
+		return nil
+	}
+	return *p
+}
+
 // serveTopics answers topic.getTopics for agentId: the page of pageSize
 // conversations at the 0-based page index current, as {items, total}, where
 // total counts all the agent's conversations and each item carries its
-// favorite flag. A pageSize of 0 or less answers every conversation.
+// favorite flag and its pinned model and provider. A pageSize of 0 or less
+// answers every conversation.
 func (s *Server) serveTopics(w http.ResponseWriter, agentId string, current, pageSize int) {
 	s.mu.Lock()
 	all := append([]Topic(nil), s.topics[agentId]...)
@@ -47,6 +57,8 @@ func (s *Server) serveTopics(w http.ResponseWriter, agentId string, current, pag
 			"id":        topic.Id,
 			"title":     title,
 			"favorite":  topic.Favorite,
+			"model":     strValue(topic.Model),
+			"provider":  strValue(topic.Provider),
 			"createdAt": stamp,
 			"updatedAt": stamp,
 		})
@@ -127,9 +139,9 @@ func (s *Server) ReleaseRemoveTopic() {
 }
 
 // Topics returns the conversations topic.getTopics answers with for
-// agentId, as currently stored by the stub: after topic.updateTopic and
-// topic.removeTopic the list reflects the mutations, favourites first after
-// a pin or unpin.
+// agentId, as currently stored by the stub: after topic.updateTopic,
+// topic.updateTopicModel and topic.removeTopic the list reflects the
+// mutations, favourites first after a pin or unpin.
 func (s *Server) Topics(agentId string) []Topic {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -139,6 +151,14 @@ func (s *Server) Topics(agentId string) []Topic {
 		if topic.Title != nil {
 			title := *topic.Title
 			topic.Title = &title
+		}
+		if topic.Model != nil {
+			model := *topic.Model
+			topic.Model = &model
+		}
+		if topic.Provider != nil {
+			provider := *topic.Provider
+			topic.Provider = &provider
 		}
 		out[i] = topic
 	}
@@ -202,6 +222,8 @@ func (s *Server) serveUpdateTopic(w http.ResponseWriter, input json.RawMessage) 
 		"id":        updated.Id,
 		"title":     title,
 		"favorite":  updated.Favorite,
+		"model":     strValue(updated.Model),
+		"provider":  strValue(updated.Provider),
 		"updatedAt": stamp,
 	}}, map[string][]string{"0.updatedAt": {"Date"}})
 }

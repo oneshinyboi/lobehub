@@ -156,8 +156,9 @@ func (s *Server) serveSave(w http.ResponseWriter, procedure string, input json.R
 
 // serveCreateTopic answers topic.createTopic {title, agentId, model,
 // provider}: it stores a new conversation for the agent — first in the list
-// topic.getTopics answers with — and answers the new id as a superjson
-// string, as the server answers the created topic's id.
+// topic.getTopics answers with, pinned to the model and provider it was
+// created for — and answers the new id as a superjson string, as the server
+// answers the created topic's id.
 func (s *Server) serveCreateTopic(w http.ResponseWriter, input json.RawMessage) {
 	var in struct {
 		Title    string `json:"title"`
@@ -182,7 +183,16 @@ func (s *Server) serveCreateTopic(w http.ResponseWriter, input json.RawMessage) 
 	s.save.nextTopicId++
 	id := fmt.Sprintf("t-new-%d", s.save.nextTopicId)
 	title := in.Title
-	s.topics[in.AgentId] = append([]Topic{{Id: id, Title: &title}}, s.topics[in.AgentId]...)
+	topic := Topic{Id: id, Title: &title}
+	if in.Model != "" {
+		model := in.Model
+		topic.Model = &model
+	}
+	if in.Provider != "" {
+		provider := in.Provider
+		topic.Provider = &provider
+	}
+	s.topics[in.AgentId] = append([]Topic{topic}, s.topics[in.AgentId]...)
 	s.messages[id] = nil
 	s.mu.Unlock()
 	writeSuperJSONResult(w, id, nil)

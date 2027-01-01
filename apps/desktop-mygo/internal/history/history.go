@@ -3,10 +3,11 @@
 // procedures: `topic.getTopics` with {agentId, pageSize: 50, current} and
 // `message.getMessages` with {topicId, agentId}. It renames a conversation
 // with `topic.updateTopic` {id, value: {title}}, pins and unpins one with
-// `topic.updateTopic` {id, value: {favorite}} (favorite.go), deletes one
-// with `topic.removeTopic` {id} and forks one from a message with
-// `topic.forkTopic` {id, messageId} (branch.go). It creates a new
-// conversation with `topic.createTopic` {title, agentId, model, provider} —
+// `topic.updateTopic` {id, value: {favorite}} (favorite.go), pins a
+// conversation's model with `topic.updateTopicModel` {id, model, provider}
+// (model.go), deletes one with `topic.removeTopic` {id} and forks one from a
+// message with `topic.forkTopic` {id, messageId} (branch.go). It creates a
+// new conversation with `topic.createTopic` {title, agentId, model, provider} —
 // answered with the new topic's id — and saves its messages with
 // `message.createMessage` {id, role, content, agentId, topicId, model,
 // provider}, removing saved messages with `message.removeMessage` {id}
@@ -70,6 +71,12 @@ type Topic struct {
 	// Favorite reports whether the conversation is pinned to the top of
 	// the list; false when the server sent none.
 	Favorite bool
+	// Model is the model pinned on the conversation (the one the user
+	// picked for it); empty when the server sent none.
+	Model string
+	// Provider is the provider serving Model; empty when the server sent
+	// none.
+	Provider string
 	// UpdatedAt is when the topic last changed; the zero time when the
 	// server sent none.
 	UpdatedAt time.Time
@@ -691,9 +698,10 @@ func (m *Manager) notify() {
 }
 
 // parseTopics decodes the superjson-decoded result of topic.getTopics:
-// {items: [{id, title, favorite, updatedAt, ...}], total}. Titles are kept as
-// sent (empty when the server sent none), a missing favorite is false, and
-// order is kept as sent.
+// {items: [{id, title, favorite, model, provider, updatedAt, ...}], total}.
+// Titles are kept as sent (empty when the server sent none), a missing
+// favorite is false, a missing model or provider is empty, and order is
+// kept as sent.
 func parseTopics(value any) ([]Topic, int, error) {
 	if _, ok := value.(map[string]any); !ok {
 		return nil, 0, errors.New("the server sent no conversation list")
@@ -707,6 +715,8 @@ func parseTopics(value any) ([]Topic, int, error) {
 			Id        string     `json:"id"`
 			Title     *string    `json:"title"`
 			Favorite  *bool      `json:"favorite"`
+			Model     *string    `json:"model"`
+			Provider  *string    `json:"provider"`
 			UpdatedAt *time.Time `json:"updatedAt"`
 		} `json:"items"`
 		Total int `json:"total"`
@@ -722,6 +732,12 @@ func parseTopics(value any) ([]Topic, int, error) {
 		}
 		if item.Favorite != nil {
 			topic.Favorite = *item.Favorite
+		}
+		if item.Model != nil {
+			topic.Model = *item.Model
+		}
+		if item.Provider != nil {
+			topic.Provider = *item.Provider
 		}
 		if item.UpdatedAt != nil {
 			topic.UpdatedAt = *item.UpdatedAt

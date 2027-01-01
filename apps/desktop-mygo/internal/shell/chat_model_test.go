@@ -738,9 +738,11 @@ func TestShellChatModelControlDisabledWhileStreaming(t *testing.T) {
 }
 
 // TestShellChatModelControlInSavedTopic checks that a selected saved
-// conversation shows the Model control like a new chat, keeps the agent's
-// picked override, lets the picker change it there, and that New chat keeps
-// the override.
+// conversation whose row pins no model falls back to the agent's picked
+// override, that a pick there pins the model on the conversation
+// (topic.updateTopicModel) instead of changing the agent's override, and
+// that New chat still uses the override while reopening the conversation
+// shows the pinned model again.
 func TestShellChatModelControlInSavedTopic(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -767,21 +769,40 @@ func TestShellChatModelControlInSavedTopic(t *testing.T) {
 		t.Errorf("model picker shown before clicking Model; texts %q", f.tt.Texts())
 	}
 
-	// The picker opens in the saved conversation and changes the model
-	// sends there use.
+	// The picker opens in the saved conversation and pins the picked model
+	// on it with topic.updateTopicModel.
 	pickModel(t, f.tt, "claude-fable-5", "Claude Fable 5")
-	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5" {
-		t.Errorf("model label after picking in the saved conversation = %q, want Claude Fable 5", got)
+	eventually(t, f.tt, "the picked model in the saved conversation", func() bool {
+		btn, ok := f.tt.AccessByRole(ui.RoleButton, "Model")
+		return ok && !btn.Disabled && modelButtonLabel(t, f.tt) == "Claude Fable 5"
+	})
+	reqs := trpcRequestsFor(f.stub, "topic.updateTopicModel")
+	if len(reqs) != 1 {
+		t.Fatalf("topic.updateTopicModel requests = %d, want 1", len(reqs))
+	}
+	if input := trpcInput(t, reqs[0].Input); input["id"] != "t-1" ||
+		input["model"] != "claude-fable-5" || input["provider"] != "anthropic" {
+		t.Errorf("topic.updateTopicModel input = %v, want t-1 pinned to claude-fable-5/anthropic", input)
 	}
 
+	// New chat keeps the agent's override: the conversation's pinned model
+	// applies to that conversation only.
 	if err := f.tt.Click("New chat"); err != nil {
 		t.Fatalf("click New chat: %v", err)
 	}
 	f.tt.Frame()
 	modelButton(t, f.tt)
-	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5" {
-		t.Errorf("model label after New chat = %q, want Claude Fable 5 (the agent's override kept)", got)
+	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
+		t.Errorf("model label after New chat = %q, want DeepSeek V4 Pro (the agent's override kept)", got)
 	}
+
+	// Reopening the conversation shows its pinned model again.
+	if err := f.tt.Click("First chat"); err != nil {
+		t.Fatalf("click First chat again: %v", err)
+	}
+	eventually(t, f.tt, "the reopened conversation's pinned model", func() bool {
+		return f.tt.HasText("Saved answer") && modelButtonLabel(t, f.tt) == "Claude Fable 5"
+	})
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}

@@ -316,6 +316,9 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatModelChoices = map[string]modelChoice{}
 	sh.chatModelOpen = ui.NewSignal(false)
 	sh.chatModelQuery = ui.NewSignal("")
+	sh.chatTopicModel = ui.NewSignal(modelChoice{})
+	sh.chatModelBusy = ui.NewSignal(false)
+	sh.chatModelErr = ui.NewSignal("")
 	sh.chatSaveErr = ui.NewSignal("")
 	sh.chatSaveLive = &chatSaveLive{}
 	sh.chatBranching = ui.NewSignal(false)
@@ -365,6 +368,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.resetChatBranch()
 	sh.chatModelOverride.Set(sh.chatModelChoices[a.Id])
 	sh.resetModelPicker()
+	sh.resetChatTopicModel()
 	sh.chatOpen.Set(true)
 	if sh.hist != nil {
 		sh.hist.LoadTopics(a.Id)
@@ -406,6 +410,7 @@ func (sh *Shell) closeChat() {
 		sh.chatModelOverride.Set(modelChoice{})
 	}
 	sh.resetModelPicker()
+	sh.resetChatTopicModel()
 	if sh.hist != nil {
 		sh.hist.Clear()
 	}
@@ -455,7 +460,9 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.chatTokens.Set(nil)
 		sh.resetChatSave()
 		sh.resetChatBranch()
+		sh.resetChatModel()
 	}
+	sh.applyTopicModel(st)
 	if !slices.Equal(st.Messages, sh.chatHistoryMsgs) {
 		sh.setHistoryMessages(st.Messages)
 	}
@@ -514,6 +521,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.resetChatSave()
 	sh.resetChatBranch()
 	sh.chatSaveTopicId = t.Id
+	sh.bindChatTopicModel(t)
 	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
 }
 
@@ -540,6 +548,7 @@ func (sh *Shell) newChat() {
 	sh.chatTitle.Set(sh.chatAgentTitle)
 	sh.resetChatSave()
 	sh.resetChatBranch()
+	sh.resetChatTopicModel()
 }
 
 // retryTopics reloads the open agent's conversations: the Retry button after
@@ -687,6 +696,9 @@ func (sh *Shell) chatView() {
 					ui.Text(func() string { return sh.chatSaveErr.Get() }).Key("chat-save-error").Style(alertText)
 				})
 				sh.branchErrorLine()
+				ui.Show(func() bool { return sh.chatModelErr != nil && sh.chatModelErr.Get() != "" }, func() {
+					ui.Text(func() string { return sh.chatModelErr.Get() }).Key("chat-model-error").Style(alertText)
+				})
 				ui.Show(func() bool { return sh.chatTopicId.Get() != "" }, func() {
 					ui.Row().Style(chatRow).Children(func() {
 						ui.Spacer()

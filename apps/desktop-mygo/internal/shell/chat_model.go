@@ -190,9 +190,21 @@ func modelDisplayName(choice modelChoice) string {
 }
 
 // chatModel reads the open chat's model and provider for a binding: the
-// agent's override when the picker set one, the agent's own Provider and
-// Model otherwise.
+// open saved conversation's pinned Model and Provider when both are set,
+// then the agent's override when the picker set one, and the agent's own
+// Provider and Model otherwise.
 func (sh *Shell) chatModel() modelChoice {
+	if sh.chatTopicModel != nil {
+		if pinned := sh.chatTopicModel.Get(); pinned.configured() {
+			return pinned
+		}
+	}
+	return sh.agentModel()
+}
+
+// agentModel reads the agent's override, or the agent's own Provider and
+// Model when the picker set none, for a binding.
+func (sh *Shell) agentModel() modelChoice {
 	override := modelChoice{}
 	if sh.chatModelOverride != nil {
 		override = sh.chatModelOverride.Get()
@@ -204,8 +216,19 @@ func (sh *Shell) chatModel() modelChoice {
 }
 
 // chatModelPeek is chatModel for event handlers and goroutines, reading the
-// override without subscribing.
+// signals without subscribing.
 func (sh *Shell) chatModelPeek() modelChoice {
+	if sh.chatTopicModel != nil {
+		if pinned := sh.chatTopicModel.Peek(); pinned.configured() {
+			return pinned
+		}
+	}
+	return sh.agentModelPeek()
+}
+
+// agentModelPeek is agentModel for event handlers and goroutines, reading
+// the signals without subscribing.
+func (sh *Shell) agentModelPeek() modelChoice {
 	override := modelChoice{}
 	if sh.chatModelOverride != nil {
 		override = sh.chatModelOverride.Peek()
@@ -250,14 +273,17 @@ func (sh *Shell) modelControlVisible() bool {
 }
 
 // modelControl builds the header's Model control: a button named "Model"
-// labelled with the current model, disabled while a reply streams or the
-// composer is disabled, that opens the model picker popup.
+// labelled with the current model, disabled while a reply streams, a model
+// update is in flight or the composer is disabled, that opens the model
+// picker popup.
 func (sh *Shell) modelControl() {
 	btn := ui.Button(func() string { return sh.modelControlLabel() }).Key("chat-model")
 	btn.Label("Model")
 	btn.Style(modelControlButton)
 	btn.Disabled(func() bool {
-		return (sh.chatStreaming != nil && sh.chatStreaming.Get()) || sh.chatComposerDisabled()
+		return (sh.chatStreaming != nil && sh.chatStreaming.Get()) ||
+			(sh.chatModelBusy != nil && sh.chatModelBusy.Get()) ||
+			sh.chatComposerDisabled()
 	})
 	btn.OnClick(sh.toggleModelPicker)
 	ui.Popover(btn, sh.chatModelOpen, func(panel ui.Element) {
@@ -267,7 +293,8 @@ func (sh *Shell) modelControl() {
 }
 
 // toggleModelPicker opens or closes the model picker: opening starts from an
-// empty search, so the first rows of the catalog show.
+// empty search, so the first rows of the catalog show. It does nothing while
+// a reply streams or a model update is in flight.
 func (sh *Shell) toggleModelPicker() {
 	if sh.chatModelOpen == nil {
 		return
@@ -279,17 +306,39 @@ func (sh *Shell) toggleModelPicker() {
 	if sh.chatStreaming != nil && sh.chatStreaming.Peek() {
 		return
 	}
+	if sh.chatModelBusy != nil && sh.chatModelBusy.Peek() {
+		return
+	}
 	if sh.chatModelQuery != nil {
 		sh.chatModelQuery.Set("")
 	}
 	sh.chatModelOpen.Set(true)
 }
 
-// pickModel sets choice as the open agent's model and provider override for
-// its new chats, closes the picker and clears its search.
+// pickModel chooses choice as the open chat's model and closes the picker,
+// clearing its search. In a saved conversation — a selected conversation,
+// or a new chat whose first send already created its topic — the choice is
+// written to that conversation with topic.updateTopicModel through the
+// history manager: the Model control is disabled while the request is in
+// flight, the choice applies to the chat and the conversation on success,
+// and a failure shows the chat's model error line and keeps the previous
+// model. In a new chat with no conversation yet the choice is the agent's
+// override for its new chats (F-065): the header shows it and the next send
+// and the topic its first send creates carry it.
 func (sh *Shell) pickModel(choice modelChoice) {
 	if !choice.configured() || sh.chatModelOverride == nil {
 		return
+	}
+	if sh.chatModelBusy != nil && sh.chatModelBusy.Peek() {
+		return
+	}
+	sh.resetModelPicker()
+	if topicId := sh.chatSaveTopicId; topicId != "" && sh.hist != nil {
+		sh.setTopicModel(topicId, choice)
+		return
+	}
+	if sh.chatTopicModel != nil {
+		sh.chatTopicModel.Set(modelChoice{})
 	}
 	if sh.chatModelChoices == nil {
 		sh.chatModelChoices = map[string]modelChoice{}
@@ -298,7 +347,6 @@ func (sh *Shell) pickModel(choice modelChoice) {
 		sh.chatModelChoices[sh.chatAgentId] = choice
 	}
 	sh.chatModelOverride.Set(choice)
-	sh.resetModelPicker()
 }
 
 // resetModelPicker closes the picker and clears its search.

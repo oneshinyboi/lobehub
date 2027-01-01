@@ -188,6 +188,19 @@ type Shell struct {
 	chatModelOpen     *ui.Signal[bool]
 	chatModelQuery    *ui.Signal[string]
 
+	// chatTopicModel is the open saved conversation's pinned model: the
+	// selected conversation's Model and Provider when both are set, or
+	// those of the topic a new chat's first send created, zero while it
+	// pins none. chatModelBusy is whether a topic.updateTopicModel request
+	// for the open conversation is in flight — the Model control is
+	// disabled while it is — and chatModelErr is the error line a failed
+	// update shows in the chat; chatModelSeq drops an answer the chat or
+	// conversation changed under.
+	chatTopicModel *ui.Signal[modelChoice]
+	chatModelBusy  *ui.Signal[bool]
+	chatModelErr   *ui.Signal[string]
+	chatModelSeq   int
+
 	// browser is the Browser section's one tab, with the web view of the
 	// shell's window; nil leaves the section as a placeholder.
 	browser *browserTab

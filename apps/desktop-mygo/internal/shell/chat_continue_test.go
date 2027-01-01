@@ -338,9 +338,10 @@ func TestShellChatSendInTopicCarriesHistoryAndContinuesConversation(t *testing.T
 }
 
 // TestShellChatTopicSendUsesModelOverride checks that a send in a selected
-// saved conversation uses the Model control's override (path, model and
-// provider in the request, and the same in the saved messages), and that
-// an agent without a SystemRole sends no system message.
+// saved conversation uses the model picked in its Model control (the pick is
+// pinned on the conversation with topic.updateTopicModel, and the request's
+// path, model and provider and the saved messages carry it), and that an
+// agent without a SystemRole sends no system message.
 func TestShellChatTopicSendUsesModelOverride(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -354,9 +355,9 @@ func TestShellChatTopicSendUsesModelOverride(t *testing.T) {
 	})
 	openSavedTopic(t, f)
 	pickModel(t, f.tt, "deepseek-v4-pro", "DeepSeek V4 Pro")
-	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
-		t.Fatalf("model label after picking = %q, want DeepSeek V4 Pro", got)
-	}
+	eventually(t, f.tt, "the picked model pinned on the saved conversation", func() bool {
+		return modelButtonLabel(t, f.tt) == "DeepSeek V4 Pro"
+	})
 
 	sendChatMessage(t, f, "Hi there")
 	eventually(t, f.tt, "the reply saved with the picked model", func() bool {
