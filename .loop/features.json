@@ -5355,8 +5355,8 @@
       "id": "F-082",
       "title": "Composer: context window indicator (contextWindow)",
       "description": "LobeHub MainChatInput rightActions ['model','voiceMessage','contextWindow'] — the context window indicator sits at the right of the composer after the model control; TokenTag shows a percent ring with the token totals and a details popup. App: a compact indicator (key chat-context-window) between the model chip and Send/Stop showing the percentage of the model's context window used by the open conversation: used = the latest assistant reply's usage.totalTokens (SSE usage event / message.getMessages usage), limit = the current model's contextWindowTokens from the embedded model catalog; hidden when there is no usage for the conversation or the model card has no context window. Tooltip text 'Context window: X / Y tokens'. Updates on reply usage, model change, topic switch, new chat, Clear.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-082.json",
       "branch": "feature/F-082-a1",
@@ -5364,7 +5364,44 @@
         "stampedAt": "2027-01-01T04:38:42.522Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-082-a1",
+          "number": 1,
+          "base": "0dbbcf0981cd8eb1a308034b0e754f8c2820e16b",
+          "branch": "feature/F-082-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-082-a1",
+          "contractHash": "3d3a60bc424f410db57b60d42e1540a068d3dc6b8ea64da5e17f31e66cfedf97",
+          "state": "landed",
+          "createdAt": "2027-01-01T04:38:44.832Z",
+          "implementTaskId": "task_vxZRb0pWXFwk",
+          "implementTaskIdentifier": "T-327",
+          "head": "9057b9d12595c91a23abbbaa0333145c9cf4e247",
+          "candidate": ".loop/candidates/F-082-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_femq5XbNwYnq",
+              "taskIdentifier": "T-330",
+              "sha": "9057b9d12595c91a23abbbaa0333145c9cf4e247",
+              "at": "2027-01-01T04:53:27.477Z"
+            }
+          ],
+          "evaluatorTaskId": "task_femq5XbNwYnq",
+          "evaluatorTaskIdentifier": "T-330",
+          "verificationRound": 1,
+          "mergeSha": "9057b9d12595c91a23abbbaa0333145c9cf4e247",
+          "receipt": ".loop/evaluations/F-082-a1-9057b9d12595.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-082 a1: PASS at 9057b9d12595c91a23abbbaa0333145c9cf4e247. Context-window indicator verified in the real native app: shows rounded % + tooltip between model chip and Send/Stop, updates on usage stream event/model change/topic switch, hidden with no usage, no model window, new chat and Clear.\n\n# F-082 product check observations (real product: apps/desktop-mygo native app)\n\nBuilt the candidate 9057b9d125 (detached worktree) into a binary and ran it inside a\nprivate headless niri desk (`f082`) with an isolated XDG home and its own Secret Service\nkeyring (gnome-keyring-daemon on the desk bus). Signed in through the app's own OIDC\nsign-in screen against a real HTTP LobeHub server (the repo's sessiontest server behind a\nfixed local URL, seeded with workspaces, 3 agents, topics and messages). Drove the app\nwith the MyGo automation CLI (accessibility tree + window screenshots). No implementation\nfiles were edited; user's own Electron app untouched.\n\n## What I saw\n\n1. New chat (agent Researcher, openai/gpt-4o): composer action row shows Plus, Clear,\n   Model chip, Send. No context-window element, no \"%\" text. (Correct: no usage yet.)\n2. Selected saved conversation \"Used chat\" (last assistant reply usage.totalTokens=15360,\n   model card gpt-4o contextWindowTokens=128000):\n   - GET snapshot: `[status] \"12%\" key=chat-context-window\n     description=\"Context window: 15,360 / 128,000 tokens\"`.\n   - Bounds: indicator x=804.7..857.9, y=870.4..888.8; Model chip x=726.3..796.7; Send\n     x=865.9..925.0 — sits between the model chip and Send on the same row (centers\n     y≈879.6). Visible text \"12%\" beside the ring glyph in the window screenshot\n     (/tmp/f082-scenario/used-chat-12.png).\n3. Tooltip: focusing the indicator shows `[tooltip] \"Context window: 15,360 / 128,000\n   tokens\"`; hovering the indicator (pointer moved onto it, tooltip appears after the\n   hover delay, observed after ~2s) also shows the same tooltip\n   (/tmp/f082-scenario/hover.png); text matches X=used, Y=limit with thousands separators.\n4. Selected \"Unused chat\" (assistant reply with no usage): indicator absent (no status\n   node, no % text).\n5. Selected \"Pinned chat\" (conversation pinned to cometapi/deepseek-chat, 64000):\n   indicator `24%`, description `Context window: 15,360 / 64,000 tokens`.\n6. Pressed \"New chat\" button (from a saved conversation): heading back to Researcher,\n   indicator removed.\n7. Sent \"Hello\" in a fresh chat while the fake server held the stream after its SSE\n   `usage` event (totalTokens=15360): while the reply was still streaming (Stop button\n   visible, Model chip disabled, \"Certainly.\" partially shown) the indicator already\n   showed `12%` with description `Context window: 15,360 / 128,000 tokens`. After\n   release the reply completed and the indicator stayed 12%.\n8. Sent \"More\" with usage totalTokens=30720: indicator updated to `24%`, description\n   `Context window: 30,720 / 128,000 tokens`; reply stats line still showed\n   \"30720 tokens\" under the completed reply.\n9. Opened Model chip picker, searched \"deepseek chat\", picked cometapi/deepseek-chat:\n   indicator updated to `48%`, description `Context window: 30,720 / 64,000 tokens`.\n10. Clear → confirm dialog → OK: conversation cleared (back to a new chat), indicator\n    hidden, model back to GPT-4o.\n11. Selected \"Pinned chat\" (24%) and picked cometapi/gpt-5-mini (400000 tokens):\n    indicator `4%`, description `Context window: 15,360 / 400,000 tokens`; switching to\n    \"Used chat\" (12%) and back to \"Pinned chat\" kept `4%` (per-conversation pin).\n12. Agent configured with higress/Baichuan4-Air (catalog card exists but carries no\n    contextWindowTokens) + conversation with usage 15360: indicator hidden.\n13. Agent configured with openai/my-local-model (not in catalog) + usage 15360:\n    indicator hidden.\n14. Restarted the app (stored session picked up from the keyring): \"Used chat\" showed\n    `12%` again, description `Context window: 15,360 / 128,000 tokens` — works after a\n    reload from history.\n15. Composer regression spot-checks: Plus, Clear, Model picker/search/pick, Send/Stop,\n    message drafts (text appear/clear), topic list/select/New chat all worked; reply\n    stats line unchanged. During streaming Stop replaces Send and the indicator sits\n    left of Stop.\n\n## Limits / notes\n\n- All 104 pickable enabled catalog chat models have contextWindowTokens > 0, so the\n  \"model card has no context window\" hidden case was exercised through server-configured\n  agent models (higress/Baichuan4-Air) rather than the model picker.\n- The 0-100 clamp was not reachable with a seeded UI scenario; it is covered by the\n  acceptance suite's TestShellChatContextWindowMath.\n- Hover tooltip has a ~2s hover delay in the real window; snapshotted after waiting.\n- I did not re-run the acceptance commands (go build/vet/test/gofmt); the verdict\n  command reruns them independently.\n Landed as 9057b9d12595c91a23abbbaa0333145c9cf4e247.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "3d3a60bc424f410db57b60d42e1540a068d3dc6b8ea64da5e17f31e66cfedf97",
+      "currentAttempt": 1
     }
   ]
 }

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "feature": "F-082",
+  "attempt": 1,
+  "attemptId": "F-082-a1",
+  "base": "0dbbcf0981cd8eb1a308034b0e754f8c2820e16b",
+  "head": "9057b9d12595c91a23abbbaa0333145c9cf4e247",
+  "branch": "feature/F-082-a1",
+  "contractHash": "3d3a60bc424f410db57b60d42e1540a068d3dc6b8ea64da5e17f31e66cfedf97",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/catalogs/catalogs.go",
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/history/usage_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_composer.go",
+    "apps/desktop-mygo/internal/shell/chat_context_window.go",
+    "apps/desktop-mygo/internal/shell/chat_context_window_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/catalogs/catalogs.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/usage_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_composer.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_context_window.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_context_window_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T04:53:21.877Z"
+}
