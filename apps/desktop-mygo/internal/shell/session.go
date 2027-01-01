@@ -46,6 +46,9 @@ func (sh *Shell) applySession(st session.State) {
 	// The view history's chat entries can be shown while their agent is in
 	// the list: the title bar's Back and Forward follow the agents loaded.
 	sh.syncChrome()
+	// A workspace the session just learned about adds the Docs surface's
+	// Shared docs list.
+	sh.maybeLoadDocs()
 }
 
 // retrySession reloads the workspace and the agents from the server: the

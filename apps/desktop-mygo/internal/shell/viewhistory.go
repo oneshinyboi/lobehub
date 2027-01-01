@@ -8,13 +8,19 @@ import (
 
 // viewState identifies a place the shell shows: the sidebar section and, in
 // the Agents section with a chat open, the agent and the chat's active
-// conversation tab. An empty agent is no open chat (the Agents list, or any
+// conversation tab, and in the Pages and Library sections the Docs
+// surface's place. An empty agent is no open chat (the Agents list, or any
 // other section's content); an empty tab is the chat's new-chat view with
-// no active tab, and chatTabNewID is the New chat tab.
+// no active tab, and chatTabNewID is the New chat tab. docs is the Docs
+// surface's section key ("home", "drive", "library", "works") or the view an
+// opened item shows ("page", "kb"), and docsItem that document or knowledge
+// base's id ("" for a section).
 type viewState struct {
-	section string
-	agent   string
-	tab     string
+	section  string
+	agent    string
+	tab      string
+	docs     string
+	docsItem string
 }
 
 // initChrome sets up the title bar's state: the view history at the
@@ -38,10 +44,15 @@ func (sh *Shell) bindChrome() {
 }
 
 // currentView returns the view the shell shows now, reading the signals it
-// follows: the sidebar section, and in the Agents section with a chat open
-// the agent and the chat's active conversation tab.
+// follows: the sidebar section, in the Agents section with a chat open the
+// agent and the chat's active conversation tab, and in the Pages and Library
+// sections the Docs surface's place.
 func (sh *Shell) currentView() viewState {
 	v := viewState{section: sh.selected.Get()}
+	if isDocsSection(v.section) {
+		v.docs, v.docsItem = sh.docsRoute()
+		return v
+	}
 	if v.section != "agents" || sh.chatOpen == nil || !sh.chatOpen.Get() {
 		return v
 	}
@@ -56,6 +67,15 @@ func (sh *Shell) currentView() viewState {
 // any signal: for the history's maintenance and its navigation.
 func (sh *Shell) currentViewPeek() viewState {
 	v := viewState{section: sh.selected.Peek()}
+	if isDocsSection(v.section) {
+		if sh.docsSection != nil {
+			v.docs = sh.docsSection.Peek()
+		}
+		if sh.docsItem != nil && (v.docs == docsSectionPage || v.docs == docsSectionBase) {
+			v.docsItem = sh.docsItem.Peek()
+		}
+		return v
+	}
 	if v.section != "agents" || sh.chatOpen == nil || !sh.chatOpen.Peek() {
 		return v
 	}
@@ -188,15 +208,24 @@ func (sh *Shell) goHistory(direction int) {
 	sh.syncChrome()
 }
 
-// restoreView shows v: the sidebar section and, in the Agents section, the
-// chat open on the agent with its active conversation tab. It reports
-// whether v could be shown: a chat whose agent is gone, or whose
-// conversation tab was closed, cannot.
+// restoreView shows v: the sidebar section, in the Pages and Library
+// sections the Docs surface's place, and in the Agents section the chat
+// open on the agent with its active conversation tab. It reports whether v
+// could be shown: a chat whose agent is gone, or whose conversation tab was
+// closed, cannot.
 func (sh *Shell) restoreView(v viewState) bool {
 	if !sh.showable(v) {
 		return false
 	}
 	if v.section != "agents" || v.agent == "" {
+		if isDocsSection(v.section) {
+			if sh.docsSection != nil {
+				sh.docsSection.Set(v.docs)
+			}
+			if sh.docsItem != nil {
+				sh.docsItem.Set(v.docsItem)
+			}
+		}
 		if sh.selected != nil {
 			sh.selected.Set(v.section)
 		}

@@ -281,6 +281,10 @@ type Server struct {
 	// files holds the POST /api/v1/files route's controls, in files.go.
 	files *filesControls
 
+	// docs holds the Docs lists' answers and controls — GET
+	// /api/v1/knowledge-bases and GET /api/v1/documents — in docs.go.
+	docs *docsControls
+
 	// search holds the topic.searchTopics query's controls, in search.go.
 	search *searchControls
 
@@ -697,6 +701,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveTranslate(w, r)
 	case r.URL.Path == "/api/v1/files":
 		s.serveFiles(w, r)
+	case r.URL.Path == "/api/v1/knowledge-bases":
+		s.serveKnowledgeBases(w, r)
+	case r.URL.Path == "/api/v1/documents":
+		s.serveDocuments(w, r)
 	case strings.HasPrefix(r.URL.Path, "/trpc/lambda/"):
 		s.serveTRPC(w, r)
 	case strings.HasPrefix(r.URL.Path, "/webapi/chat/"):

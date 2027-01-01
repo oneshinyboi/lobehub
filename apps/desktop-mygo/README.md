@@ -334,3 +334,61 @@ page's title shows under the chrome. The chrome drives the page through a
 small `page` interface (`LoadURL`, `GoBack`, `GoForward`, `Reload`, `URL`,
 `Title`), so the shell tests run headlessly with a fake page and a
 `ui.TestWebView`.
+
+## Library and Pages (Docs)
+
+The **Pages** and **Library** sections open LobeHub's Docs surface — the
+resource manager where pages and knowledge live: a Docs sidebar on the left,
+beside the shell's own sidebar, and the selected place's content pane on the
+right. The old placeholder texts are gone.
+
+The **Docs sidebar** is headed by the breadcrumb **Library** (common
+`tab.resource`: the home glyph, a chevron and "Library") over the section menu,
+the sections in LobeHub's CategoryMenu order with their Lucide icons: **Home**
+(House), **Drive** (HardDrive), **Knowledge bases** (LibraryBig) and **Works**
+(ClipboardList), the active section highlighted. LobeHub also lists **Sandbox
+storage** when the server runs the drive service and **Artboards** when the
+server enables them; the shell reads neither the server config nor the
+sandbox entitlement yet, so neither is known to be available and both stay
+hidden. Clicking a section switches the content pane.
+
+Under the menu the sidebar lists, from the server (while signed in):
+
+- **Recent knowledge bases** — the knowledge bases `GET
+/api/v1/knowledge-bases` (`KnowledgeBasesList`) returns, each with its
+  status icon (the library glyph, or a lock for a private one) and name;
+  selecting one shows the knowledge base. Under them **All knowledge bases**
+  (ArrowRight) opens the Knowledge bases gallery.
+- **My docs** — the signed-in user's own pages from `GET /api/v1/documents`
+  (`DocumentsList` with `creator=self`, `standaloneOnly=true`, authored pages
+  `sourceTypes=api`, newest updated first), each with its page or globe
+  (HTML) icon; selecting one opens that document's Docs page
+  (`/resource/page/:id`), its title (or `Untitled`) heading the content pane.
+- **Shared docs** — in a workspace (the session holds a workspace), the pages
+  teammates shared (`DocumentsList` with `creator=others`), or LobeHub's
+  "No pages shared by teammates yet" when none are.
+
+Opening the Docs surface while signed in loads the lists; a failed load shows
+the error with **Retry** in the sidebar, **Reload** in the title bar re-reads
+the lists, and signing out clears them.
+
+The **Library** row lands on the **Knowledge bases** section and the
+**Pages** row on the **Docs home** (LobeHub's PagesToDocsRedirect sends
+`/page` to `/resource`). The content pane heads the selected place and shows
+its body:
+
+- **Knowledge bases** — the gallery: the server's knowledge bases as
+  LobeHub's `LibraryCard` cover cards, in server order — a cover tinted with
+  the knowledge base's cover preset, the status icon and name, the
+  description (or `No description`) and the `Updated <time>` line worded as
+  dayjs's `fromNow()` does — or LobeHub's empty state (`No knowledge bases
+yet`) when there are none. The list API's items carry no count fields, so
+  the cards show what it gives. Selecting a card shows the knowledge base.
+- **Home**, **Drive** and **Works** show their page heading only for now, and
+  an opened knowledge base shows its name: their content, knowledge-base
+  creation and the knowledge base's detail page are follow-ups.
+
+Selecting a Docs section, a list row or a card switches the content pane and
+records a view: the title bar's **Back** and **Forward** walk through the
+visited places, and switching between the Library and Pages rows lands on
+each one's starting section again.

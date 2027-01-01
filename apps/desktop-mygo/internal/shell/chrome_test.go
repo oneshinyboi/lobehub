@@ -417,10 +417,11 @@ func TestShellChromeReloadAgents(t *testing.T) {
 		t.Errorf("/api/v1/agents requests after Reload = %d, want 2", got)
 	}
 
-	// A view with no server data requests nothing: Chats, Pages, Library
-	// and Settings keep the requests they had.
+	// A view with no server data requests nothing: Chats and Settings keep
+	// the requests they had. (The Docs surface of Pages and Library reloads
+	// its lists; see docs_test.go.)
 	before := len(f.stub.Requests())
-	for _, label := range []string{"Chats", "Pages", "Library", "Settings"} {
+	for _, label := range []string{"Chats", "Settings"} {
 		if err := f.tt.Click(label); err != nil {
 			t.Fatalf("click %s: %v", label, err)
 		}

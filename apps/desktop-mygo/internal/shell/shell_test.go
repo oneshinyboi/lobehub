@@ -95,8 +95,11 @@ func TestShellShowsSidebar(t *testing.T) {
 			t.Errorf("sidebar item %q missing; texts %q", label, tt.Texts())
 			continue
 		}
-		if !info.Selectable {
-			t.Errorf("sidebar item %q is not selectable", label)
+		// The sidebar's own items are selectable; the Pages and Library rows
+		// are buttons reading as tree items, focusable and selected when
+		// chosen.
+		if !info.Selectable && !info.Focusable {
+			t.Errorf("sidebar item %q is neither selectable nor focusable", label)
 		}
 	}
 
@@ -131,12 +134,15 @@ func TestShellSwitchesSections(t *testing.T) {
 }
 
 // assertSection checks that the shell shows label as its selected section:
-// the Chats section's Home surface, or a single header naming the section,
-// its placeholder and no other section's, and its sidebar item selected.
+// the Chats section's Home surface, the Docs surface in Pages or Library, or
+// a single header naming the section, its placeholder and no other
+// section's, and its sidebar item selected.
 func assertSection(t *testing.T, tt *ui.Tester, label string) {
 	t.Helper()
 	if label == "Chats" {
 		assertHomeSection(t, tt)
+	} else if isDocsLabel(label) {
+		assertDocsSurface(t, tt, label)
 	} else {
 		if hs := headings(tt); len(hs) != 1 || hs[0] != label {
 			t.Errorf("headings %q, want [%q]", hs, label)
@@ -148,7 +154,12 @@ func assertSection(t *testing.T, tt *ui.Tester, label string) {
 			}
 		}
 	}
-	if sel := selectedItems(tt); len(sel) != 1 || sel[0] != label {
+	if isDocsLabel(label) {
+		want := []string{label, docsLandingLabel(label)}
+		if sel := selectedItems(tt); !slices.Equal(sel, want) {
+			t.Errorf("section %q: selected sidebar items %q, want %q", label, sel, want)
+		}
+	} else if sel := selectedItems(tt); len(sel) != 1 || sel[0] != label {
 		t.Errorf("section %q: selected sidebar items %q, want [%q]", label, sel, label)
 	}
 	for _, want := range labels {
@@ -159,6 +170,59 @@ func assertSection(t *testing.T, tt *ui.Tester, label string) {
 		}
 		if info.Selected != (want == label) {
 			t.Errorf("sidebar item %q selected=%v, want %v", want, info.Selected, want == label)
+		}
+	}
+}
+
+// isDocsLabel reports whether the sidebar label names a section that opens
+// the Docs surface: Pages and Library.
+func isDocsLabel(label string) bool {
+	return label == "Pages" || label == "Library"
+}
+
+// docsLandingLabel returns the docs sidebar section a shell section lands on,
+// as the sidebar shows it: the Docs home for Pages and the Knowledge bases
+// gallery for Library.
+func docsLandingLabel(label string) string {
+	if label == "Library" {
+		return docsLibraryTitle
+	}
+	return docsHomeTitle
+}
+
+// assertDocsSurface checks that the shell shows the Docs surface in label —
+// Pages or Library: the Docs sidebar with the Library breadcrumb over the
+// Home, Drive, Knowledge bases and Works sections, the landing section
+// highlighted, the content pane's heading naming it, and no placeholder.
+func assertDocsSurface(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	if _, ok := tt.AccessByRole(ui.RoleTree, "Library"); !ok {
+		t.Errorf("%s: no Docs sidebar named Library; access %+v", label, tt.AccessAll())
+	}
+	if !tt.HasExactText("Library") {
+		t.Errorf("%s: the Library breadcrumb missing; texts %q", label, tt.Texts())
+	}
+	for _, name := range []string{docsHomeTitle, docsDriveTitle, docsLibraryTitle, docsWorksTitle} {
+		info, ok := tt.AccessByRole(ui.RoleTreeItem, name)
+		if !ok {
+			t.Errorf("%s: Docs section %q missing; texts %q", label, name, tt.Texts())
+			continue
+		}
+		if info.UnclippedBounds.X < SidebarWidth {
+			t.Errorf("%s: Docs section %q at x=%v is not right of the shell sidebar", label, name, info.UnclippedBounds.X)
+		}
+	}
+	landing := docsLandingLabel(label)
+	if hs := headings(tt); len(hs) != 1 || hs[0] != landing {
+		t.Errorf("%s: headings %q, want [%q]", label, hs, landing)
+	}
+	info, ok := tt.AccessByRole(ui.RoleTreeItem, landing)
+	if !ok || !info.Selected {
+		t.Errorf("%s: Docs section %q not selected; access %+v", label, landing, tt.AccessAll())
+	}
+	for _, unwanted := range []string{"Pages placeholder", "Library placeholder"} {
+		if tt.HasExactText(unwanted) {
+			t.Errorf("%s: placeholder %q shown; texts %q", label, unwanted, tt.Texts())
 		}
 	}
 }

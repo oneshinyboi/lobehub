@@ -52,6 +52,7 @@ func NewWithAuth(svc *auth.Service) *Shell {
 	sh.initHome()
 	sh.initAgents()
 	sh.initSettings()
+	sh.initDocs()
 	sh.initChat(svc)
 	if svc != nil {
 		st := svc.State()
@@ -101,6 +102,11 @@ func (sh *Shell) applyAuth(st auth.State) {
 	// Home prompt and its chosen agent, the sidebar's starred and recent
 	// agents and the Agents directory's search text: no chat, tab, group or
 	// search while signed out.
+	// Signing in on the Docs surface (or the Docs lists still unloaded)
+	// reads its lists; signing out clears them below.
+	if st.Phase == auth.SignedIn {
+		sh.maybeLoadDocs()
+	}
 	if st.Phase != auth.SignedIn {
 		sh.clearChatModelChoices()
 		sh.closeChat()
@@ -110,6 +116,7 @@ func (sh *Shell) applyAuth(st auth.State) {
 		sh.resetSidebarState()
 		sh.resetAgentsState()
 		sh.resetSettingsState()
+		sh.resetDocsState()
 	}
 }
 

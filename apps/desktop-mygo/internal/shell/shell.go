@@ -15,6 +15,8 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/agents"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/documents"
+	knowledgebases "github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/knowledge-bases"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/chat"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
@@ -44,12 +46,14 @@ type Section struct {
 // icon: Home for Chats, Bot for Agents, FilePen for Pages, LibraryBig for
 // Library, Globe for Browser and Settings for Settings. Placeholder is the
 // placeholder text of a section with no surface yet: the Chats section shows
-// the Home surface (homeSection) instead.
+// the Home surface (homeSection), Pages and Library the Docs surface
+// (docsSurface), Settings the sign-in panel or the settings surface and
+// Browser the browser tab.
 var Sections = []Section{
 	{ID: "chats", Label: "Chats", Icon: homeIcon},
 	{ID: "agents", Label: "Agents", Placeholder: "Agents placeholder", Icon: botIcon},
-	{ID: "pages", Label: "Pages", Placeholder: "Pages placeholder", Icon: pageIcon},
-	{ID: "library", Label: "Library", Placeholder: "Library placeholder", Icon: libraryIcon},
+	{ID: "pages", Label: "Pages", Icon: pageIcon},
+	{ID: "library", Label: "Library", Icon: libraryIcon},
 	{ID: "browser", Label: "Browser", Placeholder: "Browser placeholder", Icon: globeIcon},
 	{ID: "settings", Label: "Settings", Placeholder: "Settings placeholder", Icon: settingsIcon},
 }
@@ -448,6 +452,38 @@ type Shell struct {
 	// shell's window; nil leaves the section as a placeholder.
 	browser *browserTab
 
+	// docsSection and docsItem are where the Docs surface — the Pages and
+	// Library sections' two-pane surface — shows: the category section's
+	// key ("home", "drive", "library", "works") or the view an opened item
+	// shows ("page" for a document, "kb" for a knowledge base), with
+	// docsItem that document or knowledge base's id ("" for a section).
+	docsSection *ui.Signal[string]
+	docsItem    *ui.Signal[string]
+	// docsStatus is how loading the Docs surface's lists stands, with
+	// docsError the message a failed load shows. docsBases holds the
+	// server's knowledge bases (KnowledgeBasesList), docsMyDocs the user's
+	// own documents and docsSharedDocs the documents teammates shared in a
+	// workspace (DocumentsList), with docsSharedErr the message a failed
+	// shared load shows.
+	docsStatus       *ui.Signal[history.Status]
+	docsError        *ui.Signal[string]
+	docsBases        *ui.Signal[[]knowledgebases.KnowledgeBaseListItem]
+	docsMyDocs       *ui.Signal[[]documents.DocumentSummary]
+	docsSharedDocs   *ui.Signal[[]documents.DocumentSummary]
+	docsSharedStatus *ui.Signal[history.Status]
+	docsSharedErr    *ui.Signal[string]
+	// docsLoaded says the shell holds the knowledge bases and the user's
+	// documents, docsLoading and docsSharedLoading whether a load is in
+	// flight, docsSeq and docsSharedSeq drop answers a sign-out or a newer
+	// load superseded, and docsCtx is the view's context the answers post
+	// to.
+	docsLoaded        bool
+	docsLoading       bool
+	docsSharedLoading bool
+	docsSeq           int
+	docsSharedSeq     int
+	docsCtx           *ui.Context
+
 	// zoom is the window's zoom percentage, the title bar's zoom level: the
 	// window's content is zoomed by it through zoomCtx, the view's context.
 	zoom    *ui.Signal[int]
@@ -472,6 +508,7 @@ func New() *Shell {
 	sh.initHome()
 	sh.initAgents()
 	sh.initSettings()
+	sh.initDocs()
 	return sh
 }
 
@@ -531,6 +568,7 @@ func (sh *Shell) View() {
 		sh.bindSession()
 	}
 	sh.bindChrome()
+	sh.bindDocs()
 	ui.Column().Style(windowLayout).Children(func() {
 		sh.titleBarView()
 		ui.Row().Style(layout).Children(func() {
@@ -538,6 +576,10 @@ func (sh *Shell) View() {
 				sh.sidebarHeader()
 				ui.Column().Style(sidebarScroll).Children(func() {
 					for _, sec := range Sections {
+						if isDocsSection(sec.ID) {
+							sh.docsShellItem(sec)
+							continue
+						}
 						ui.SidebarItem(sec.ID, sec.Icon, sec.Label)
 					}
 					sh.sidebarGroups()
@@ -547,37 +589,41 @@ func (sh *Shell) View() {
 			ui.Show(sh.settingsSurfaceShown, func() {
 				sh.settingsSurface()
 			}, func() {
-				ui.Column().Style(content).Children(func() {
-					ui.Show(func() bool { return sh.current().ID == "chats" }, func() {
-						sh.homeSection()
-					}, func() {
-						ui.Row().Style(headerRow).Children(func() {
-							ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
-							sh.chatTopicMenuButton()
-							ui.Spacer()
-							sh.chatWorkingPanelToggles()
-						})
-						ui.Divider()
-						ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
-							sh.browserSection()
+				ui.Show(sh.docsShown, func() {
+					sh.docsSurface()
+				}, func() {
+					ui.Column().Style(content).Children(func() {
+						ui.Show(func() bool { return sh.current().ID == "chats" }, func() {
+							sh.homeSection()
 						}, func() {
-							if sh.authSvc == nil {
-								ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
-								return
-							}
-							ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
-								sh.authPanel()
+							ui.Row().Style(headerRow).Children(func() {
+								ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
+								sh.chatTopicMenuButton()
+								ui.Spacer()
+								sh.chatWorkingPanelToggles()
+							})
+							ui.Divider()
+							ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
+								sh.browserSection()
 							}, func() {
-								if sh.sess == nil {
+								if sh.authSvc == nil {
 									ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
 									return
 								}
-								ui.Show(func() bool {
-									return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+								ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
+									sh.authPanel()
 								}, func() {
-									sh.agentsSection()
-								}, func() {
-									ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+									if sh.sess == nil {
+										ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+										return
+									}
+									ui.Show(func() bool {
+										return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+									}, func() {
+										sh.agentsSection()
+									}, func() {
+										ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+									})
 								})
 							})
 						})
