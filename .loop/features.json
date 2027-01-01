@@ -5407,8 +5407,8 @@
       "id": "F-083",
       "title": "Chat composer: input history — ArrowUp recalls previously sent messages",
       "description": "LobeHub parity (useChatInputHistory + inputHistoryStorage + InputHistoryPopup): ArrowUp in an empty composer opens a popup of prompts sent before in this agent; ArrowUp/ArrowDown browse, Enter/Tab recall, Escape closes; history.json beside drafts.json, per agent, deduped, cap 50.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-083.json",
       "branch": "feature/F-083-a1",
@@ -5416,7 +5416,44 @@
         "stampedAt": "2027-01-01T05:06:26.579Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-083-a1",
+          "number": 1,
+          "base": "e75c224f03e277dcf580629fcaa9396f357b5932",
+          "branch": "feature/F-083-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-083-a1",
+          "contractHash": "ca43d017e17157e192506881e3936662378c4731e2e30567a1a00a05915bc251",
+          "state": "landed",
+          "createdAt": "2027-01-01T05:06:45.246Z",
+          "implementTaskId": "task_l7sXlumRdTAi",
+          "implementTaskIdentifier": "T-332",
+          "head": "4ff974e725aab1c80d7faca0717fb7d2063401d0",
+          "candidate": ".loop/candidates/F-083-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_boeaDIloysHl",
+              "taskIdentifier": "T-334",
+              "sha": "4ff974e725aab1c80d7faca0717fb7d2063401d0",
+              "at": "2027-01-01T05:20:09.690Z"
+            }
+          ],
+          "evaluatorTaskId": "task_boeaDIloysHl",
+          "evaluatorTaskIdentifier": "T-334",
+          "verificationRound": 1,
+          "mergeSha": "4ff974e725aab1c80d7faca0717fb7d2063401d0",
+          "receipt": ".loop/evaluations/F-083-a1-4ff974e725aa.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-083 a1: PASS at 4ff974e725aab1c80d7faca0717fb7d2063401d0. Composer input history: ArrowUp on an empty composer opens the per-agent history popup, ArrowUp/ArrowDown navigate (clamped; Down from row 0 closes), Enter/Tab/click recall into the focused composer, Escape and other keys close; history.json (0600, beside drafts.json, newest first, dedupe, cap 50) persists across restarts; typing, sending and drafts unchanged.\n\n# F-083 product check observations (candidate 4ff974e725aab1c80d7faca0717fb7d2063401d0)\n\nReal product: apps/desktop-mygo native app, built from `git archive 4ff974e725` into a\nscratch copy (/tmp/f083-eval/cand; candidate tree and repo untouched), plus an\nevaluation-only `cmd/evalserver` driver around the repo's own `internal/session/sessiontest`\nstand-in (workspace \"Eval Workspace\"; agents Researcher agt-1 and Writer agt-2, both\nopenai/gpt-4o; topics t-1 \"Saved chat\", t-2 \"Other chat\" for agt-1, t-w1 \"Writer chat\" for\nagt-2; chat reply \"Answer received.\"). Ran the binary in a private headless niri desk\n`f083` (1920x1080) with isolated HOME/XDG dirs and a private gnome-keyring Secret Service on\nthe desk bus, MYGO_AUTOMATION socket and LOBEHUB_DESKTOP_AUTH_URL_FILE; config.json\nserverUrl = the stand-in. Signed in through Settings -> Sign in (OIDC handoff/token against\nthe stand-in). Drove with mygo-automation snapshot --full / key / type / press / click /\nscreenshot. No implementation file was edited.\n\n## What I observed\n\n1. Recording on send: in a new Researcher conversation, sent \"first prompt\", \"second prompt\",\n   \"third prompt\" with Enter. history.json appeared beside drafts.json in\n   $XDG_CONFIG_HOME/LobeHub/ (the app user data dir), mode 600 (drafts.json also 600), as\n   {\"agt-1\":[{\"text\":\"third prompt\",\"sentAt\":1798781044650},{\"text\":\"second prompt\",...},\n   {\"text\":\"first prompt\",...}]} — newest first, each {text, sentAt} (Unix ms). The\n   evalserver TRPC log showed message.createMessage with those contents in topic t-new-1.\n   A Send-button click (\"send button prompt\") recorded the head entry too.\n2. Dedupe + trim: typed \"  second prompt  \" and sent -> sent content \"second prompt\" (TRPC\n   log), history became [second prompt, third prompt, first prompt]: trimmed, moved to front,\n   no duplicate. After seeding, sending \"seed-30\" moved that existing entry to the front,\n   still one occurrence, count 50.\n3. Cap 50: wrote 52 entries seed-01..seed-52 into history.json for agt-1 and restarted the\n   app -> the popup listed exactly 50 rows (seed-01..seed-50; 51/52 dropped on load). Sending\n   \"cap newest\" left 50 entries: cap newest, seed-01..seed-49 (seed-50 dropped).\n4. ArrowUp on an empty composer with history: popup `[popup] \"Input history\"\n   key=chat-history-popup` at bounds x=520 y=790.6 w=416 h=96.8, directly above the composer\n   (Message field y=906.4); screenshot /tmp/f083-eval/scenario/01-popup-open.png shows it\n   above the composer. Rows newest first: chat-history-0 \"third prompt\" checked/selected,\n   chat-history-1 \"second prompt\", chat-history-2 \"first prompt\" — keyed and labelled by the\n   entry text, row 0 active first.\n5. Navigation while open: Up -> chat-history-1 checked, Up -> chat-history-2 checked, Up at\n   the last row -> no change (clamped). Down -> 1, Down -> 0, Down from row 0 -> popup gone\n   and composer stayed empty (Message value empty, Send disabled), field kept focus.\n6. Enter / Tab recall: Up, Up (row 1 \"second prompt\"), Enter -> popup closed, Message\n   value=\"second prompt\" focused, nothing sent; typing \" edited\" appended ->\n   \"second prompt edited\"; the [Draft] hint appeared and drafts.json held the recalled text.\n   Tab on chat-history-2 (\"first prompt\") recalled it, popup closed, focus kept.\n7. Escape closed the popup leaving the composer text as it was (\"   \"). With a whitespace-only\n   composer (\"   \") ArrowUp also opened the popup; Enter then replaced the whitespace with the\n   entry text (\"third prompt\", no leftover spaces).\n8. Other keys: typing \"x\" while open closed the popup and inserted \"x\" (\"Message\" value \"x\",\n   [Draft] shown); Left closed the popup with no text change. Shift+Up and Ctrl+Up on an empty\n   composer did not open the popup; plain Up did.\n9. Clicking row key=chat-history-1 recalled \"second prompt\", closed the popup, kept focus in\n   the field, [Draft] shown.\n10. ArrowUp with non-whitespace text: with \"hello world\" in the composer, Up opened no popup\n    (0 popup nodes) and the caret moved selection 11,11 -> 0,0 (normal cursor-up). Same with a\n    restored draft.\n11. No history: in Writer (agt-2, no history) Up did nothing (no popup, no changes). After\n    sending \"writer note\", Up in Writer listed only \"writer note\"; agt-1's entries never\n    appeared. Back in Researcher, Up listed only agt-1's entries.\n12. Per agent not per topic: in Researcher's Other chat (t-2), focus Message + Up listed\n    agt-1's entries; sending \"in other topic\" in t-2 recorded it at agt-1's front\n    (history.json: agt-1 [in other topic, second prompt, third prompt, first prompt], agt-2\n    [writer note]).\n13. Persistence across restart: killed only my app PID and relaunched with the same home +\n    keyring: signed in from stored tokens, opened Researcher, ArrowUp listed 4 entries\n    (in other topic, second prompt, third prompt, first prompt) from history.json\n    (/tmp/f083-eval/scenario/02-after-restart.png).\n14. Drafts unchanged: typing \"my unsent draft\" wrote drafts.json\n    {\"agent:agt-1:topic:t-new-3\":{\"text\":\"my unsent draft\",...}} and showed [Draft]; switching\n    to Saved chat (t-1) showed an empty composer, switching back restored the draft; clearing\n    the composer removed the draft; sending cleared it (drafts.json {}). Up with the restored\n    draft did not open the popup.\n15. Other composer controls spot-check: Model chip opens the model picker (\"Search models\",\n    \"104 matches — type to narrow\"); Clear opens the confirmation dialog (Cancel/OK), Cancel\n    leaves the conversation intact; Send enables/disables with text.\n16. Unicode: sent \"héllo 🌍\", Up listed it first, Enter recalled value=\"héllo 🌍\" exactly.\n\n## Limits / notes\n\n- Exercised against the repo's sessiontest stand-in (no live cloud server), like the earlier\n  native-app evaluations; the feature has no server-side part.\n- Uploads, the context-window indicator and streaming/Stop were not re-exercised; the diff\n  does not touch them (only chatSend now calls closeInputHistory/recordInputHistory and the\n  composer adds the OnTextKey hook + popover).\n- Acceptance commands (go build/vet/test, gofmt, grep) were not re-run by me; the verdict\n  command reruns them independently.\n- Cleanup: my app copy, evalserver and private keyring stopped; desk f083 stopped\n  (`niri-computer-use desk list` shows only the other worker's desk); user's Electron LobeHub\n  (PID 1777533) untouched.\n Landed as 4ff974e725aab1c80d7faca0717fb7d2063401d0.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "ca43d017e17157e192506881e3936662378c4731e2e30567a1a00a05915bc251",
+      "currentAttempt": 1
     }
   ]
 }

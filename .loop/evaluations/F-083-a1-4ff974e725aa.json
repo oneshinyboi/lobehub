@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "feature": "F-083",
+  "attempt": 1,
+  "attemptId": "F-083-a1",
+  "round": 1,
+  "sha": "4ff974e725aab1c80d7faca0717fb7d2063401d0",
+  "base": "e75c224f03e277dcf580629fcaa9396f357b5932",
+  "contractHash": "ca43d017e17157e192506881e3936662378c4731e2e30567a1a00a05915bc251",
+  "changedFiles": "M\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_composer.go\nM\tapps/desktop-mygo/internal/shell/drafts.go\nA\tapps/desktop-mygo/internal/shell/input_history.go\nA\tapps/desktop-mygo/internal/shell/input_history_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2027-01-01T05:28:59.844Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'chat-history-popup' apps/desktop-mygo/internal/shell",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-083-a1-4ff974e725aa.log"
+}
