@@ -7310,6 +7310,21 @@
       },
       "blockedReason": "loop paused: UI parity gate (decision 034) being put in place before any further UI features; F-109 not dispatched",
       "blockedAt": "2027-01-01T22:01:13.417Z"
+    },
+    {
+      "id": "F-110",
+      "title": "Sidebar Recents: match LobeHub's sidebar Recents",
+      "description": "Known parity gap G1 (design/ui-parity-workflow.md). Under decision 034 the reference is LobeHub — its source and the running app; the workers map what LobeHub does for it before building and before judging.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-110.json",
+      "branch": "feature/F-110-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T23:05:44.173Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

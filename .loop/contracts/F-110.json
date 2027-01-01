@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "F-110",
+  "title": "Sidebar Recents: match LobeHub's sidebar Recents",
+  "goal": "After this ships, the sidebar's Recents group matches LobeHub's sidebar Recents for the same account, and the rest of the sidebar stays as it is today.",
+  "goalRef": ".loop/design/ui-parity-workflow.md (Known parity gaps, G1) + decision 034 \u2014 the goal is the specification; the reference is LobeHub: its source and the running app. Map it yourself before building and before judging.",
+  "description": "Known parity gap G1 from the user's screenshot review (2027-01-01): the sidebar's Recents group does not match LobeHub's sidebar Recents. The reference is LobeHub itself \u2014 map what it shows (structure, elements, wording, states, interactions, data sources) and make the native sidebar match it; leave the rest of the sidebar as it is.",
+  "base": "dd366f4c695855f2302fa7e58a2cebfe07c3551c",
+  "branch": "feature/F-110-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo",
+    ".loop/maps"
+  ],
+  "invariants": [
+    "The rest of the sidebar \u2014 workspace header, section rows, Favorites and Agents groups, footer \u2014 and every other screen stay as they are today.",
+    "All product changes stay under apps/desktop-mygo (plus the reference map in .loop/maps/); server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "the sidebar's Favorites and Agents groups, section rows and footer",
+    "the Home surface and every other screen",
+    "server, web app and Electron app changes"
+  ]
+}
