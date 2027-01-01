@@ -1,26 +1,50 @@
 {
   "version": 1,
   "id": "F-097",
-  "title": "Titlebar tab bar follow-ups: window-level tabs, icons, context menu, reorder, hotkeys, overflow, lone-tab, new-tab destination",
-  "goal": "",
-  "goalRef": "",
-  "description": "UI parity audit A-001 finding (2026-01-01), see .loop/audits/A-001.md",
-  "base": "ff353043399e38fdc8fe2c216ec1f68b807040b3",
+  "title": "Titlebar tab bar follow-ups",
+  "goal": "After this ships, the conversation tab bar follows LobeHub's tab rules \u2014 a lone tab cannot be closed, middle-click closes a tab, Ctrl+1\u20139 select tabs and Ctrl+Tab / Ctrl+Shift+Tab cycle them, and many tabs squeeze with an overflow control instead of overflowing \u2014 while switching tabs and the close-neighbour fallback stay as today.",
+  "goalRef": "UI parity audit A-001 #7 (tab-bar interaction gaps)",
+  "description": "UI parity audit A-001 #7: the native chat tab bar (F-085) is text-only tabs with click/close/+ only. LobeHub source: src/features/Electron/titlebar/TabBar/TabItem.tsx (handleAuxClick middle-click closes; close control), src/features/Electron/titlebar/TabBar/tabClose.ts (isTabClosable \u2014 a lone tab is not closable), src/hooks/useHotkeys/desktopTabScope.ts (Ctrl+1\u20139 select tab, Ctrl+Tab / Ctrl+Shift+Tab cycle), tabLayout.ts (tabs shrink to 40 px and extras go behind an overflow control). Slice 1: the tab rules; icons, context menu, drag reorder, pin, preview, reopen, split and the window-level tab model are follow-ups.",
+  "base": "3461c1e193",
   "branch": "feature/F-097-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "A lone tab cannot be closed: with one tab open no close control is offered (LobeHub's isTabClosable), and with two or more tabs closing works as today including the close-neighbour fallback.",
+    "Middle-clicking a tab closes it, as the close control does.",
+    "Keyboard: Ctrl+1\u20139 selects the nth tab when it exists (LobeHub's mod key \u2014 Cmd on macOS); Ctrl+Tab cycles to the next tab and Ctrl+Shift+Tab to the previous, wrapping at the ends, as LobeHub's desktopTabScope binds them.",
+    "Many tabs fit: the strip shrinks tabs down to 40 DIPs wide before overflowing, and the tabs past the fit go behind an overflow control that reaches them, instead of the strip keeping fixed 200 DIP tabs and clipping.",
+    "ui.Tester tests cover: the lone-tab rule and its close control, middle-click close, Ctrl+1\u20269 and Ctrl+Tab/Ctrl+Shift+Tab selection and cycling, and the overflow squeeze (40 DIP minimum + overflow control); existing chat-tab tests stay green."
+  ],
+  "invariants": [
+    "Everything else behaves as today: chat tabs (open/switch/close/fallback, per-agent restore, new-chat tab), composer and its menus, chat rendering/streaming, topic header and working panel, settings, Docs surface, browser tab, model picker.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
   "acceptance": {
-    "commands": [],
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
     "manual": []
   },
   "testPolicy": {
     "newTests": "allowed",
-    "modifyExisting": "needs_approval",
+    "modifyExisting": "allowed",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "tab icons/avatars, the context menu (close others/left/right, pin/unpin, reopen), drag reorder, pinning, preview, split view",
+    "window-level tabs across routes (Home/Library/Settings as tabs) and the new-tab destination (LobeHub opens a Home tab)",
+    "the Search/Tasks/Marketplace/Scheduled screens (F-096)",
+    "server, web app and Electron app changes"
+  ]
 }
