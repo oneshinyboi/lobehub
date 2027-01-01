@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "F-104",
+  "title": "Chat sidebar: Topics heading with count and Start new topic entry",
+  "goal": "After this ships, the chat's topic list is LobeHub's: its heading reads Topics with the topic count beside it and a Start new topic entry opens the agent's new chat — with everything the list does today unchanged.",
+  "goalRef": "UI parity audit A-001 #10 (agent sidebar + topic rows, 5.3/5.4) and #20 (copy: Conversations vs Topics). LobeHub: src/features/AgentSidebar/Topic/index.tsx (section title = topic:sidebar.title, count shown beside it when > 0), src/features/AgentSidebar/Header/Nav.tsx + topic:actions.addNewTopic, packages/locales/src/default/topic.ts ('sidebar.title': 'Topics', 'actions.addNewTopic': 'Start new topic', 'searchPlaceholder': 'Search topics...')",
+  "description": "The native conversations column is the counterpart of LobeHub's agent sidebar topic section. It is headed 'Conversations' (LobeHub: 'Topics' with the topic count beside it) and has no 'Start new topic' entry (LobeHub: topic:actions.addNewTopic opens the agent's new chat). The search placeholder already matches LobeHub ('Search topics...').",
+  "base": "cab0567ebf44f646f53326b7bf3c59dc7861a797",
+  "branch": "feature/F-104-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The conversations column's heading reads 'Topics' (LobeHub's topic:sidebar.title) instead of 'Conversations', with the agent's topic count shown beside it while it is greater than zero (LobeHub's Topic section renders the count next to the section title) and hidden when the agent has no topics; the heading keeps its existing element key and role.",
+    "A 'Start new topic' entry (LobeHub's topic:actions.addNewTopic) sits at the top of the conversations column, above the search field: activating it opens the open agent's new chat — the same result as the chat's New chat control and the tab strip's + (the New chat tab is added if absent and made active, the new-chat view shows) — and it is disabled while the composer is disabled (conversation loading or load error) as the other chat controls are.",
+    "The search field keeps its label and placeholder 'Search topics...' (LobeHub's topic:searchPlaceholder) and its behaviour; the topic rows, pin/rename/delete actions, draft hint, Show more, search mode and empty text behave as today.",
+    "ui.Tester tests cover: the 'Topics' heading with the count following the loaded topics (hidden at 0), the 'Start new topic' entry present above the search field and opening/activating the agent's New chat tab (and disabled while the conversation is loading), and the existing conversations-column tests updated from 'Conversations' to 'Topics' and else unchanged."
+  ],
+  "invariants": [
+    "Everything else behaves as today: chat (messages, streaming, composer, send/stop, context ring, working panel fit, topic header menu, tabs), topic search/pin/rename/delete, settings, Docs surface, browser tab, model picker, Agents, Home.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": [
+    "LobeHub's agent-sidebar header (agent avatar/name switcher), topic grouping by date/status, the topic manager page, Tasks and goals / Scheduled entries",
+    "topic row menus, filters, archive/completed states",
+    "server, web app and Electron app changes"
+  ]
+}

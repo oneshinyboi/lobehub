@@ -7007,6 +7007,21 @@
       ],
       "contractHash": "de083f2e1a5ddc8a381ce5f5e6046aee2051f5f7eca78af65294ae1e1a256d04",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-104",
+      "title": "Chat sidebar: Topics heading with count and Start new topic entry",
+      "description": "UI parity audit A-001 #10 (agent sidebar + topic rows, 5.3/5.4) and #20 copy (Conversations vs Topics)",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-104.json",
+      "branch": "feature/F-104-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T20:33:40.786Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
