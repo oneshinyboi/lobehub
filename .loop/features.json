@@ -5797,8 +5797,8 @@
       "id": "F-088",
       "title": "Home (Chats) surface: the real home screen instead of a placeholder",
       "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-088.json",
       "branch": "feature/F-088-a1",
@@ -5806,7 +5806,44 @@
         "stampedAt": "2027-01-01T06:19:48.776Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-088-a1",
+          "number": 1,
+          "base": "6d38557b626ec3aeb24cc0f8ab581c48c2276323",
+          "branch": "feature/F-088-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-088-a1",
+          "contractHash": "559aeb86b6fc595bf88bf571d48c30e514e9a84f45d5a6d0e448c49140ccbf90",
+          "state": "landed",
+          "createdAt": "2027-01-01T08:37:23.480Z",
+          "implementTaskId": "task_PK0llLdCzlzn",
+          "implementTaskIdentifier": "T-371",
+          "head": "919c317e5c959f452d357cf23198d463e7c4615e",
+          "candidate": ".loop/candidates/F-088-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_8OMeGs6BaYFX",
+              "taskIdentifier": "T-376",
+              "sha": "919c317e5c959f452d357cf23198d463e7c4615e",
+              "at": "2027-01-01T09:05:11.683Z"
+            }
+          ],
+          "evaluatorTaskId": "task_8OMeGs6BaYFX",
+          "evaluatorTaskIdentifier": "T-376",
+          "verificationRound": 1,
+          "mergeSha": "919c317e5c959f452d357cf23198d463e7c4615e",
+          "receipt": ".loop/evaluations/F-088-a1-919c317e5c95.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-088 a1: PASS at 919c317e5c959f452d357cf23198d463e7c4615e. PASS: Chats renders LobeHub's Home (agent selector, greeting heading, prompt composer, starters), sending opens and saves a chat; placeholder gone; sections/tabs/history intact; parity notes recorded.\n\n# F-088 evaluation notes — candidate 919c317e5c959f452d357cf23198d463e7c4615e\n\nVerdict: PASS.\n\n## How the product was exercised\n\n- Built the candidate binary from a detached worktree at the candidate SHA (`go build -o /tmp/lobehub-desktop-f088 ./cmd/lobehub-desktop`, MyGo v1.0.0-beta.19, automation plugin on), and ran it in a private headless niri desk `f088eval` (1920x1080, isolated XDG config/cache).\n- Signed-out state: the shipped binary itself (no stored session).\n- Signed-in state: a throwaway harness (kept outside the repo, now deleted) that composes the same `app.NewWith(auth.Options{Store: <in-memory store with fresh tokens>, ConfigPath: <temp>})` + `mygo.NewWindow(app.WindowOptions(a.Shell))` path against the repo's own `sessiontest` fake LobeHub server (workspace **Acme**; agents **Researcher** (openai/gpt-4o, system role), **Writer** (openai/gpt-4o), **NoWindow** (no model); user FullName **Diamond**; one saved topic **Saved chat** on agt-1; chat reply chunks \"Here is the answer.\"). Driven through the app's automation socket (`MYGO_AUTOMATION`), snapshots + screenshots; server-side requests read from the fake server.\n- Screenshots: `/tmp/f088-home-signedout.png`, `/tmp/f088-home-signedin.png`, `/tmp/f088-home-writer.png`.\n\n## Observed behaviour (Home / Chats)\n\n- Signed out: Chats selected shows the guest greeting heading `Good evening.` (time-of-day key), a Prompt multiline field (placeholder `Ask, create, or start a task`, focused) with a round arrow **Send** button disabled, and the starter block `Start with an idea` / `Choose a starting point or write your own request.` with **Summarize something**, **Make a plan**, **Research a topic** and their description lines. No `Chats placeholder` anywhere.\n- Signed in: heading `Good evening, Diamond.` (name from `GET /api/v1/users/me`), **Home agent** selector above it showing the home agent (avatar + `Researcher`; after picking, `Writer`), composer and starters. Clicking **Make a plan** filled the Prompt with `Help me create a practical plan for:` (LobeHub's `dashboard.empty.plan.prompt`), kept focus and did not send; Send enabled.\n- Send (click on Send with \"Plan my week\"): switched to the Agents section (sidebar Agents selected), heading `Researcher`, chat tab `Plan my week` active, conversation row created, user message `Plan my week` and streamed reply `Here is the answer.` shown. Server received `POST /webapi/chat/openai` with `{model gpt-4o, provider openai, messages:[system \"You are helpful.\", user \"Plan my week\"], temperature 1, stream true}`, then `topic.createTopic {title \"Plan my week\", agentId agt-1, model gpt-4o, provider openai}`, `message.createMessage` user and assistant on `t-new-1`.\n- Enter in the prompt sends too: picked **Writer** in the Home agent selector, typed `Draft for the writer`, pressed Enter -> Writer chat opened, `topic.createTopic` agentId **agt-2**, both messages saved, reply streamed.\n- After opening a saved conversation (**Saved chat**, showing `Old answer`) and returning to Chats, sending `Fresh question` created a NEW topic `t-new-1` (topic.createTopic title `Fresh question`, messages on t-new-1, chat request only system + the new user message); `t-old` still holds only its old message, and the message list showed only the new exchange. Tabs: `Saved chat` and `Fresh question` (active).\n- Agent without a model (NoWindow): composer shows `No model configured` and **Send** stays disabled with text in the field.\n- View history: after the Home send, **Back** returns to the Home surface (Chats selected, greeting, composer, starters; Forward enabled); **Forward** returns to the conversation with its messages. Back disabled at the start of history. **Reload** on Home changes nothing (no server data) and leaves the surface intact.\n- Sign out (Settings -> Sign out): Home returns to the guest greeting, Home agent selector gone, Send disabled; sidebar groups cleared.\n- Other sections unaffected: Agents list shows all three loaded agents; Pages / Library keep their placeholder content; Settings keeps the Account panel with `Signed in to <server>` / Sign out.\n\n## Parity vs LobeHub (reference: LobeHub Desktop 2.3.11-fork.18 capture `/tmp/uiparity/shots/ref-01-home.png`, same build, earlier 2027-01-01; plus LobeHub source `src/features/Home`)\n\nMatches the reference/source where the contract names it: agent selector above the greeting heading; greeting wording/time-of-day + display name (`dashboard.greeting.*`); 760px centred minimal block; composer card with placeholder `Ask, create, or start a task` and a round arrow send; starter suggestions' titles, descriptions and prompts verbatim (`dashboard.empty.*`, same Lucide FileText/ListTodo/Search icons); click fills without sending.\n\nRecorded differences (notes, not blockers for F-088's goal/contract):\n- The current default LobeHub Home (Minimal preset) also shows the mascot portrait with its `What would you like to work on?` promo bubble and the `New` model-shortcut row under the composer; the native Home has neither.\n- LobeHub's Home composer carries the full ChatInput action bar (+, `This computer`, working directory, model selector); the native composer is the prompt field + send only (composer controls are F-091/F-092 scope).\n- The native Home shows LobeHub's `EmptySuggestions` starter list unconditionally; in LobeHub that block appears only when the Recents widget is visible / no recent topics (and in the non-minimal layout).\n\n## Limitations\n\n- The signed-in state was exercised through the real app window with the in-repo `sessiontest` fake server and an in-memory token store (no cloud account / Secret Service in the desk), not a live LobeHub server.\n- No fresh LobeHub reference window was launched in the desk this round; the same-build reference capture plus source were used.\n- Acceptance commands were not re-run by me (the verdict command reruns them in a fresh worktree).\n Landed as 919c317e5c959f452d357cf23198d463e7c4615e.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "559aeb86b6fc595bf88bf571d48c30e514e9a84f45d5a6d0e448c49140ccbf90",
+      "currentAttempt": 1
     },
     {
       "id": "F-089",

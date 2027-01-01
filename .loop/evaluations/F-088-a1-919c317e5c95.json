@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-088",
+  "attempt": 1,
+  "attemptId": "F-088-a1",
+  "round": 1,
+  "sha": "919c317e5c959f452d357cf23198d463e7c4615e",
+  "base": "6d38557b626ec3aeb24cc0f8ab581c48c2276323",
+  "contractHash": "559aeb86b6fc595bf88bf571d48c30e514e9a84f45d5a6d0e448c49140ccbf90",
+  "changedFiles": "M\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/auth_test.go\nM\tapps/desktop-mygo/internal/shell/browser_test.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs.go\nM\tapps/desktop-mygo/internal/shell/chrome_test.go\nA\tapps/desktop-mygo/internal/shell/home.go\nA\tapps/desktop-mygo/internal/shell/home_test.go\nA\tapps/desktop-mygo/internal/shell/profile.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/shell_test.go",
+  "createdAt": "2027-01-01T09:14:46.787Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-088-a1-919c317e5c95.log"
+}
