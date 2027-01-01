@@ -225,6 +225,12 @@ func (sh *Shell) restoreView(v viewState) bool {
 			if sh.docsItem != nil {
 				sh.docsItem.Set(v.docsItem)
 			}
+			// A restored Docs place keeps its own section: the sidebar
+			// selection watch would otherwise land it on the shell
+			// section's starting section.
+			if sh.selected != nil && sh.selected.Peek() != v.section {
+				sh.docsRestoredSel = v.section
+			}
 		}
 		if sh.selected != nil {
 			sh.selected.Set(v.section)

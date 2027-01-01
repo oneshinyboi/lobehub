@@ -483,6 +483,10 @@ type Shell struct {
 	docsSeq           int
 	docsSharedSeq     int
 	docsCtx           *ui.Context
+	// docsRestoredSel is the sidebar section a Back or Forward restored the
+	// view to while it changed the selection: the selection watch skips its
+	// landing for that change so the restored Docs place stays.
+	docsRestoredSel string
 
 	// zoom is the window's zoom percentage, the title bar's zoom level: the
 	// window's content is zoomed by it through zoomCtx, the view's context.
@@ -567,8 +571,8 @@ func (sh *Shell) View() {
 	if sh.sess != nil {
 		sh.bindSession()
 	}
-	sh.bindChrome()
 	sh.bindDocs()
+	sh.bindChrome()
 	ui.Column().Style(windowLayout).Children(func() {
 		sh.titleBarView()
 		ui.Row().Style(layout).Children(func() {

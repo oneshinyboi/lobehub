@@ -114,25 +114,6 @@ var (
 		s.Height(docsRowIconSize),
 		s.NoShrink(true),
 	)
-	// docsSidebarItem is the shell sidebar's row for a section that opens the
-	// Docs surface: the sidebar items' look (see ui.SidebarItem's itemStyle)
-	// so the sidebar's rows stay one kind.
-	docsSidebarItem = s.Of(
-		s.Direction(s.Horizontal),
-		s.Align(s.Center),
-		s.Gap(8),
-		s.Padding(6, 8),
-		s.Radius(6),
-		s.NoShrink(true),
-		s.NoWrap(true),
-		s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
-	)
-	// docsSidebarItemLabel is the shell sidebar row's label after its icon.
-	docsSidebarItemLabel = s.Of(
-		s.Grow(1),
-		s.SingleLine(true),
-	)
 	// docsSidebarError is the error block in the sidebar when loading the
 	// Docs lists failed.
 	docsSidebarError = s.Of(
@@ -266,26 +247,16 @@ var (
 )
 
 // docsShellItem is the shell sidebar's row for a section that opens the Docs
-// surface — Pages and Library: the same look as the sidebar's other rows,
-// choosing the section and landing on the Docs section it opens on (the
-// Docs home for Pages, the Knowledge bases gallery for Library).
+// surface — Pages and Library. It is a plain ui.SidebarItem, so it stays in
+// the sidebar's selection model — the selectable state, Up/Down/Home/End and
+// type-ahead walking all six sections — with a click that also lands on the
+// Docs section the row opens on (the Docs home for Pages, the Knowledge bases
+// gallery for Library); choosing the row again while a document or knowledge
+// base is open lands there again. The sidebar's keyboard selection reaches the
+// same landing through the selection watch in bindDocs.
 func (sh *Shell) docsShellItem(sec Section) {
-	item := ui.ButtonBase().
-		Key("sidebar-section-" + sec.ID).
-		Label(sec.Label).
-		Role(ui.RoleTreeItem).
-		Checked(func() bool { return sh.selected != nil && sh.selected.Get() == sec.ID })
-	item.Style(s.Of(docsSidebarItem, s.Background(func() s.Color {
-		if sh.selected != nil && sh.selected.Get() == sec.ID {
-			return s.Palette.SurfacePressed
-		}
-		return s.Color{}
-	})))
+	item := ui.SidebarItem(sec.ID, sec.Icon, sec.Label)
 	item.OnClick(func() { sh.showDocs(sec.ID) })
-	item.Children(func() {
-		ui.Icon(sec.Icon).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.Accent))
-		ui.Text(sec.Label).Style(docsSidebarItemLabel)
-	})
 }
 
 // docsSurface is the Pages and Library sections' Docs surface: LobeHub's

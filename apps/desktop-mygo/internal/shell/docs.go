@@ -257,7 +257,10 @@ func (sh *Shell) inWorkspacePeek() bool {
 }
 
 // bindDocs connects the Docs surface to the view: opening it while signed
-// in loads the lists. It runs once, when the view is made.
+// in loads the lists, and a sidebar selection of Pages or Library lands on
+// the Docs section that row opens on. It runs once, when the view is made,
+// before bindChrome so the selection watch sees a sidebar change ahead of the
+// view history's currentView watch.
 func (sh *Shell) bindDocs() {
 	sh.docsCtx = ui.Current()
 	ui.Watch(sh.docsShown, func(open, _ bool) {
@@ -265,6 +268,36 @@ func (sh *Shell) bindDocs() {
 			sh.maybeLoadDocs()
 		}
 	})
+	ui.Watch(func() string {
+		if sh.selected == nil {
+			return ""
+		}
+		return sh.selected.Get()
+	}, func(sel, _ string) {
+		sh.onDocsSelect(sel)
+	})
+}
+
+// onDocsSelect lands the Docs surface on the section a sidebar selection
+// opens on: the Docs home for Pages, the Knowledge bases gallery for Library.
+// It runs from the selection watch for a choice the sidebar made itself —
+// keyboard navigation's Down/Up/Home/End/type-ahead — and is a no-op after a
+// click that already landed through showDocs. A view restored by the history
+// (restoreView) sets docsRestoredSel so its Docs place is not overwritten.
+func (sh *Shell) onDocsSelect(sel string) {
+	if !isDocsSection(sel) {
+		return
+	}
+	if sh.docsRestoredSel == sel {
+		sh.docsRestoredSel = ""
+		return
+	}
+	if sh.docsSection != nil {
+		sh.docsSection.Set(docsLanding(sel))
+	}
+	if sh.docsItem != nil {
+		sh.docsItem.Set("")
+	}
 }
 
 // docsCanLoad reports whether the Docs surface can ask the server for its

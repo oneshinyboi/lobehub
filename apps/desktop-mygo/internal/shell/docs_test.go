@@ -434,6 +434,25 @@ func TestShellDocsOpenKnowledgeBase(t *testing.T) {
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsLibraryTitle {
 		t.Errorf("after Back: headings %q, want [Knowledge bases]", hs)
 	}
+	// Clicking the Library row again while a knowledge base is open lands
+	// on the Knowledge bases gallery again.
+	if err := f.tt.Click("Homeserver"); err != nil {
+		t.Fatalf("click the knowledge base: %v", err)
+	}
+	f.tt.Frame()
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Homeserver" {
+		t.Fatalf("headings %q, want [Homeserver]", hs)
+	}
+	if err := f.tt.Click("Library"); err != nil {
+		t.Fatalf("click Library: %v", err)
+	}
+	f.tt.Frame()
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsLibraryTitle {
+		t.Errorf("after clicking Library: headings %q, want [Knowledge bases]", hs)
+	}
+	if info := docsRow(t, f.tt, "Knowledge bases"); !info.Selected {
+		t.Errorf("Knowledge bases not highlighted after clicking Library: %+v", info)
+	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
@@ -569,6 +588,31 @@ func TestShellDocsSectionHistory(t *testing.T) {
 	if sel := selectedItems(f.tt); !slices.Equal(sel, []string{"Pages", "Home"}) {
 		t.Errorf("selected items %q, want [Pages Home]", sel)
 	}
+
+	// A Docs place other than the landing survives Back and Forward across
+	// another section: Library > Works > Chats > Back returns to Works.
+	if err := f.tt.Click("Library"); err != nil {
+		t.Fatalf("click Library: %v", err)
+	}
+	f.tt.Frame()
+	if err := f.tt.Click("Works"); err != nil {
+		t.Fatalf("click Works: %v", err)
+	}
+	f.tt.Frame()
+	if err := f.tt.Click("Chats"); err != nil {
+		t.Fatalf("click Chats: %v", err)
+	}
+	f.tt.Frame()
+	assertSection(t, f.tt, "Chats")
+	clickChromeButton(t, f.tt, "Back")
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsWorksTitle {
+		t.Errorf("after Back: headings %q, want [Works]", hs)
+	}
+	if sel := selectedItems(f.tt); !slices.Equal(sel, []string{"Library", "Works"}) {
+		t.Errorf("selected items %q, want [Library Works]", sel)
+	}
+	clickChromeButton(t, f.tt, "Forward")
+	assertSection(t, f.tt, "Chats")
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}

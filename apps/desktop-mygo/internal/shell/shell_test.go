@@ -95,11 +95,8 @@ func TestShellShowsSidebar(t *testing.T) {
 			t.Errorf("sidebar item %q missing; texts %q", label, tt.Texts())
 			continue
 		}
-		// The sidebar's own items are selectable; the Pages and Library rows
-		// are buttons reading as tree items, focusable and selected when
-		// chosen.
-		if !info.Selectable && !info.Focusable {
-			t.Errorf("sidebar item %q is neither selectable nor focusable", label)
+		if !info.Selectable {
+			t.Errorf("sidebar item %q is not selectable", label)
 		}
 	}
 
@@ -178,6 +175,80 @@ func assertSection(t *testing.T, tt *ui.Tester, label string) {
 // the Docs surface: Pages and Library.
 func isDocsLabel(label string) bool {
 	return label == "Pages" || label == "Library"
+}
+
+// TestShellSidebarKeyboardNavigation checks the sidebar's keyboard selection
+// over all six sections — Pages and Library included: Up/Down walk the rows,
+// Home and End jump to the ends, typing a row's first letter picks it, and a
+// Docs row chosen from the keyboard lands on its Docs section.
+func TestShellSidebarKeyboardNavigation(t *testing.T) {
+	tt := newTester(t)
+	// Clicking a sidebar row focuses the sidebar's tree.
+	if err := tt.Click("Chats"); err != nil {
+		t.Fatalf("click Chats: %v", err)
+	}
+	tt.Frame()
+
+	// Down walks the six sections in sidebar order (Pages and Library are
+	// not skipped), each landing where a click on its row lands.
+	for _, want := range []string{"Agents", "Pages", "Library", "Browser", "Settings"} {
+		tt.Key(0, ui.KeyDown)
+		tt.Frame()
+		assertSection(t, tt, want)
+	}
+	// Up walks them back.
+	for _, want := range []string{"Browser", "Library", "Pages", "Agents", "Chats"} {
+		tt.Key(0, ui.KeyUp)
+		tt.Frame()
+		assertSection(t, tt, want)
+	}
+
+	// Down from a Docs-selected row moves to the next row, not back to the
+	// top of the sidebar. (Returning to Chats puts the focus in the Home
+	// prompt, as it does from a click: click the row again to focus the
+	// sidebar.)
+	if err := tt.Click("Chats"); err != nil {
+		t.Fatalf("focus Chats: %v", err)
+	}
+	tt.Frame()
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	assertSection(t, tt, "Agents")
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	assertSection(t, tt, "Pages")
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	assertSection(t, tt, "Library")
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	assertSection(t, tt, "Browser")
+
+	// Home jumps to the first row (which puts the focus in the Home
+	// prompt); End, from the sidebar focused again, to the last.
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	assertSection(t, tt, "Chats")
+	if err := tt.Click("Chats"); err != nil {
+		t.Fatalf("focus Chats: %v", err)
+	}
+	tt.Frame()
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	assertSection(t, tt, "Settings")
+
+	// Type-ahead picks a row by its first letter: "p" Pages, then (after the
+	// typing pause) "l" Library.
+	tt.Key(0, ui.KeyP)
+	tt.Frame()
+	assertSection(t, tt, "Pages")
+	tt.Advance(2 * time.Second)
+	tt.Key(0, ui.KeyL)
+	tt.Frame()
+	assertSection(t, tt, "Library")
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
 }
 
 // docsLandingLabel returns the docs sidebar section a shell section lands on,
