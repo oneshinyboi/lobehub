@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-107",
+  "attempt": 1,
+  "attemptId": "F-107-a1",
+  "round": 1,
+  "sha": "d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7",
+  "base": "3b1daa5cd2bb097e2764af8f22ce371977f449a3",
+  "contractHash": "0d735e104caf586329a0b10e591749bf08318ac64c2ebc6d7b741597e4d73b00",
+  "changedFiles": "M\tapps/desktop-mygo/README.md",
+  "createdAt": "2027-01-01T21:34:15.010Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-107-a1-d10f4bf77b73.log"
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "feature": "F-107",
+  "attempt": 1,
+  "attemptId": "F-107-a1",
+  "base": "3b1daa5cd2bb097e2764af8f22ce371977f449a3",
+  "head": "d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7",
+  "branch": "feature/F-107-a1",
+  "contractHash": "0d735e104caf586329a0b10e591749bf08318ac64c2ebc6d7b741597e4d73b00",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/README.md"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T21:31:39.835Z"
+}

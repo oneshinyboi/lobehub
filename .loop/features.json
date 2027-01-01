@@ -7194,8 +7194,8 @@
       "id": "F-107",
       "title": "Docs: refresh the desktop-mygo README to the current shell",
       "description": "F-106 evaluator note: apps/desktop-mygo/README.md still lists Pages and Browser rows",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-107.json",
       "branch": "feature/F-107-a1",
@@ -7203,7 +7203,44 @@
         "stampedAt": "2027-01-01T21:27:07.064Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-107-a1",
+          "number": 1,
+          "base": "3b1daa5cd2bb097e2764af8f22ce371977f449a3",
+          "branch": "feature/F-107-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-107-a1",
+          "contractHash": "0d735e104caf586329a0b10e591749bf08318ac64c2ebc6d7b741597e4d73b00",
+          "state": "landed",
+          "createdAt": "2027-01-01T21:27:09.703Z",
+          "implementTaskId": "task_wycADTPPHwEj",
+          "implementTaskIdentifier": "T-435",
+          "head": "d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7",
+          "candidate": ".loop/candidates/F-107-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_WqnwoRjZD33s",
+              "taskIdentifier": "T-436",
+              "sha": "d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7",
+              "at": "2027-01-01T21:31:46.070Z"
+            }
+          ],
+          "evaluatorTaskId": "task_WqnwoRjZD33s",
+          "evaluatorTaskIdentifier": "T-436",
+          "verificationRound": 1,
+          "mergeSha": "d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7",
+          "receipt": ".loop/evaluations/F-107-a1-d10f4bf77b73.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-107 a1: PASS at d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7. README now describes the current shell (Chats, Agents, Library, Settings; no Pages row; browser as the working panel's Browser tab); only README.md changed\n\nF-107 evaluation notes (candidate d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7)\n\nCOMMIT / SCOPE\n- Worktree .loop/worktrees/F-107-a1 is at d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7, parent 3b1daa5cd2 (contract commit), status clean.\n- Candidate commit vs 3b1daa5cd2: only apps/desktop-mygo/README.md changed (90 insertions, 58 deletions; numstat 90 58 README.md). No Go source/test, no other files. \"Code stays as it is\" holds.\n\nGOAL CHECK (README read at candidate)\n- README intro (lines 5-15): \"one window-level ui.WebView leaf for the conversation working panel's Browser tab\"; sidebar with \"**Chats**, **Agents**, **Library** and **Settings**\" items; \"Home surface in **Chats**, the Agents directory in **Agents**, the Docs surface in **Library**, the settings surface in **Settings**\". No Pages row, no Browser row.\n- README Sidebar section (lines 202-204): \"Home for Chats, Bot for Agents, LibraryBig for Library and Settings for Settings\" — no FilePen/Pages icon, no Globe/Browser icon.\n- README Library (lines 370-375, 407-409): heading \"## Library (Docs)\"; \"The **Library** section opens LobeHub's Docs surface\"; \"Library is the single entry to the Docs surface (LobeHub's `PagesToDocsRedirect` sends the old `/page` paths to `/resource`)\". The only remaining 'Pages' strings are PagesToDocsRedirect (explicitly allowed as history), lowercase 'pages' prose/UI copy (\"My docs ... own pages\", \"No pages shared by teammates yet\"), \"/page/:id\" path and profile 'pages' follow-up — none claims a Pages row.\n- README working panel (lines 320-368): new heading \"## Working panel (Overview and Browser)\"; Overview + Browser tabs (Globe2, label Browser), Close panel, chat header Overview toggle / Working panel button, 300 DIP message minimum / 340 DIP panel / 1200 DIP window, Overview empty state, Browser toolbar (Back, Forward, Reload/Stop loading, Address field, Open in system browser), Start browsing empty state, address normalization, per-conversation browser state, one web view per window note, page/pageEvents interfaces, SetBrowserFactory/ui.TestWebView. Old \"## Browser\" section and \"one ui.WebView leaf for the Browser section\" are gone.\n- grep at candidate: no \"Browser section\" or \"Pages section/row\" claim; 'Browser' only in working-panel/system-browser/sign-in contexts.\n\nCROSS-CHECK AGAINST CURRENT CODE (facts referenced by the README)\n- internal/shell/shell.go Sections = chats, agents, library, settings only (comment: no Browser section, no Pages section; Library is the single Docs entry); icons homeIcon/botIcon/libraryIcon/settingsIcon.\n- internal/shell/chat_topic_header.go: working panel tabs Overview + Browser with globe2Icon; Close panel label; Overview toggle label + Working panel button; workingOverviewWidth=340, workingPanelMinMessageWidth=300, chatSplitChromeWidth => window-900, panel from 1200; Overview empty title \"Ready to work\" / desc \"Workspace activity and outputs will appear here as the agent works.\".\n- internal/shell/browser.go: browserTabTitle \"Browser\", Stop loading, Open in system browser, \"Search or enter address\", \"Start browsing\", \"Enter an address or search above to open a page\"; normalizeAddress (http/https/about:blank, localhost/127.x/[::1] -> http://, spaces/no dot -> Bing, else https://); page interface LoadURL/Reload/Stop/URL/IsLoading; pageEvents OnChange; SetBrowserFactory; windowBrowserPage -> win.NewWebView(mygo.WebViewOptions{}); one browserPage shared by all conversations; showBrowserTab reloads URL or shows empty state; resetBrowsers on sign-out; syncChatConversation draft->topic leaves draft browser state behind; replaceCurrent for redirect, pushHistory for link click.\n- internal/shell/docs.go: docsLanding(\"library\") = Knowledge bases; isDocsSection = only \"library\"; docsPagePath comment cites PagesToDocsRedirect (/page/:id -> /resource/page/:id). Web app: src/features/Pages/PagesToDocsRedirect.tsx -> RESOURCE_HOME_PATH = '/resource'. README matches.\n- internal/shell/chrome.go reloadView: agents (chat) / users' agents list / library -> reloadDocs; comment: conversation's Browser tab reloads its page with its own Reload control. README matches.\n- internal/shell/viewhistory.go: viewState records section, agent+tab, and the Docs surface's place (docs/docsItem) in the Library section; no browser view. README's title-bar paragraph matches.\n\nMANUAL CHECK FROM CONTRACT\n\"Read apps/desktop-mygo/README.md: no Pages or Browser row is claimed, Library is the Docs entry, the browser is described in the conversation working panel\" — exercised by reading the full README (427 lines) at the candidate SHA and grepping for Pages/Browser: satisfied.\n\nLIMITATION: docs-only change; no app launch was needed (the product is the README; the code is unchanged by this candidate and acceptance commands are rerun by agent-loop verdict).\n Landed as d10f4bf77b73b4da9600c9d7fcc85caec53ef1e7.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "0d735e104caf586329a0b10e591749bf08318ac64c2ebc6d7b741597e4d73b00",
+      "currentAttempt": 1
     }
   ]
 }
