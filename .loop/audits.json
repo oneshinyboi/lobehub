@@ -1,0 +1,28 @@
+{
+  "audits": [
+    {
+      "id": "A-001",
+      "title": "UI parity pass after chat tabs",
+      "question": "UI parity pass after F-085 (chat tabs).\n\nScope: the native app in apps/desktop-mygo at this base, compared with LobeHub (the web app and the Electron desktop app in apps/desktop, plus LobeHub's source for behaviour a screenshot cannot show).\n\nThe UI parity audit of 2026-01-01 (task T-342) produced the queued ledger features F-086..F-093; since then F-085 (chat tabs) landed and F-086 (window chrome) is in flight. Answer for THIS base:\n\n1. Which of the audit gaps still stand, which are now covered (F-085 chat tabs, F-086 window chrome if present on this base)? Check the native app in a headless desk and read the LobeHub source (src/routes/(main)/*, src/features/Electron/*) rather than trusting the old report.\n2. What NEW gaps show up that are not in the ledger (F-087..F-093) — screens, layout, chrome, controls, look and flow, wording, icons, interactions? Prioritise: P0 = blocks daily use, P1 = visible parity gap, P2 = polish.\n3. For each finding: the area (window chrome, sidebar, home, agents, chat view, composer, model picker, settings, other), the evidence (native screenshot/path + LobeHub source path), and whether ledger F-086..F-093 covers it.\n\nReturn a prioritised list (not pixel-level detail: match look and flow in general).",
+      "base": "ff353043399e38fdc8fe2c216ec1f68b807040b3",
+      "baseBranch": "main",
+      "createdAt": "2027-01-01T07:14:24.885Z",
+      "state": "reported",
+      "origin": {
+        "stampedAt": "2027-01-01T07:14:24.885Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "taskId": "task_k6QRFr9UDBVb",
+      "taskIdentifier": "T-358",
+      "dispatchedAt": "2027-01-01T07:14:31.007Z",
+      "report": {
+        "at": "2027-01-01T07:29:03.882Z",
+        "summary": "At base ff35304 (F-085 chat tabs landed, F-086 window chrome not on this base) the conversation tab strip works live (open topics into tabs, + New chat tab, switch, close with neighbour fallback, close last tab, per-agent restore) and the Formatting tool switch shows its 9-button toolbar, but most of the T-342 audit still stands: Chats, Pages and Library are still 'placeholder' screens, the sidebar is six text rows, Agents is a plain text list, and chat view/composer/model picker/settings/sign-in/window title are unchanged. F-087..F-093 map to sidebar, home, agents, chat view, composer, model picker and settings; Library/Pages, the Browser surface, Search/Tasks/Marketplace screens, and several chat/composer items (agent sidebar and topic groups, tool-step rows, hover actions, running status row, rich editor) are named by no ledger feature. New gaps: the F-085 tab strip is chat-only and sits inside the chat view below the heading instead of LobeHub's window-level titlebar tab bar; no tab represents the current view on agent open; no tab icons/context menu/reorder/hotkeys/overflow/lone-tab rule; '+' opens an agent New chat tab and tabs are per-agent (LobeHub opens Home, tabs are window-global); formatting toolbar lacks Underline/Math. The F-086 contract also diverges from LobeHub: reload/zoom are app-menu items, not titlebar controls, and it omits the RecentlyViewed clock, Linux WinControl and the titlebar tab strip.",
+        "file": ".loop/audits/A-001.md",
+        "commented": true,
+        "notifiedAt": "2027-01-01T07:29:13.214Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "feature": "F-086",
+  "attempt": 1,
+  "attemptId": "F-086-a1",
+  "round": 2,
+  "sha": "c102cf7adf23931a4526e1f0c9d00402ab021d35",
+  "base": "b969e970098ae02b8c3d76b775e36b4c7766c36a",
+  "contractHash": "7a49ec28d2705fa8931e6ea4d7cc683159b71d3befa59d2e5535bc3b8e40d1df",
+  "changedFiles": "M\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/internal/history/history.go\nM\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/browser_test.go\nM\tapps/desktop-mygo/internal/shell/chat_context_window_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs.go\nA\tapps/desktop-mygo/internal/shell/chrome.go\nA\tapps/desktop-mygo/internal/shell/chrome_test.go\nM\tapps/desktop-mygo/internal/shell/session.go\nM\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nA\tapps/desktop-mygo/internal/shell/viewhistory.go",
+  "createdAt": "2027-01-01T08:01:39.651Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -q 'chrome-bar' apps/desktop-mygo/internal/shell/*.go",
+      "exit": 0
+    },
+    {
+      "command": "grep -q 'chrome-back' apps/desktop-mygo/internal/shell/*.go",
+      "exit": 0
+    },
+    {
+      "command": "grep -q 'chrome-zoom-level' apps/desktop-mygo/internal/shell/*.go",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-086-a1-r2-c102cf7adf23.log"
+}

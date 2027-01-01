@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-096",
+  "title": "Search, Tasks, Marketplace and Scheduled screens",
+  "goal": "",
+  "goalRef": "",
+  "description": "UI parity audit A-001 finding (2026-01-01), see .loop/audits/A-001.md",
+  "base": "ff353043399e38fdc8fe2c216ec1f68b807040b3",
+  "branch": "feature/F-096-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}
