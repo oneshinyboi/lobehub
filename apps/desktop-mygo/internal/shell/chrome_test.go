@@ -198,11 +198,11 @@ func TestShellChromeHistory(t *testing.T) {
 	// Library is gone and Forward stays disabled.
 	clickChromeButton(t, tt, "Back")
 	assertSection(t, tt, "Agents")
-	if err := tt.Click("Pages"); err != nil {
-		t.Fatalf("click Pages: %v", err)
+	if err := tt.Click("Settings"); err != nil {
+		t.Fatalf("click Settings: %v", err)
 	}
 	tt.Frame()
-	assertSection(t, tt, "Pages")
+	assertSection(t, tt, "Settings")
 	if !chromeButton(t, tt, "Forward").Disabled {
 		t.Errorf("Forward enabled after a new navigation replaced the views ahead")
 	}
@@ -407,7 +407,7 @@ func TestShellChromeReloadAgents(t *testing.T) {
 	}
 
 	// A view with no server data requests nothing: Chats and Settings keep
-	// the requests they had. (The Docs surface of Pages and Library reloads
+	// the requests they had. (The Docs surface of the Library view reloads
 	// its lists; see docs_test.go.)
 	before := len(f.stub.Requests())
 	for _, label := range []string{"Chats", "Settings"} {

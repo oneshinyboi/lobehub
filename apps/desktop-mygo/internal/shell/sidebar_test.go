@@ -300,11 +300,11 @@ func TestShellSidebarSectionIconsSignedIn(t *testing.T) {
 			t.Errorf("sidebar row %q shows no icon when signed in", label)
 		}
 	}
-	if err := f.tt.Click("Pages"); err != nil {
-		t.Fatalf("click Pages: %v", err)
+	if err := f.tt.Click("Library"); err != nil {
+		t.Fatalf("click Library: %v", err)
 	}
 	f.tt.Frame()
-	assertSection(t, f.tt, "Pages")
+	assertSection(t, f.tt, "Library")
 	if err := f.tt.Click("Chats"); err != nil {
 		t.Fatalf("click Chats: %v", err)
 	}

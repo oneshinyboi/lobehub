@@ -160,9 +160,10 @@ func docsSectionShown(key string) bool {
 	return true
 }
 
-// docsLanding returns the Docs section a shell section lands on: the Docs
-// home for Pages — LobeHub's PagesToDocsRedirect sends /page to /resource —
-// and the Knowledge bases gallery for Library (/resource/library).
+// docsLanding returns the Docs section the shell section shellSection lands
+// on: the Knowledge bases gallery for Library (/resource/library). Any other
+// shell section opens no Docs surface; the Docs home is the surface's own
+// default.
 func docsLanding(shellSection string) string {
 	if shellSection == "library" {
 		return docsSectionLibrary
@@ -170,10 +171,10 @@ func docsLanding(shellSection string) string {
 	return docsSectionHome
 }
 
-// isDocsSection reports whether shellSection is one of the sidebar sections
-// that opens the Docs surface: Pages and Library.
+// isDocsSection reports whether shellSection is the sidebar section that
+// opens the Docs surface: Library.
 func isDocsSection(shellSection string) bool {
-	return shellSection == "pages" || shellSection == "library"
+	return shellSection == "library"
 }
 
 // initDocs sets up the Docs surface's state: its selected section and
@@ -235,7 +236,7 @@ func (sh *Shell) resetDocsState() {
 }
 
 // docsShown reports, for a binding, whether the Docs surface shows: the
-// Pages or Library section selected.
+// Library section selected.
 func (sh *Shell) docsShown() bool {
 	return sh.selected != nil && isDocsSection(sh.selected.Get())
 }
@@ -257,8 +258,8 @@ func (sh *Shell) inWorkspacePeek() bool {
 }
 
 // bindDocs connects the Docs surface to the view: opening it while signed
-// in loads the lists, and a sidebar selection of Pages or Library lands on
-// the Docs section that row opens on. It runs once, when the view is made,
+// in loads the lists, and a sidebar selection of Library lands on the Docs
+// section that row opens on. It runs once, when the view is made,
 // before bindChrome so the selection watch sees a sidebar change ahead of the
 // view history's currentView watch.
 func (sh *Shell) bindDocs() {
@@ -279,7 +280,7 @@ func (sh *Shell) bindDocs() {
 }
 
 // onDocsSelect lands the Docs surface on the section a sidebar selection
-// opens on: the Docs home for Pages, the Knowledge bases gallery for Library.
+// opens on: the Knowledge bases gallery for Library.
 // It runs from the selection watch for a choice the sidebar made itself —
 // keyboard navigation's Down/Up/Home/End/type-ahead — and is a no-op after a
 // click that already landed through showDocs. A view restored by the history
@@ -344,8 +345,7 @@ func (sh *Shell) maybeLoadDocs() {
 }
 
 // reloadDocs re-reads the Docs surface's lists from the server: the title
-// bar's Reload in the Pages and Library sections, and the Retry button of a
-// failed load.
+// bar's Reload in the Library section, and the Retry button of a failed load.
 func (sh *Shell) reloadDocs() {
 	if sh.authSvc == nil || sh.phase == nil || sh.phase.Peek() != auth.SignedIn {
 		return
@@ -435,9 +435,8 @@ func (sh *Shell) retryDocs() {
 	sh.reloadDocs()
 }
 
-// showDocs switches to a shell section that opens the Docs surface — Pages
-// or Library — landing on its Docs section: the Docs home for Pages, the
-// Knowledge bases gallery for Library.
+// showDocs switches to the Library section, which opens the Docs surface,
+// landing on its Docs section: the Knowledge bases gallery.
 func (sh *Shell) showDocs(shellSection string) {
 	if sh.selected != nil {
 		sh.selected.Set(shellSection)

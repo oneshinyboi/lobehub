@@ -23,9 +23,9 @@ const (
 )
 
 var (
-	// docsSurfaceStyle lays the Pages and Library sections out as LobeHub's
-	// Docs surface: the Docs sidebar on the left and the content filling the
-	// rest, as settingsSurfaceStyle lays out Settings.
+	// docsSurfaceStyle lays the Library section's Docs surface out as
+	// LobeHub's Docs surface: the Docs sidebar on the left and the content
+	// filling the rest, as settingsSurfaceStyle lays out Settings.
 	docsSurfaceStyle = s.Of(
 		s.Grow(1),
 		s.MinWidth(0),
@@ -246,23 +246,23 @@ var (
 	)
 )
 
-// docsShellItem is the shell sidebar's row for a section that opens the Docs
-// surface — Pages and Library. It is a plain ui.SidebarItem, so it stays in
-// the sidebar's selection model — the selectable state, Up/Down/Home/End and
-// type-ahead walking all six sections — with a click that also lands on the
-// Docs section the row opens on (the Docs home for Pages, the Knowledge bases
-// gallery for Library); choosing the row again while a document or knowledge
-// base is open lands there again. The sidebar's keyboard selection reaches the
-// same landing through the selection watch in bindDocs.
+// docsShellItem is the shell sidebar's row for the Library section, which
+// opens the Docs surface. It is a plain ui.SidebarItem, so it stays in the
+// sidebar's selection model — the selectable state, Up/Down/Home/End and
+// type-ahead walking every section — with a click that also lands on the
+// Docs section the row opens on (the Knowledge bases gallery); choosing the
+// row again while a document or knowledge base is open lands there again.
+// The sidebar's keyboard selection reaches the same landing through the
+// selection watch in bindDocs.
 func (sh *Shell) docsShellItem(sec Section) {
 	item := ui.SidebarItem(sec.ID, sec.Icon, sec.Label)
 	item.OnClick(func() { sh.showDocs(sec.ID) })
 }
 
-// docsSurface is the Pages and Library sections' Docs surface: LobeHub's
-// two-pane Docs — the Docs sidebar on the left (the Library breadcrumb, the
-// section menu and the Recent knowledge bases, My docs and Shared docs
-// lists) and the selected place's content on the right.
+// docsSurface is the Library section's Docs surface: LobeHub's two-pane
+// Docs — the Docs sidebar on the left (the Library breadcrumb, the section
+// menu and the Recent knowledge bases, My docs and Shared docs lists) and
+// the selected place's content on the right.
 func (sh *Shell) docsSurface() {
 	ui.Row().Style(docsSurfaceStyle).Key("docs-surface").Children(func() {
 		sh.docsSidebarView()

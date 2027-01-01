@@ -206,9 +206,9 @@ func adjacentZoom(cur, direction int) int {
 // reloadView reloads the current view's data as opening it does: in a chat
 // conversation the agent's conversations and the selected conversation's
 // messages from the server, in the Agents view the agent list, and in the
-// Pages and Library views the Docs surface's knowledge bases and documents;
-// in the views with no server data nothing is requested. The conversation's
-// Browser tab reloads its page with its own Reload control.
+// Library view the Docs surface's knowledge bases and documents; in the
+// views with no server data nothing is requested. The conversation's Browser
+// tab reloads its page with its own Reload control.
 func (sh *Shell) reloadView() {
 	switch sh.selected.Peek() {
 	case "agents":
@@ -217,7 +217,7 @@ func (sh *Shell) reloadView() {
 			return
 		}
 		sh.retrySession()
-	case "pages", "library":
+	case "library":
 		sh.reloadDocs()
 	}
 }

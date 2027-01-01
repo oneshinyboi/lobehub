@@ -74,13 +74,13 @@ func openDocsLibrary(t *testing.T, configure func(*sessiontest.Server)) *session
 	return f
 }
 
-// TestShellDocsLibraryAndPagesOpenDocsSurface checks that the Library and
-// Pages rows both open LobeHub's Docs surface: the two-pane Docs with the
-// Library breadcrumb, the Home, Drive, Knowledge bases and Works sections
-// and the Recent knowledge bases and My docs lists — Library landing on the
-// Knowledge bases gallery and Pages on the Docs home — and that the old
-// placeholder texts are gone.
-func TestShellDocsLibraryAndPagesOpenDocsSurface(t *testing.T) {
+// TestShellDocsLibraryOpenDocsSurface checks that the Library row opens
+// LobeHub's Docs surface: the two-pane Docs with the Library breadcrumb, the
+// Home, Drive, Knowledge bases and Works sections and the Recent knowledge
+// bases, My docs and All knowledge bases rows — Library landing on the
+// Knowledge bases gallery — that the Docs home is the sidebar's Home
+// section, and that the old placeholder texts are gone.
+func TestShellDocsLibraryOpenDocsSurface(t *testing.T) {
 	f := openDocsLibrary(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetKnowledgeBases(sessiontest.KnowledgeBase{Id: "kb-1", Name: "Homeserver", Description: "Services running here"})
@@ -100,25 +100,28 @@ func TestShellDocsLibraryAndPagesOpenDocsSurface(t *testing.T) {
 		t.Errorf("Library cards %q, want [Homeserver]", got)
 	}
 
-	// Pages opens the Docs surface on the Docs home: the sidebar stays, the
-	// content pane shows the Home heading and the gallery's cards are gone.
-	if err := f.tt.Click("Pages"); err != nil {
-		t.Fatalf("click Pages: %v", err)
+	// The Docs home is still the Docs sidebar's Home section: the sidebar
+	// stays and the content pane shows the Home heading with the gallery's
+	// cards gone.
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
 	}
 	f.tt.Frame()
-	assertDocsSurface(t, f.tt, "Pages")
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsHomeTitle {
+		t.Errorf("Docs home: headings %q, want [Home]", hs)
+	}
 	if info := docsRow(t, f.tt, "Home"); !info.Selected {
-		t.Errorf("Home section not highlighted on Pages: %+v", info)
+		t.Errorf("Home section not highlighted: %+v", info)
 	}
 	if got := docsCardNames(f.tt); len(got) != 0 {
 		t.Errorf("cards %q shown on the Docs home, want none", got)
 	}
 	// The lists stay under the menu on the Docs home.
 	if _, ok := f.tt.AccessByRole(ui.RoleTreeItem, "Homeserver"); !ok {
-		t.Errorf("Recent knowledge bases list missing on Pages; texts %q", f.tt.Texts())
+		t.Errorf("Recent knowledge bases list missing on the Docs home; texts %q", f.tt.Texts())
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleTreeItem, "All knowledge bases"); !ok {
-		t.Errorf("All knowledge bases row missing on Pages; texts %q", f.tt.Texts())
+		t.Errorf("All knowledge bases row missing on the Docs home; texts %q", f.tt.Texts())
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleTreeItem, "My docs"); ok {
 		t.Errorf("My docs is a heading, not a row; texts %q", f.tt.Texts())
@@ -526,8 +529,8 @@ func TestShellDocsOpenPageFromMyDocs(t *testing.T) {
 
 // TestShellDocsSectionHistory checks the view history across the Docs
 // sections: switching sections and opened items records views, and Back and
-// Forward walk them; switching from Library to Pages and back returns to
-// each section's landing place.
+// Forward walk them; choosing the Library row while the Docs surface is on
+// the Docs home returns to the Knowledge bases gallery.
 func TestShellDocsSectionHistory(t *testing.T) {
 	f := openDocsLibrary(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -565,15 +568,9 @@ func TestShellDocsSectionHistory(t *testing.T) {
 		t.Errorf("after Forward: headings %q, want [Home]", hs)
 	}
 
-	// Switching the shell's sidebar from Pages (on the Docs home) to Library
-	// lands on the Knowledge bases gallery; Back returns to Pages.
-	if err := f.tt.Click("Pages"); err != nil {
-		t.Fatalf("click Pages: %v", err)
-	}
-	f.tt.Frame()
-	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsHomeTitle {
-		t.Fatalf("Pages: headings %q, want [Home]", hs)
-	}
+	// Choosing the shell sidebar's Library row while the Docs surface is on
+	// the Docs home lands on the Knowledge bases gallery; Back returns to
+	// the Docs home.
 	if err := f.tt.Click("Library"); err != nil {
 		t.Fatalf("click Library: %v", err)
 	}
@@ -583,10 +580,10 @@ func TestShellDocsSectionHistory(t *testing.T) {
 	}
 	clickChromeButton(t, f.tt, "Back")
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsHomeTitle {
-		t.Errorf("after Back: headings %q, want [Home] (Pages)", hs)
+		t.Errorf("after Back: headings %q, want [Home]", hs)
 	}
-	if sel := selectedItems(f.tt); !slices.Equal(sel, []string{"Pages", "Home"}) {
-		t.Errorf("selected items %q, want [Pages Home]", sel)
+	if sel := selectedItems(f.tt); !slices.Equal(sel, []string{"Library", "Home"}) {
+		t.Errorf("selected items %q, want [Library Home]", sel)
 	}
 
 	// A Docs place other than the landing survives Back and Forward across
@@ -626,8 +623,8 @@ func TestShellDocsAllLibrariesLink(t *testing.T) {
 		s.SetKnowledgeBases(sessiontest.KnowledgeBase{Id: "kb-1", Name: "Homeserver"})
 	})
 	eventually(t, f.tt, "the Docs lists", func() bool { return f.tt.HasExactText("Homeserver") })
-	if err := f.tt.Click("Pages"); err != nil {
-		t.Fatalf("click Pages: %v", err)
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
 	}
 	f.tt.Frame()
 	if err := f.tt.Click("All knowledge bases"); err != nil {

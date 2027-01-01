@@ -43,17 +43,19 @@ type Section struct {
 }
 
 // Sections are the shell's sections, in sidebar order, each with LobeHub's
-// icon: Home for Chats, Bot for Agents, FilePen for Pages, LibraryBig for
-// Library and Settings for Settings. Placeholder is the placeholder text of
-// a section with no surface yet: the Chats section shows the Home surface
-// (homeSection), Pages and Library the Docs surface (docsSurface) and
-// Settings the sign-in panel or the settings surface. LobeHub has no Browser
-// section: the in-app browser is the conversation working panel's Browser
-// tab (workingPanelBrowserContent).
+// icon: Home for Chats, Bot for Agents, LibraryBig for Library and Settings
+// for Settings. Placeholder is the placeholder text of a section with no
+// surface yet: the Chats section shows the Home surface (homeSection),
+// Library the Docs surface (docsSurface) and Settings the sign-in panel or
+// the settings surface. LobeHub has no Browser section: the in-app browser
+// is the conversation working panel's Browser tab
+// (workingPanelBrowserContent). LobeHub has no Pages section either: the
+// Library row is the single entry to the Docs surface, as LobeHub's
+// useNavLayout lists only its resource row (the old /page URLs only
+// redirect to /resource).
 var Sections = []Section{
 	{ID: "chats", Label: "Chats", Icon: homeIcon},
 	{ID: "agents", Label: "Agents", Placeholder: "Agents placeholder", Icon: botIcon},
-	{ID: "pages", Label: "Pages", Icon: pageIcon},
 	{ID: "library", Label: "Library", Icon: libraryIcon},
 	{ID: "settings", Label: "Settings", Placeholder: "Settings placeholder", Icon: settingsIcon},
 }
@@ -500,8 +502,8 @@ type Shell struct {
 	browser       *browserPage
 	browserSource func() (page, ui.NativeWebView)
 
-	// docsSection and docsItem are where the Docs surface — the Pages and
-	// Library sections' two-pane surface — shows: the category section's
+	// docsSection and docsItem are where the Docs surface — the Library
+	// section's two-pane surface — shows: the category section's
 	// key ("home", "drive", "library", "works") or the view an opened item
 	// shows ("page" for a document, "kb" for a knowledge base), with
 	// docsItem that document or knowledge base's id ("" for a section).

@@ -8,13 +8,13 @@ import (
 
 // viewState identifies a place the shell shows: the sidebar section and, in
 // the Agents section with a chat open, the agent and the chat's active
-// conversation tab, and in the Pages and Library sections the Docs
-// surface's place. An empty agent is no open chat (the Agents list, or any
-// other section's content); an empty tab is the chat's new-chat view with
-// no active tab, and chatTabNewID is the New chat tab. docs is the Docs
-// surface's section key ("home", "drive", "library", "works") or the view an
-// opened item shows ("page", "kb"), and docsItem that document or knowledge
-// base's id ("" for a section).
+// conversation tab, and in the Library section the Docs surface's place. An
+// empty agent is no open chat (the Agents list, or any other section's
+// content); an empty tab is the chat's new-chat view with no active tab, and
+// chatTabNewID is the New chat tab. docs is the Docs surface's section key
+// ("home", "drive", "library", "works") or the view an opened item shows
+// ("page", "kb"), and docsItem that document or knowledge base's id ("" for
+// a section).
 type viewState struct {
 	section  string
 	agent    string
@@ -45,8 +45,8 @@ func (sh *Shell) bindChrome() {
 
 // currentView returns the view the shell shows now, reading the signals it
 // follows: the sidebar section, in the Agents section with a chat open the
-// agent and the chat's active conversation tab, and in the Pages and Library
-// sections the Docs surface's place.
+// agent and the chat's active conversation tab, and in the Library section
+// the Docs surface's place.
 func (sh *Shell) currentView() viewState {
 	v := viewState{section: sh.selected.Get()}
 	if isDocsSection(v.section) {
@@ -208,11 +208,10 @@ func (sh *Shell) goHistory(direction int) {
 	sh.syncChrome()
 }
 
-// restoreView shows v: the sidebar section, in the Pages and Library
-// sections the Docs surface's place, and in the Agents section the chat
-// open on the agent with its active conversation tab. It reports whether v
-// could be shown: a chat whose agent is gone, or whose conversation tab was
-// closed, cannot.
+// restoreView shows v: the sidebar section, in the Library section the Docs
+// surface's place, and in the Agents section the chat open on the agent with
+// its active conversation tab. It reports whether v could be shown: a chat
+// whose agent is gone, or whose conversation tab was closed, cannot.
 func (sh *Shell) restoreView(v viewState) bool {
 	if !sh.showable(v) {
 		return false

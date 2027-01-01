@@ -10,8 +10,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// labels are the sidebar item labels, in sidebar order.
-var labels = []string{"Chats", "Agents", "Pages", "Library", "Settings"}
+// labels are the sidebar item labels, in sidebar order. There is no Pages
+// row: Library is the single entry to the Docs surface, as in LobeHub.
+var labels = []string{"Chats", "Agents", "Library", "Settings"}
 
 // guestHomeHeading returns the Home heading of a shell with no signed-in
 // user, the guest greeting for the current hour.
@@ -89,6 +90,9 @@ func TestShellShowsSidebar(t *testing.T) {
 	if !slices.Equal(items, labels) {
 		t.Errorf("sidebar items %q, want %q", items, labels)
 	}
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "Pages"); ok {
+		t.Errorf("a Pages sidebar item is shown; Library is the single entry to the Docs surface")
+	}
 	for _, label := range labels {
 		info, ok := tt.AccessByRole(ui.RoleTreeItem, label)
 		if !ok {
@@ -119,7 +123,7 @@ func TestShellSwitchesSections(t *testing.T) {
 	tt := newTester(t)
 	assertSection(t, tt, "Chats")
 
-	for _, label := range []string{"Agents", "Pages", "Library", "Settings", "Chats"} {
+	for _, label := range []string{"Agents", "Library", "Settings", "Chats"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %q: %v", label, err)
 		}
@@ -131,9 +135,9 @@ func TestShellSwitchesSections(t *testing.T) {
 }
 
 // assertSection checks that the shell shows label as its selected section:
-// the Chats section's Home surface, the Docs surface in Pages or Library, or
-// a single header naming the section, its placeholder and no other
-// section's, and its sidebar item selected.
+// the Chats section's Home surface, the Docs surface in Library, or a single
+// header naming the section, its placeholder and no other section's, and
+// its sidebar item selected.
 func assertSection(t *testing.T, tt *ui.Tester, label string) {
 	t.Helper()
 	if label == "Chats" {
@@ -152,7 +156,7 @@ func assertSection(t *testing.T, tt *ui.Tester, label string) {
 		}
 	}
 	if isDocsLabel(label) {
-		want := []string{label, docsLandingLabel(label)}
+		want := []string{label, docsLibraryTitle}
 		if sel := selectedItems(tt); !slices.Equal(sel, want) {
 			t.Errorf("section %q: selected sidebar items %q, want %q", label, sel, want)
 		}
@@ -171,16 +175,17 @@ func assertSection(t *testing.T, tt *ui.Tester, label string) {
 	}
 }
 
-// isDocsLabel reports whether the sidebar label names a section that opens
-// the Docs surface: Pages and Library.
+// isDocsLabel reports whether the sidebar label names the section that opens
+// the Docs surface: Library.
 func isDocsLabel(label string) bool {
-	return label == "Pages" || label == "Library"
+	return label == "Library"
 }
 
 // TestShellSidebarKeyboardNavigation checks the sidebar's keyboard selection
-// over all five sections — Pages and Library included: Up/Down walk the rows,
-// Home and End jump to the ends, typing a row's first letter picks it, and a
-// Docs row chosen from the keyboard lands on its Docs section.
+// over all four sections: Up/Down walk the rows (Agents goes straight to
+// Library, with no Pages row in between), Home and End jump to the ends,
+// typing a row's first letter picks it, and the Library row chosen from the
+// keyboard lands on its Docs section.
 func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	tt := newTester(t)
 	// Clicking a sidebar row focuses the sidebar's tree.
@@ -189,24 +194,23 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	}
 	tt.Frame()
 
-	// Down walks the five sections in sidebar order (Pages and Library are
-	// not skipped), each landing where a click on its row lands.
-	for _, want := range []string{"Agents", "Pages", "Library", "Settings"} {
+	// Down walks the four sections in sidebar order, each landing where a
+	// click on its row lands.
+	for _, want := range []string{"Agents", "Library", "Settings"} {
 		tt.Key(0, ui.KeyDown)
 		tt.Frame()
 		assertSection(t, tt, want)
 	}
 	// Up walks them back.
-	for _, want := range []string{"Library", "Pages", "Agents", "Chats"} {
+	for _, want := range []string{"Library", "Agents", "Chats"} {
 		tt.Key(0, ui.KeyUp)
 		tt.Frame()
 		assertSection(t, tt, want)
 	}
 
-	// Down from a Docs-selected row moves to the next row, not back to the
-	// top of the sidebar. (Returning to Chats puts the focus in the Home
-	// prompt, as it does from a click: click the row again to focus the
-	// sidebar.)
+	// Down from Library moves to the next row, not back to the top of the
+	// sidebar. (Returning to Chats puts the focus in the Home prompt, as it
+	// does from a click: click the row again to focus the sidebar.)
 	if err := tt.Click("Chats"); err != nil {
 		t.Fatalf("focus Chats: %v", err)
 	}
@@ -214,9 +218,6 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	assertSection(t, tt, "Agents")
-	tt.Key(0, ui.KeyDown)
-	tt.Frame()
-	assertSection(t, tt, "Pages")
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	assertSection(t, tt, "Library")
@@ -237,11 +238,12 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	tt.Frame()
 	assertSection(t, tt, "Settings")
 
-	// Type-ahead picks a row by its first letter: "p" Pages, then (after the
-	// typing pause) "l" Library.
+	// Type-ahead picks a row by its first letter: "p" names no row (there is
+	// no Pages row) and leaves Settings selected, then (after the typing
+	// pause) "l" picks Library.
 	tt.Key(0, ui.KeyP)
 	tt.Frame()
-	assertSection(t, tt, "Pages")
+	assertSection(t, tt, "Settings")
 	tt.Advance(2 * time.Second)
 	tt.Key(0, ui.KeyL)
 	tt.Frame()
@@ -251,20 +253,11 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	}
 }
 
-// docsLandingLabel returns the docs sidebar section a shell section lands on,
-// as the sidebar shows it: the Docs home for Pages and the Knowledge bases
-// gallery for Library.
-func docsLandingLabel(label string) string {
-	if label == "Library" {
-		return docsLibraryTitle
-	}
-	return docsHomeTitle
-}
-
-// assertDocsSurface checks that the shell shows the Docs surface in label —
-// Pages or Library: the Docs sidebar with the Library breadcrumb over the
-// Home, Drive, Knowledge bases and Works sections, the landing section
-// highlighted, the content pane's heading naming it, and no placeholder.
+// assertDocsSurface checks that the shell shows the Docs surface in the
+// Library section: the Docs sidebar with the Library breadcrumb over the
+// Home, Drive, Knowledge bases and Works sections, the Knowledge bases
+// gallery landing section highlighted, the content pane's heading naming it,
+// and no placeholder.
 func assertDocsSurface(t *testing.T, tt *ui.Tester, label string) {
 	t.Helper()
 	if _, ok := tt.AccessByRole(ui.RoleTree, "Library"); !ok {
@@ -283,7 +276,7 @@ func assertDocsSurface(t *testing.T, tt *ui.Tester, label string) {
 			t.Errorf("%s: Docs section %q at x=%v is not right of the shell sidebar", label, name, info.UnclippedBounds.X)
 		}
 	}
-	landing := docsLandingLabel(label)
+	landing := docsLibraryTitle
 	if hs := headings(tt); len(hs) != 1 || hs[0] != landing {
 		t.Errorf("%s: headings %q, want [%q]", label, hs, landing)
 	}
