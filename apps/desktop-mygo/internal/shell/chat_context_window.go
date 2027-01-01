@@ -133,20 +133,21 @@ func (sh *Shell) chatContextLimit() float64 {
 }
 
 // chatContextWindowState reads the signals the composer's context-window
-// indicator follows: the usage total of the open conversation's latest
-// assistant reply that reported one, and the context window of the current
-// model. Its shown is false whenever either is missing — no reply usage yet,
-// a model card without a context window, a new or cleared chat — so call it
-// inside a binding.
+// indicator follows: the context window of the open chat's current model and
+// the usage total of the open conversation's latest assistant reply that
+// reported one. It shows on every open chat whose current model card states
+// a context window (LobeHub: keep the context ring visible at every usage
+// level): with no reply usage yet — a new chat, a saved conversation whose
+// replies reported none, a cleared chat — it shows the 0% ring, and once a
+// reply reports usage it shows that reply's share. It is hidden (shown
+// false) only while the current model is unconfigured or its card states no
+// context window, so call it inside a binding.
 func (sh *Shell) chatContextWindowState() contextWindowState {
-	used, ok := sh.latestReplyTokens()
-	if !ok {
-		return contextWindowState{}
-	}
 	limit := sh.chatContextLimit()
 	if limit <= 0 {
 		return contextWindowState{}
 	}
+	used, _ := sh.latestReplyTokens()
 	return contextWindowState{
 		shown:   true,
 		percent: contextWindowPercent(used, limit),
@@ -207,9 +208,11 @@ func contextWindowTone(percent int) s.Color {
 // chatContextWindow is the composer action row's context-window indicator,
 // between the model chip and Send/Stop: a small ring with the rounded
 // percentage of the current model's context window the open conversation's
-// latest reply used, and a hover/focus tooltip with the token counts. It is
-// absent while the open conversation has no usage total, the current model's
-// card states no context window, or the chat is cleared.
+// latest reply used, and a hover/focus tooltip with the token counts. It
+// shows on every chat whose current model card states a context window — at
+// 0%, the ring's track alone, while the open conversation has no reply
+// usage — and is absent only while the model's card states no context
+// window (or the model is unconfigured).
 func (sh *Shell) chatContextWindow() {
 	ui.Show(func() bool { return sh.chatContextWindowState().shown }, func() {
 		badge := ui.Row().

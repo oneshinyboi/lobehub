@@ -338,13 +338,22 @@ type Shell struct {
 	chatTopicSearchSeq    int
 
 	// chatTopicMenuOpen is whether the chat header's ⋯ topic menu shows — the
-	// open topic's information and its actions — and chatWorkingPanelOpen
-	// whether the right-hand working panel shows, which the header's Overview
-	// toggle and Working panel button open and close. chatWorkingPanelTab is
-	// the tab shown in the panel: "overview" (the default) or "browser".
+	// open topic's information and its actions — and chatWorkingPanelOpen the
+	// user's own choice to see the right-hand working panel, which the
+	// header's Overview toggle and Working panel button open and close. The
+	// panel renders only while the content column leaves room for it beside
+	// the conversation's keep width (chatWorkingPanelShown), so this choice
+	// is kept across a narrow window and the panel comes back when the window
+	// widens. chatWorkingPanelTab is the tab shown in the panel: "overview"
+	// (the default) or "browser".
 	chatTopicMenuOpen    *ui.Signal[bool]
 	chatWorkingPanelOpen *ui.Signal[bool]
 	chatWorkingPanelTab  *ui.Signal[string]
+
+	// contentSize is the content column's measured size (Element.Size), the
+	// window minus the 240 DIP sidebar: the working panel checks its room
+	// against its width (chatWorkingPanelFits).
+	contentSize ui.Reader[ui.Size]
 
 	// chatComposer is the chat's Message field, under a new chat and under
 	// a selected saved conversation's messages: Edit gives it the focus.
@@ -631,7 +640,9 @@ func (sh *Shell) View() {
 				ui.Show(sh.docsShown, func() {
 					sh.docsSurface()
 				}, func() {
-					ui.Column().Style(content).Children(func() {
+					contentColumn := ui.Column().Style(content)
+					sh.contentSize = contentColumn.Size()
+					contentColumn.Children(func() {
 						ui.Show(func() bool { return sh.current().ID == "chats" }, func() {
 							sh.homeSection()
 						}, func() {

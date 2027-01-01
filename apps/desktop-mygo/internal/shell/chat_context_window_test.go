@@ -25,9 +25,8 @@ func percentShownOutsideTitleBar(tt *ui.Tester) bool {
 }
 
 // contextWindowIndicator returns the composer's context-window indicator: the
-// status element whose name is the rounded percentage ("12%"), present while
-// the open conversation has a usage total for the current model's context
-// window.
+// status element whose name is the rounded percentage ("12%"), present on
+// every open chat whose current model card states a context window.
 func contextWindowIndicator(tt *ui.Tester) (ui.AccessInfo, bool) {
 	for _, a := range tt.AccessAll() {
 		if a.Role == ui.RoleStatus && strings.HasSuffix(a.Name, "%") {
@@ -48,6 +47,15 @@ func mustContextWindowIndicator(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 	return node
 }
 
+// contextRingRect returns the box the indicator's 0..100 ring is drawn in: the
+// 14 DIP ring at the badge's left inside its padding (6 DIP inline, 2 block),
+// with a little slack either side and stopping before the percent label. The
+// darkest pixel in it tells an empty track (the border colour, a light grey)
+// from a filled arc (the text colour, near black).
+func contextRingRect(node ui.AccessInfo) ui.Rect {
+	return ui.Rect{X: node.Bounds.X + 4, Y: node.Bounds.Y, W: 18, H: node.Bounds.H}
+}
+
 // contextWindowFixture starts the session fixture with the agent signing in
 // and one agent that has a model whose catalog card carries a context window.
 func contextWindowFixture(t *testing.T, configure func(*sessiontest.Server)) *sessionFixture {
@@ -66,12 +74,14 @@ func replyUsageStats(totalTokens int) sessiontest.ChatStats {
 	return sessiontest.ChatStats{Usage: map[string]any{"totalTokens": totalTokens}}
 }
 
-// TestShellChatContextWindowShowsPercentAndTooltip checks that a reply whose
-// usage event reported 15,360 tokens on the 128,000-token GPT-4o card shows a
-// chat-context-window indicator reading "12%" with the tooltip "Context
-// window: 15,360 / 128,000 tokens": at the end of the control bar under the
-// composer, right of the approval-mode control. Hovering and focusing it show
-// that tooltip.
+// TestShellChatContextWindowShowsPercentAndTooltip checks that a new chat with
+// a model whose card states a context window shows the chat-context-window
+// indicator at 0% — the ring's border track alone, the 0% label and the
+// tooltip "Context window: 0 / 128,000 tokens" — and that a reply whose usage
+// event reported 15,360 tokens on the 128,000-token GPT-4o card turns it to
+// "12%" with the tooltip "Context window: 15,360 / 128,000 tokens": at the
+// end of the control bar under the composer, right of the approval-mode
+// control. Hovering and focusing it show that tooltip.
 func TestShellChatContextWindowShowsPercentAndTooltip(t *testing.T) {
 	f := contextWindowFixture(t, func(s *sessiontest.Server) {
 		s.SetLobeChatDeltas(sessiontest.ChatDelta{Content: "Certainly."})
@@ -79,21 +89,40 @@ func TestShellChatContextWindowShowsPercentAndTooltip(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 
-	// A new chat has no reply usage: nothing shows.
-	if node, ok := contextWindowIndicator(f.tt); ok {
-		t.Fatalf("context-window indicator shown in a new chat: %+v", node)
+	// A new chat has no reply usage yet, and the indicator is there from the
+	// first message on at 0%: LobeHub keeps its context ring visible at
+	// every usage level.
+	zero := mustContextWindowIndicator(t, f.tt)
+	if zero.Name != "0%" {
+		t.Errorf("indicator name in a new chat = %q, want %q", zero.Name, "0%")
 	}
-	if percentShownOutsideTitleBar(f.tt) {
-		t.Errorf("a percentage shown in a new chat; texts %q", f.tt.Texts())
+	const zeroTooltip = "Context window: 0 / 128,000 tokens"
+	if zero.Description != zeroTooltip {
+		t.Errorf("indicator description in a new chat = %q, want %q", zero.Description, zeroTooltip)
+	}
+	if !f.tt.HasExactText("0%") {
+		t.Errorf("0%% text not shown in a new chat; texts %q", f.tt.Texts())
+	}
+	// At 0% the ring is its border track alone (a light grey) — no filled
+	// arc in the dark usage tone.
+	if min := minChannelSum(f.tt.Image(), contextRingRect(zero)); min < 500 {
+		t.Errorf("new chat's ring darkest channel sum = %d, want the empty track only (no filled arc)", min)
+	} else if min > 720 {
+		t.Errorf("new chat's ring darkest channel sum = %d, want the ring's border track drawn", min)
 	}
 
 	sendChatMessage(t, f, "Hello")
 	eventually(t, f.tt, "the reply and its context-window indicator", func() bool {
-		_, ok := contextWindowIndicator(f.tt)
-		return !f.sh.chatStreaming.Peek() && f.tt.HasText("Certainly") && ok
+		node, ok := contextWindowIndicator(f.tt)
+		return !f.sh.chatStreaming.Peek() && f.tt.HasText("Certainly") && ok && node.Name == "12%"
 	})
 
 	node := mustContextWindowIndicator(t, f.tt)
+	// With usage the ring fills its arc in the usage tone (the theme's text
+	// colour below 70%).
+	if min := minChannelSum(f.tt.Image(), contextRingRect(node)); min > 300 {
+		t.Errorf("12%% ring darkest channel sum = %d, want the filled arc painted", min)
+	}
 	if node.Name != "12%" {
 		t.Errorf("indicator name = %q, want %q", node.Name, "12%")
 	}
@@ -156,30 +185,11 @@ func TestShellChatContextWindowShowsPercentAndTooltip(t *testing.T) {
 }
 
 // TestShellChatContextWindowHidden checks that the indicator stays absent
-// when there is nothing to show: a reply that reported no usage, a model
-// whose catalog card states no context window, and a model outside the
-// catalog.
+// when the current model's context window is unknown: a model whose catalog
+// card states no context window, a model outside the catalog, and an agent
+// with no model chosen. Each stays absent on the new chat and after a reply
+// that reported usage.
 func TestShellChatContextWindowHidden(t *testing.T) {
-	t.Run("reply without usage", func(t *testing.T) {
-		f := contextWindowFixture(t, func(s *sessiontest.Server) {
-			s.SetLobeChatDeltas(sessiontest.ChatDelta{Content: "Plain reply"})
-		})
-		openChat(t, f, "Researcher")
-		sendChatMessage(t, f, "Hello")
-		eventually(t, f.tt, "the reply to finish", func() bool {
-			return !f.sh.chatStreaming.Peek() && f.tt.HasExactText("Plain reply")
-		})
-		if node, ok := contextWindowIndicator(f.tt); ok {
-			t.Errorf("context-window indicator shown without usage: %+v", node)
-		}
-		if percentShownOutsideTitleBar(f.tt) {
-			t.Errorf("a percentage shown without usage; texts %q", f.tt.Texts())
-		}
-		if u := f.tt.Untracked(); len(u) > 0 {
-			t.Errorf("signals read once, outside any binding, at %v", u)
-		}
-	})
-
 	cases := []struct {
 		name     string
 		provider string
@@ -187,6 +197,7 @@ func TestShellChatContextWindowHidden(t *testing.T) {
 	}{
 		{name: "model card without a context window", provider: "higress", model: "Baichuan4-Air"},
 		{name: "model outside the catalog", provider: "openai", model: "my-local-model"},
+		{name: "agent without a model"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -197,6 +208,17 @@ func TestShellChatContextWindowHidden(t *testing.T) {
 				s.SetLobeChatStats(replyUsageStats(15360))
 			})
 			openChat(t, f, "Researcher")
+			if node, ok := contextWindowIndicator(f.tt); ok {
+				t.Errorf("context-window indicator shown in a new chat for %s/%s: %+v", tc.provider, tc.model, node)
+			}
+			if percentShownOutsideTitleBar(f.tt) {
+				t.Errorf("a percentage shown in a new chat; texts %q", f.tt.Texts())
+			}
+			if tc.provider == "" {
+				// An agent with no model cannot send a reply: the new chat
+				// covers the case.
+				return
+			}
 			sendChatMessage(t, f, "Hello")
 			eventually(t, f.tt, "the reply to finish", func() bool {
 				return !f.sh.chatStreaming.Peek() && f.tt.HasExactText("Answer")
@@ -209,6 +231,73 @@ func TestShellChatContextWindowHidden(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestShellChatContextWindowZeroWithoutUsage checks that the indicator reads
+// 0% with the tooltip "Context window: 0 / N tokens" and the ring's track
+// alone wherever the open conversation has no reply usage: a new chat, a
+// saved conversation whose replies reported none, and a reply that reported
+// no usage.
+func TestShellChatContextWindowZeroWithoutUsage(t *testing.T) {
+	const zeroTooltip = "Context window: 0 / 128,000 tokens"
+	checkZero := func(t *testing.T, tt *ui.Tester, what string) {
+		t.Helper()
+		node := mustContextWindowIndicator(t, tt)
+		if node.Name != "0%" {
+			t.Errorf("indicator for %s = %q, want %q", what, node.Name, "0%")
+		}
+		if node.Description != zeroTooltip {
+			t.Errorf("indicator description for %s = %q, want %q", what, node.Description, zeroTooltip)
+		}
+		if !tt.HasExactText("0%") {
+			t.Errorf("0%% text not shown for %s; texts %q", what, tt.Texts())
+		}
+		if min := minChannelSum(tt.Image(), contextRingRect(node)); min < 500 {
+			t.Errorf("%s ring darkest channel sum = %d, want the empty track only (no filled arc)", what, min)
+		} else if min > 720 {
+			t.Errorf("%s ring darkest channel sum = %d, want the ring's border track drawn", what, min)
+		}
+	}
+
+	t.Run("new chat", func(t *testing.T) {
+		f := contextWindowFixture(t, nil)
+		openChat(t, f, "Researcher")
+		checkZero(t, f.tt, "a new chat")
+		if u := f.tt.Untracked(); len(u) > 0 {
+			t.Errorf("signals read once, outside any binding, at %v", u)
+		}
+	})
+
+	t.Run("saved conversation without usage", func(t *testing.T) {
+		f := contextWindowFixture(t, func(s *sessiontest.Server) {
+			s.SetTopics("agt-1", sessiontest.Topic{Id: "t-1", Title: strptr("Saved chat")})
+			s.SetMessages("t-1",
+				sessiontest.Message{Id: "m-1", Role: "user", Content: strptr("Saved question")},
+				sessiontest.Message{Id: "m-2", Role: "assistant", Content: strptr("Saved answer")},
+			)
+		})
+		openChat(t, f, "Researcher")
+		selectConversation(t, f, "Saved chat", "Saved answer")
+		checkZero(t, f.tt, "a saved conversation without usage")
+		if u := f.tt.Untracked(); len(u) > 0 {
+			t.Errorf("signals read once, outside any binding, at %v", u)
+		}
+	})
+
+	t.Run("reply without usage", func(t *testing.T) {
+		f := contextWindowFixture(t, func(s *sessiontest.Server) {
+			s.SetLobeChatDeltas(sessiontest.ChatDelta{Content: "Plain reply"})
+		})
+		openChat(t, f, "Researcher")
+		sendChatMessage(t, f, "Hello")
+		eventually(t, f.tt, "the reply to finish", func() bool {
+			return !f.sh.chatStreaming.Peek() && f.tt.HasExactText("Plain reply")
+		})
+		checkZero(t, f.tt, "a reply without usage")
+		if u := f.tt.Untracked(); len(u) > 0 {
+			t.Errorf("signals read once, outside any binding, at %v", u)
+		}
+	})
 }
 
 // TestShellChatContextWindowStreamingUsageEvent checks that the indicator
@@ -326,9 +415,10 @@ func TestShellChatContextWindowModelChange(t *testing.T) {
 
 // TestShellChatContextWindowTopicSwitch checks that selecting a saved
 // conversation shows the indicator for its saved reply usage (15,360 tokens
-// on GPT-4o's 128,000 tokens is 12%), hides it for a conversation whose reply
+// on GPT-4o's 128,000 tokens is 12%), shows 0% for a conversation whose reply
 // reported no usage, uses a pinned conversation's model window (15,360 on
-// DeepSeek Chat's 64,000 is 24%), and returns to 12% when switching back.
+// DeepSeek Chat's 64,000 is 24%), and returns to 12% when switching back; a
+// new chat shows 0% too.
 func TestShellChatContextWindowTopicSwitch(t *testing.T) {
 	f := contextWindowFixture(t, func(s *sessiontest.Server) {
 		s.SetTopics("agt-1",
@@ -360,8 +450,9 @@ func TestShellChatContextWindowTopicSwitch(t *testing.T) {
 	eventually(t, f.tt, "the conversations", func() bool {
 		return f.tt.HasExactText("Used chat") && f.tt.HasExactText("Unused chat") && f.tt.HasExactText("Pinned chat")
 	})
-	if node, ok := contextWindowIndicator(f.tt); ok {
-		t.Fatalf("context-window indicator shown in a new chat: %+v", node)
+	if node, ok := contextWindowIndicator(f.tt); !ok || node.Name != "0%" ||
+		node.Description != "Context window: 0 / 128,000 tokens" {
+		t.Fatalf("new chat's indicator = %+v (present %v), want 0%% / Context window: 0 / 128,000 tokens", node, ok)
 	}
 
 	selectConversation(t, f, "Used chat", "Answer one")
@@ -372,8 +463,10 @@ func TestShellChatContextWindowTopicSwitch(t *testing.T) {
 	}
 
 	selectConversation(t, f, "Unused chat", "Answer two")
-	if node, ok := contextWindowIndicator(f.tt); ok {
-		t.Errorf("context-window indicator shown for a conversation without usage: %+v", node)
+	node = mustContextWindowIndicator(t, f.tt)
+	if node.Name != "0%" || node.Description != "Context window: 0 / 128,000 tokens" {
+		t.Errorf("indicator for Unused chat = %q / %q, want 0%% / Context window: 0 / 128,000 tokens",
+			node.Name, node.Description)
 	}
 
 	selectConversation(t, f, "Pinned chat", "Answer three")
@@ -393,10 +486,13 @@ func TestShellChatContextWindowTopicSwitch(t *testing.T) {
 	}
 }
 
-// TestShellChatContextWindowNewChatAndClear checks that the indicator hides
-// when the chat returns to a new chat (New chat) and when the conversation is
-// cleared (Clear): a saved conversation with a usage total shows it first.
+// TestShellChatContextWindowNewChatAndClear checks that the indicator falls
+// back to 0% — its track ring, the 0% label and the 0-token tooltip — when
+// the chat returns to a new chat (New chat) and when the conversation is
+// cleared (Clear): a saved conversation with a usage total shows its percent
+// first.
 func TestShellChatContextWindowNewChatAndClear(t *testing.T) {
+	const zeroTooltip = "Context window: 0 / 128,000 tokens"
 	newFixture := func(t *testing.T) *sessionFixture {
 		t.Helper()
 		return contextWindowFixture(t, func(s *sessiontest.Server) {
@@ -421,9 +517,9 @@ func TestShellChatContextWindowNewChatAndClear(t *testing.T) {
 		if err := f.tt.Click("New chat"); err != nil {
 			t.Fatalf("click New chat: %v", err)
 		}
-		eventually(t, f.tt, "the indicator to hide for the new chat", func() bool {
-			_, ok := contextWindowIndicator(f.tt)
-			return !ok && f.sh.chatTopicId.Peek() == ""
+		eventually(t, f.tt, "the indicator to fall back to 0% for the new chat", func() bool {
+			node, ok := contextWindowIndicator(f.tt)
+			return ok && node.Name == "0%" && node.Description == zeroTooltip && f.sh.chatTopicId.Peek() == ""
 		})
 		if u := f.tt.Untracked(); len(u) > 0 {
 			t.Errorf("signals read once, outside any binding, at %v", u)
@@ -442,11 +538,9 @@ func TestShellChatContextWindowNewChatAndClear(t *testing.T) {
 		openClearDialog(t, f.tt)
 		confirmClear(t, f.tt)
 		waitCleared(t, f, "Researcher")
-		if node, ok := contextWindowIndicator(f.tt); ok {
-			t.Errorf("context-window indicator shown after Clear: %+v", node)
-		}
-		if percentShownOutsideTitleBar(f.tt) {
-			t.Errorf("a percentage shown after Clear; texts %q", f.tt.Texts())
+		node, ok := contextWindowIndicator(f.tt)
+		if !ok || node.Name != "0%" || node.Description != zeroTooltip {
+			t.Errorf("indicator after Clear = %+v (present %v), want 0%% / %s", node, ok, zeroTooltip)
 		}
 		if u := f.tt.Untracked(); len(u) > 0 {
 			t.Errorf("signals read once, outside any binding, at %v", u)

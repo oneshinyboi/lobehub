@@ -65,8 +65,13 @@ var (
 		s.Gap(4),
 		s.Align(s.Stretch),
 	)
+	// chatMain is the message column between the conversations column and the
+	// right-hand working panel. It takes the room they leave and may narrow
+	// below its content's width (MinWidth 0) so the row never overflows the
+	// window when the working panel shows.
 	chatMain = s.Of(
 		s.Grow(1),
+		s.MinWidth(0),
 		s.MinHeight(0),
 		s.Gap(8),
 		s.Align(s.Stretch),

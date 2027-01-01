@@ -209,6 +209,11 @@ var (
 // (OVERVIEW_PANEL_WIDTH).
 const workingOverviewWidth = 340
 
+// conversationKeepWidth is LobeHub's CONVERSATION_KEEP_WIDTH: the room the
+// conversation keeps beside the working panel. The panel only renders while
+// the content column can hold it and still leave the conversation this much.
+const conversationKeepWidth = 420
+
 // initChatTopicHeader sets up the chat view's topic header state: whether the
 // ⋯ topic menu shows, whether the right-hand working panel shows and which
 // of its tabs (Overview or Browser) it shows. It runs once, from initChat.
@@ -462,10 +467,13 @@ func (sh *Shell) copyTopicId(id string) {
 
 // chatWorkingPanelToggles shows the chat header's working panel controls at the
 // right end of the header row, as LobeHub's WorkingPanelToggle does: the
-// Overview toggle — pressed while the panel shows, opening it and closing it
-// again — and, while the panel is closed, the Working panel button that opens
-// it (LobeHub renders it only while its right panel is closed). Both carry
-// their label as the tooltip too.
+// Overview toggle — pressed while the panel renders, opening it and closing
+// it again — and, while the panel is not rendered, the Working panel button
+// that opens it (LobeHub renders it only while its right panel is closed).
+// Both carry their label as the tooltip too. The controls follow what the
+// panel renders, so with the window too narrow for the panel (see
+// chatWorkingPanelFits) the toggle reads unchecked and the Working panel
+// button stays offered while the user's own choice is kept.
 func (sh *Shell) chatWorkingPanelToggles() {
 	ui.Show(sh.chatHeaderShown, func() {
 		overview := ui.ButtonBase().
@@ -473,12 +481,12 @@ func (sh *Shell) chatWorkingPanelToggles() {
 			Label(workingOverviewTitle).
 			Tooltip(workingOverviewTitle).
 			Style(chatHeaderAction).
-			Checked(func() bool { return sh.chatWorkingPanelOpen.Get() }).
+			Checked(func() bool { return sh.chatWorkingPanelShown() }).
 			OnClick(sh.toggleChatWorkingPanel)
 		overview.Children(func() {
 			ui.Icon(layoutDashboardIcon).Style(s.Width(14), s.Height(14))
 		})
-		ui.Show(func() bool { return !sh.chatWorkingPanelOpen.Get() }, func() {
+		ui.Show(func() bool { return !sh.chatWorkingPanelShown() }, func() {
 			panel := ui.ButtonBase().
 				Key("chat-working-panel-toggle").
 				Label(workingPanelLabel).
@@ -492,14 +500,61 @@ func (sh *Shell) chatWorkingPanelToggles() {
 	})
 }
 
+// chatWorkingPanelFits reports, for a binding, whether the content column
+// leaves room for the working panel beside LobeHub's CONVERSATION_KEEP_WIDTH:
+// W - workingOverviewWidth >= conversationKeepWidth (a 760 DIP content
+// column, a window 1000 DIP or wider). W is the content column's measured
+// width (the window minus the 240 DIP sidebar). It reads the measured width,
+// so the answer follows the window as it resizes.
+func (sh *Shell) chatWorkingPanelFits() bool {
+	if sh.contentSize == nil {
+		return false
+	}
+	return sh.contentSize.Get().Width-workingOverviewWidth >= conversationKeepWidth
+}
+
+// chatWorkingPanelFitsPeek is chatWorkingPanelFits for click handlers,
+// reading the measured width without subscribing.
+func (sh *Shell) chatWorkingPanelFitsPeek() bool {
+	if sh.contentSize == nil {
+		return false
+	}
+	return sh.contentSize.Peek().Width-workingOverviewWidth >= conversationKeepWidth
+}
+
+// chatWorkingPanelShown reports, for a binding, whether the right-hand
+// working panel renders: the user's own choice (chatWorkingPanelOpen) while
+// the content column has room for it (chatWorkingPanelFits). As LobeHub's
+// showRightPanel, the fit check overrides only the rendered state — the
+// choice is kept, so a panel hidden for want of room comes back by itself
+// once the window widens past the threshold.
+func (sh *Shell) chatWorkingPanelShown() bool {
+	if sh.chatWorkingPanelOpen == nil {
+		return false
+	}
+	return sh.chatWorkingPanelOpen.Get() && sh.chatWorkingPanelFits()
+}
+
+// chatWorkingPanelShownPeek is chatWorkingPanelShown for click handlers,
+// reading the signals without subscribing.
+func (sh *Shell) chatWorkingPanelShownPeek() bool {
+	if sh.chatWorkingPanelOpen == nil {
+		return false
+	}
+	return sh.chatWorkingPanelOpen.Peek() && sh.chatWorkingPanelFitsPeek()
+}
+
 // toggleChatWorkingPanel opens the right-hand working panel on its Overview
-// tab, or collapses it when it shows: the Overview toggle's click, which as
-// LobeHub's shows the Overview view when it opens.
+// tab, or collapses it when it renders: the Overview toggle's click, which as
+// LobeHub's shows the Overview view when it opens. The toggle reads what the
+// panel renders, so while the window is too narrow for the panel the click
+// still makes the user's choice to open (the panel comes back when the window
+// widens).
 func (sh *Shell) toggleChatWorkingPanel() {
 	if sh.chatWorkingPanelOpen == nil {
 		return
 	}
-	open := !sh.chatWorkingPanelOpen.Peek()
+	open := !sh.chatWorkingPanelShownPeek()
 	if open && sh.chatWorkingPanelTab != nil {
 		sh.chatWorkingPanelTab.Set(workingPanelTabOverview)
 	}
@@ -539,13 +594,17 @@ func (sh *Shell) closeChatWorkingPanel() {
 // column, as LobeHub's AgentWorkingSidebar sits right of the conversation:
 // its tab strip — the Overview tab and the Browser tab (Globe2Icon, label
 // workingPanel.browser.title) — with the panel's close control, and the
-// active tab's content. The Overview tab keeps F-099's Overview view: the
-// Overview heading and LobeHub's empty state — "Ready to work" over its line
-// about workspace activity and outputs. The Browser tab is
-// workingPanelBrowserContent. LobeHub's other working panel tabs and its
-// working-directory sections are not built here.
+// active tab's content. It renders only while the user asked for it and the
+// content column leaves room for the panel beside the conversation's keep
+// width (chatWorkingPanelShown), so at a narrow window the chat takes the
+// full width instead of the panel trailing past the window edge. The
+// Overview tab keeps F-099's Overview view: the Overview heading and
+// LobeHub's empty state — "Ready to work" over its line about workspace
+// activity and outputs. The Browser tab is workingPanelBrowserContent.
+// LobeHub's other working panel tabs and its working-directory sections are
+// not built here.
 func (sh *Shell) chatWorkingPanelView() {
-	ui.Show(func() bool { return sh.chatWorkingPanelOpen.Get() }, func() {
+	ui.Show(sh.chatWorkingPanelShown, func() {
 		ui.Column().Style(workingPanelStyle).
 			Key("chat-working-panel").
 			Role(ui.RoleRegion).

@@ -21,8 +21,9 @@ func controlBar(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 // under the composer: a 28 DIP row under the bordered composer field, with the
 // execution device chip reading "This computer" at its start and the approval
 // mode control reading "Auto approve" at its end, the approval control
-// carrying LobeHub's "Approval mode" tooltip. The new chat has no context
-// window to show, so the bar ends with the approval control.
+// carrying LobeHub's "Approval mode" tooltip. The saved topic has no reply
+// usage, so the context-window indicator ends the bar at 0%, right of the
+// approval control.
 func TestShellChatControlBarUnderComposer(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openSavedTopic(t, f)
@@ -85,8 +86,19 @@ func TestShellChatControlBarUnderComposer(t *testing.T) {
 		t.Errorf("approval-mode control at x=%.1f is not at the bar's end (bar %.1f..%.1f)",
 			approval.Bounds.X, bar.Bounds.X, bar.Bounds.X+bar.Bounds.W)
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleStatus, ""); ok {
-		t.Errorf("a context-window status shown without reply usage; texts %q", f.tt.Texts())
+	indicator, ok := contextWindowIndicator(f.tt)
+	if !ok {
+		t.Fatalf("context-window indicator missing from the control bar; texts %q", f.tt.Texts())
+	}
+	if indicator.Name != "0%" {
+		t.Errorf("context-window indicator = %q, want 0%% without reply usage", indicator.Name)
+	}
+	if indicator.ParentID != bar.ID {
+		t.Errorf("context-window indicator parent = %d, want the control bar %d", indicator.ParentID, bar.ID)
+	}
+	if indicator.Bounds.X < approval.Bounds.X+approval.Bounds.W {
+		t.Errorf("context-window indicator at x=%.1f is not right of the approval-mode control ending at %.1f",
+			indicator.Bounds.X, approval.Bounds.X+approval.Bounds.W)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
