@@ -209,10 +209,18 @@ var (
 // (OVERVIEW_PANEL_WIDTH).
 const workingOverviewWidth = 340
 
-// conversationKeepWidth is LobeHub's CONVERSATION_KEEP_WIDTH: the room the
-// conversation keeps beside the working panel. The panel only renders while
-// the content column can hold it and still leave the conversation this much.
-const conversationKeepWidth = 420
+// workingPanelMinMessageWidth is LobeHub's MIN_PANEL_WIDTH: the room the
+// message column keeps beside the working panel — the width the composer,
+// Send, the context ring and the approval control fit unclipped inside the
+// column.
+const workingPanelMinMessageWidth = 300
+
+// chatSplitChromeWidth is what the chat split takes besides the message
+// column: the conversations column, the split's two gaps, the content
+// column's padding on both sides and the working panel. With the panel open
+// the message column is the content column's width less this: window - 900
+// DIP.
+const chatSplitChromeWidth = conversationsColumnWidth + 2*chatSplitGap + 2*contentPadding + workingOverviewWidth
 
 // initChatTopicHeader sets up the chat view's topic header state: whether the
 // ⋯ topic menu shows, whether the right-hand working panel shows and which
@@ -500,17 +508,20 @@ func (sh *Shell) chatWorkingPanelToggles() {
 	})
 }
 
-// chatWorkingPanelFits reports, for a binding, whether the content column
-// leaves room for the working panel beside LobeHub's CONVERSATION_KEEP_WIDTH:
-// W - workingOverviewWidth >= conversationKeepWidth (a 760 DIP content
-// column, a window 1000 DIP or wider). W is the content column's measured
-// width (the window minus the 240 DIP sidebar). It reads the measured width,
-// so the answer follows the window as it resizes.
+// chatWorkingPanelFits reports, for a binding, whether the message column
+// keeps workingPanelMinMessageWidth (LobeHub's MIN_PANEL_WIDTH, 300 DIP)
+// beside the working panel. With the panel open the message column is the
+// content column's width (the window minus the 240 DIP sidebar) less
+// chatSplitChromeWidth: conversations column 240 + the split's two 16 DIP
+// gaps + the content column's 24 DIP padding each side + the panel 340 =
+// 660 DIP, so window - 900 DIP. The panel shows from a 1200 DIP window up.
+// It reads the content column's measured width, so the answer follows the
+// window as it resizes.
 func (sh *Shell) chatWorkingPanelFits() bool {
 	if sh.contentSize == nil {
 		return false
 	}
-	return sh.contentSize.Get().Width-workingOverviewWidth >= conversationKeepWidth
+	return sh.contentSize.Get().Width-chatSplitChromeWidth >= workingPanelMinMessageWidth
 }
 
 // chatWorkingPanelFitsPeek is chatWorkingPanelFits for click handlers,
@@ -519,12 +530,12 @@ func (sh *Shell) chatWorkingPanelFitsPeek() bool {
 	if sh.contentSize == nil {
 		return false
 	}
-	return sh.contentSize.Peek().Width-workingOverviewWidth >= conversationKeepWidth
+	return sh.contentSize.Peek().Width-chatSplitChromeWidth >= workingPanelMinMessageWidth
 }
 
 // chatWorkingPanelShown reports, for a binding, whether the right-hand
 // working panel renders: the user's own choice (chatWorkingPanelOpen) while
-// the content column has room for it (chatWorkingPanelFits). As LobeHub's
+// the message column keeps room for it (chatWorkingPanelFits). As LobeHub's
 // showRightPanel, the fit check overrides only the rendered state — the
 // choice is kept, so a panel hidden for want of room comes back by itself
 // once the window widens past the threshold.
@@ -595,14 +606,13 @@ func (sh *Shell) closeChatWorkingPanel() {
 // its tab strip — the Overview tab and the Browser tab (Globe2Icon, label
 // workingPanel.browser.title) — with the panel's close control, and the
 // active tab's content. It renders only while the user asked for it and the
-// content column leaves room for the panel beside the conversation's keep
-// width (chatWorkingPanelShown), so at a narrow window the chat takes the
-// full width instead of the panel trailing past the window edge. The
-// Overview tab keeps F-099's Overview view: the Overview heading and
-// LobeHub's empty state — "Ready to work" over its line about workspace
-// activity and outputs. The Browser tab is workingPanelBrowserContent.
-// LobeHub's other working panel tabs and its working-directory sections are
-// not built here.
+// message column keeps 300 DIP beside it (chatWorkingPanelShown), so at a
+// narrow window the chat takes the full width instead of the panel trailing
+// past the window edge. The Overview tab keeps F-099's Overview view: the
+// Overview heading and LobeHub's empty state — "Ready to work" over its line
+// about workspace activity and outputs. The Browser tab is
+// workingPanelBrowserContent. LobeHub's other working panel tabs and its
+// working-directory sections are not built here.
 func (sh *Shell) chatWorkingPanelView() {
 	ui.Show(sh.chatWorkingPanelShown, func() {
 		ui.Column().Style(workingPanelStyle).

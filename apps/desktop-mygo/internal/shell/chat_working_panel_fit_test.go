@@ -11,21 +11,109 @@ func workingPanelAt(tt *ui.Tester) (ui.AccessInfo, bool) {
 	return tt.AccessByRole(ui.RoleRegion, "Overview")
 }
 
+// messageColumnBounds is the message column's horizontal extent at a window
+// width, from the chat split's layout: the content column (the window minus
+// the 240 DIP sidebar) inside its 24 DIP padding, after the 240 DIP
+// conversations column and the split's 16 DIP gap; with the working panel
+// open, the panel's 16 DIP gap and 340 DIP width come off the right. With the
+// panel open the column is window - 900 DIP; with it hidden the chat takes
+// the whole split.
+func messageColumnBounds(w float32, panel bool) ui.Rect {
+	left := float32(SidebarWidth) + contentPadding + conversationsColumnWidth + chatSplitGap
+	right := w - contentPadding
+	if panel {
+		right -= chatSplitGap + workingOverviewWidth
+	}
+	return ui.Rect{X: left, W: right - left}
+}
+
+// assertComposerInsideMessageColumn checks that the composer field, its
+// controls, Send, the context-window indicator and the control bar sit
+// inside the message column at a window width w, with the working panel
+// shown or hidden: nothing of the message column or its composer is clipped
+// by the column's bounds.
+func assertComposerInsideMessageColumn(t *testing.T, tt *ui.Tester, w float32, panel bool) {
+	t.Helper()
+	col := messageColumnBounds(w, panel)
+	inside := func(label string, b ui.Rect) {
+		t.Helper()
+		if b.X < col.X-0.5 || b.X+b.W > col.X+col.W+0.5 {
+			t.Errorf("%s spans %.1f..%.1f, outside the message column %.1f..%.1f at a %.0f DIP window",
+				label, b.X, b.X+b.W, col.X, col.X+col.W, w)
+		}
+	}
+	for _, c := range []struct {
+		role ui.AccessRole
+		name string
+	}{
+		{ui.RoleTextField, "Message"},
+		{ui.RoleButton, plusActionLabel},
+		{ui.RoleButton, clearActionLabel},
+		{ui.RoleButton, "Model"},
+		{ui.RoleButton, "Send"},
+		{ui.RoleGroup, "Control bar"},
+		{ui.RoleButton, controlBarDeviceLabel},
+		{ui.RoleButton, approvalModeAutoRunLabel},
+	} {
+		node, ok := tt.AccessByRole(c.role, c.name)
+		if !ok {
+			t.Fatalf("%q missing at a %.0f DIP window; texts %q", c.name, w, tt.Texts())
+		}
+		inside(c.name, node.Bounds)
+	}
+	ring, ok := contextWindowIndicator(tt)
+	if !ok {
+		t.Fatalf("context-window indicator missing at a %.0f DIP window; texts %q", w, tt.Texts())
+	}
+	inside("the context-window indicator", ring.Bounds)
+
+	// The control bar spans the message column's full width: with the panel
+	// shown it is the column the panel leaves, with the panel hidden the
+	// whole split.
+	bar, _ := tt.AccessByRole(ui.RoleGroup, "Control bar")
+	if bar.Bounds.X != col.X || bar.Bounds.W != col.W {
+		t.Errorf("control bar spans %.1f..%.1f at a %.0f DIP window, want the message column %.1f..%.1f",
+			bar.Bounds.X, bar.Bounds.X+bar.Bounds.W, w, col.X, col.X+col.W)
+	}
+	if bar.UnclippedBounds != bar.Bounds {
+		t.Errorf("control bar clipped at a %.0f DIP window: bounds %+v, laid out %+v", w, bar.Bounds, bar.UnclippedBounds)
+	}
+}
+
+// assertNothingPastEdge checks no shown node's laid-out box passes the
+// window's w DIP edge.
+func assertNothingPastEdge(t *testing.T, tt *ui.Tester, w float32) {
+	t.Helper()
+	for _, a := range tt.AccessAll() {
+		if a.Name == "" && a.Role == 0 {
+			continue
+		}
+		if right := a.UnclippedBounds.X + a.UnclippedBounds.W; right > w+0.5 {
+			t.Errorf("%v node %q ends at %.1f, past the %.0f DIP window edge", a.Role, a.Name, right, w)
+		}
+	}
+}
+
 // TestShellChatWorkingPanelFitsWindow checks that the right-hand working
-// panel only renders while the content column can hold it beside LobeHub's
-// CONVERSATION_KEEP_WIDTH: at a 960 DIP window (W = 720 DIP, 720 - 340 = 380
-// < 420) the panel hides and the chat takes the full width with nothing
-// trailing past the window edge, while the header still offers the Working
-// panel control with the Overview toggle unchecked; the user's choice is
-// kept, so widening the window to the 1000 DIP threshold (W = 760 DIP,
-// 760 - 340 = 420) brings the panel back by itself and 999 DIP hides it
-// again.
+// panel only renders while the message column keeps LobeHub's
+// MIN_PANEL_WIDTH (300 DIP) beside it: the chat split is the 240 DIP
+// conversations column, a 16 DIP gap, the message column, a 16 DIP gap and
+// the 340 DIP panel inside the content column's 24 DIP padding, so with the
+// panel open the message column is window - 900 DIP and the panel shows from
+// a 1200 DIP window up.
+//
+// At 1200 and 1256 DIP the panel renders and the composer, Send, context ring
+// and control bar stay inside the message column's bounds. At 1199, 1100 and
+// 960 DIP it is hidden even though the user opened it, the Overview toggle
+// reads unchecked, the Working panel button is offered, the chat takes the
+// whole split and nothing passes the window edge. The choice is kept, so
+// widening to 1200 again brings the panel back by itself.
 func TestShellChatWorkingPanelFitsWindow(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openSavedTopic(t, f)
 
-	// The default 1280 DIP test window leaves room: the toggle opens the
-	// panel.
+	// The default 1280 DIP test window leaves 380 DIP for the message
+	// column: the toggle opens the panel, and the composer stays inside it.
 	if err := f.tt.Click("Overview"); err != nil {
 		t.Fatalf("click Overview: %v", err)
 	}
@@ -33,105 +121,95 @@ func TestShellChatWorkingPanelFitsWindow(t *testing.T) {
 	if _, ok := workingPanelAt(f.tt); !ok {
 		t.Fatalf("working panel missing at the 1280 DIP test window; texts %q", f.tt.Texts())
 	}
+	assertComposerInsideMessageColumn(t, f.tt, 1280, true)
 
-	// A 960 DIP window has no room for the panel: it goes, the chat takes
-	// the full width, nothing trails past the window edge, the Overview
-	// toggle reads unchecked and the Working panel button is offered.
-	f.tt.Resize(960, 600)
-	f.tt.Frame()
-	if node, ok := workingPanelAt(f.tt); ok {
-		t.Errorf("working panel shown at a 960 DIP window: %+v", node)
-	}
-	if f.tt.HasExactText("Ready to work") {
-		t.Errorf("working panel's empty state shown at a 960 DIP window; texts %q", f.tt.Texts())
-	}
-	ov, ok := f.tt.AccessByRole(ui.RoleButton, "Overview")
-	if !ok {
-		t.Fatalf("Overview toggle missing at a 960 DIP window; texts %q", f.tt.Texts())
-	}
-	if ov.Checked {
-		t.Errorf("Overview toggle = %+v at a 960 DIP window, want unchecked", ov)
-	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Working panel"); !ok {
-		t.Errorf("Working panel button missing at a 960 DIP window; texts %q", f.tt.Texts())
-	}
-	// The chat stays inside the window: the Messages list and every shown
-	// node's laid-out box end at or before the window's 960 DIP edge.
-	list, ok := f.tt.AccessByRole(ui.RoleList, "Messages")
-	if !ok {
-		t.Fatalf("Messages list missing at a 960 DIP window; texts %q", f.tt.Texts())
-	}
-	if right := list.Bounds.X + list.Bounds.W; right > 960 {
-		t.Errorf("Messages list ends at %.1f, past the 960 DIP window edge", right)
-	}
-	for _, a := range f.tt.AccessAll() {
-		if a.Name == "" && a.Role == 0 {
-			continue
-		}
-		if right := a.UnclippedBounds.X + a.UnclippedBounds.W; right > 960.5 {
-			t.Errorf("%v node %q ends at %.1f, past the 960 DIP window edge", a.Role, a.Name, right)
-		}
-	}
-
-	// The user's choice was remembered: widening to 1000 DIP (the exact
-	// threshold: W = 760, 760 - 340 = 420) brings the panel back by itself,
-	// inside the window, with the toggle pressed again and the Working panel
-	// button gone.
-	f.tt.Resize(1000, 600)
+	// 1256 DIP leaves 356 DIP for the message column: the panel stays and
+	// the composer, Send, context ring and control bar stay inside it.
+	f.tt.Resize(1256, 700)
 	f.tt.Frame()
 	panel, ok := workingPanelAt(f.tt)
 	if !ok {
-		t.Fatalf("working panel did not come back at a 1000 DIP window; texts %q", f.tt.Texts())
+		t.Fatalf("working panel missing at a 1256 DIP window; texts %q", f.tt.Texts())
 	}
-	if panelUnclipped := panel.UnclippedBounds; panelUnclipped.W != workingOverviewWidth {
-		t.Errorf("working panel width = %.1f, want %.1f", panelUnclipped.W, float32(workingOverviewWidth))
+	if panel.UnclippedBounds.W != workingOverviewWidth {
+		t.Errorf("working panel width = %.1f, want %.1f", panel.UnclippedBounds.W, float32(workingOverviewWidth))
 	}
-	if right := panel.UnclippedBounds.X + panel.UnclippedBounds.W; right > 1000 {
-		t.Errorf("working panel ends at %.1f, past the 1000 DIP window edge", right)
+	if right := panel.UnclippedBounds.X + panel.UnclippedBounds.W; right > 1256-float32(contentPadding)+0.5 {
+		t.Errorf("working panel ends at %.1f, past the content column at a 1256 DIP window", right)
 	}
-	for _, a := range f.tt.AccessAll() {
-		if a.Name == "" && a.Role == 0 {
-			continue
+	assertComposerInsideMessageColumn(t, f.tt, 1256, true)
+	assertNothingPastEdge(t, f.tt, 1256)
+
+	// 1200 DIP is the exact threshold: the message column keeps 300 DIP.
+	f.tt.Resize(1200, 700)
+	f.tt.Frame()
+	if _, ok := workingPanelAt(f.tt); !ok {
+		t.Fatalf("working panel missing at a 1200 DIP window; texts %q", f.tt.Texts())
+	}
+	if col := messageColumnBounds(1200, true); col.W != workingPanelMinMessageWidth {
+		t.Fatalf("message column at 1200 DIP = %.1f DIP, want MIN_PANEL_WIDTH %d", col.W, workingPanelMinMessageWidth)
+	}
+	assertComposerInsideMessageColumn(t, f.tt, 1200, true)
+	assertNothingPastEdge(t, f.tt, 1200)
+
+	// Below the threshold the panel is hidden even though the user opened
+	// it: the Overview toggle reads unchecked, the Working panel button is
+	// offered, the chat takes the whole split and nothing passes the edge.
+	for _, w := range []float32{1199, 1100, 960} {
+		f.tt.Resize(w, 700)
+		f.tt.Frame()
+		if node, ok := workingPanelAt(f.tt); ok {
+			t.Errorf("working panel shown at a %.0f DIP window: %+v", w, node)
 		}
-		if right := a.UnclippedBounds.X + a.UnclippedBounds.W; right > 1000.5 {
-			t.Errorf("%v node %q ends at %.1f, past the 1000 DIP window edge", a.Role, a.Name, right)
+		if f.tt.HasExactText("Ready to work") {
+			t.Errorf("working panel's empty state shown at a %.0f DIP window; texts %q", w, f.tt.Texts())
 		}
-	}
-	if ov, ok := f.tt.AccessByRole(ui.RoleButton, "Overview"); !ok || !ov.Checked {
-		t.Errorf("Overview toggle = %+v (present %v) at a 1000 DIP window with the panel back, want pressed", ov, ok)
-	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Working panel"); ok {
-		t.Errorf("Working panel button shown at a 1000 DIP window with the panel back; texts %q", f.tt.Texts())
+		ov, ok := f.tt.AccessByRole(ui.RoleButton, "Overview")
+		if !ok {
+			t.Fatalf("Overview toggle missing at a %.0f DIP window; texts %q", w, f.tt.Texts())
+		}
+		if ov.Checked {
+			t.Errorf("Overview toggle = %+v at a %.0f DIP window, want unchecked", ov, w)
+		}
+		if _, ok := f.tt.AccessByRole(ui.RoleButton, "Working panel"); !ok {
+			t.Errorf("Working panel button missing at a %.0f DIP window; texts %q", w, f.tt.Texts())
+		}
+		// The chat takes the whole split: the control bar spans from the
+		// conversations column's gap to the content column's padding.
+		assertComposerInsideMessageColumn(t, f.tt, w, false)
+		col := messageColumnBounds(w, false)
+		list, ok := f.tt.AccessByRole(ui.RoleList, "Messages")
+		if !ok {
+			t.Fatalf("Messages list missing at a %.0f DIP window; texts %q", w, f.tt.Texts())
+		}
+		if list.Bounds.X != col.X || list.Bounds.X+list.Bounds.W > col.X+col.W+0.5 {
+			t.Errorf("Messages list spans %.1f..%.1f at a %.0f DIP window, want the message column %.1f..%.1f",
+				list.Bounds.X, list.Bounds.X+list.Bounds.W, w, col.X, col.X+col.W)
+		}
+		assertNothingPastEdge(t, f.tt, w)
 	}
 
-	// At a roomy window the panel sits inside the window edge.
-	f.tt.Resize(1280, 800)
+	// The choice was remembered through the narrow windows: widening back to
+	// 1200 DIP brings the panel back by itself, with the toggle pressed
+	// again and the Working panel button gone.
+	f.tt.Resize(1200, 700)
 	f.tt.Frame()
 	panel, ok = workingPanelAt(f.tt)
 	if !ok {
-		t.Fatalf("working panel missing again at a 1280 DIP window; texts %q", f.tt.Texts())
+		t.Fatalf("working panel did not come back at a 1200 DIP window; texts %q", f.tt.Texts())
 	}
-	if right := panel.UnclippedBounds.X + panel.UnclippedBounds.W; right > 1280 {
-		t.Errorf("working panel ends at %.1f, past the 1280 DIP window edge", right)
+	if panel.UnclippedBounds.W != workingOverviewWidth {
+		t.Errorf("working panel width = %.1f, want %.1f", panel.UnclippedBounds.W, float32(workingOverviewWidth))
 	}
-	for _, a := range f.tt.AccessAll() {
-		if a.Name == "" && a.Role == 0 {
-			continue
-		}
-		if right := a.UnclippedBounds.X + a.UnclippedBounds.W; right > 1280.5 {
-			t.Errorf("%v node %q ends at %.1f, past the 1280 DIP window edge", a.Role, a.Name, right)
-		}
+	if ov, ok := f.tt.AccessByRole(ui.RoleButton, "Overview"); !ok || !ov.Checked {
+		t.Errorf("Overview toggle = %+v (present %v) at a 1200 DIP window with the panel back, want pressed", ov, ok)
 	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Working panel"); ok {
+		t.Errorf("Working panel button shown at a 1200 DIP window with the panel back; texts %q", f.tt.Texts())
+	}
+	assertComposerInsideMessageColumn(t, f.tt, 1200, true)
+	assertNothingPastEdge(t, f.tt, 1200)
 
-	// One DIP below the threshold hides it again.
-	f.tt.Resize(999, 600)
-	f.tt.Frame()
-	if node, ok := workingPanelAt(f.tt); ok {
-		t.Errorf("working panel shown at a 999 DIP window: %+v", node)
-	}
-	if ov, ok := f.tt.AccessByRole(ui.RoleButton, "Overview"); !ok || ov.Checked {
-		t.Errorf("Overview toggle = %+v (present %v) at a 999 DIP window, want unchecked", ov, ok)
-	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
@@ -140,7 +218,7 @@ func TestShellChatWorkingPanelFitsWindow(t *testing.T) {
 // TestShellChatWorkingPanelChosenAtNarrowWindow checks that a user's choice
 // made while the window has no room for the working panel is kept: the
 // Working panel button at a 960 DIP window does not render the panel there,
-// and widening to a roomy window brings it up; closing it there works as
+// widening to 1200 DIP brings it up, and closing it from the header works as
 // today.
 func TestShellChatWorkingPanelChosenAtNarrowWindow(t *testing.T) {
 	f := savedTopicFixture(t, nil)
@@ -163,7 +241,7 @@ func TestShellChatWorkingPanelChosenAtNarrowWindow(t *testing.T) {
 	}
 
 	// Widening the window shows the panel the choice asked for.
-	f.tt.Resize(1280, 800)
+	f.tt.Resize(1200, 700)
 	f.tt.Frame()
 	if _, ok := workingPanelAt(f.tt); !ok {
 		t.Fatalf("working panel missing after widening the window; texts %q", f.tt.Texts())
@@ -174,6 +252,7 @@ func TestShellChatWorkingPanelChosenAtNarrowWindow(t *testing.T) {
 	if ov, ok := f.tt.AccessByRole(ui.RoleButton, "Overview"); !ok || !ov.Checked {
 		t.Errorf("Overview toggle = %+v (present %v) after widening, want pressed", ov, ok)
 	}
+	assertComposerInsideMessageColumn(t, f.tt, 1200, true)
 
 	// Closing it from the header works as today.
 	if err := f.tt.Click("Overview"); err != nil {

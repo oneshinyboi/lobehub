@@ -61,6 +61,10 @@ var Sections = []Section{
 // SidebarWidth is the width of the sidebar in DIPs.
 const SidebarWidth = 240
 
+// contentPadding is the padding of the content column (the window beside the
+// sidebar) on every side, in DIPs. The chat split sits inside it.
+const contentPadding = 24
+
 var (
 	// layout is the body under the title bar: the sidebar and the content
 	// filling what the title bar leaves.
@@ -91,7 +95,7 @@ var (
 		s.Grow(1),
 		s.MinWidth(0),
 		s.Height(s.Fill),
-		s.Padding(24),
+		s.Padding(contentPadding),
 		s.Gap(12),
 		s.Background(s.Palette.Background),
 	)
@@ -341,18 +345,17 @@ type Shell struct {
 	// open topic's information and its actions — and chatWorkingPanelOpen the
 	// user's own choice to see the right-hand working panel, which the
 	// header's Overview toggle and Working panel button open and close. The
-	// panel renders only while the content column leaves room for it beside
-	// the conversation's keep width (chatWorkingPanelShown), so this choice
-	// is kept across a narrow window and the panel comes back when the window
-	// widens. chatWorkingPanelTab is the tab shown in the panel: "overview"
-	// (the default) or "browser".
+	// panel renders only while the message column keeps room for it
+	// (chatWorkingPanelShown), so this choice is kept across a narrow window
+	// and the panel comes back when the window widens. chatWorkingPanelTab is
+	// the tab shown in the panel: "overview" (the default) or "browser".
 	chatTopicMenuOpen    *ui.Signal[bool]
 	chatWorkingPanelOpen *ui.Signal[bool]
 	chatWorkingPanelTab  *ui.Signal[string]
 
 	// contentSize is the content column's measured size (Element.Size), the
-	// window minus the 240 DIP sidebar: the working panel checks its room
-	// against its width (chatWorkingPanelFits).
+	// window minus the 240 DIP sidebar: the working panel works out the
+	// message column's width from it (chatWorkingPanelFits).
 	contentSize ui.Reader[ui.Size]
 
 	// chatComposer is the chat's Message field, under a new chat and under

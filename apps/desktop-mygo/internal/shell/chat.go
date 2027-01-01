@@ -20,6 +20,14 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 )
 
+// conversationsColumnWidth is the width of the conversations column inside
+// the chat split, in DIPs.
+const conversationsColumnWidth = 240
+
+// chatSplitGap is the gap between the conversations column, the message
+// column and the right-hand working panel.
+const chatSplitGap = 16
+
 var (
 	agentRow = s.Of(
 		s.Padding(6, 8),
@@ -44,11 +52,11 @@ var (
 		s.Direction(s.Horizontal),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Gap(16),
+		s.Gap(chatSplitGap),
 		s.Align(s.Stretch),
 	)
 	conversationsColumn = s.Of(
-		s.Width(240),
+		s.Width(conversationsColumnWidth),
 		s.MinHeight(0),
 		s.Gap(8),
 		s.Align(s.Stretch),
