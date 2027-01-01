@@ -5454,6 +5454,21 @@
       ],
       "contractHash": "ca43d017e17157e192506881e3936662378c4731e2e30567a1a00a05915bc251",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-084",
+      "title": "Composer: Formatting tool — Plus menu switch shows a markdown formatting toolbar",
+      "description": "LobeHub Typo parity: Formatting tool switch in the composer Plus menu toggles a markdown formatting toolbar (bold, italic, strikethrough, bulleted/numbered/task list, blockquote, inline code, code block) that wraps/prefixes the Message field's selection.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-084.json",
+      "branch": "feature/F-084-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T05:35:37.356Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

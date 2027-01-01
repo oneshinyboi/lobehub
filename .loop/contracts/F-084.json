@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "F-084",
+  "title": "Composer: Formatting tool — Plus menu switch shows a markdown formatting toolbar",
+  "goal": "After this ships, a chat user can switch on a formatting toolbar from the composer's Plus menu and apply markdown formatting to the text in the composer, as LobeHub's Typo bar does — while the rest of the composer stays unchanged.",
+  "goalRef": ".loop/spec.md",
+  "description": "LobeHub parity: src/features/ChatInput/ActionBar/Typo (a switch row with icon TypeIcon, label editor 'actions.typobar.title' = 'Formatting tool', toggling showTypoBar) and src/features/EditorCanvas/TypoBar.tsx + editor locale 'typobar.*' labels. The native composer is a plain-text markdown TextArea: the toolbar applies markdown markup to the Message field's current selection through ui TextSelection/SetTextSelection/ReplaceText. Adds a toggle row to the chat-plus-menu after Goal, and a chat-typo-bar toolbar above the Message field while on. Lobe's rich-text-only items (underline, link, image, table, math, undo/redo) stay out of scope.",
+  "base": "2c357b7434613ae8a5f8d47407f7c66b8d1cbb42",
+  "branch": "feature/F-084-a1",
+  "status": "draft",
+  "paths": ["apps/desktop-mygo"],
+  "provides": [
+    "The composer's Plus menu (chat-plus-menu) shall gain, after the Goal item, a separator (key chat-plus-divider-typo) and a toggle row labelled \"Formatting tool\" (key chat-plus-typo) whose checked state equals whether the formatting toolbar is shown; it is off by default and toggling it switches the toolbar on or off.",
+    "While the formatting toolbar is on, the composer shall show a toolbar (key chat-typo-bar) above the Message field with buttons, accessible names as given: Bold chat-typo-bold, Italic chat-typo-italic, Strikethrough chat-typo-strike, Bulleted list chat-typo-bulleted, Numbered list chat-typo-numbered, Task list chat-typo-task, Blockquote chat-typo-quote, Inline code chat-typo-code, Code block chat-typo-codeblock; toggling Formatting tool off hides the toolbar again.",
+    "Bold, Italic, Strikethrough and Inline code shall wrap the Message field's current selection in **…**, *…*, ~~…~~ and `…` respectively: with a non-empty selection the selected text is wrapped in place; with an empty selection the marker pair is inserted at the caret with the caret placed between the markers; afterwards the wrapped text stays selected.",
+    "Bulleted list, Numbered list, Task list and Blockquote shall prefix every line the selection touches (or the caret's line) with \"- \", \"1. \", \"2. \", … (counting up), \"- [ ] \" and \"> \" respectively; when every touched line already carries that prefix the button removes it instead; the remaining text is unchanged.",
+    "Code block shall wrap the lines the selection touches in a fenced code block: a line \"```\", the lines, and a closing \"```\" line (with an empty selection it inserts the two fences with the caret on the line between them).",
+    "With Formatting tool off (the default) the composer renders and behaves as before: Message field, drafts, Send/Enter, Clear, uploads, the model chip, the context-window indicator, input history (ArrowUp) and the rest of the Plus menu are unchanged; tests cover the switch, the toolbar buttons' markup on selections, toggling off and the default state."
+  ],
+  "invariants": [
+    "Sending, drafts, uploads, Clear, model chip, context-window indicator, input history and the Plus menu's existing Upload file or image and Goal items behave unchanged.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green; no skipped tests; files <= 1200 lines."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'chat-typo-bar' apps/desktop-mygo/internal/shell"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": ["apps/desktop-mygo/internal/shell/*_test.go"]
+  },
+  "outOfScope": [
+    "Lobe's rich-text-only typo items: underline, link, image, table, TeX, undo/redo, and the hotkey labels",
+    "persisting the Formatting tool switch across restarts",
+    "slash menu, @ mentions, voice buttons, Knowledge/tools/skills/vault/Params Plus menu items",
+    "server, web app and Electron app changes"
+  ]
+}
