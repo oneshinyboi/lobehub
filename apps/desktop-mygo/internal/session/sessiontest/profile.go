@@ -7,10 +7,9 @@ import (
 )
 
 // This file holds the stub's answers for the Profile page: the profile
-// update (PATCH /api/v1/users/me/profile), the user state's interests
-// (user.getUserState) and their save (user.updateInterests), and the
-// change-email request (POST /api/auth/change-email), with their failure
-// controls.
+// update (PATCH /api/v1/users/me/profile), and the user state's interests
+// (user.getUserState) and their save (user.updateInterests), with their
+// failure controls.
 
 // ProfileUpdate is one PATCH /api/v1/users/me/profile request the server
 // received: the fields it carried (nil for the ones it left out) and the
@@ -22,31 +21,17 @@ type ProfileUpdate struct {
 	Username      *string
 }
 
-// EmailChange is one POST /api/auth/change-email request the server
-// received: the address asked for, the callback it named and the token it
-// bore.
-type EmailChange struct {
-	Authorization string
-	NewEmail      string
-	CallbackURL   string
-}
-
 // profileControls holds the profile routes' and the interests procedures'
 // controls; Server.mu protects them.
 type profileControls struct {
 	// updates are the profile updates received, in order.
 	updates []ProfileUpdate
-	// emailChanges are the change-email requests received, in order.
-	emailChanges []EmailChange
 	// takenUsernames are the usernames PATCH /api/v1/users/me/profile
-	// answers 409 for; takenEmails the addresses change-email answers
-	// EMAIL_ALREADY_IN_USE for.
+	// answers 409 for.
 	takenUsernames map[string]bool
-	takenEmails    map[string]bool
 	// failUpdate and failUpdateMessage, when non-zero / non-empty, are the
-	// HTTP status and tRPC-style message the profile update answers with;
-	// failInterests and failInterestsMessage the same for
-	// user.updateInterests.
+	// HTTP status and message the profile update answers with; failInterests
+	// and failInterestsMessage the same for user.updateInterests.
 	failUpdate           int
 	failUpdateMessage    string
 	failInterests        int
@@ -60,14 +45,6 @@ func (s *Server) ProfileUpdates() []ProfileUpdate {
 	return append([]ProfileUpdate(nil), s.prof.updates...)
 }
 
-// EmailChanges returns the change-email requests the server received, in
-// order.
-func (s *Server) EmailChanges() []EmailChange {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return append([]EmailChange(nil), s.prof.emailChanges...)
-}
-
 // SetTakenUsername makes PATCH /api/v1/users/me/profile answer 409 for name,
 // as another account holding the username does.
 func (s *Server) SetTakenUsername(name string) {
@@ -76,17 +53,6 @@ func (s *Server) SetTakenUsername(name string) {
 		s.prof.takenUsernames = map[string]bool{}
 	}
 	s.prof.takenUsernames[name] = true
-	s.mu.Unlock()
-}
-
-// SetTakenEmail makes POST /api/auth/change-email answer EMAIL_ALREADY_IN_USE
-// for address.
-func (s *Server) SetTakenEmail(address string) {
-	s.mu.Lock()
-	if s.prof.takenEmails == nil {
-		s.prof.takenEmails = map[string]bool{}
-	}
-	s.prof.takenEmails[address] = true
 	s.mu.Unlock()
 }
 
@@ -214,36 +180,4 @@ func (s *Server) serveUpdateInterests(w http.ResponseWriter, input json.RawMessa
 	s.user.Interests = append([]string(nil), interests...)
 	s.mu.Unlock()
 	writeSuperJSONResult(w, map[string]any{"interests": interests}, nil)
-}
-
-// serveChangeEmail answers POST /api/auth/change-email: it records the
-// request and answers as better-auth does — {status: true} — unless the
-// address is taken, which answers EMAIL_ALREADY_IN_USE.
-func (s *Server) serveChangeEmail(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.NotFound(w, r)
-		return
-	}
-	raw, _ := io.ReadAll(r.Body)
-	var body struct {
-		NewEmail    string `json:"newEmail"`
-		CallbackURL string `json:"callbackURL"`
-	}
-	_ = json.Unmarshal(raw, &body)
-	s.mu.Lock()
-	s.prof.emailChanges = append(s.prof.emailChanges, EmailChange{
-		Authorization: r.Header.Get("Authorization"),
-		NewEmail:      body.NewEmail,
-		CallbackURL:   body.CallbackURL,
-	})
-	taken := s.prof.takenEmails[body.NewEmail]
-	s.mu.Unlock()
-	if taken {
-		writeJSON(w, http.StatusBadRequest, map[string]any{
-			"code":    "EMAIL_ALREADY_IN_USE",
-			"message": "This email is already used by another account.",
-		})
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": true})
 }

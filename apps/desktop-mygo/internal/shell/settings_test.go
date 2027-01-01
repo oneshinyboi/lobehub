@@ -85,7 +85,7 @@ var allSettingsRows = []string{
 	"Provider", "Service model", "Skills", "Tools", "Labels",
 	"Devices", "Subscription accounts", "Environments & vault",
 	"MCP servers", "Automations", "Webhooks",
-	"Analytics", "Storage", "Trash", "API keys",
+	"Statistics", "Storage", "Trash", "API key",
 	"Proxy", "System tools", "Diagnostics & debugging", "OAuth apps", "Labs", "About",
 }
 
@@ -123,10 +123,10 @@ func TestShellSettingsSidebarGroupsAndRows(t *testing.T) {
 			t.Errorf("row %q is selected while the Profile tab shows: %+v", name, info)
 		}
 	}
-	// The content pane shows the Profile tab: the "My account" heading and
-	// the "Account" group card.
-	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "My account" {
-		t.Errorf("headings = %q, want [My account]", hs)
+	// The content pane shows the Profile tab: its "Profile" heading under
+	// the "My account" sidebar row, and the "Account" group card.
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Profile" {
+		t.Errorf("headings = %q, want [Profile]", hs)
 	}
 	if !f.tt.HasExactText("Account") {
 		t.Errorf("Account group card title missing; texts %q", f.tt.Texts())
@@ -166,8 +166,8 @@ func TestShellSettingsSwitchesTabs(t *testing.T) {
 		t.Fatalf("click the Profile row: %v", err)
 	}
 	f.tt.Frame()
-	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "My account" {
-		t.Errorf("headings after choosing the Profile row = %q, want [My account]", hs)
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Profile" {
+		t.Errorf("headings after choosing the Profile row = %q, want [Profile]", hs)
 	}
 	for _, want := range []string{"Avatar", "Fullname", "Username", "Interests", "Email address"} {
 		if !f.tt.HasExactText(want) {
@@ -466,79 +466,54 @@ func TestShellSettingsInterestsChange(t *testing.T) {
 	}
 }
 
-// TestShellSettingsEmailChange checks the Email row: Update email opens the
-// change-email field with its Save and Cancel, Cancel closes it, an invalid
-// address shows LobeHub's error, and a valid new address is posted to the
-// server's change-email endpoint.
-func TestShellSettingsEmailChange(t *testing.T) {
+// TestShellSettingsEmailLink checks the Email row as LobeHub's desktop
+// branch draws it: the current address and an "Update email" link with the
+// external-link icon, which opens the web app's profile page
+// (<server>/settings/profile) in the system browser. The row has no in-app
+// change-email form.
+func TestShellSettingsEmailLink(t *testing.T) {
 	f := newSettingsFixture(t, sessiontest.User{FullName: "Diamond", Email: "diamond@example.com"})
 	waitForProfile(t, f.tt, "the email address", func() bool {
 		return f.tt.HasExactText("diamond@example.com")
 	})
 
+	var opened []string
+	f.sh.SetOpenExternal(func(u string) error {
+		opened = append(opened, u)
+		return nil
+	})
+
+	link, ok := f.tt.AccessByRole(ui.RoleButton, "Update email")
+	if !ok {
+		t.Fatalf("Update email link missing; access %+v", f.tt.AccessAll())
+	}
+	address, ok := f.tt.Find("diamond@example.com")
+	if !ok {
+		t.Fatalf("the email address missing; texts %q", f.tt.Texts())
+	}
+	if link.Bounds.X <= address.X {
+		t.Errorf("Update email at x=%.1f is not after the address at x=%.1f", link.Bounds.X, address.X)
+	}
+
 	if err := f.tt.Click("Update email"); err != nil {
 		t.Fatalf("click Update email: %v", err)
 	}
 	f.tt.Frame()
-	if _, ok := f.tt.AccessByRole(ui.RoleTextField, profileEmailPlaceholder); !ok {
-		t.Fatalf("change-email field missing; texts %q", f.tt.Texts())
+	want := f.stub.URL() + "/settings/profile"
+	if len(opened) != 1 || opened[0] != want {
+		t.Errorf("Update email opened %q, want [%q]", opened, want)
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Save"); !ok {
-		t.Errorf("Save button missing while changing the email; texts %q", f.tt.Texts())
+	// The row is a link to the web page: no in-app field, no Save or Cancel.
+	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "new-email@example.com"); ok {
+		t.Errorf("an in-app change-email field showed; texts %q", f.tt.Texts())
 	}
-	if err := f.tt.Click("Cancel"); err != nil {
-		t.Fatalf("click Cancel: %v", err)
-	}
-	f.tt.Frame()
-	if _, ok := f.tt.AccessByRole(ui.RoleTextField, profileEmailPlaceholder); ok {
-		t.Errorf("change-email field still shown after Cancel; texts %q", f.tt.Texts())
+	for _, name := range []string{"Save", "Cancel"} {
+		if _, ok := f.tt.Find(name); ok {
+			t.Errorf("%s button shown by Update email; texts %q", name, f.tt.Texts())
+		}
 	}
 	if !f.tt.HasExactText("diamond@example.com") {
-		t.Errorf("email address gone after Cancel; texts %q", f.tt.Texts())
-	}
-
-	if err := f.tt.Click("Update email"); err != nil {
-		t.Fatalf("click Update email again: %v", err)
-	}
-	f.tt.Frame()
-	if err := f.tt.Click(profileEmailPlaceholder); err != nil {
-		t.Fatalf("focus the change-email field: %v", err)
-	}
-	f.tt.Type("not-an-email")
-	if err := f.tt.Click("Save"); err != nil {
-		t.Fatalf("click Save: %v", err)
-	}
-	f.tt.Frame()
-	if !f.tt.HasExactText(profileEmailInvalid) {
-		t.Errorf("invalid-address error %q missing; texts %q", profileEmailInvalid, f.tt.Texts())
-	}
-	if got := len(f.stub.EmailChanges()); got != 0 {
-		t.Fatalf("change-email requests with an invalid address = %d, want none", got)
-	}
-
-	if err := f.tt.Click(profileEmailPlaceholder); err != nil {
-		t.Fatalf("focus the change-email field again: %v", err)
-	}
-	f.tt.Key(ui.Cmd, ui.KeyA)
-	f.tt.Type("new@example.com")
-	if err := f.tt.Click("Save"); err != nil {
-		t.Fatalf("click Save with a valid address: %v", err)
-	}
-	eventually(t, f.tt, "the change-email request", func() bool {
-		return len(f.stub.EmailChanges()) == 1
-	})
-	change := f.stub.EmailChanges()[0]
-	if change.NewEmail != "new@example.com" || change.CallbackURL != "/settings/profile" {
-		t.Errorf("change-email request = %+v, want new@example.com with /settings/profile", change)
-	}
-	if change.Authorization != "Bearer "+sessiontest.AccessToken {
-		t.Errorf("change-email Authorization = %q, want the bearer token", change.Authorization)
-	}
-	eventually(t, f.tt, "the verification notice", func() bool {
-		return f.tt.HasExactText(profileEmailSuccess)
-	})
-	if _, ok := f.tt.AccessByRole(ui.RoleTextField, profileEmailPlaceholder); ok {
-		t.Errorf("change-email field still shown after saving; texts %q", f.tt.Texts())
+		t.Errorf("the email address left the row; texts %q", f.tt.Texts())
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

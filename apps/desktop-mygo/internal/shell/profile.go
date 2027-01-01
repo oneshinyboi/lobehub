@@ -1,12 +1,10 @@
 package shell
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"regexp"
 	"slices"
@@ -21,18 +19,13 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/trpc"
 )
 
-// profileTimeout is how long a profile request (the read, a save or the
-// change-email request) may take before it fails.
+// profileTimeout is how long a profile request (the read or a save) may
+// take before it fails.
 const profileTimeout = 30 * time.Second
 
-// usernamePattern and emailPattern are the rules LobeHub's Profile page
-// checks a username and a new email address against: a username is letters,
-// digits and underscores, 1 to 64 characters; an email address has one @ and
-// a dotted domain.
-var (
-	usernamePattern = regexp.MustCompile(`^\w+$`)
-	emailPattern    = regexp.MustCompile(`^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$`)
-)
+// usernamePattern is the rule LobeHub's Profile page checks a username
+// against: letters, digits and underscores, 1 to 64 characters.
+var usernamePattern = regexp.MustCompile(`^\w+$`)
 
 // errUsernameTaken is what PATCH /api/v1/users/me/profile answers when
 // another user already holds the username: HTTP 409.
@@ -217,11 +210,6 @@ func (sh *Shell) clearUserProfile() {
 	setIf(sh.profileInterestsErr, "")
 	setIf(sh.profileInterestDraft, "")
 	setIf(sh.profileInterestInput, false)
-	setIf(sh.profileEmailEditing, false)
-	setIf(sh.profileEmailDraft, "")
-	setIf(sh.profileEmailSaving, false)
-	setIf(sh.profileEmailErr, "")
-	setIf(sh.profileEmailNotice, "")
 }
 
 // setIf writes v to sig when the shell has the signal.
@@ -342,61 +330,6 @@ func (sh *Shell) saveInterests(next []string) {
 			if err != nil {
 				sh.profileInterests.Set(prev)
 				sh.profileInterestsErr.Set(profileSaveFailed)
-			}
-		})
-	}()
-}
-
-// saveEmail saves the change-email field: the address is checked as
-// LobeHub's Email row checks it — a valid address, not the current one — and
-// then posted to the server's change-email endpoint, which sends a
-// verification link to the new address. The answer closes the field with
-// "Verification email sent…", or says why the change was refused.
-func (sh *Shell) saveEmail() {
-	if sh.authSvc == nil || sh.profile == nil || sh.profileEmailSaving == nil || sh.profileCtx == nil {
-		return
-	}
-	if sh.profileEmailSaving.Peek() {
-		return
-	}
-	value := strings.TrimSpace(sh.profileEmailDraft.Peek())
-	if value == "" {
-		return
-	}
-	if !emailPattern.MatchString(value) {
-		sh.profileEmailErr.Set(profileEmailInvalid)
-		return
-	}
-	if cur := strings.TrimSpace(sh.profile.Peek().email); cur != "" && strings.EqualFold(value, cur) {
-		sh.profileEmailErr.Set(profileEmailSame)
-		return
-	}
-	sh.profileEmailSaving.Set(true)
-	sh.profileEmailErr.Set("")
-	seq := sh.profileSeq
-	c := sh.profileCtx
-	svc := sh.authSvc
-	go func() {
-		status, code, err := changeEmail(svc, value)
-		c.Post(func() {
-			sh.profileEmailSaving.Set(false)
-			if seq != sh.profileSeq {
-				return
-			}
-			switch {
-			case err == nil:
-				sh.profileEmailEditing.Set(false)
-				sh.profileEmailDraft.Set("")
-				sh.profileEmailErr.Set("")
-				sh.profileEmailNotice.Set(profileEmailSuccess)
-			case code == "EMAIL_ALREADY_IN_USE":
-				sh.profileEmailErr.Set(strings.ReplaceAll(profileEmailInUse, profileEmailInUseToken, value))
-			case code == "EMAIL_NOT_ALLOWED":
-				sh.profileEmailErr.Set(profileEmailNotAllowed)
-			case status == http.StatusTooManyRequests:
-				sh.profileEmailErr.Set(profileEmailTooMany)
-			default:
-				sh.profileEmailErr.Set(profileEmailFailed)
 			}
 		})
 	}()
@@ -579,46 +512,4 @@ func updateInterests(svc *auth.Service, interests []string) error {
 		trpc.WithTokenSource(svc))
 	_, err := client.Call(ctx, "user.updateInterests", interests)
 	return err
-}
-
-// changeEmail posts a new address to the server's better-auth change-email
-// endpoint, as LobeHub's EmailRow does; the server sends a verification link
-// to the new address. It returns the HTTP status and the error code the
-// endpoint answered with (0 for no answer).
-func changeEmail(svc *auth.Service, newEmail string) (status int, code string, err error) {
-	ctx, cancel := context.WithTimeout(context.Background(), profileTimeout)
-	defer cancel()
-	token, err := svc.AccessToken(ctx)
-	if err != nil {
-		return 0, "", err
-	}
-	payload, err := json.Marshal(map[string]string{
-		"callbackURL": "/settings/profile",
-		"newEmail":    newEmail,
-	})
-	if err != nil {
-		return 0, "", err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		svc.ServerURL()+"/api/auth/change-email", bytes.NewReader(payload))
-	if err != nil {
-		return 0, "", err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := (&http.Client{Timeout: profileTimeout}).Do(req)
-	if err != nil {
-		return 0, "", err
-	}
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	var answer struct {
-		Code   string `json:"code"`
-		Status bool   `json:"status"`
-	}
-	_ = json.Unmarshal(body, &answer)
-	if resp.StatusCode >= http.StatusBadRequest {
-		return resp.StatusCode, answer.Code, fmt.Errorf("change email answered HTTP %d", resp.StatusCode)
-	}
-	return resp.StatusCode, "", nil
 }

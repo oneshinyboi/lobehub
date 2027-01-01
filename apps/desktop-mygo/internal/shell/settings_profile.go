@@ -27,19 +27,7 @@ const (
 	profileUsernameFailed      = "Failed to update username, please try again later"
 	profileSaveFailed          = "Changes could not be saved"
 
-	profileEmailPlaceholder = "new-email@example.com"
-	profileUpdateEmail      = "Update email"
-	profileEmailInvalid     = "Please enter a valid email address"
-	profileEmailSame        = "This is already your current email. Enter a different address."
-	profileEmailSuccess     = "Verification email sent. Please check your new email inbox."
-	profileEmailFailed      = "Could not update your email. Check your network connection and try again."
-	profileEmailTooMany     = "Too many email change attempts. Please wait a while and try again."
-	profileEmailNotAllowed  = "This email isn't allowed on this site. Use an address your administrator permits."
-	profileEmailInUse       = "{{email}} is already used by another account. Enter a different email, or if that account is also yours, sign in to it and change its email first, then come back and try again."
-	profileEmailInUseToken  = "{{email}}"
-
-	profileSaveLabel   = "Save"
-	profileCancelLabel = "Cancel"
+	profileUpdateEmail = "Update email"
 
 	interestOtherLabel  = "Other fields"
 	interestPlaceholder = "Enter your interests..."
@@ -152,16 +140,12 @@ var (
 		s.FontSize(12),
 		s.TextColor(s.Palette.Danger),
 	)
-	// profileNoticeStyle is the line a sent verification email shows.
-	profileNoticeStyle = s.Of(
-		s.FontSize(12),
-		s.TextColor(s.Palette.Success),
-	)
 	// profileLinkButtonStyle is a text-like action at the row's end ("Update
 	// email").
 	profileLinkButtonStyle = s.Of(
 		s.Direction(s.Horizontal),
 		s.Align(s.Center),
+		s.Gap(4),
 		s.Padding(4, 6),
 		s.Radius(6),
 		s.NoShrink(true),
@@ -171,6 +155,13 @@ var (
 	// profileLinkTextStyle is the link button's text.
 	profileLinkTextStyle = s.Of(
 		s.FontSize(13),
+		s.TextColor(s.Palette.Text),
+	)
+	// profileLinkIconStyle is the external-link icon after the link's text.
+	profileLinkIconStyle = s.Of(
+		s.Width(14),
+		s.Height(14),
+		s.NoShrink(true),
 		s.TextColor(s.Palette.Text),
 	)
 	// profileInterestsColumnStyle stacks the interest chips over the custom
@@ -473,51 +464,46 @@ func (sh *Shell) otherInterestChipView() {
 	})
 }
 
-// profileEmailRowView is the Email row: the current address with the
-// "Update email" action, which opens the change-email field with its Save
-// and Cancel.
+// profileEmailWebPath is the web app's profile page, the page the Email
+// row's "Update email" link opens: desktop OIDC and Better Auth sessions are
+// not bridged, so the address is changed on the web app, as LobeHub's
+// desktop Email row has it.
+const profileEmailWebPath = "/settings/profile"
+
+// profileEmailRowView is the Email row as LobeHub's desktop Email row draws
+// it: the current address and the "Update email" link with the
+// external-link icon. The link opens the web app's profile page in the
+// system browser — there is no in-app change-email form, since the web
+// change-email endpoint needs a Better Auth session the desktop token cannot
+// give.
 func (sh *Shell) profileEmailRowView() {
 	sh.profileRow(profileEmailRow, func() {
-		ui.Show(func() bool { return sh.profileEmailEditing.Get() }, func() {
-			ui.Column().Style(profileFieldColumnStyle).Children(func() {
-				in := ui.TextInput(sh.profileEmailDraft)
-				in.Key("profile-email")
-				in.Label(profileEmailPlaceholder)
-				in.Placeholder(profileEmailPlaceholder)
-				in.Style(profileInputStyle)
-				in.Disabled(func() bool { return sh.profileEmailSaving.Get() })
-				in.OnSubmit(sh.saveEmail)
-				ui.Show(func() bool { return sh.profileEmailErr.Get() != "" }, func() {
-					ui.Text(func() string { return sh.profileEmailErr.Get() }).
-						Key("profile-email-error").
-						Style(profileErrorStyle)
-				})
-			})
-			ui.Spacer()
-			ui.Button(profileCancelLabel).Key("profile-email-cancel").OnClick(sh.cancelEmailEdit)
-			save := ui.PrimaryButton(profileSaveLabel)
-			save.Key("profile-email-save")
-			save.Disabled(func() bool { return sh.profileEmailSaving.Get() })
-			save.OnClick(sh.saveEmail)
-		}, func() {
-			ui.Column().Style(profileFieldColumnStyle).Children(func() {
-				ui.Text(func() string { return profileEmailText(sh.profile.Get().email) }).
-					Key("profile-email-address").
-					Style(profileValueStyle)
-				ui.Show(func() bool { return sh.profileEmailNotice.Get() != "" }, func() {
-					ui.Text(func() string { return sh.profileEmailNotice.Get() }).
-						Key("profile-email-notice").
-						Style(profileNoticeStyle)
-				})
-			})
-			ui.Spacer()
-			update := ui.ButtonBase().Key("profile-update-email").Label(profileUpdateEmail).Style(profileLinkButtonStyle)
-			update.OnClick(sh.startEmailEdit)
-			update.Children(func() {
-				ui.Text(profileUpdateEmail).Style(profileLinkTextStyle)
-			})
+		ui.Text(func() string { return profileEmailText(sh.profile.Get().email) }).
+			Key("profile-email-address").
+			Style(profileValueStyle)
+		ui.Spacer()
+		link := ui.ButtonBase().Key("profile-update-email").Label(profileUpdateEmail)
+		link.Style(profileLinkButtonStyle)
+		link.OnClick(sh.openProfileEmailPage)
+		link.Children(func() {
+			ui.Text(profileUpdateEmail).Style(profileLinkTextStyle)
+			ui.Icon(externalLinkIcon).Style(profileLinkIconStyle)
 		})
 	})
+}
+
+// openProfileEmailPage opens the web app's profile page — the signed-in
+// server's /settings/profile — in the system browser, as LobeHub's desktop
+// Electron app opens it.
+func (sh *Shell) openProfileEmailPage() {
+	if sh.serverURL == nil {
+		return
+	}
+	server := strings.TrimRight(sh.serverURL.Peek(), "/")
+	if server == "" {
+		return
+	}
+	_ = sh.openExternalURL(server + profileEmailWebPath)
 }
 
 // profileHasEmail reports, for a binding, whether the Email row shows: as
@@ -604,27 +590,6 @@ func (sh *Shell) removeInterest(value string) {
 		}
 	}
 	sh.saveInterests(next)
-}
-
-// startEmailEdit opens the change-email field, empty.
-func (sh *Shell) startEmailEdit() {
-	if sh.profileEmailEditing == nil {
-		return
-	}
-	sh.profileEmailEditing.Set(true)
-	sh.profileEmailDraft.Set("")
-	sh.profileEmailErr.Set("")
-	sh.profileEmailNotice.Set("")
-}
-
-// cancelEmailEdit closes the change-email field without saving.
-func (sh *Shell) cancelEmailEdit() {
-	if sh.profileEmailEditing == nil {
-		return
-	}
-	sh.profileEmailEditing.Set(false)
-	sh.profileEmailDraft.Set("")
-	sh.profileEmailErr.Set("")
 }
 
 // isInterestAreaKey reports whether value is one of LobeHub's interest area

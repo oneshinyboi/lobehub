@@ -288,8 +288,8 @@ type Server struct {
 	// creds.go.
 	creds *credsControls
 
-	// prof holds the Profile page's controls — the profile update, the user
-	// state's interests and the change-email request — in profile.go.
+	// prof holds the Profile page's controls — the profile update and the
+	// user state's interests — in profile.go.
 	prof profileControls
 
 	trpcRequests []TRPCRequest
@@ -693,8 +693,6 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveUserMe(w, r)
 	case r.URL.Path == "/api/v1/users/me/profile":
 		s.serveProfileUpdate(w, r)
-	case r.URL.Path == "/api/auth/change-email":
-		s.serveChangeEmail(w, r)
 	case r.URL.Path == "/api/v1/chat/translate":
 		s.serveTranslate(w, r)
 	case r.URL.Path == "/api/v1/files":

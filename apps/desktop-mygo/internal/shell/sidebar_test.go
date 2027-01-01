@@ -176,8 +176,8 @@ func TestShellSidebarHeader(t *testing.T) {
 	// signed in, its Profile tab first — and closes the menu.
 	f.tt.ClickAt(menuSettings.Bounds.Center())
 	f.tt.Frame()
-	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "My account" {
-		t.Errorf("headings after choosing Settings = %q, want [My account]", hs)
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Profile" {
+		t.Errorf("headings after choosing Settings = %q, want [Profile]", hs)
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleMenuItem, "Sign out"); ok {
 		t.Errorf("workspace menu still open after choosing Settings")
@@ -712,7 +712,7 @@ func TestShellSidebarFooter(t *testing.T) {
 	f.tt.ClickAt(settings.Bounds.Center())
 	eventually(t, f.tt, "the Settings section from the footer", func() bool {
 		hs := headings(f.tt)
-		return len(hs) == 1 && hs[0] == "My account"
+		return len(hs) == 1 && hs[0] == "Profile"
 	})
 
 	// The Help entry opens the account menu: Settings and Sign out.

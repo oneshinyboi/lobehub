@@ -20,13 +20,16 @@ const settingsSidebarWidth = SidebarWidth
 const settingsTabProfile = "profile"
 
 // The settings surface's copy, from the setting locale's group.* and tab.*
-// keys, the auth locale's tab.profile and the settings search's strings.
+// keys, the auth locale's tab.profile (the sidebar row, "My account") and
+// profile.title (the page heading, "Profile"), and the settings search's
+// strings.
 const (
 	settingsTitle              = "Settings"
 	settingsHomeLabel          = "Home"
 	settingsSearchLabel        = "Search settings"
 	settingsSearchPlaceholder  = "Search settings..."
 	settingsProfileLabel       = "My account"
+	settingsProfileTitle       = "Profile"
 	settingsSignedInPrefix     = "Signed in to "
 	settingsGroupAccount       = "Account"
 	settingsGroupAgent         = "Agent"
@@ -106,10 +109,10 @@ func settingsGroups() []settingsGroup {
 			key:   "data",
 			title: settingsGroupData,
 			tabs: []settingsTab{
-				{key: "stats", label: "Analytics", icon: chartColumnBigIcon},
+				{key: "stats", label: "Statistics", icon: chartColumnBigIcon},
 				{key: "storage", label: "Storage", icon: databaseIcon},
 				{key: "trash", label: "Trash", icon: trash2Icon},
-				{key: "apikey", label: "API keys", icon: keyIcon},
+				{key: "apikey", label: "API key", icon: keyIcon},
 			},
 		},
 		{
@@ -307,11 +310,6 @@ func (sh *Shell) initSettings() {
 	sh.profileInterestsErr = ui.NewSignal("")
 	sh.profileInterestDraft = ui.NewSignal("")
 	sh.profileInterestInput = ui.NewSignal(false)
-	sh.profileEmailEditing = ui.NewSignal(false)
-	sh.profileEmailDraft = ui.NewSignal("")
-	sh.profileEmailSaving = ui.NewSignal(false)
-	sh.profileEmailErr = ui.NewSignal("")
-	sh.profileEmailNotice = ui.NewSignal("")
 }
 
 // resetSettingsState forgets the settings surface's in-memory state — the
@@ -500,20 +498,21 @@ func (sh *Shell) settingsPageView() {
 	})
 }
 
-// settingsPageTitle returns the selected tab's heading for a binding: "My
-// account" for the Profile tab, the tab's label for any other.
+// settingsPageTitle returns the selected tab's heading for a binding: the
+// auth locale's profile.title, "Profile", for the Profile tab — under its
+// "My account" sidebar row — and the tab's label for any other.
 func (sh *Shell) settingsPageTitle() string {
 	if sh.settingsTab == nil {
-		return settingsProfileLabel
+		return settingsProfileTitle
 	}
 	key := sh.settingsTab.Get()
 	if key == settingsTabProfile {
-		return settingsProfileLabel
+		return settingsProfileTitle
 	}
 	if tab, ok := settingsTabByKey(key); ok {
 		return tab.label
 	}
-	return settingsProfileLabel
+	return settingsProfileTitle
 }
 
 // settingsProfileRowLabel returns the Profile row's label for a binding: the

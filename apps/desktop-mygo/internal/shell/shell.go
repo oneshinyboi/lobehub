@@ -9,6 +9,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -168,15 +169,10 @@ type Shell struct {
 	profileInterestsSeq  int
 	profileInterestDraft *ui.Signal[string]
 	profileInterestInput *ui.Signal[bool]
-	// profileEmailEditing is whether the Email row shows its change-email
-	// field, profileEmailDraft that field's text, profileEmailSaving whether
-	// the change request is in flight, profileEmailErr the line under the
-	// field and profileEmailNotice the line a sent verification email shows.
-	profileEmailEditing *ui.Signal[bool]
-	profileEmailDraft   *ui.Signal[string]
-	profileEmailSaving  *ui.Signal[bool]
-	profileEmailErr     *ui.Signal[string]
-	profileEmailNotice  *ui.Signal[string]
+	// openExternal opens an external link in the system browser — the Email
+	// row's "Update email" opens the web app's profile page there. nil is
+	// mygo.Shell.OpenExternal; SetOpenExternal replaces it.
+	openExternal func(string) error
 
 	// interestsSeq drops an interests answer (user.getUserState) the
 	// sign-in state moved under.
@@ -477,6 +473,22 @@ func New() *Shell {
 	sh.initAgents()
 	sh.initSettings()
 	return sh
+}
+
+// SetOpenExternal replaces how the shell opens an external link in the
+// system browser: nil restores mygo.Shell.OpenExternal, as the sign-in flow
+// opens its authorization page. Tests hand in a recorder.
+func (sh *Shell) SetOpenExternal(fn func(string) error) {
+	sh.openExternal = fn
+}
+
+// openExternalURL hands u to the system browser — mygo.Shell.OpenExternal
+// unless SetOpenExternal replaced it — and returns its error.
+func (sh *Shell) openExternalURL(u string) error {
+	if sh.openExternal != nil {
+		return sh.openExternal(u)
+	}
+	return mygo.Shell.OpenExternal(u)
 }
 
 // Close stops the shell's background work: a reply in flight is cancelled

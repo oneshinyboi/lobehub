@@ -93,7 +93,7 @@ Hotkeys, Notifications, Memory), **Agent** (Provider, Service model, Skills,
 Tools, Labels),
 **Runtime** (Devices, Subscription accounts, Environments & vault),
 **Connections** (MCP servers, Automations, Webhooks), **Data & developer**
-(Analytics, Storage, Trash, API keys) and **System & developer** (Proxy,
+(Statistics, Storage, Trash, API key) and **System & developer** (Proxy,
 System tools, Diagnostics & debugging, OAuth apps, Labs, About). Each row
 shows its Lucide icon (the rows that lead out of settings, Skills and MCP
 servers, also carry LobeHub's outbound cue), the active row is highlighted
@@ -107,9 +107,10 @@ case-insensitively; a search matching no row shows LobeHub's
 every row.
 
 The **content pane** heads the selected tab with its title. Only the
-**Profile** tab has a page in this slice — heading `My account`, the
-**Account** group card — and every other tab shows its heading alone (their
-pages are follow-ups). The Profile page shows the signed-in user's profile
+**Profile** tab has a page in this slice — heading `Profile` (auth
+`profile.title`) under the sidebar's `My account` row (auth `tab.profile`),
+the **Account** group card — and every other tab shows its heading alone
+(their pages are follow-ups). The Profile page shows the signed-in user's profile
 in LobeHub's rows, loaded from `GET /api/v1/users/me` (and the interests
 from the user state's `interests`, `user.getUserState`, as the REST profile
 carries none) when Settings opens:
@@ -132,11 +133,12 @@ carries none) when Settings opens:
   fields** opening the custom tag field. Clicking a chip or adding a tag
   saves the list with the `user.updateInterests` mutation, LobeHub's own
   call.
-- **Email address** — the current address and **Update email**, which opens
-  the change-email field (placeholder `new-email@example.com`) with **Save**
-  and **Cancel**; Save posts `{newEmail, callbackURL}` to the server's
-  `/api/auth/change-email` endpoint as LobeHub's row does and reports the
-  verification-email notice or the endpoint's refusal.
+- **Email address** — the current address and **Update email** as LobeHub's
+  desktop row draws it: a link with the external-link icon that opens the
+  web app's profile page, `<server>/settings/profile`, in the system
+  browser. Desktop OIDC sessions are not bridged to Better Auth sessions, so
+  the address is changed on the web page; there is no in-app change-email
+  form.
 
 The avatar upload, the password row, the SSO providers row and the Composio
 authorizations row are not in this slice.
