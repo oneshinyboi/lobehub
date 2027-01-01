@@ -49,6 +49,7 @@ func NewWithAuth(svc *auth.Service) *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID), authSvc: svc}
 	sh.initChrome()
 	sh.initSidebar()
+	sh.initHome()
 	sh.initChat(svc)
 	if svc != nil {
 		st := svc.State()
@@ -62,9 +63,11 @@ func NewWithAuth(svc *auth.Service) *Shell {
 
 // bindAuth connects the view to the auth service: state changes are posted
 // to the window's main thread, where the signals are written. It runs once,
-// when the view is made.
+// when the view is made; the view's context is kept for the user profile
+// request the Home greeting's name comes from.
 func (sh *Shell) bindAuth() {
 	c := ui.Current()
+	sh.profileCtx = c
 	unsubscribe := sh.authSvc.Subscribe(func(auth.State) {
 		c.Post(func() { sh.applyAuth(sh.authSvc.State()) })
 	})
@@ -75,21 +78,32 @@ func (sh *Shell) bindAuth() {
 // applyAuth mirrors a service state into the view's signals. It runs on the
 // main thread, from a handler or a posted callback.
 func (sh *Shell) applyAuth(st auth.State) {
+	wasSignedIn := sh.profilePhase == auth.SignedIn
+	sh.profilePhase = st.Phase
 	sh.phase.Set(st.Phase)
 	sh.serverURL.Set(st.ServerURL)
 	sh.authError.Set(st.Error)
 	if sh.serverInput.Peek() == "" || st.Phase == auth.SignedIn {
 		sh.serverInput.Set(st.ServerURL)
 	}
+	// Signing in reads the user's display name for the Home greeting;
+	// signing out forgets it again.
+	if st.Phase == auth.SignedIn && !wasSignedIn {
+		sh.loadUserProfile()
+	}
+	if st.Phase != auth.SignedIn {
+		sh.clearUserProfile()
+	}
 	// Signing out clears the open chat, every agent's model override, the
-	// chats' composer uploads (in memory only), every agent's tabs and the
-	// sidebar's starred and recent agents: no chat, tab or group while signed
-	// out.
+	// chats' composer uploads (in memory only), every agent's tabs, the
+	// Home prompt and its chosen agent, and the sidebar's starred and recent
+	// agents: no chat, tab or group while signed out.
 	if st.Phase != auth.SignedIn {
 		sh.clearChatModelChoices()
 		sh.closeChat()
 		sh.clearChatTabs()
 		sh.resetChatUploads()
+		sh.resetHomeState()
 		sh.resetSidebarState()
 	}
 }

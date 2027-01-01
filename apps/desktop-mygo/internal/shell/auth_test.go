@@ -125,11 +125,9 @@ func eventually(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 // and the Sign in button.
 func TestShellSignedOutShowsServerURLAndSignIn(t *testing.T) {
 	f := newAuthFixture(t)
-	// The sign-in area belongs to Settings: other sections keep their
-	// placeholder.
-	if !f.tt.HasExactText("Chats placeholder") {
-		t.Errorf("Chats placeholder missing; texts %q", f.tt.Texts())
-	}
+	// The sign-in area belongs to Settings: the Chats section keeps the Home
+	// surface, the other sections their placeholder.
+	assertHomeSection(t, f.tt)
 	f.openSettings(t)
 	if !f.tt.HasExactText("Settings") {
 		t.Errorf("Settings heading missing; texts %q", f.tt.Texts())

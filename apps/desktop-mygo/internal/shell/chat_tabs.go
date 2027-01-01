@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/agents"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 )
 
@@ -297,6 +298,29 @@ func (sh *Shell) openNewChatTab() {
 	sh.showNewChatView(sh.chatAgentId)
 	st.active = chatTabNewID
 	sh.publishTabs(sh.chatAgentId)
+}
+
+// openChatOnNewTab opens agent a's chat on a new conversation for the Home
+// prompt: it initializes the chat as openChat does, without selecting a saved
+// conversation the agent's active tab had open — no conversation loads, so
+// nothing a save of the new chat could take for the previous conversation's
+// state comes back — then adds the New chat tab when the agent has none,
+// shows the new-chat view and makes the New chat tab active, as clicking the
+// tab strip's + button does. It reports whether the shell has a chat to open.
+func (sh *Shell) openChatOnNewTab(a agents.Agent) bool {
+	if !sh.openAgentChat(a) {
+		return false
+	}
+	if sh.chatTabs != nil {
+		st := sh.tabState(a.Id)
+		if _, ok := findChatTab(st, chatTabNewID); !ok {
+			st.tabs = append(st.tabs, chatTab{id: chatTabNewID, title: chatTabNewTitle})
+		}
+		sh.showNewChatView(a.Id)
+		st.active = chatTabNewID
+		sh.publishTabs(a.Id)
+	}
+	return true
 }
 
 // showNewChatView switches the chat view to the open agent's unsaved new

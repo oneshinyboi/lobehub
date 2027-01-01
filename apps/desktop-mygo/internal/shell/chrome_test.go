@@ -144,7 +144,7 @@ func TestShellTitleBarRow(t *testing.T) {
 	} else if tree.Bounds.Y != bar.H {
 		t.Errorf("sidebar at y=%v, want it under the title bar at y=%v", tree.Bounds.Y, bar.H)
 	}
-	if h := headingBoundsOf(t, tt, "Chats"); h.Y < bar.H {
+	if h := headingBoundsOf(t, tt, guestHomeHeading()); h.Y < bar.H {
 		t.Errorf("content heading at y=%v is not under the title bar at y=%v", h.Y, bar.H)
 	}
 	if u := tt.Untracked(); len(u) > 0 {
@@ -470,7 +470,7 @@ func TestShellChromeZoom(t *testing.T) {
 	if got := chromeButton(t, tt, "100%").Name; got != "100%" {
 		t.Fatalf("zoom level = %q at start, want 100%%", got)
 	}
-	base := headingBoundsOf(t, tt, "Chats")
+	base := headingBoundsOf(t, tt, guestHomeHeading())
 
 	steps := []int{110, 125, 150, 175, 200, 200}
 	for _, want := range steps {
@@ -480,7 +480,7 @@ func TestShellChromeZoom(t *testing.T) {
 		}
 	}
 	// The zoom scaled the window's content: the heading grew with it.
-	if h := headingBoundsOf(t, tt, "Chats"); h.H <= base.H {
+	if h := headingBoundsOf(t, tt, guestHomeHeading()); h.H <= base.H {
 		t.Errorf("heading height %v at 200%% is not larger than %v at 100%%", h.H, base.H)
 	}
 
@@ -489,7 +489,7 @@ func TestShellChromeZoom(t *testing.T) {
 	if got := chromeButton(t, tt, "100%").Name; got != "100%" {
 		t.Fatalf("zoom level after clicking the level = %q, want 100%%", got)
 	}
-	if h := headingBoundsOf(t, tt, "Chats"); h.H != base.H || h.W != base.W || h.X != base.X || h.Y != base.Y {
+	if h := headingBoundsOf(t, tt, guestHomeHeading()); h.H != base.H || h.W != base.W || h.X != base.X || h.Y != base.Y {
 		t.Errorf("heading box %+v after the reset, want %+v at 100%%", h, base)
 	}
 
@@ -501,7 +501,7 @@ func TestShellChromeZoom(t *testing.T) {
 			t.Fatalf("zoom level after Zoom out = %q, want %d%%", got, want)
 		}
 	}
-	if h := headingBoundsOf(t, tt, "Chats"); h.H >= base.H {
+	if h := headingBoundsOf(t, tt, guestHomeHeading()); h.H >= base.H {
 		t.Errorf("heading height %v at 50%% is not smaller than %v at 100%%", h.H, base.H)
 	}
 	// A click on the level resets from 50% too.
@@ -515,7 +515,7 @@ func TestShellChromeZoom(t *testing.T) {
 	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
 		t.Fatalf("zoom level after Zoom in = %q, want 110%%", got)
 	}
-	zoomed := headingBoundsOf(t, tt, "Chats")
+	zoomed := headingBoundsOf(t, tt, guestHomeHeading())
 	if zoomed.H <= base.H {
 		t.Errorf("heading height %v at 110%% is not larger than %v at 100%%", zoomed.H, base.H)
 	}
@@ -526,15 +526,24 @@ func TestShellChromeZoom(t *testing.T) {
 	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
 		t.Errorf("zoom level after switching to Agents = %q, want 110%%", got)
 	}
-	if h := headingBoundsOf(t, tt, "Agents"); h.H != zoomed.H {
-		t.Errorf("heading height %v in Agents at 110%%, want the zoomed %v", h.H, zoomed.H)
+	// The Agents heading is zoomed too: larger at 110% than the same heading
+	// at 100%.
+	agentsZoomed := headingBoundsOf(t, tt, "Agents")
+	clickChromeButton(t, tt, "110%")
+	agentsBase := headingBoundsOf(t, tt, "Agents")
+	if agentsZoomed.H <= agentsBase.H {
+		t.Errorf("Agents heading height %v at 110%% is not larger than %v at 100%%", agentsZoomed.H, agentsBase.H)
+	}
+	clickChromeButton(t, tt, "Zoom in")
+	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
+		t.Fatalf("zoom level after Zoom in again = %q, want 110%%", got)
 	}
 	clickChromeButton(t, tt, "Back")
 	assertSection(t, tt, "Chats")
 	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
 		t.Errorf("zoom level after Back = %q, want 110%%", got)
 	}
-	if h := headingBoundsOf(t, tt, "Chats"); h != zoomed {
+	if h := headingBoundsOf(t, tt, guestHomeHeading()); h != zoomed {
 		t.Errorf("heading box after Back = %+v, want the zoomed %+v", h, zoomed)
 	}
 	if u := tt.Untracked(); len(u) > 0 {
@@ -698,8 +707,8 @@ func TestShellChromeHistoryClosedTab(t *testing.T) {
 		return headingName(f.tt) == "Agents" && f.tt.HasExactText("Writer")
 	})
 	clickChromeButton(t, f.tt, "Back")
-	if got := headingName(f.tt); got != "Chats" {
-		t.Errorf("heading after the last Back = %q, want Chats", got)
+	if got := headingName(f.tt); got != f.sh.homeGreetingPeek() {
+		t.Errorf("heading after the last Back = %q, want the Home greeting %q", got, f.sh.homeGreetingPeek())
 	}
 	if !chromeButton(t, f.tt, "Back").Disabled {
 		t.Errorf("Back enabled at the start of the history")
@@ -784,8 +793,8 @@ func TestShellChromeHistoryClaimedNewTab(t *testing.T) {
 	clickChromeButton(t, f.tt, "Back")
 	eventually(t, f.tt, "the Agents list after Back", func() bool { return headingName(f.tt) == "Agents" })
 	clickChromeButton(t, f.tt, "Back")
-	if got := headingName(f.tt); got != "Chats" {
-		t.Errorf("heading after the last Back = %q, want Chats", got)
+	if got := headingName(f.tt); got != f.sh.homeGreetingPeek() {
+		t.Errorf("heading after the last Back = %q, want the Home greeting %q", got, f.sh.homeGreetingPeek())
 	}
 	if !chromeButton(t, f.tt, "Back").Disabled {
 		t.Errorf("Back enabled at the start of the history")

@@ -5,12 +5,40 @@ import (
 	"image/color"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // labels are the sidebar item labels, in sidebar order.
 var labels = []string{"Chats", "Agents", "Pages", "Library", "Browser", "Settings"}
+
+// guestHomeHeading returns the Home heading of a shell with no signed-in
+// user, the guest greeting for the current hour.
+func guestHomeHeading() string {
+	return homeGreetingText(time.Now().Hour(), "")
+}
+
+// assertHomeSection checks that the shell shows the Home surface in the Chats
+// section: its greeting heading, the prompt field with its Send button and no
+// section placeholder.
+func assertHomeSection(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	if hs := headings(tt); len(hs) != 1 || hs[0] != guestHomeHeading() {
+		t.Errorf("headings %q, want [%q] (the guest Home greeting)", hs, guestHomeHeading())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTextField, "Prompt"); !ok {
+		t.Errorf("Home prompt field missing; texts %q", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "Send"); !ok {
+		t.Errorf("Home Send button missing; texts %q", tt.Texts())
+	}
+	for _, want := range labels {
+		if placeholder := want + " placeholder"; tt.HasExactText(placeholder) {
+			t.Errorf("section placeholder %q shown on Home; texts %q", placeholder, tt.Texts())
+		}
+	}
+}
 
 func newTester(t *testing.T) *ui.Tester {
 	t.Helper()
@@ -76,12 +104,12 @@ func TestShellShowsSidebar(t *testing.T) {
 	if !ok {
 		t.Fatalf("no box for brand %q", Brand)
 	}
-	placeholderBox, ok := tt.Find("Chats placeholder")
+	headingBox, ok := tt.Find(guestHomeHeading())
 	if !ok {
-		t.Fatalf("no box for the placeholder; texts %q", tt.Texts())
+		t.Fatalf("no box for the Home heading; texts %q", tt.Texts())
 	}
-	if brandBox.X >= placeholderBox.X {
-		t.Errorf("brand at x=%v is not left of the placeholder at x=%v", brandBox.X, placeholderBox.X)
+	if brandBox.X >= headingBox.X {
+		t.Errorf("brand at x=%v is not left of the Home heading at x=%v", brandBox.X, headingBox.X)
 	}
 }
 
@@ -103,17 +131,21 @@ func TestShellSwitchesSections(t *testing.T) {
 }
 
 // assertSection checks that the shell shows label as its selected section:
-// a single header naming it, its placeholder and no other section's, and its
-// sidebar item selected.
+// the Chats section's Home surface, or a single header naming the section,
+// its placeholder and no other section's, and its sidebar item selected.
 func assertSection(t *testing.T, tt *ui.Tester, label string) {
 	t.Helper()
-	if hs := headings(tt); len(hs) != 1 || hs[0] != label {
-		t.Errorf("headings %q, want [%q]", hs, label)
-	}
-	for _, want := range labels {
-		placeholder := want + " placeholder"
-		if got, expect := tt.HasExactText(placeholder), want == label; got != expect {
-			t.Errorf("section %q: placeholder %q shown=%v, want %v; texts %q", label, placeholder, got, expect, tt.Texts())
+	if label == "Chats" {
+		assertHomeSection(t, tt)
+	} else {
+		if hs := headings(tt); len(hs) != 1 || hs[0] != label {
+			t.Errorf("headings %q, want [%q]", hs, label)
+		}
+		for _, want := range labels {
+			placeholder := want + " placeholder"
+			if got, expect := tt.HasExactText(placeholder), want == label; got != expect {
+				t.Errorf("section %q: placeholder %q shown=%v, want %v; texts %q", label, placeholder, got, expect, tt.Texts())
+			}
 		}
 	}
 	if sel := selectedItems(tt); len(sel) != 1 || sel[0] != label {
@@ -144,7 +176,7 @@ func TestShellFollowsSystemAppearance(t *testing.T) {
 	if got := tt.Image().RGBAAt(1276, 796); !isLight(got) {
 		t.Errorf("content background %v in the light appearance, want light", got)
 	}
-	if min := minChannelSum(tt.Image(), headingBounds(t, tt, "Chats")); min > 384 {
+	if min := minChannelSum(tt.Image(), headingBounds(t, tt, guestHomeHeading())); min > 384 {
 		t.Errorf("header text is not dark on the light background (darkest pixel sum %d)", min)
 	}
 
@@ -155,7 +187,7 @@ func TestShellFollowsSystemAppearance(t *testing.T) {
 	if got := tt.Image().RGBAAt(1276, 796); isLight(got) {
 		t.Errorf("content background %v in the dark appearance, want dark", got)
 	}
-	if max := maxChannelSum(tt.Image(), headingBounds(t, tt, "Chats")); max < 384 {
+	if max := maxChannelSum(tt.Image(), headingBounds(t, tt, guestHomeHeading())); max < 384 {
 		t.Errorf("header text is not light on the dark background (lightest pixel sum %d)", max)
 	}
 

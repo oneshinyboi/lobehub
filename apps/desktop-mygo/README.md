@@ -8,8 +8,9 @@ section.
 This is the programme's foundation slice: one native window titled `LobeHub`
 (1280×800 by default, no smaller than 960×600) showing the desktop shell — a
 left sidebar with the brand and the **Chats**, **Agents**, **Pages**,
-**Library**, **Browser** and **Settings** items, a header naming the selected
-section, and that section's content. Colours come from the window theme's
+**Library**, **Browser** and **Settings** items, the selected section's
+content (LobeHub's Home surface in **Chats**, a header naming any other
+section), and the title bar's controls. Colours come from the window theme's
 palette, so the shell follows the system light and dark appearance through
 MyGo's default themes.
 
@@ -129,6 +130,53 @@ The **footer** at the bottom of the sidebar carries the **Help** (`?`) and
 shows the Settings section; the Settings section's own Sign out keeps working.
 Being outside the scrolling section list, the footer stays reachable without
 scrolling it.
+
+## Home (Chats)
+
+The **Chats** section is LobeHub's Home screen, the way the web app's home
+route and its Home components draw it: a greeting heading over a prompt
+composer in the middle of the content area, on the measure LobeHub gives the
+pair (max 760 px), with the starter suggestions under it. The section's
+generic header is gone: the greeting is the page's heading.
+
+The greeting follows LobeHub's greeting for the time of day — `Good morning.`
+before noon, `Good afternoon.` before six, `Good evening.` otherwise — and
+carries the signed-in user's name (`Good morning, Diamond.`) once the user
+profile answered it through `GET /api/v1/users/me` (full name, else username,
+else email). Signed out, or while the profile has no name, the greeting stays
+the guest form. A failed profile request leaves the guest form and nothing
+else.
+
+While signed in with agents loaded, the **Home agent** selector sits above the
+greeting: the agent the prompt goes to, its avatar and title, opening a popup
+that lists the loaded agents. The home agent defaults to the first agent the
+server listed (LobeHub's home addresses its inbox agent by default).
+
+The composer is the prompt field named **Prompt** — placeholder `Ask, create,
+or start a task` — with a round **Send** button (Lucide's arrow up) at the
+card's end. Send is enabled while the prompt has text and a signed-in home
+agent names a provider and a model; it stays disabled while signed out, while
+no agent is loaded, and for an agent that names none — the card then notes `No
+model configured`. Enter sends, Shift+Enter adds a newline and Cmd+Enter
+submits too.
+
+Sending is the chat composer's send: the prompt leaves the field, the home
+agent's new chat opens in the **Agents** section (`New chat` tab active, the
+agent's title as the heading), the user message shows and the request goes to
+`/webapi/chat/<provider>`; the first send creates the conversation with
+`topic.createTopic` (title from the prompt), saves the user message with
+`message.createMessage`, streams the reply and saves it when it completes, and
+claims the new chat tab as the created conversation's tab. Back on the title
+bar returns to the Home surface, Forward returns to the conversation. A
+prompt with no agent to answer it (signed out, no agents loaded, an agent
+without a model) stays in the field.
+
+Under the composer are LobeHub's three starter suggestions — **Summarize
+something**, **Make a plan**, **Research a topic**, with their description
+lines under `Start with an idea` / `Choose a starting point or write your own
+request.` — as LobeHub shows them while the user has no recent topics.
+Clicking one puts its prompt in the composer and gives it the focus without
+sending.
 
 ## Chat
 

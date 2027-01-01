@@ -332,8 +332,20 @@ func (sh *Shell) headerLabel() string {
 // F-052 composer holding the agent's new-chat draft, and the header names
 // the agent's Title.
 func (sh *Shell) openChat(a agents.Agent) {
-	if sh.chatSvc == nil || sh.chatOpen == nil {
+	if !sh.openAgentChat(a) {
 		return
+	}
+	sh.restoreAgentTabs(a.Id)
+}
+
+// openAgentChat opens the agent a's chat — its state reset, its conversations
+// loading and the composer holding its new-chat draft — without showing any
+// of its open tabs: openChat restores those onto it, while the Home prompt
+// opens the Agent's New chat tab over them instead. It reports whether the
+// shell has a chat to open.
+func (sh *Shell) openAgentChat(a agents.Agent) bool {
+	if sh.chatSvc == nil || sh.chatOpen == nil {
+		return false
 	}
 	sh.storeComposerDraft()
 	sh.cancelChatStream()
@@ -368,7 +380,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	if sh.hist != nil {
 		sh.hist.LoadTopics(a.Id)
 	}
-	sh.restoreAgentTabs(a.Id)
+	return true
 }
 
 // closeChat closes the open chat, saving the composer's draft under the

@@ -36,6 +36,14 @@ type Workspace struct {
 	Name string
 }
 
+// User is the signed-in user GET /api/v1/users/me answers with: the Home
+// greeting shows its FullName, else Username, else Email when set.
+type User struct {
+	FullName string
+	Username string
+	Email    string
+}
+
 // Agent is an agent the agent list answers with; a nil field sends no
 // value for it.
 type Agent struct {
@@ -142,6 +150,13 @@ type Server struct {
 
 	workspaces []Workspace
 	agents     []Agent
+
+	// user is the answer of GET /api/v1/users/me; nil sends a user with no
+	// name. failUserMe, when non-zero, is the HTTP status that endpoint
+	// answers with failUserMeMessage.
+	user              *User
+	failUserMe        int
+	failUserMeMessage string
 
 	// failWorkspaces and failAgents, when non-zero, are the HTTP status the
 	// endpoint answers with failWorkspacesMessage / failAgentsMessage.
@@ -308,6 +323,21 @@ func (s *Server) SetWorkspaces(ws ...Workspace) {
 func (s *Server) SetAgents(as ...Agent) {
 	s.mu.Lock()
 	s.agents = append([]Agent(nil), as...)
+	s.mu.Unlock()
+}
+
+// SetUser sets the user GET /api/v1/users/me answers with.
+func (s *Server) SetUser(u User) {
+	s.mu.Lock()
+	s.user = &u
+	s.mu.Unlock()
+}
+
+// FailUserMe makes GET /api/v1/users/me answer status with message; status 0
+// makes it succeed again.
+func (s *Server) FailUserMe(status int, message string) {
+	s.mu.Lock()
+	s.failUserMe, s.failUserMeMessage = status, message
 	s.mu.Unlock()
 }
 
@@ -625,6 +655,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveList(w, r, false)
 	case r.URL.Path == "/api/v1/agents":
 		s.serveList(w, r, true)
+	case r.URL.Path == "/api/v1/users/me":
+		s.serveUserMe(w, r)
 	case r.URL.Path == "/api/v1/chat/translate":
 		s.serveTranslate(w, r)
 	case r.URL.Path == "/api/v1/files":
@@ -1105,6 +1137,52 @@ func (s *Server) serveList(w http.ResponseWriter, r *http.Request, agents bool) 
 			"hasMore":    false,
 			"nextCursor": nil,
 			"total":      len(items),
+		},
+	})
+}
+
+// serveUserMe answers GET /api/v1/users/me with the configured user, the
+// profile the Home greeting reads its display name from. It is not counted
+// among the list requests: the shell reads it beside the session's own load.
+func (s *Server) serveUserMe(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	user := User{}
+	if s.user != nil {
+		user = *s.user
+	}
+	require := s.requireToken
+	fail, failMessage := s.failUserMe, s.failUserMeMessage
+	s.mu.Unlock()
+	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
+		writeAPIError(w, http.StatusUnauthorized, "unauthorized", "the access token was refused")
+		return
+	}
+	if fail != 0 {
+		writeAPIError(w, fail, "internal_error", failMessage)
+		return
+	}
+	optional := func(v string) any {
+		if v == "" {
+			return nil
+		}
+		return v
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"success":   true,
+		"timestamp": stamp,
+		"data": map[string]any{
+			"id":          "user-1",
+			"avatar":      nil,
+			"createdAt":   stamp,
+			"email":       optional(user.Email),
+			"firstName":   nil,
+			"fullName":    optional(user.FullName),
+			"isOnboarded": true,
+			"lastName":    nil,
+			"phone":       nil,
+			"roles":       []any{},
+			"updatedAt":   stamp,
+			"username":    optional(user.Username),
 		},
 	})
 }

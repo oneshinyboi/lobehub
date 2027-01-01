@@ -445,9 +445,7 @@ func TestShellBrowserKeepsPageAcrossSections(t *testing.T) {
 	if got := f.tt.WebViewAt(viewPoint); got != nil {
 		t.Errorf("web view still shown in Chats: %v", got)
 	}
-	if !f.tt.HasExactText("Chats placeholder") {
-		t.Errorf("Chats placeholder missing; texts %q", f.tt.Texts())
-	}
+	assertHomeSection(t, f.tt)
 	if got := f.page.URL(); got != "https://example.com/start" {
 		t.Errorf("page URL = %q after switching sections, want it kept", got)
 	}

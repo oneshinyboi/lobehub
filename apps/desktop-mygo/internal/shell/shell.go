@@ -41,9 +41,11 @@ type Section struct {
 
 // Sections are the shell's sections, in sidebar order, each with LobeHub's
 // icon: Home for Chats, Bot for Agents, FilePen for Pages, LibraryBig for
-// Library, Globe for Browser and Settings for Settings.
+// Library, Globe for Browser and Settings for Settings. Placeholder is the
+// placeholder text of a section with no surface yet: the Chats section shows
+// the Home surface (homeSection) instead.
 var Sections = []Section{
-	{ID: "chats", Label: "Chats", Placeholder: "Chats placeholder", Icon: homeIcon},
+	{ID: "chats", Label: "Chats", Icon: homeIcon},
 	{ID: "agents", Label: "Agents", Placeholder: "Agents placeholder", Icon: botIcon},
 	{ID: "pages", Label: "Pages", Placeholder: "Pages placeholder", Icon: pageIcon},
 	{ID: "library", Label: "Library", Placeholder: "Library placeholder", Icon: libraryIcon},
@@ -112,6 +114,24 @@ type Shell struct {
 	serverURL   *ui.Signal[string]
 	authError   *ui.Signal[string]
 	serverInput *ui.Signal[string]
+
+	// homeInput is the Home composer's prompt text and homeComposer its
+	// TextArea, which a starter suggestion gives the focus. homeAgentID is
+	// the agent the Home prompt goes to ("" for the first loaded agent),
+	// homeAgentOpen is whether the Home agent selector's popup shows, and
+	// userName is the signed-in user's display name for the Home greeting
+	// ("" while signed out or unknown), loaded from GET /api/v1/users/me.
+	// profileCtx is the view's context the profile answer posts to:
+	// profileSeq drops an answer the sign-in state moved under, and
+	// profilePhase is the auth phase the profile last followed.
+	homeInput     *ui.Signal[string]
+	homeComposer  *ui.TextAreaElement
+	homeAgentID   *ui.Signal[string]
+	homeAgentOpen *ui.Signal[bool]
+	userName      *ui.Signal[string]
+	profileCtx    *ui.Context
+	profileSeq    int
+	profilePhase  auth.Phase
 
 	// sess is the session manager; nil leaves the sidebar and the Agents
 	// section without workspace and agents.
@@ -346,6 +366,7 @@ func New() *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID)}
 	sh.initChrome()
 	sh.initSidebar()
+	sh.initHome()
 	return sh
 }
 
@@ -402,31 +423,35 @@ func (sh *Shell) View() {
 				sh.sidebarFooter()
 			}).Label("Sections").Style(sidebar)
 			ui.Column().Style(content).Children(func() {
-				ui.Row().Style(headerRow).Children(func() {
-					ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
-					ui.Spacer()
-				})
-				ui.Divider()
-				ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
-					sh.browserSection()
+				ui.Show(func() bool { return sh.current().ID == "chats" }, func() {
+					sh.homeSection()
 				}, func() {
-					if sh.authSvc == nil {
-						ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
-						return
-					}
-					ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
-						sh.authPanel()
+					ui.Row().Style(headerRow).Children(func() {
+						ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
+						ui.Spacer()
+					})
+					ui.Divider()
+					ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
+						sh.browserSection()
 					}, func() {
-						if sh.sess == nil {
+						if sh.authSvc == nil {
 							ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
 							return
 						}
-						ui.Show(func() bool {
-							return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+						ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
+							sh.authPanel()
 						}, func() {
-							sh.agentsSection()
-						}, func() {
-							ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+							if sh.sess == nil {
+								ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+								return
+							}
+							ui.Show(func() bool {
+								return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+							}, func() {
+								sh.agentsSection()
+							}, func() {
+								ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+							})
 						})
 					})
 				})
