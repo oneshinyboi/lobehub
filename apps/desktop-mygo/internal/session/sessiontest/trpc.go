@@ -12,10 +12,10 @@ import (
 // (topic.searchTopics), a topic's messages (message.getMessages), and the
 // topic mutations — renaming (topic.updateTopic), deleting
 // (topic.removeTopic), model pinning (topic.updateTopicModel), forking
-// (topic.forkTopic) and the save and remove mutations (save.go, remove.go,
-// fork.go, topicmodel.go, search.go) — with superjson results carrying Date
-// annotations. Queries carry their superjson input in the `input` query
-// parameter; mutations carry it in the POST body.
+// (topic.forkTopic) and the save, remove and clear mutations (save.go,
+// remove.go, clear.go, fork.go, topicmodel.go, search.go) — with superjson
+// results carrying Date annotations. Queries carry their superjson input in
+// the `input` query parameter; mutations carry it in the POST body.
 func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	procedure := strings.TrimPrefix(r.URL.Path, "/trpc/lambda/")
 	body, _ := io.ReadAll(r.Body)
@@ -54,6 +54,7 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	}
 	s.applySaveControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyRemoveControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applyClearControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyForkControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyModelControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applySearchControls(procedure, input, &require, &fail, &failMessage, &gate)
@@ -64,7 +65,7 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	switch procedure {
 	case "topic.getTopics", "message.getMessages", "topic.updateTopic", "topic.removeTopic",
 		"topic.updateTopicModel", "topic.createTopic", "message.createMessage", "message.removeMessage",
-		"topic.forkTopic", "topic.searchTopics":
+		"message.removeMessagesByAssistant", "topic.forkTopic", "topic.searchTopics":
 	default:
 		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
 		return
@@ -92,6 +93,9 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.serveRemove(w, procedure, input) {
+		return
+	}
+	if s.serveRemoveMessagesByAssistant(w, procedure, input) {
 		return
 	}
 	if s.serveFork(w, procedure, input) {

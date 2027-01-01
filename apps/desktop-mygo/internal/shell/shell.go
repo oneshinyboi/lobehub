@@ -165,6 +165,17 @@ type Shell struct {
 	chatTranslating  *ui.Signal[bool]
 	chatTranslateSeq int
 
+	// chatClearConfirm is whether the Clear confirmation dialog is open,
+	// chatClearing whether a clear request (message.removeMessagesByAssistant
+	// and, for a saved conversation, topic.removeTopic) is in flight — the
+	// Clear button is disabled while it is — and chatClearErr is the error
+	// line a failed clear shows in the chat. chatClearSeq drops a clear
+	// answer the chat or the selected conversation changed under.
+	chatClearConfirm *ui.Signal[bool]
+	chatClearing     *ui.Signal[bool]
+	chatClearErr     *ui.Signal[string]
+	chatClearSeq     int
+
 	// chatTopicEdit is the conversation whose title is edited inline in the
 	// Conversations column, "" for none, and chatTopicDraft is the editor's
 	// text. chatTopicConfirm is the conversation awaiting delete

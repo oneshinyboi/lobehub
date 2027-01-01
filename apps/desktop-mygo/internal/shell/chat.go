@@ -304,6 +304,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTranslateSeq = 0
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 	sh.initDrafts(svc)
+	sh.initChatClear()
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is
@@ -348,6 +349,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.resetChatSave()
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
+	sh.resetChatClear()
 	sh.chatModelOverride.Set(sh.chatModelChoices[a.Id])
 	sh.resetModelPicker()
 	sh.resetChatTopicModel()
@@ -391,6 +393,7 @@ func (sh *Shell) closeChat() {
 	sh.resetChatSave()
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
+	sh.resetChatClear()
 	if sh.chatModelOverride != nil {
 		sh.chatModelOverride.Set(modelChoice{})
 	}
@@ -448,6 +451,7 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.resetChatSave()
 		sh.resetChatBranch()
 		sh.resetChatTranslation()
+		sh.resetChatClear()
 		sh.resetChatModel()
 		sh.restoreComposerDraft(sh.chatAgentId, "")
 	}
@@ -512,6 +516,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.resetChatSave()
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
+	sh.resetChatClear()
 	sh.chatSaveTopicId = t.Id
 	sh.restoreComposerDraft(sh.chatAgentId, t.Id)
 	sh.bindChatTopicModel(t)
@@ -542,6 +547,7 @@ func (sh *Shell) newChat() {
 	sh.resetChatSave()
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
+	sh.resetChatClear()
 	sh.resetChatTopicModel()
 	sh.restoreComposerDraft(sh.chatAgentId, "")
 }
@@ -691,6 +697,7 @@ func (sh *Shell) chatView() {
 					ui.Text(func() string { return sh.chatSaveErr.Get() }).Key("chat-save-error").Style(alertText)
 				})
 				sh.branchErrorLine()
+				sh.clearErrorLine()
 				ui.Show(func() bool { return sh.chatModelErr != nil && sh.chatModelErr.Get() != "" }, func() {
 					ui.Text(func() string { return sh.chatModelErr.Get() }).Key("chat-model-error").Style(alertText)
 				})
@@ -701,6 +708,7 @@ func (sh *Shell) chatView() {
 					})
 				})
 				sh.chatComposerView()
+				sh.chatClearDialog()
 			})
 		})
 	})

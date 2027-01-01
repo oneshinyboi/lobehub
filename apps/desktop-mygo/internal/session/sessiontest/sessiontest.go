@@ -216,6 +216,10 @@ type Server struct {
 	// remove.go.
 	remove *removeControls
 
+	// clear holds the message.removeMessagesByAssistant mutation's
+	// controls, in clear.go.
+	clear *clearControls
+
 	// fork holds the topic.forkTopic mutation's controls, in fork.go.
 	fork *forkControls
 
