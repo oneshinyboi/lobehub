@@ -65,11 +65,18 @@ func TestAppLoadsWorkspaceAndAgents(t *testing.T) {
 	})
 
 	// The agents in server order, the first workspace's name in the sidebar:
-	// the Agents section's rows are the content's texts, right of the
-	// sidebar, which lists the agents in its own Agents group too.
-	got := shown(contentTexts(tt), []string{"Researcher", "agt-b"})
-	if !slices.Equal(got, []string{"Researcher", "agt-b"}) {
-		t.Errorf("agent rows %q, want Researcher then agt-b; texts %q", got, tt.Texts())
+	// the Agents directory's cards are the content area's card buttons, right
+	// of the sidebar — an agent with no title shows "Untitled agent" there —
+	// and the sidebar lists the agents in its own Agents group with its Id.
+	var cards []string
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Bounds.X >= shell.SidebarWidth &&
+			(a.Name == "Researcher" || a.Name == "Untitled agent") {
+			cards = append(cards, a.Name)
+		}
+	}
+	if !slices.Equal(cards, []string{"Researcher", "Untitled agent"}) {
+		t.Errorf("agent cards %q, want Researcher then Untitled agent; texts %q", cards, tt.Texts())
 	}
 	if !tt.HasExactText("Acme") {
 		t.Errorf("workspace name Acme not shown; texts %q", tt.Texts())

@@ -26,6 +26,13 @@ var (
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
+	// agentTitle is a conversation row's title: one line, cut with an
+	// ellipsis where the row is narrower.
+	agentTitle = s.Of(
+		s.FontSize(14),
+		s.TextColor(s.Palette.Text),
+		s.SingleLine(true),
+	)
 	chatColumn = s.Of(
 		s.Grow(1),
 		s.MinHeight(0),

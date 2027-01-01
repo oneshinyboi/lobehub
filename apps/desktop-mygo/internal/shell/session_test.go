@@ -199,19 +199,21 @@ func TestShellAgentsReadyInServerOrder(t *testing.T) {
 		return f.tt.HasExactText("Researcher") && f.tt.HasExactText("agt-c")
 	})
 
-	// Server order, not sorted by title or Id; the agent without a title
-	// shows its Id. The Agents section's rows are the content's texts, right
+	// Server order, not sorted by title or Id; an agent with no title shows
+	// "Untitled agent" on its card, while the sidebar still shows its Id.
+	// The Agents directory's cards are the content area's card buttons, right
 	// of the sidebar; the sidebar lists the same agents in its Agents group.
-	want := []string{"Writer", "Researcher", "agt-c"}
-	if got := shown(contentTexts(f.tt), want); !slices.Equal(got, want) {
-		t.Errorf("agent rows %q, want %q in server order; texts %q", got, want, f.tt.Texts())
+	wantCards := []string{"Writer", "Researcher", "Untitled agent"}
+	if got := agentCardTitles(f.tt, wantCards...); !slices.Equal(got, wantCards) {
+		t.Errorf("agent cards %q, want %q in server order; texts %q", got, wantCards, f.tt.Texts())
 	}
+	wantSidebar := []string{"Writer", "Researcher", "agt-c"}
 	var sidebarRows []string
-	for _, title := range want {
+	for _, title := range wantSidebar {
 		sidebarRows = append(sidebarRows, sidebarAgentRow(t, f.tt, title).Name)
 	}
-	if !slices.Equal(sidebarRows, want) {
-		t.Errorf("sidebar agent rows %q, want %q in server order", sidebarRows, want)
+	if !slices.Equal(sidebarRows, wantSidebar) {
+		t.Errorf("sidebar agent rows %q, want %q in server order", sidebarRows, wantSidebar)
 	}
 	for _, unwanted := range []string{"Loading agents…", "No agents yet", "Agents placeholder"} {
 		if f.tt.HasExactText(unwanted) {
@@ -267,12 +269,13 @@ func TestShellAgentsEmpty(t *testing.T) {
 	}
 	// Nothing stands where a workspace name would: the title bar's brand,
 	// controls and zoom level, the sidebar (its header, the sections, the
-	// Agents group's empty state and the footer) and the empty state.
+	// Agents group's empty state and the footer) and the directory's heading,
+	// search field and empty state.
 	want := []string{
 		"LobeHub", "Back", "Forward", "Reload", "Zoom out", "100%", "Zoom in",
 		"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Browser", "Settings",
 		"Agents", "No agents yet", "Help", "Settings",
-		"Agents", "No agents yet",
+		"Agents", "Search agents", "No agents yet",
 	}
 	if got := f.tt.Texts(); !slices.Equal(got, want) {
 		t.Errorf("texts %q, want %q (no workspace name in the sidebar)", got, want)

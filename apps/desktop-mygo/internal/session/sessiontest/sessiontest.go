@@ -47,11 +47,13 @@ type User struct {
 // Agent is an agent the agent list answers with; a nil field sends no
 // value for it.
 type Agent struct {
-	Id         string
-	Title      *string
-	Model      *string
-	Provider   *string
-	SystemRole *string
+	Id          string
+	Title       *string
+	Description *string
+	Avatar      *string
+	Model       *string
+	Provider    *string
+	SystemRole  *string
 }
 
 // Topic is a conversation topic.getTopics and topic.searchTopics answer
@@ -1117,6 +1119,12 @@ func (s *Server) serveList(w http.ResponseWriter, r *http.Request, agents bool) 
 			item["title"] = *a.Title
 		} else {
 			item["title"] = nil
+		}
+		if a.Description != nil {
+			item["description"] = *a.Description
+		}
+		if a.Avatar != nil {
+			item["avatar"] = *a.Avatar
 		}
 		if a.Model != nil {
 			item["model"] = *a.Model

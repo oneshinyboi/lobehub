@@ -85,10 +85,36 @@ refresh path when it is within the ten-minute buffer and never writes it to
 a file or a log; a 401 refreshes the token once and retries the requests.
 
 The sidebar shows the first workspace's name. The **Agents** section shows
-the agents in server order (their Title, falling back to their Id),
-"Loading agents…" while the request runs, "No agents yet" for an empty list,
-and the error message with a **Retry** button (which reloads both requests)
-when loading failed. Signing out clears the workspace name and the agents.
+LobeHub's Agents directory (see below): "Loading agents…" while the request
+runs, and the error message with a **Retry** button (which reloads both
+requests) when loading failed. Signing out clears the workspace name, the
+agents and the directory's search text.
+
+## Agents directory
+
+The **Agents** section is LobeHub's Agents directory in personal mode: the
+section's `Agents` heading over a search field and a responsive wall of agent
+cards, as LobeHub's `AgentViewAll` page and its `AgentCard` draw them.
+
+The search field (placeholder `Search agent...`, named **Search agents**,
+capped at 240 DIP, with a clear control while it holds text) filters the cards
+as the user types: a card stays while its title or its description holds the
+text, case-insensitively. A search matching no agent shows `No search results
+found`; an empty agent list keeps `No agents yet`.
+
+The cards are LobeHub's badge wall: as many columns as the content fits at a
+260 DIP minimum, 16 DIP apart, one card per agent in server order. A card is a
+button named with the agent's title (`Untitled agent` when its title is
+blank) that opens the agent's chat. Its top is an 80 DIP straight-edged cover
+band, tinted with the agent's avatar colour mixed toward the card's face —
+the colour an `agent-avatar:<shape>:<colour>` choice picked, else the colour
+LobeHub's generated character seeds from the agent's id — and the neutral
+fill (`SurfaceHover`) when the agent has no avatar. A circular avatar — the
+agent's first letter on its avatar colour, in LobeHub's 56 DIP ring with a 3
+DIP rim in the card's face — straddles the band's bottom edge. Under it the
+name is centred on one line, cut with an ellipsis, and the description is
+centred in at most two lines. Under the pointer the card rises a DIP and
+casts its shadow.
 
 ## Sidebar
 
@@ -120,9 +146,10 @@ lists the workspace's agents from the loaded agent list:
 - **Recents** lists the agents whose chat was opened most recently, newest
   first (at most 10); like LobeHub, the group is hidden while empty.
 
-Choosing an agent in any of the groups opens its chat as the Agents section's
-list does, and the area follows the workspace and agents load (Reload or
-Retry reloads the rows; signing out clears the starred and recent agents).
+Choosing an agent in any of the groups opens its chat as the Agents
+directory's cards do, and the area follows the workspace and agents load
+(Reload or Retry reloads the rows; signing out clears the starred and recent
+agents).
 
 The **footer** at the bottom of the sidebar carries the **Help** (`?`) and
 **Settings** (gear) entries. Help opens the account menu — **Settings** and
@@ -180,8 +207,9 @@ sending.
 
 ## Chat
 
-Clicking an agent in the **Agents** list opens a new in-memory conversation
-for it: the header shows the agent's Title, the message list (a `ui.List`)
+Clicking an agent's card in the **Agents** directory (or a row in the sidebar's
+groups) opens a new in-memory conversation for it: the header shows the
+agent's Title, the message list (a `ui.List`)
 holds the user's messages and the assistant's replies, and the assistant's
 messages render with `ui/markdown` streaming (`markdown.Stream`), so partial
 Markdown streams in. The composer is a `ui.TextArea` (one to six lines) with

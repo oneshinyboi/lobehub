@@ -50,6 +50,7 @@ func NewWithAuth(svc *auth.Service) *Shell {
 	sh.initChrome()
 	sh.initSidebar()
 	sh.initHome()
+	sh.initAgents()
 	sh.initChat(svc)
 	if svc != nil {
 		st := svc.State()
@@ -96,8 +97,9 @@ func (sh *Shell) applyAuth(st auth.State) {
 	}
 	// Signing out clears the open chat, every agent's model override, the
 	// chats' composer uploads (in memory only), every agent's tabs, the
-	// Home prompt and its chosen agent, and the sidebar's starred and recent
-	// agents: no chat, tab or group while signed out.
+	// Home prompt and its chosen agent, the sidebar's starred and recent
+	// agents and the Agents directory's search text: no chat, tab, group or
+	// search while signed out.
 	if st.Phase != auth.SignedIn {
 		sh.clearChatModelChoices()
 		sh.closeChat()
@@ -105,6 +107,7 @@ func (sh *Shell) applyAuth(st auth.State) {
 		sh.resetChatUploads()
 		sh.resetHomeState()
 		sh.resetSidebarState()
+		sh.resetAgentsState()
 	}
 }
 

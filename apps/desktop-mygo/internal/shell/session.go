@@ -1,24 +1,10 @@
 package shell
 
 import (
-	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/api/agents"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
-)
-
-var (
-	agentsList = s.Of(
-		s.Gap(8),
-		s.Align(s.Stretch),
-	)
-	agentTitle = s.Of(
-		s.FontSize(14),
-		s.TextColor(s.Palette.Text),
-		s.SingleLine(true),
-	)
 )
 
 // NewWithSession returns a shell whose Settings section shows the sign-in
@@ -70,40 +56,4 @@ func (sh *Shell) retrySession() {
 	}
 	sh.sess.Retry()
 	sh.applySession(sh.sess.State())
-}
-
-// agentsSection is the Agents section while signed in: "Loading agents…"
-// while loading, the agents in server order, "No agents yet" for an empty
-// list, and the error message with Retry when the load failed.
-func (sh *Shell) agentsSection() {
-	ui.Show(func() bool { return sh.chatOpen != nil && sh.chatOpen.Get() }, func() {
-		sh.chatView()
-	}, func() {
-		sh.agentsListSection()
-	})
-}
-
-// agentsListSection is the Agents section with no chat open: the loading,
-// empty, error and agent list states.
-func (sh *Shell) agentsListSection() {
-	ui.Show(func() bool { return sh.sessionStatus.Get() == session.Loading }, func() {
-		ui.Text("Loading agents…").Key("agents-loading").Style(placeholder)
-	})
-	ui.Show(func() bool { return sh.sessionStatus.Get() == session.Ready }, func() {
-		ui.Show(func() bool { return len(sh.agentList.Get()) == 0 }, func() {
-			ui.Text("No agents yet").Key("agents-empty").Style(placeholder)
-		}, func() {
-			ui.Column().Style(agentsList).Children(func() {
-				ui.For(sh.agentList, func(a agents.Agent) string { return a.Id }, func(a agents.Agent) {
-					ui.Row().Style(agentRow).OnClick(func() { sh.openChat(a) }).Children(func() {
-						ui.Text(session.AgentTitle(a)).Style(agentTitle)
-					})
-				})
-			})
-		})
-	})
-	ui.Show(func() bool { return sh.sessionStatus.Get() == session.Error }, func() {
-		ui.Text(func() string { return sh.sessionError.Get() }).Style(alertText)
-		ui.Button("Retry").Key("retry-session").OnClick(sh.retrySession)
-	})
 }

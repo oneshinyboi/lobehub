@@ -140,6 +140,10 @@ type Shell struct {
 	agentList     *ui.Signal[[]agents.Agent]
 	sessionStatus *ui.Signal[session.Status]
 	sessionError  *ui.Signal[string]
+	// agentQuery is the Agents directory's search text: what the user typed
+	// into the directory's search field, narrowing the cards to the agents
+	// whose title or description holds it.
+	agentQuery *ui.Signal[string]
 
 	// workspaceMenuOpen and helpMenuOpen are whether the sidebar's workspace
 	// menu and the footer's account menu show. sidebarFavorites is the ids of
@@ -367,6 +371,7 @@ func New() *Shell {
 	sh.initChrome()
 	sh.initSidebar()
 	sh.initHome()
+	sh.initAgents()
 	return sh
 }
 
