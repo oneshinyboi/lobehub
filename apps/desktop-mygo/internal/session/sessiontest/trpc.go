@@ -1,0 +1,115 @@
+package sessiontest
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
+)
+
+// serveTRPC answers the lambda tRPC procedures the app calls: the agent's
+// conversations (topic.getTopics), a keyword search of them
+// (topic.searchTopics), a topic's messages (message.getMessages), and the
+// topic mutations — renaming (topic.updateTopic), deleting
+// (topic.removeTopic), model pinning (topic.updateTopicModel), forking
+// (topic.forkTopic) and the save and remove mutations (save.go, remove.go,
+// fork.go, topicmodel.go, search.go) — with superjson results carrying Date
+// annotations. Queries carry their superjson input in the `input` query
+// parameter; mutations carry it in the POST body.
+func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
+	procedure := strings.TrimPrefix(r.URL.Path, "/trpc/lambda/")
+	body, _ := io.ReadAll(r.Body)
+	input := decodeTRPCInput(r.URL.Query().Get("input"))
+	if len(body) > 0 && r.Method == http.MethodPost {
+		input = decodeTRPCInput(string(body))
+	}
+	s.mu.Lock()
+	s.trpcRequests = append(s.trpcRequests, TRPCRequest{
+		Method:        r.Method,
+		Path:          r.URL.Path,
+		Procedure:     procedure,
+		Query:         r.URL.RawQuery,
+		Authorization: r.Header.Get("Authorization"),
+		Input:         append(json.RawMessage(nil), input...),
+		Body:          append([]byte(nil), body...),
+	})
+	require := s.requireMessagesToken
+	fail, failMessage := s.failMessages, s.failMessagesMessage
+	var gate chan struct{}
+	switch procedure {
+	case "topic.getTopics":
+		require = s.requireTopicsToken
+		fail, failMessage = s.failTopics, s.failTopicsMessage
+		gate = s.topicsGate
+	case "message.getMessages":
+		gate = s.messagesGate
+	case "topic.updateTopic":
+		require = s.requireUpdateTopicToken
+		fail, failMessage = s.failUpdateTopic, s.failUpdateTopicMessage
+		gate = s.updateTopicGate
+	case "topic.removeTopic":
+		require = s.requireRemoveTopicToken
+		fail, failMessage = s.failRemoveTopic, s.failRemoveTopicMessage
+		gate = s.removeTopicGate
+	}
+	s.applySaveControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applyRemoveControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applyForkControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applyModelControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applySearchControls(procedure, input, &require, &fail, &failMessage, &gate)
+	s.mu.Unlock()
+	if gate != nil {
+		<-gate
+	}
+	switch procedure {
+	case "topic.getTopics", "message.getMessages", "topic.updateTopic", "topic.removeTopic",
+		"topic.updateTopicModel", "topic.createTopic", "message.createMessage", "message.removeMessage",
+		"topic.forkTopic", "topic.searchTopics":
+	default:
+		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
+		return
+	}
+	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
+		writeTRPCError(w, http.StatusUnauthorized, "UNAUTHORIZED", "the access token was refused", procedure)
+		return
+	}
+	if fail != 0 {
+		writeTRPCError(w, fail, trpcErrorCode(fail), failMessage, procedure)
+		return
+	}
+	switch procedure {
+	case "topic.updateTopic":
+		s.serveUpdateTopic(w, input)
+		return
+	case "topic.removeTopic":
+		s.serveRemoveTopic(w, input)
+		return
+	case "topic.updateTopicModel":
+		s.serveUpdateTopicModel(w, input)
+		return
+	}
+	if s.serveSave(w, procedure, input) {
+		return
+	}
+	if s.serveRemove(w, procedure, input) {
+		return
+	}
+	if s.serveFork(w, procedure, input) {
+		return
+	}
+	if s.serveSearch(w, procedure, input) {
+		return
+	}
+	var in struct {
+		AgentId  string `json:"agentId"`
+		TopicId  string `json:"topicId"`
+		PageSize int    `json:"pageSize"`
+		Current  int    `json:"current"`
+	}
+	_ = json.Unmarshal(input, &in)
+	if procedure == "topic.getTopics" {
+		s.serveTopics(w, in.AgentId, in.Current, in.PageSize)
+		return
+	}
+	s.serveMessages(w, in.TopicId)
+}

@@ -1,7 +1,9 @@
 // Package history loads an agent's saved conversations (topics) and the
 // messages of a selected topic from the LobeHub server over its lambda tRPC
 // procedures: `topic.getTopics` with {agentId, pageSize: 50, current} and
-// `message.getMessages` with {topicId, agentId}. It renames a conversation
+// `message.getMessages` with {topicId, agentId}. It searches an agent's
+// conversations by keyword with `topic.searchTopics` {agentId, keywords}
+// (search.go). It renames a conversation
 // with `topic.updateTopic` {id, value: {title}}, pins and unpins one with
 // `topic.updateTopic` {id, value: {favorite}} (favorite.go), pins a
 // conversation's model with `topic.updateTopicModel` {id, model, provider}
@@ -77,6 +79,10 @@ type Topic struct {
 	// Provider is the provider serving Model; empty when the server sent
 	// none.
 	Provider string
+	// Trigger is what started the conversation — "channel", "cron",
+	// "webhook" and the like — empty when the server sent none. Search
+	// results carrying the channel trigger are dropped (search.go).
+	Trigger string
 	// UpdatedAt is when the topic last changed; the zero time when the
 	// server sent none.
 	UpdatedAt time.Time
@@ -700,8 +706,8 @@ func (m *Manager) notify() {
 // parseTopics decodes the superjson-decoded result of topic.getTopics:
 // {items: [{id, title, favorite, model, provider, updatedAt, ...}], total}.
 // Titles are kept as sent (empty when the server sent none), a missing
-// favorite is false, a missing model or provider is empty, and order is
-// kept as sent.
+// favorite is false, a missing model, provider or trigger is empty, and
+// order is kept as sent.
 func parseTopics(value any) ([]Topic, int, error) {
 	if _, ok := value.(map[string]any); !ok {
 		return nil, 0, errors.New("the server sent no conversation list")
@@ -711,40 +717,54 @@ func parseTopics(value any) ([]Topic, int, error) {
 		return nil, 0, fmt.Errorf("could not read the conversations: %w", err)
 	}
 	var payload struct {
-		Items []struct {
-			Id        string     `json:"id"`
-			Title     *string    `json:"title"`
-			Favorite  *bool      `json:"favorite"`
-			Model     *string    `json:"model"`
-			Provider  *string    `json:"provider"`
-			UpdatedAt *time.Time `json:"updatedAt"`
-		} `json:"items"`
-		Total int `json:"total"`
+		Items []topicRow `json:"items"`
+		Total int        `json:"total"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return nil, 0, fmt.Errorf("unexpected conversations response: %w", err)
 	}
 	topics := make([]Topic, 0, len(payload.Items))
-	for _, item := range payload.Items {
-		topic := Topic{Id: item.Id}
-		if item.Title != nil {
-			topic.Title = *item.Title
-		}
-		if item.Favorite != nil {
-			topic.Favorite = *item.Favorite
-		}
-		if item.Model != nil {
-			topic.Model = *item.Model
-		}
-		if item.Provider != nil {
-			topic.Provider = *item.Provider
-		}
-		if item.UpdatedAt != nil {
-			topic.UpdatedAt = *item.UpdatedAt
-		}
-		topics = append(topics, topic)
+	for _, row := range payload.Items {
+		topics = append(topics, row.topic())
 	}
 	return topics, payload.Total, nil
+}
+
+// topicRow is one conversation as topic.getTopics and topic.searchTopics
+// send it: the fields the app reads. Only id is required; a missing title,
+// favorite, model, provider, trigger or updatedAt reads as its zero value.
+type topicRow struct {
+	Id        string     `json:"id"`
+	Title     *string    `json:"title"`
+	Favorite  *bool      `json:"favorite"`
+	Model     *string    `json:"model"`
+	Provider  *string    `json:"provider"`
+	Trigger   *string    `json:"trigger"`
+	UpdatedAt *time.Time `json:"updatedAt"`
+}
+
+// topic returns the row as the Topic the app shows.
+func (r topicRow) topic() Topic {
+	topic := Topic{Id: r.Id}
+	if r.Title != nil {
+		topic.Title = *r.Title
+	}
+	if r.Favorite != nil {
+		topic.Favorite = *r.Favorite
+	}
+	if r.Model != nil {
+		topic.Model = *r.Model
+	}
+	if r.Provider != nil {
+		topic.Provider = *r.Provider
+	}
+	if r.Trigger != nil {
+		topic.Trigger = *r.Trigger
+	}
+	if r.UpdatedAt != nil {
+		topic.UpdatedAt = *r.UpdatedAt
+	}
+	return topic
 }
 
 // parseMessages decodes the superjson-decoded result of message.getMessages:

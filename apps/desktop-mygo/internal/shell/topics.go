@@ -51,28 +51,26 @@ var pinIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" wi
 var pinOffIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89"/><path d="m2 2 20 20"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"/></svg>`))
 
 // conversationsColumnView is the conversations column of the open chat: the
-// heading, the loading, empty and error states, or the agent's topics in
-// server order, each with its Pin, Rename and Delete actions, the Show more
-// button under the loaded rows while the agent has more conversations than
-// are loaded, and the error line of a failed conversation action.
+// heading, the search field above the rows, the loading, empty and error
+// states, or the agent's topics in server order, each with its Pin, Rename
+// and Delete actions, the Show more button under the loaded rows while the
+// agent has more conversations than are loaded, and the error line of a
+// failed conversation action. While a search shows, its rows take the place
+// of the list (topicSearchResultsView).
 func (sh *Shell) conversationsColumnView() {
 	ui.Column().Style(conversationsColumn).Key("chat-topics").Children(func() {
 		ui.Text("Conversations").Style(conversationsTitle)
-		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Loading }, func() {
+		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Ready }, func() {
+			sh.topicSearchField()
+		})
+		ui.Show(sh.topicsLoading, func() {
 			ui.Text("Loading conversations…").Key("chat-topics-loading").Style(placeholder)
 		})
 		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Ready }, func() {
-			ui.Show(func() bool { return len(sh.chatTopics.Get()) == 0 }, func() {
-				ui.Text("No conversations yet").Key("chat-topics-empty").Style(placeholder)
+			ui.Show(sh.topicSearchActive, func() {
+				sh.topicSearchResultsView()
 			}, func() {
-				ui.ScrollView().Style(conversationsScroll).Children(func() {
-					ui.Column().Style(conversationsList).Children(func() {
-						ui.For(sh.chatTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
-							sh.conversationRow(t)
-						})
-					})
-					sh.topicsMoreButton()
-				})
+				sh.topicsList()
 			})
 		})
 		ui.Show(func() bool { return sh.chatTopicActionErr.Get() != "" }, func() {
@@ -83,6 +81,241 @@ func (sh *Shell) conversationsColumnView() {
 			ui.Button("Retry").Key("chat-topics-retry").OnClick(sh.retryTopics)
 		})
 	})
+}
+
+// topicsLoading reports, for a binding, whether the column shows its loading
+// line: the agent's conversations are loading, or a search is in flight.
+func (sh *Shell) topicsLoading() bool {
+	if sh.chatTopicsStatus == nil {
+		return false
+	}
+	if sh.chatTopicsStatus.Get() == history.Loading {
+		return true
+	}
+	return sh.chatTopicSearchStatus != nil && sh.chatTopicSearchStatus.Get() == history.Loading
+}
+
+// topicSearchActive reports, for a binding, whether the column shows a
+// search's outcome in place of the conversation list: a search ran and was
+// neither cleared nor reset since — in flight, failed or showing its rows.
+func (sh *Shell) topicSearchActive() bool {
+	return sh.chatTopicSearchStatus != nil && sh.chatTopicSearchStatus.Get() != history.Idle
+}
+
+// topicsList is the agent's conversations as the column lists them at rest:
+// "No conversations yet" when the agent has none, otherwise the rows with
+// their actions and the Show more button under them.
+func (sh *Shell) topicsList() {
+	ui.Show(func() bool { return len(sh.chatTopics.Get()) == 0 }, func() {
+		ui.Text("No conversations yet").Key("chat-topics-empty").Style(placeholder)
+	}, func() {
+		ui.ScrollView().Style(conversationsScroll).Children(func() {
+			ui.Column().Style(conversationsList).Children(func() {
+				ui.For(sh.chatTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
+					sh.conversationRow(t)
+				})
+			})
+			sh.topicsMoreButton()
+		})
+	})
+}
+
+// topicSearchField is the Conversations column's search field, above the
+// rows: MyGo's search field (magnifier, and a clear control once it holds
+// text) carrying LobeHub's topic search placeholder and the accessible name
+// "Search topics". Typing only changes the field's text. Enter searches the
+// open agent's conversations for the trimmed keyword through
+// topic.searchTopics, or, for empty trimmed text, leaves search mode; the
+// field's clear control empties the field and leaves search mode too.
+func (sh *Shell) topicSearchField() {
+	field := ui.SearchField(sh.chatTopicSearch)
+	field.Key("chat-topics-search")
+	field.Label("Search topics")
+	field.Placeholder("Search topics...")
+	field.OnSubmit(sh.startTopicSearch)
+	field.OnChange(sh.onTopicSearchChange)
+}
+
+// topicSearchResultsView is what the column shows while a search is the one
+// on show: a failed search's error line with a Retry button that repeats the
+// same keyword, or the search's rows — the same conversation rows as the
+// list, without Show more — or, when nothing matched, the muted text "No
+// search results found.". A search in flight shows the column's loading
+// line, above.
+func (sh *Shell) topicSearchResultsView() {
+	ui.Show(func() bool { return sh.chatTopicSearchStatus.Get() == history.Error }, func() {
+		ui.Text(func() string { return sh.chatTopicSearchErr.Get() }).Key("chat-topics-search-error").Style(alertText)
+		ui.Button("Retry").Key("chat-topics-search-retry").OnClick(sh.retryTopicSearch)
+	})
+	ui.Show(func() bool { return sh.chatTopicSearchStatus.Get() == history.Ready }, func() {
+		ui.Show(func() bool { return len(sh.chatTopicSearchTopics.Get()) == 0 }, func() {
+			ui.Text("No search results found.").Key("chat-topics-search-empty").Style(placeholder)
+		}, func() {
+			ui.ScrollView().Style(conversationsScroll).Children(func() {
+				ui.Column().Style(conversationsList).Children(func() {
+					ui.For(sh.chatTopicSearchTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
+						sh.conversationRow(t)
+					})
+				})
+			})
+		})
+	})
+}
+
+// startTopicSearch runs the Conversations column's search from the field's
+// text when Enter is pressed: a trimmed-empty keyword leaves search mode —
+// the field emptied and the normal conversation list back — and any other
+// keyword searches the open agent's conversations through topic.searchTopics
+// {agentId, keywords}. Pressing Enter again while the same keyword's search
+// is in flight or its rows already show does nothing.
+func (sh *Shell) startTopicSearch() {
+	if sh.chatTopicSearch == nil || sh.chatTopicSearchStatus == nil || sh.chatTopicSearchErr == nil ||
+		sh.chatTopicSearchTopics == nil || sh.hist == nil {
+		return
+	}
+	keyword := strings.TrimSpace(sh.chatTopicSearch.Peek())
+	if keyword == "" {
+		sh.resetTopicSearch()
+		return
+	}
+	if keyword == sh.chatTopicSearchFor {
+		if status := sh.chatTopicSearchStatus.Peek(); status == history.Loading || status == history.Ready {
+			return
+		}
+	}
+	sh.runTopicSearch(keyword)
+}
+
+// runTopicSearch starts a search of the open agent's conversations for
+// keyword through the history manager's topic.searchTopics call and shows
+// the column's loading line until it answers. A search in flight is
+// superseded and its answer dropped.
+func (sh *Shell) runTopicSearch(keyword string) {
+	if sh.hist == nil || sh.chatAgentId == "" || sh.chatCtx == nil || sh.chatTopicSearchStatus == nil {
+		return
+	}
+	agentId := sh.chatAgentId
+	c := sh.chatCtx
+	sh.chatTopicSearchSeq++
+	seq := sh.chatTopicSearchSeq
+	sh.chatTopicSearchFor = keyword
+	if sh.chatTopicSearchErr != nil {
+		sh.chatTopicSearchErr.Set("")
+	}
+	if sh.chatTopicSearchTopics != nil {
+		sh.chatTopicSearchTopics.Set(nil)
+	}
+	sh.chatTopicSearchStatus.Set(history.Loading)
+	go func() {
+		topics, err := sh.hist.SearchTopics(agentId, keyword)
+		c.Post(func() { sh.finishTopicSearch(seq, topics, err) })
+	}()
+}
+
+// finishTopicSearch publishes a search's answer on the main thread: its
+// rows, or the error line of a failed search. An answer a newer search, a
+// clear or a reset superseded is dropped.
+func (sh *Shell) finishTopicSearch(seq int, topics []history.Topic, err error) {
+	if sh.chatTopicSearchStatus == nil || seq != sh.chatTopicSearchSeq {
+		return
+	}
+	if err != nil {
+		sh.chatTopicSearchTopics.Set(nil)
+		sh.chatTopicSearchErr.Set(err.Error())
+		sh.chatTopicSearchStatus.Set(history.Error)
+		return
+	}
+	sh.chatTopicSearchErr.Set("")
+	sh.chatTopicSearchTopics.Set(topics)
+	sh.chatTopicSearchStatus.Set(history.Ready)
+}
+
+// retryTopicSearch repeats the failed search's keyword: the Retry button of
+// the search's error line. The field's text stays as it was.
+func (sh *Shell) retryTopicSearch() {
+	if sh.chatTopicSearchStatus == nil || sh.chatTopicSearchStatus.Peek() != history.Error {
+		return
+	}
+	if sh.chatTopicSearchFor == "" {
+		return
+	}
+	sh.runTopicSearch(sh.chatTopicSearchFor)
+}
+
+// onTopicSearchChange follows the search field's text as the user edits it:
+// emptying the field — through its clear control, or by deleting the text —
+// leaves search mode, the normal conversation list back. Typing a keyword
+// only changes the field's text until Enter runs the search.
+func (sh *Shell) onTopicSearchChange() {
+	if sh.chatTopicSearch == nil || sh.chatTopicSearchStatus == nil {
+		return
+	}
+	if sh.chatTopicSearch.Peek() == "" && sh.chatTopicSearchStatus.Peek() != history.Idle {
+		sh.resetTopicSearch()
+	}
+}
+
+// resetTopicSearch leaves search mode: the field empties, the search's
+// keyword, rows and error line go, the column's normal conversation list
+// shows again, and an answer still on its way is dropped. It runs when the
+// search is cleared, and when a chat opens or closes — switching agents or
+// signing out starts with an empty field and the normal list.
+func (sh *Shell) resetTopicSearch() {
+	if sh.chatTopicSearchStatus == nil {
+		return
+	}
+	sh.chatTopicSearchSeq++
+	sh.chatTopicSearchFor = ""
+	if sh.chatTopicSearch != nil {
+		sh.chatTopicSearch.Set("")
+	}
+	if sh.chatTopicSearchErr != nil {
+		sh.chatTopicSearchErr.Set("")
+	}
+	if sh.chatTopicSearchTopics != nil {
+		sh.chatTopicSearchTopics.Set(nil)
+	}
+	sh.chatTopicSearchStatus.Set(history.Idle)
+}
+
+// updateTopicSearchRow rewrites the search result row for topicId with fn
+// while search rows show, so a rename or pin made from a result row shows
+// there as it shows in the loaded list.
+func (sh *Shell) updateTopicSearchRow(topicId string, fn func(history.Topic) history.Topic) {
+	if sh.chatTopicSearchTopics == nil {
+		return
+	}
+	rows := sh.chatTopicSearchTopics.Peek()
+	for i := range rows {
+		if rows[i].Id != topicId {
+			continue
+		}
+		next := append([]history.Topic(nil), rows...)
+		next[i] = fn(next[i])
+		sh.chatTopicSearchTopics.Set(next)
+		return
+	}
+}
+
+// removeTopicSearchRow drops topicId from the search result rows while they
+// show: the conversation was deleted from its result row.
+func (sh *Shell) removeTopicSearchRow(topicId string) {
+	if sh.chatTopicSearchTopics == nil {
+		return
+	}
+	rows := sh.chatTopicSearchTopics.Peek()
+	kept := make([]history.Topic, 0, len(rows))
+	removed := false
+	for _, row := range rows {
+		if row.Id == topicId {
+			removed = true
+			continue
+		}
+		kept = append(kept, row)
+	}
+	if removed {
+		sh.chatTopicSearchTopics.Set(kept)
+	}
 }
 
 // resetTopicActions clears the conversations column's inline rename and
@@ -242,23 +475,31 @@ func (sh *Shell) toggleFavoriteTopic(t history.Topic) {
 	sh.chatTopicBusy.Set(id)
 	go func() {
 		err := sh.hist.FavoriteTopic(agentId, id, favorite)
-		c.Post(func() { sh.finishFavoriteTopic(id, err) })
+		c.Post(func() { sh.finishFavoriteTopic(id, favorite, err) })
 	}()
 }
 
 // finishFavoriteTopic ends a pin or unpin once topic.updateTopic and the
-// reload of the conversation list answered: the busy lock goes and a
-// failure's message becomes the column's error line. A finish whose row is
-// no longer the one in flight (the chat closed or the app signed out) is
-// ignored.
-func (sh *Shell) finishFavoriteTopic(id string, err error) {
+// reload of the conversation list answered: the busy lock goes, a success
+// shows the new pin state on the conversation's search result row when one
+// shows, and a failure's message becomes the column's error line. A finish
+// whose row is no longer the one in flight (the chat closed or the app
+// signed out) is ignored.
+func (sh *Shell) finishFavoriteTopic(id string, favorite bool, err error) {
 	if sh.chatTopicBusy == nil || sh.chatTopicBusy.Peek() != id {
 		return
 	}
 	sh.chatTopicBusy.Set("")
-	if err != nil && sh.chatTopicActionErr != nil {
-		sh.chatTopicActionErr.Set(err.Error())
+	if err != nil {
+		if sh.chatTopicActionErr != nil {
+			sh.chatTopicActionErr.Set(err.Error())
+		}
+		return
 	}
+	sh.updateTopicSearchRow(id, func(t history.Topic) history.Topic {
+		t.Favorite = favorite
+		return t
+	})
 }
 
 // renameTopicRow is a conversation row while its title is edited inline: a
@@ -343,16 +584,16 @@ func (sh *Shell) saveRenameTopic() {
 	sh.chatTopicBusy.Set(id)
 	go func() {
 		err := sh.hist.RenameTopic(id, title)
-		c.Post(func() { sh.finishRenameTopic(id, err) })
+		c.Post(func() { sh.finishRenameTopic(id, title, err) })
 	}()
 }
 
 // finishRenameTopic ends the rename once topic.updateTopic answered: the
 // editor closes, the row shows the new title (or the old one when it failed)
-// and a failure's message becomes the column's error line. A finish whose
-// row is no longer the one in flight (the chat closed or the app signed out)
-// is ignored.
-func (sh *Shell) finishRenameTopic(id string, err error) {
+// — on a search result row too — and a failure's message becomes the
+// column's error line. A finish whose row is no longer the one in flight
+// (the chat closed or the app signed out) is ignored.
+func (sh *Shell) finishRenameTopic(id, title string, err error) {
 	if sh.chatTopicBusy == nil || sh.chatTopicBusy.Peek() != id {
 		return
 	}
@@ -363,7 +604,12 @@ func (sh *Shell) finishRenameTopic(id string, err error) {
 	sh.chatTopicDraft.Set("")
 	if err != nil {
 		sh.chatTopicActionErr.Set(err.Error())
+		return
 	}
+	sh.updateTopicSearchRow(id, func(t history.Topic) history.Topic {
+		t.Title = title
+		return t
+	})
 }
 
 // startDeleteTopic switches the conversation's row to its delete confirmation
@@ -423,10 +669,10 @@ func (sh *Shell) confirmDeleteTopic() {
 }
 
 // finishDeleteTopic ends the delete once topic.removeTopic answered: the
-// confirmation closes, the deleted conversation's draft goes and a failure's
-// message becomes the column's error line with the row kept. A finish whose
-// row is no longer the one in flight (the chat closed or the app signed out)
-// is ignored.
+// confirmation closes, the deleted conversation's search result row and
+// draft go and a failure's message becomes the column's error line with the
+// row kept. A finish whose row is no longer the one in flight (the chat
+// closed or the app signed out) is ignored.
 func (sh *Shell) finishDeleteTopic(id string, err error) {
 	if sh.chatTopicBusy == nil || sh.chatTopicBusy.Peek() != id {
 		return
@@ -439,6 +685,7 @@ func (sh *Shell) finishDeleteTopic(id string, err error) {
 		sh.chatTopicActionErr.Set(err.Error())
 		return
 	}
+	sh.removeTopicSearchRow(id)
 	sh.removeDraft(draftKey(sh.chatAgentId, id))
 }
 

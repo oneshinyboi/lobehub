@@ -46,15 +46,18 @@ type Agent struct {
 	SystemRole *string
 }
 
-// Topic is a conversation topic.getTopics answers with; a nil Title sends
-// null, Favorite marks it pinned to the top of the list, and Model and
-// Provider are the model pinned on the conversation (null when nil).
+// Topic is a conversation topic.getTopics and topic.searchTopics answer
+// with; a nil Title sends null, Favorite marks it pinned to the top of the
+// list, Model and Provider are the model pinned on the conversation (null
+// when nil), and Trigger is what started it — "channel", "webhook" and the
+// like — null when empty.
 type Topic struct {
 	Id       string
 	Title    *string
 	Favorite bool
 	Model    *string
 	Provider *string
+	Trigger  string
 }
 
 // ModelReasoning is the server's ModelReasoning object in a message's
@@ -223,6 +226,9 @@ type Server struct {
 	// translate holds the POST /api/v1/chat/translate route's controls, in
 	// translate.go.
 	translate *translateControls
+
+	// search holds the topic.searchTopics query's controls, in search.go.
+	search *searchControls
 
 	trpcRequests []TRPCRequest
 
@@ -615,106 +621,6 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
-}
-
-// serveTRPC answers the lambda tRPC procedures the app calls: the agent's
-// conversations (topic.getTopics), a topic's messages (message.getMessages),
-// and the two topic mutations — renaming (topic.updateTopic) and deleting
-// (topic.removeTopic) — with superjson results carrying Date annotations.
-// Queries carry their superjson input in the `input` query parameter;
-// mutations carry it in the POST body.
-func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
-	procedure := strings.TrimPrefix(r.URL.Path, "/trpc/lambda/")
-	body, _ := io.ReadAll(r.Body)
-	input := decodeTRPCInput(r.URL.Query().Get("input"))
-	if len(body) > 0 && r.Method == http.MethodPost {
-		input = decodeTRPCInput(string(body))
-	}
-	s.mu.Lock()
-	s.trpcRequests = append(s.trpcRequests, TRPCRequest{
-		Method:        r.Method,
-		Path:          r.URL.Path,
-		Procedure:     procedure,
-		Query:         r.URL.RawQuery,
-		Authorization: r.Header.Get("Authorization"),
-		Input:         append(json.RawMessage(nil), input...),
-		Body:          append([]byte(nil), body...),
-	})
-	require := s.requireMessagesToken
-	fail, failMessage := s.failMessages, s.failMessagesMessage
-	var gate chan struct{}
-	switch procedure {
-	case "topic.getTopics":
-		require = s.requireTopicsToken
-		fail, failMessage = s.failTopics, s.failTopicsMessage
-		gate = s.topicsGate
-	case "message.getMessages":
-		gate = s.messagesGate
-	case "topic.updateTopic":
-		require = s.requireUpdateTopicToken
-		fail, failMessage = s.failUpdateTopic, s.failUpdateTopicMessage
-		gate = s.updateTopicGate
-	case "topic.removeTopic":
-		require = s.requireRemoveTopicToken
-		fail, failMessage = s.failRemoveTopic, s.failRemoveTopicMessage
-		gate = s.removeTopicGate
-	}
-	s.applySaveControls(procedure, &require, &fail, &failMessage, &gate)
-	s.applyRemoveControls(procedure, &require, &fail, &failMessage, &gate)
-	s.applyForkControls(procedure, &require, &fail, &failMessage, &gate)
-	s.applyModelControls(procedure, &require, &fail, &failMessage, &gate)
-	s.mu.Unlock()
-	if gate != nil {
-		<-gate
-	}
-	switch procedure {
-	case "topic.getTopics", "message.getMessages", "topic.updateTopic", "topic.removeTopic",
-		"topic.updateTopicModel", "topic.createTopic", "message.createMessage", "message.removeMessage",
-		"topic.forkTopic":
-	default:
-		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
-		return
-	}
-	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
-		writeTRPCError(w, http.StatusUnauthorized, "UNAUTHORIZED", "the access token was refused", procedure)
-		return
-	}
-	if fail != 0 {
-		writeTRPCError(w, fail, trpcErrorCode(fail), failMessage, procedure)
-		return
-	}
-	switch procedure {
-	case "topic.updateTopic":
-		s.serveUpdateTopic(w, input)
-		return
-	case "topic.removeTopic":
-		s.serveRemoveTopic(w, input)
-		return
-	case "topic.updateTopicModel":
-		s.serveUpdateTopicModel(w, input)
-		return
-	}
-	if s.serveSave(w, procedure, input) {
-		return
-	}
-	if s.serveRemove(w, procedure, input) {
-		return
-	}
-	if s.serveFork(w, procedure, input) {
-		return
-	}
-	var in struct {
-		AgentId  string `json:"agentId"`
-		TopicId  string `json:"topicId"`
-		PageSize int    `json:"pageSize"`
-		Current  int    `json:"current"`
-	}
-	_ = json.Unmarshal(input, &in)
-	if procedure == "topic.getTopics" {
-		s.serveTopics(w, in.AgentId, in.Current, in.PageSize)
-		return
-	}
-	s.serveMessages(w, in.TopicId)
 }
 
 // decodeTRPCInput returns the json payload of the superjson envelope in a

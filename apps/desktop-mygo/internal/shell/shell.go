@@ -181,6 +181,22 @@ type Shell struct {
 	// Show more button) is loading: the button is disabled while it is.
 	chatTopicsMore *ui.Signal[bool]
 
+	// chatTopicSearch is the Conversations column's search field's text:
+	// what the user typed. chatTopicSearchFor is the keyword of the search
+	// whose outcome the column shows, "" while the column is not in search
+	// mode. chatTopicSearchStatus is where that search stands — Idle (no
+	// search mode, the topic.getTopics list shows), Loading (the request is
+	// in flight), Ready (its rows show) or Error (chatTopicSearchErr says
+	// why). chatTopicSearchTopics are the rows the search returned, and
+	// chatTopicSearchSeq drops an answer a newer search, a clear or a reset
+	// superseded.
+	chatTopicSearch       *ui.Signal[string]
+	chatTopicSearchFor    string
+	chatTopicSearchStatus *ui.Signal[history.Status]
+	chatTopicSearchErr    *ui.Signal[string]
+	chatTopicSearchTopics *ui.Signal[[]history.Topic]
+	chatTopicSearchSeq    int
+
 	// chatComposer is the chat's Message field, under a new chat and under
 	// a selected saved conversation's messages: Edit gives it the focus.
 	chatComposer *ui.TextAreaElement

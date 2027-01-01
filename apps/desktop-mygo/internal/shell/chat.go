@@ -282,6 +282,12 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTopicBusy = ui.NewSignal("")
 	sh.chatTopicActionErr = ui.NewSignal("")
 	sh.chatTopicsMore = ui.NewSignal(false)
+	sh.chatTopicSearch = ui.NewSignal("")
+	sh.chatTopicSearchFor = ""
+	sh.chatTopicSearchStatus = ui.NewSignal(history.Idle)
+	sh.chatTopicSearchErr = ui.NewSignal("")
+	sh.chatTopicSearchTopics = ui.NewSignalFunc[[]history.Topic](nil, nil)
+	sh.chatTopicSearchSeq = 0
 	sh.chatModelOverride = ui.NewSignal(modelChoice{})
 	sh.chatModelChoices = map[string]modelChoice{}
 	sh.chatModelOpen = ui.NewSignal(false)
@@ -338,6 +344,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatMessagesStatus.Set(history.Idle)
 	sh.chatMessagesErr.Set("")
 	sh.resetTopicActions()
+	sh.resetTopicSearch()
 	sh.resetChatSave()
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
@@ -380,6 +387,7 @@ func (sh *Shell) closeChat() {
 		sh.chatMessagesErr.Set("")
 	}
 	sh.resetTopicActions()
+	sh.resetTopicSearch()
 	sh.resetChatSave()
 	sh.resetChatBranch()
 	sh.resetChatTranslation()

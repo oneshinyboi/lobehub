@@ -24,8 +24,8 @@ func strValue(p *string) any {
 // serveTopics answers topic.getTopics for agentId: the page of pageSize
 // conversations at the 0-based page index current, as {items, total}, where
 // total counts all the agent's conversations and each item carries its
-// favorite flag and its pinned model and provider. A pageSize of 0 or less
-// answers every conversation.
+// favorite flag, its pinned model and provider and its trigger. A pageSize
+// of 0 or less answers every conversation.
 func (s *Server) serveTopics(w http.ResponseWriter, agentId string, current, pageSize int) {
 	s.mu.Lock()
 	all := append([]Topic(nil), s.topics[agentId]...)
@@ -49,23 +49,35 @@ func (s *Server) serveTopics(w http.ResponseWriter, agentId string, current, pag
 	items := make([]map[string]any, 0, len(page))
 	values := map[string][]string{}
 	for i, topic := range page {
-		title := any(nil)
-		if topic.Title != nil {
-			title = *topic.Title
-		}
-		items = append(items, map[string]any{
-			"id":        topic.Id,
-			"title":     title,
-			"favorite":  topic.Favorite,
-			"model":     strValue(topic.Model),
-			"provider":  strValue(topic.Provider),
-			"createdAt": stamp,
-			"updatedAt": stamp,
-		})
+		items = append(items, topicJSON(topic))
 		values[fmt.Sprintf("items.%d.createdAt", i)] = []string{"Date"}
 		values[fmt.Sprintf("items.%d.updatedAt", i)] = []string{"Date"}
 	}
 	writeSuperJSONResult(w, map[string]any{"items": items, "total": total}, values)
+}
+
+// topicJSON is one conversation as topic.getTopics and topic.searchTopics
+// send it: its id, title, favorite flag, pinned model and provider, trigger
+// and timestamps. An empty title, model, provider or trigger is null.
+func topicJSON(topic Topic) map[string]any {
+	title := any(nil)
+	if topic.Title != nil {
+		title = *topic.Title
+	}
+	trigger := any(nil)
+	if topic.Trigger != "" {
+		trigger = topic.Trigger
+	}
+	return map[string]any{
+		"id":        topic.Id,
+		"title":     title,
+		"favorite":  topic.Favorite,
+		"model":     strValue(topic.Model),
+		"provider":  strValue(topic.Provider),
+		"trigger":   trigger,
+		"createdAt": stamp,
+		"updatedAt": stamp,
+	}
 }
 
 // FailUpdateTopic makes topic.updateTopic answer status with a tRPC error
