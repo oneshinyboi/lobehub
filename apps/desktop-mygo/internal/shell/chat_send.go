@@ -19,12 +19,13 @@ const (
 // The send area's sizes in DIPs, as LobeHub's SendArea draws them: Send and
 // Stop are 32 DIP round buttons (a 16 DIP corner radius), the stop glyph is
 // LobeHub's StopButton square at 0.34 of the button (rounded to 11), and the
-// running indicator is the 12 DIP spinner (ICON_SIZE sm).
+// running indicator is the ICON_SIZE.sm spinner, 14 DIP (packages/const/src/
+// iconSize.ts has sm: 14, xs: 12).
 const (
 	sendButtonSize  = 32
 	sendButtonRound = sendButtonSize / 2
 	stopGlyphSize   = 11
-	runningIconSize = 12
+	runningIconSize = 14
 )
 
 var (
@@ -48,7 +49,7 @@ var (
 		s.Gap(0),
 	)
 	// runningIndicatorStyle boxes the running indicator's spinner at its
-	// 12 DIP size, so the spinning glyph keeps the box fixed.
+	// 14 DIP size, so the spinning glyph keeps the box fixed.
 	runningIndicatorStyle = s.Of(
 		s.Width(runningIconSize),
 		s.Height(runningIconSize),
@@ -100,8 +101,8 @@ func (sh *Shell) chatStopButton() {
 
 // chatRunningIndicator is the small spinner at the head of the send area,
 // immediately left of the model chip, shown while a reply generates:
-// LobeHub's RunningIndicator, a spinning Lucide LoaderCircleIcon at 12 DIP
-// in the theme's muted (tertiary) text colour, named "Agent is running"
+// LobeHub's RunningIndicator, a spinning Lucide LoaderCircleIcon at 14 DIP
+// (ICON_SIZE.sm) in the theme's muted (tertiary) text colour, named "Agent is running"
 // (chat:input.running) with the same tooltip and the status role. It shows
 // only while a reply streams: it goes as soon as the stream ends or is
 // stopped and never shows while idle.

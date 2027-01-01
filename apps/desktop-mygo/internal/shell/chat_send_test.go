@@ -175,7 +175,7 @@ func TestShellChatSendButtonIsRoundIconButton(t *testing.T) {
 // TestShellChatStopButtonAndRunningIndicatorWhileStreaming checks the
 // composer while a reply streams: LobeHub's Stop replaces Send — the same
 // 32 DIP round primary button with the rounded-square glyph, named and
-// tipped "Stop" — and the running indicator, a 12 DIP spinning loader with
+// tipped "Stop" — and the running indicator, a 14 DIP spinning loader with
 // the status role and the name and tooltip "Agent is running", sits
 // immediately left of the model chip. Clicking Stop returns to Send and
 // removes the indicator.
@@ -208,7 +208,7 @@ func TestShellChatStopButtonAndRunningIndicatorWhileStreaming(t *testing.T) {
 	}
 
 	// The running indicator: a status named and tipped "Agent is running",
-	// 12 DIP, immediately left of the model chip on the action row.
+	// 14 DIP (ICON_SIZE.sm), immediately left of the model chip on the row.
 	indicator, ok := f.tt.AccessByRole(ui.RoleStatus, runningIndicatorLabel)
 	if !ok {
 		t.Fatalf("running indicator missing while streaming; texts %q", f.tt.Texts())
@@ -216,9 +216,9 @@ func TestShellChatStopButtonAndRunningIndicatorWhileStreaming(t *testing.T) {
 	if indicator.Name != runningIndicatorLabel {
 		t.Errorf("running indicator name = %q, want %q", indicator.Name, runningIndicatorLabel)
 	}
-	if indicator.Bounds.W != runningIconSize || indicator.Bounds.H != runningIconSize {
-		t.Errorf("running indicator bounds = %.0fx%.0f, want LobeHub's %d DIP spinner",
-			indicator.Bounds.W, indicator.Bounds.H, runningIconSize)
+	if indicator.Bounds.W != 14 || indicator.Bounds.H != 14 {
+		t.Errorf("running indicator bounds = %.0fx%.0f, want LobeHub's ICON_SIZE.sm 14 DIP spinner",
+			indicator.Bounds.W, indicator.Bounds.H)
 	}
 	chip := modelButton(t, f.tt)
 	if dy := indicator.Bounds.Center().Y - chip.Bounds.Center().Y; dy < -4 || dy > 4 {
