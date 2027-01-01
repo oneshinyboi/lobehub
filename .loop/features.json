@@ -6889,6 +6889,21 @@
       ],
       "contractHash": "2d6020022236759f8aefde9e46f6a17c69fb0e9ac46e2fc3a487dd8f08295426",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-103",
+      "title": "Chat polish: context ring at 0% and working panel fit",
+      "description": "UI parity audit A-001 #10/#12 leftovers (5.10 ring at 0%, F-099 verdict note: Overview panel overflows at 960)",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-103.json",
+      "branch": "feature/F-103-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T19:51:03.116Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

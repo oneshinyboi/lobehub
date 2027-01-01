@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "F-103",
+  "title": "Chat polish: context ring at 0% and working panel fit",
+  "goal": "After this ships, the composer's context ring is there from the first message on (0% on a fresh chat) and the right-hand working panel only opens when the window has room for it, so at a narrow window nothing overflows — while everything else in the chat stays as it is.",
+  "goalRef": "UI parity audit A-001 #10/#12 leftovers: 5.10 (ring at 0%) and the F-099 verdict note (Overview panel overflows the window at 960). LobeHub: src/features/ChatInput/ActionBar/Token/Token.tsx ('Fork: keep the context ring visible at every usage level'), src/features/Conversation/WorkingSidebar/index.tsx (overviewFits = widthBudget >= MIN_PANEL_WIDTH), fitsBesidePortal.ts (sidebarWidthBudget = availableWidth - portalWidth - CONVERSATION_KEEP_WIDTH), layout.ts (OVERVIEW_PANEL_WIDTH 340, MIN_PANEL_WIDTH 300), packages/const/src/layoutTokens.ts (CONVERSATION_KEEP_WIDTH 420)",
+  "description": "Two small leftovers from F-082 and F-099. (1) LobeHub's fork comment on the TokenTag says the context ring stays visible at every usage level; the native context-window indicator hides while the open conversation has no reply usage. (2) LobeHub's working panel hides its Overview while the conversation area cannot keep CONVERSATION_KEEP_WIDTH (420 DIP) beside the panel; the native 340 DIP panel is always shown when open, which at a 960 px window pushes the panel past the window edge (F-099 verdict note).",
+  "base": "3925c550e5d0e5229971a68fd1740cbdb98e8f15",
+  "branch": "feature/F-103-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The composer's context-window indicator shows on every open chat whose current model card states a context window — a new chat and a saved conversation with no reply usage included: at 0 usage it shows the empty ring (no filled arc, the border track only), the label '0%' and the tooltip 'Context window: 0 / N tokens' (N the model's contextWindowTokens, thousands-separated), with the same element key chat-context-window and RoleStatus as today. It hides only when the current model is unconfigured or its card states no context window. Once a reply reports usage it behaves exactly as today (rounded percent label, 70%/90% ring tones, 'x / N tokens' tooltip, cleared chat -> 0%).",
+    "The right-hand working panel (340 DIP Overview/Browser panel) is only shown while the chat area can hold it beside LobeHub's CONVERSATION_KEEP_WIDTH (420 DIP): with the content column's width W (window width minus the 240 DIP sidebar, measured or from the window width), the panel shows while W - 340 >= 420 (W >= 760, i.e. a window of 1000 DIP or wider) and is hidden otherwise, so a 960 DIP window shows the chat at full width without the panel trailing past the window edge (the F-099 overflow). While hidden the header still offers the Working panel control, the Overview toggle reads unchecked, and the user's open choice is remembered: widening the window back past the threshold brings the panel back by itself (LobeHub: showRightPanel keeps the user's choice, the fit check overrides only the rendered state).",
+    "Closing the panel, opening it from the header or the Plus menu entries, and switching Overview/Browser tabs work as today whenever there is room; the panel's contents (Overview heading and empty state, Browser tab) are unchanged.",
+    "ui.Tester tests cover: the indicator shown at 0% on a new chat and on a saved topic with no usage (ring track, label 0%, tooltip 0 / N tokens), hidden for a model card with no context window, and the usage cases unchanged; the working panel shown at a wide window and hidden at a 960 DIP window with no overflow past the window edge, the header controls reflecting the fit, and the panel returning when the window widens again; existing context-window and working-panel tests stay green."
+  ],
+  "invariants": [
+    "Everything else behaves as today: composer (Plus menu, formatting toolbar, control bar, placeholder, send/stop and running indicator, model chip and picker, input history, drafts, context ring after usage), chat rendering/streaming, message actions, tab strip, topic header and topic menu, settings, Docs surface, browser tab, Agents, Home.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "the context ring's TokenDetails popover breakdown (click-opens breakdown of system/tools/chats tokens)",
+    "the working panel's other tabs (terminal, documents, resources) and its drag-resize width",
+    "any other chat-view leftovers: agent sidebar + topic groups, tool/step rows, hover message actions, long-message collapse, floating New chat, running status tray, rich editor",
+    "server, web app and Electron app changes"
+  ]
+}
