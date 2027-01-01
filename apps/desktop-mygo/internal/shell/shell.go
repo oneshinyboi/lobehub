@@ -7,6 +7,7 @@ package shell
 
 import (
 	"context"
+	"net/http"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -211,6 +212,28 @@ type Shell struct {
 	// chatComposer is the chat's Message field, under a new chat and under
 	// a selected saved conversation's messages: Edit gives it the focus.
 	chatComposer *ui.TextAreaElement
+
+	// chatUploads holds each conversation's composer uploads in memory,
+	// keyed like drafts (draftKey): the files chosen in the conversation's
+	// composer, uploading or uploaded. chatUploadList is the open
+	// conversation's list the composer's chips show — switching
+	// conversations restores that conversation's files, and uploads are
+	// never written to drafts.json. chatUploadSeq numbers uploads (their
+	// chips' keys), chatUploadGen counts resets (signing out drops the
+	// answers of uploads in flight), chatUploadErr is the error line a
+	// failed upload shows in the chat, and chatPlusOpen is whether the Plus
+	// menu shows.
+	chatUploads    map[string][]chatUpload
+	chatUploadList *ui.Signal[[]chatUpload]
+	chatUploadSeq  int
+	chatUploadGen  int
+	chatUploadErr  *ui.Signal[string]
+	chatPlusOpen   *ui.Signal[bool]
+	// uploadHTTP is the HTTP client uploads go through; pickFiles chooses the
+	// files of the Plus menu's Upload file or image item (nil opens the
+	// system file picker, tests answer without a native dialog).
+	uploadHTTP *http.Client
+	pickFiles  func() ([]string, error)
 
 	// drafts keeps each conversation's unsent composer text: the open
 	// agent's new chat (no topic selected) and each saved topic, separately

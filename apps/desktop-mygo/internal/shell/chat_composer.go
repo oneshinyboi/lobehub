@@ -39,16 +39,18 @@ func (sh *Shell) chatComposerDisabledPeek() bool {
 	return status == history.Loading || status == history.Error
 }
 
-// chatComposerView is the composer: a TextArea for the message and an action
-// row with the Clear action, the current model's chip and Send (or Stop while
-// a reply streams). It shows under a new chat and under a selected
-// conversation's loaded messages; while those messages load or after their
-// load failed the whole composer is disabled.
+// chatComposerView is the composer: a TextArea for the message, the open
+// conversation's upload chips above it and an action row with the Plus menu
+// at its left end, then the Clear action, the current model's chip and Send
+// (or Stop while a reply streams). It shows under a new chat and under a
+// selected conversation's loaded messages; while those messages load or
+// after their load failed the whole composer is disabled.
 func (sh *Shell) chatComposerView() {
 	ui.OnCleanup(func() { sh.chatComposer = nil })
 	col := ui.Column().Style(chatField)
 	col.Disabled(func() bool { return sh.chatComposerDisabled() })
 	col.Children(func() {
+		sh.chatUploadChips()
 		ta := ui.TextArea(sh.chatInput).Lines(1, 6).Placeholder("Message")
 		ta.Style(s.MinHeight(0), s.Width(s.Fill))
 		ta.Disabled(func() bool { return sh.chatComposerDisabled() })
@@ -65,6 +67,7 @@ func (sh *Shell) chatComposerView() {
 		ta.AutoFocus()
 		sh.chatComposer = ta
 		ui.Row().Style(chatRow).Children(func() {
+			sh.chatPlusButton()
 			ui.Spacer()
 			sh.chatClearButton()
 			sh.chatModelChip()

@@ -222,6 +222,7 @@ func (sh *Shell) finishClearChat(seq int, agentId, topicId string, err error) {
 		return
 	}
 	sh.removeDraft(draftKey(agentId, topicId))
+	sh.clearChatUploads(draftKey(agentId, topicId))
 	if topicId != "" {
 		sh.removeTopicSearchRow(topicId)
 	}

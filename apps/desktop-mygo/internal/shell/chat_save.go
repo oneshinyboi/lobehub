@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 
 	"github.com/egoist/mygo/ui"
@@ -202,9 +203,29 @@ func (a *chatSaveAttempt) saveUser() string {
 			TopicId:  a.topicId,
 			Model:    a.model,
 			Provider: a.provider,
+			Files:    chatFileIds(a.userMsg),
 		})
 	}
 	return a.topicId
+}
+
+// chatFileIds returns the ids of the files attached to m, in order: the
+// message.createMessage input's files array. A message without files, or
+// whose files have no id yet, sends no files.
+func chatFileIds(m *chatMessage) []string {
+	if m == nil || len(m.files) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(m.files))
+	for _, f := range m.files {
+		if strings.TrimSpace(f.id) != "" {
+			ids = append(ids, f.id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return ids
 }
 
 // saveReply saves the assistant reply into the attempt's topic once it

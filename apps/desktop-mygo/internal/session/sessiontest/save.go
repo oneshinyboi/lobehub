@@ -199,19 +199,20 @@ func (s *Server) serveCreateTopic(w http.ResponseWriter, input json.RawMessage) 
 }
 
 // serveCreateMessage answers message.createMessage {id, role, content,
-// agentId, topicId, model, provider}: it stores the message in its topic's
-// message list — which message.getMessages later answers with — under the
-// client-supplied id (or a fresh m-new-N when none was sent) and answers the
-// created message.
+// agentId, topicId, model, provider, files}: it stores the message in its
+// topic's message list — which message.getMessages later answers with —
+// under the client-supplied id (or a fresh m-new-N when none was sent), with
+// the ids of the files it carries, and answers the created message.
 func (s *Server) serveCreateMessage(w http.ResponseWriter, input json.RawMessage) {
 	var in struct {
-		Id       string  `json:"id"`
-		Role     string  `json:"role"`
-		Content  *string `json:"content"`
-		AgentId  string  `json:"agentId"`
-		TopicId  string  `json:"topicId"`
-		Model    string  `json:"model"`
-		Provider string  `json:"provider"`
+		Id       string   `json:"id"`
+		Role     string   `json:"role"`
+		Content  *string  `json:"content"`
+		AgentId  string   `json:"agentId"`
+		TopicId  string   `json:"topicId"`
+		Model    string   `json:"model"`
+		Provider string   `json:"provider"`
+		Files    []string `json:"files"`
 	}
 	if err := json.Unmarshal(input, &in); err != nil || in.Role == "" || in.Content == nil || in.TopicId == "" {
 		writeTRPCError(w, http.StatusBadRequest, "BAD_REQUEST", "message.createMessage expects {role, content, topicId}", "message.createMessage")
@@ -230,9 +231,9 @@ func (s *Server) serveCreateMessage(w http.ResponseWriter, input json.RawMessage
 		id = fmt.Sprintf("m-new-%d", s.save.nextMessageId)
 	}
 	content := *in.Content
-	s.messages[in.TopicId] = append(s.messages[in.TopicId], Message{Id: id, Role: in.Role, Content: &content})
+	s.messages[in.TopicId] = append(s.messages[in.TopicId], Message{Id: id, Role: in.Role, Content: &content, Files: append([]string(nil), in.Files...)})
 	s.mu.Unlock()
-	writeSuperJSONResult(w, map[string]any{
+	created := map[string]any{
 		"id":       id,
 		"role":     in.Role,
 		"content":  content,
@@ -240,5 +241,9 @@ func (s *Server) serveCreateMessage(w http.ResponseWriter, input json.RawMessage
 		"agentId":  in.AgentId,
 		"model":    in.Model,
 		"provider": in.Provider,
-	}, nil)
+	}
+	if len(in.Files) > 0 {
+		created["files"] = append([]string(nil), in.Files...)
+	}
+	writeSuperJSONResult(w, created, nil)
 }

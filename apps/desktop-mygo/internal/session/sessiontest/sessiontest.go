@@ -71,13 +71,15 @@ type ModelReasoning struct {
 // null. Reasoning sends the server's ModelReasoning object
 // ({"content":"...","duration":...}); when it is nil, ReasoningText, when
 // non-nil, sends a plain JSON string in the reasoning field instead (the
-// legacy shape).
+// legacy shape). Files are the ids of the uploaded files the message
+// carries, sent as its files array.
 type Message struct {
 	Id            string
 	Role          string
 	Content       *string
 	Reasoning     *ModelReasoning
 	ReasoningText *string
+	Files         []string
 }
 
 // ChatDelta is one delta of the chat route's reply: Content is an answer
@@ -230,6 +232,9 @@ type Server struct {
 	// translate holds the POST /api/v1/chat/translate route's controls, in
 	// translate.go.
 	translate *translateControls
+
+	// files holds the POST /api/v1/files route's controls, in files.go.
+	files *filesControls
 
 	// search holds the topic.searchTopics query's controls, in search.go.
 	search *searchControls
@@ -618,6 +623,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveList(w, r, true)
 	case r.URL.Path == "/api/v1/chat/translate":
 		s.serveTranslate(w, r)
+	case r.URL.Path == "/api/v1/files":
+		s.serveFiles(w, r)
 	case strings.HasPrefix(r.URL.Path, "/trpc/lambda/"):
 		s.serveTRPC(w, r)
 	case strings.HasPrefix(r.URL.Path, "/webapi/chat/"):
@@ -665,14 +672,18 @@ func (s *Server) serveMessages(w http.ResponseWriter, topicId string) {
 		case message.ReasoningText != nil:
 			reasoning = *message.ReasoningText
 		}
-		items = append(items, map[string]any{
+		item := map[string]any{
 			"id":        message.Id,
 			"role":      message.Role,
 			"content":   content,
 			"reasoning": reasoning,
 			"createdAt": stamp,
 			"updatedAt": stamp,
-		})
+		}
+		if len(message.Files) > 0 {
+			item["files"] = append([]string(nil), message.Files...)
+		}
+		items = append(items, item)
 		values[fmt.Sprintf("%d.createdAt", i)] = []string{"Date"}
 		values[fmt.Sprintf("%d.updatedAt", i)] = []string{"Date"}
 	}

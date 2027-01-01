@@ -170,9 +170,11 @@ func (sh *Shell) storeComposerDraft() {
 }
 
 // restoreComposerDraft puts the draft of the conversation (agentId,
-// topicId) in the composer, empty when it has none.
+// topicId) in the composer, empty when it has none, and shows that
+// conversation's uploads (in memory) with it.
 func (sh *Shell) restoreComposerDraft(agentId, topicId string) {
 	sh.chatInput.Set(sh.draftText(draftKey(agentId, topicId)))
+	sh.restoreChatUploads(agentId, topicId)
 }
 
 // nextDraftTime returns the timestamp for a changed draft, after every

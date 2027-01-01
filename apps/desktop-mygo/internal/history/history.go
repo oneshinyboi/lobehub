@@ -12,7 +12,7 @@
 // new conversation with `topic.createTopic` {title, agentId, model, provider} —
 // answered with the new topic's id — and saves its messages with
 // `message.createMessage` {id, role, content, agentId, topicId, model,
-// provider}, removing saved messages with `message.removeMessage` {id}
+// provider, files}, removing saved messages with `message.removeMessage` {id}
 // (save.go, remove.go).
 //
 // The manager holds loading, ready and error states for the conversation

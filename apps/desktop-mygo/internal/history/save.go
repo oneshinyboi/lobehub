@@ -59,8 +59,8 @@ func NewMessageId() string {
 // CreateMessageParams is one message saved into a conversation through the
 // message.createMessage mutation: its Id (the client-generated id the message
 // is stored under; omitted from the input when empty), its role (RoleUser or
-// RoleAssistant), its text, the agent and topic it belongs to and the model
-// and provider that served it.
+// RoleAssistant), its text, the agent and topic it belongs to, the model and
+// provider that served it, and the ids of the uploaded files it carries.
 type CreateMessageParams struct {
 	Id       string
 	Role     string
@@ -69,18 +69,23 @@ type CreateMessageParams struct {
 	TopicId  string
 	Model    string
 	Provider string
+	// Files are the ids of the files attached to the message: the message's
+	// files array, left out of the input when empty.
+	Files []string
 }
 
 // createMessageRequest is the input of the message.createMessage mutation:
-// an id, when given, is the id the saved message is created with.
+// an id, when given, is the id the saved message is created with, and files,
+// when given, are the uploaded files the message carries.
 type createMessageRequest struct {
-	Id       string `json:"id,omitempty"`
-	Role     string `json:"role"`
-	Content  string `json:"content"`
-	AgentId  string `json:"agentId,omitempty"`
-	TopicId  string `json:"topicId,omitempty"`
-	Model    string `json:"model,omitempty"`
-	Provider string `json:"provider,omitempty"`
+	Id       string   `json:"id,omitempty"`
+	Role     string   `json:"role"`
+	Content  string   `json:"content"`
+	AgentId  string   `json:"agentId,omitempty"`
+	TopicId  string   `json:"topicId,omitempty"`
+	Model    string   `json:"model,omitempty"`
+	Provider string   `json:"provider,omitempty"`
+	Files    []string `json:"files,omitempty"`
 }
 
 // CreateTopic creates a new conversation on the server through the lambda
@@ -111,11 +116,12 @@ func (m *Manager) CreateTopic(agentId, title, model, provider string) (string, e
 
 // CreateMessage saves one message of a conversation through the lambda
 // mutation message.createMessage {id, role, content, agentId, topicId, model,
-// provider}; the id is the client-generated id the saved message is created
-// under (omitted when empty). The call goes through the auth service's tokens
-// and the tRPC client's one 401 refresh and retry, as loading does. A failure
-// returns an error saying the conversation could not be saved, with the
-// server's answer.
+// provider, files}; the id is the client-generated id the saved message is
+// created under (omitted when empty) and files are the ids of the files the
+// message carries (omitted when empty). The call goes through the auth
+// service's tokens and the tRPC client's one 401 refresh and retry, as
+// loading does. A failure returns an error saying the conversation could not
+// be saved, with the server's answer.
 func (m *Manager) CreateMessage(msg CreateMessageParams) error {
 	if m == nil || !m.signedIn() {
 		return fmt.Errorf("%s: %w", saveFailed, auth.ErrSignedOut)
@@ -128,6 +134,7 @@ func (m *Manager) CreateMessage(msg CreateMessageParams) error {
 		TopicId:  msg.TopicId,
 		Model:    msg.Model,
 		Provider: msg.Provider,
+		Files:    msg.Files,
 	}); err != nil {
 		return fmt.Errorf("%s: %w", saveFailed, err)
 	}

@@ -181,6 +181,10 @@ type chatMessage struct {
 	save *messageSave
 	// text is the message's answer text.
 	text *ui.Signal[string]
+	// files are the uploaded files a sent user message carries, in the
+	// order they were chosen: their names show under the message's text
+	// and their ids are saved in the message's files array.
+	files []chatFile
 	// reasoning is the reasoning the model streamed with the message, in
 	// plain text; empty when the message has none.
 	reasoning *ui.Signal[string]
@@ -305,6 +309,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 	sh.initDrafts(svc)
 	sh.initChatClear()
+	sh.initChatUpload()
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is
@@ -394,6 +399,9 @@ func (sh *Shell) closeChat() {
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
 	sh.resetChatClear()
+	if sh.chatPlusOpen != nil {
+		sh.chatPlusOpen.Set(false)
+	}
 	if sh.chatModelOverride != nil {
 		sh.chatModelOverride.Set(modelChoice{})
 	}
@@ -447,6 +455,7 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.chatError.Set("")
 		sh.chatFailed = nil
 		sh.removeDraft(draftKey(sh.chatAgentId, prevTopicId))
+		sh.clearChatUploads(draftKey(sh.chatAgentId, prevTopicId))
 		sh.chatInput.Set("")
 		sh.resetChatSave()
 		sh.resetChatBranch()
@@ -696,6 +705,7 @@ func (sh *Shell) chatView() {
 				ui.Show(func() bool { return sh.chatSaveErr != nil && sh.chatSaveErr.Get() != "" }, func() {
 					ui.Text(func() string { return sh.chatSaveErr.Get() }).Key("chat-save-error").Style(alertText)
 				})
+				sh.chatUploadErrorLine()
 				sh.branchErrorLine()
 				sh.clearErrorLine()
 				ui.Show(func() bool { return sh.chatModelErr != nil && sh.chatModelErr.Get() != "" }, func() {
@@ -723,6 +733,13 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 	if m.mine {
 		ui.Column().Style(s.Grow(1), s.Align(s.End), s.Gap(2)).Children(func() {
 			ui.Text(m.text).Selectable().Style(chatBubble)
+			if len(m.files) > 0 {
+				ui.Column().Style(chatMessageFiles).Children(func() {
+					for _, f := range m.files {
+						ui.Text(f.name).Style(chatMessageFile)
+					}
+				})
+			}
 			sh.chatMessageActions(m)
 		})
 		return
@@ -976,8 +993,11 @@ func (sh *Shell) chatSend() {
 		return
 	}
 
+	key := sh.currentDraftKey()
+	files := chatFilesOf(sh.chatUploadsOf(key))
 	sh.chatInput.Set("")
-	sh.removeDraft(sh.currentDraftKey())
+	sh.removeDraft(key)
+	sh.clearChatUploads(key)
 	sh.chatNext++
 	user := &chatMessage{
 		id:       sh.chatNext,
@@ -987,6 +1007,7 @@ func (sh *Shell) chatSend() {
 		save:     &messageSave{},
 		saved:    ui.NewSignal(false),
 		text:     ui.NewSignal(text),
+		files:    files,
 		done:     ui.NewSignal(true),
 	}
 	prior := sh.chatHistory()

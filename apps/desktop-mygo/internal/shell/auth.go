@@ -79,11 +79,12 @@ func (sh *Shell) applyAuth(st auth.State) {
 	if sh.serverInput.Peek() == "" || st.Phase == auth.SignedIn {
 		sh.serverInput.Set(st.ServerURL)
 	}
-	// Signing out clears the open chat and every agent's model override: no
-	// chat while signed out.
+	// Signing out clears the open chat, every agent's model override and the
+	// chats' composer uploads (in memory only): no chat while signed out.
 	if st.Phase != auth.SignedIn {
 		sh.clearChatModelChoices()
 		sh.closeChat()
+		sh.resetChatUploads()
 	}
 }
 
