@@ -32,6 +32,14 @@ var (
 		s.Align(s.Stretch),
 		s.Gap(8),
 	)
+	// draftHint is the red [Draft] hint a saved conversation row shows
+	// before its title while its topic holds an unsent composer draft.
+	draftHint = s.Of(
+		s.FontSize(13),
+		s.TextColor(s.Palette.Danger),
+		s.SingleLine(true),
+		s.MarginRight(4),
+	)
 )
 
 // pinIcon is Lucide's pin icon, the glyph of a conversation's Pin action
@@ -110,9 +118,10 @@ func (sh *Shell) conversationRow(t history.Topic) {
 }
 
 // topicRow is a conversation row at rest or awaiting delete confirmation:
-// the title, then either the Pin, Rename and Delete actions or, in the
-// confirmation state, Confirm and Cancel. Clicking the row selects the
-// conversation unless it is confirming its delete.
+// the red [Draft] hint when the topic holds a draft, the title, then either
+// the Pin, Rename and Delete actions or, in the confirmation state, Confirm
+// and Cancel. Clicking the row selects the conversation unless it is
+// confirming its delete.
 func (sh *Shell) topicRow(t history.Topic) {
 	row := ui.Row().Style(agentRow).Key("chat-topic-" + t.Id)
 	row.OnClick(func() {
@@ -122,6 +131,9 @@ func (sh *Shell) topicRow(t history.Topic) {
 		sh.selectTopic(t)
 	})
 	row.Children(func() {
+		ui.Show(func() bool { return sh.showDraftHint(t) }, func() {
+			ui.Text("[Draft]").Style(draftHint)
+		})
 		ui.Text(history.TopicLabel(t)).Style(agentTitle)
 		ui.Spacer()
 		ui.Show(func() bool { return sh.chatTopicConfirm.Get() == t.Id }, func() {
@@ -161,6 +173,17 @@ func (sh *Shell) topicRow(t history.Topic) {
 			})
 		})
 	})
+}
+
+// showDraftHint reports whether the conversation row for t shows its red
+// [Draft] hint before its title: the topic holds an unsent composer draft
+// and the row is at rest — a row confirming its delete keeps today's
+// state, and a row being renamed shows its edit field alone.
+func (sh *Shell) showDraftHint(t history.Topic) bool {
+	if sh.chatTopicConfirm != nil && sh.chatTopicConfirm.Get() == t.Id {
+		return false
+	}
+	return sh.hasDraft(t.Id)
 }
 
 // pinLabel returns the accessible name of a conversation's pin toggle: Pin
@@ -400,9 +423,10 @@ func (sh *Shell) confirmDeleteTopic() {
 }
 
 // finishDeleteTopic ends the delete once topic.removeTopic answered: the
-// confirmation closes and a failure's message becomes the column's error
-// line with the row kept. A finish whose row is no longer the one in flight
-// (the chat closed or the app signed out) is ignored.
+// confirmation closes, the deleted conversation's draft goes and a failure's
+// message becomes the column's error line with the row kept. A finish whose
+// row is no longer the one in flight (the chat closed or the app signed out)
+// is ignored.
 func (sh *Shell) finishDeleteTopic(id string, err error) {
 	if sh.chatTopicBusy == nil || sh.chatTopicBusy.Peek() != id {
 		return
@@ -413,7 +437,9 @@ func (sh *Shell) finishDeleteTopic(id string, err error) {
 	}
 	if err != nil {
 		sh.chatTopicActionErr.Set(err.Error())
+		return
 	}
+	sh.removeDraft(draftKey(sh.chatAgentId, id))
 }
 
 // topicsMoreButton is the conversations column's Show more button under the

@@ -236,6 +236,10 @@ func (s *Service) ServerURL() string {
 	return s.serverURL
 }
 
+// ConfigPath returns the config.json path the service was made with, or ""
+// when settings are kept in memory only.
+func (s *Service) ConfigPath() string { return s.opts.ConfigPath }
+
 // Subscribe calls fn with the new state after every change. fn runs on the
 // goroutine that made the change (an event handler for the shell, or the
 // flow's goroutine), so a UI posts it to its main thread. The returned

@@ -38,6 +38,14 @@ func freshTokens() auth.Tokens {
 // a stub configured by configure (nil leaves it with empty lists).
 func newSessionFixture(t *testing.T, configure func(*sessiontest.Server)) *sessionFixture {
 	t.Helper()
+	return newSessionFixtureIn(t, t.TempDir(), configure)
+}
+
+// newSessionFixtureIn returns a shell fixture on dir: config.json and
+// drafts.json live there, so a second fixture on the same dir is a fresh
+// start on the same user data directory.
+func newSessionFixtureIn(t *testing.T, dir string, configure func(*sessiontest.Server)) *sessionFixture {
+	t.Helper()
 	stub := sessiontest.New()
 	t.Cleanup(stub.Close)
 	if configure != nil {
@@ -47,7 +55,7 @@ func newSessionFixture(t *testing.T, configure func(*sessiontest.Server)) *sessi
 	if err := store.Save(freshTokens()); err != nil {
 		t.Fatal(err)
 	}
-	cfgPath := filepath.Join(t.TempDir(), auth.ConfigFileName)
+	cfgPath := filepath.Join(dir, auth.ConfigFileName)
 	if err := auth.SaveConfig(cfgPath, auth.Config{ServerURL: stub.URL()}); err != nil {
 		t.Fatal(err)
 	}

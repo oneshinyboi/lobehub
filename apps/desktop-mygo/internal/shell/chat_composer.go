@@ -52,6 +52,7 @@ func (sh *Shell) chatComposerView() {
 		ta := ui.TextArea(sh.chatInput).Lines(1, 6).Placeholder("Message")
 		ta.Style(s.MinHeight(0), s.Width(s.Fill))
 		ta.Disabled(func() bool { return sh.chatComposerDisabled() })
+		ta.OnChange(sh.storeComposerDraft)
 		ta.OnSubmit(sh.chatSend)
 		ta.OnTextKey(func(k ui.TextKey) bool {
 			if k.Key == ui.KeyEnter && k.Mods == 0 {

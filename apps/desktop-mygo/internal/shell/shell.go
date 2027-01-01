@@ -185,6 +185,18 @@ type Shell struct {
 	// a selected saved conversation's messages: Edit gives it the focus.
 	chatComposer *ui.TextAreaElement
 
+	// drafts keeps each conversation's unsent composer text: the open
+	// agent's new chat (no topic selected) and each saved topic, separately
+	// per agent. draftsPath is drafts.json in the app's user data directory
+	// ("" keeps drafts in memory only), draftsRev counts changes to the set
+	// of conversations holding a draft so the Conversations column's
+	// [Draft] hints follow, and draftsClock is the last timestamp used to
+	// order the oldest draft.
+	drafts      map[string]draftEntry
+	draftsPath  string
+	draftsRev   *ui.Signal[int]
+	draftsClock int64
+
 	// chatModelOverride is the open agent's model choice from the picker,
 	// zero while the agent's own Provider and Model are used;
 	// chatModelChoices holds each agent's choice for the signed-in session.

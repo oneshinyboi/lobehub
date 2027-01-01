@@ -297,6 +297,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTranslating = ui.NewSignal(false)
 	sh.chatTranslateSeq = 0
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
+	sh.initDrafts(svc)
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is
@@ -311,11 +312,13 @@ func (sh *Shell) headerLabel() string {
 
 // openChat opens the agent a's chat: the agent's conversations load from the
 // server for the conversations list, the message list starts empty with the
-// F-052 composer, and the header names the agent's Title.
+// F-052 composer holding the agent's new-chat draft, and the header names
+// the agent's Title.
 func (sh *Shell) openChat(a agents.Agent) {
 	if sh.chatSvc == nil || sh.chatOpen == nil {
 		return
 	}
+	sh.storeComposerDraft()
 	sh.cancelChatStream()
 	sh.chatAgent = chat.FromAgent(a)
 	sh.chatAgentId = a.Id
@@ -323,7 +326,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatTitle.Set(sh.chatAgentTitle)
 	sh.chatMessages.Set(nil)
 	sh.chatHistoryMsgs = nil
-	sh.chatInput.Set("")
+	sh.restoreComposerDraft(a.Id, "")
 	sh.chatError.Set("")
 	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
@@ -347,12 +350,14 @@ func (sh *Shell) openChat(a agents.Agent) {
 	}
 }
 
-// closeChat closes the open chat, cancelling a reply in flight and clearing
+// closeChat closes the open chat, saving the composer's draft under the
+// conversation it belongs to, cancelling a reply in flight and clearing
 // the conversation and its history: back to the Agents list, or signed out.
 func (sh *Shell) closeChat() {
 	if sh.chatOpen == nil {
 		return
 	}
+	sh.storeComposerDraft()
 	sh.cancelChatStream()
 	sh.chatAgent = chat.Agent{}
 	sh.chatAgentId = ""
@@ -421,18 +426,22 @@ func (sh *Shell) applyHistory(st history.State) {
 	}
 	// The selected conversation leaving the history (deleted from the
 	// list, or signing out) returns the chat to a new conversation: a
-	// reply in flight and the last error or failed attempt end, and the
-	// chat's saves start fresh instead of writing into the old topic.
+	// reply in flight and the last error or failed attempt end, the
+	// deleted conversation's draft goes, the open agent's new-chat draft
+	// fills the composer, and the chat's saves start fresh instead of
+	// writing into the old topic.
 	if prevTopicId != "" && st.SelectedTopicId == "" {
 		sh.cancelChatStream()
 		sh.chatStreaming.Set(false)
 		sh.chatError.Set("")
 		sh.chatFailed = nil
+		sh.removeDraft(draftKey(sh.chatAgentId, prevTopicId))
 		sh.chatInput.Set("")
 		sh.resetChatSave()
 		sh.resetChatBranch()
 		sh.resetChatTranslation()
 		sh.resetChatModel()
+		sh.restoreComposerDraft(sh.chatAgentId, "")
 	}
 	sh.applyTopicModel(st)
 	if !slices.Equal(st.Messages, sh.chatHistoryMsgs) {
@@ -471,19 +480,20 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 	sh.chatMessages.Set(rendered)
 }
 
-// selectTopic opens the selected conversation: its messages replace the
-// message list while the normal composer stays under them (disabled until
-// they load), the header shows its title (or "Untitled"), and the
-// conversation's saves go into its topic id — sends never create a new
-// topic.
+// selectTopic opens the selected conversation: the composer's text is
+// saved as the draft of the conversation being left and the selected
+// conversation's draft takes its place, its messages replace the message
+// list while the normal composer stays under them (disabled until they
+// load), the header shows its title (or "Untitled"), and the conversation's
+// saves go into its topic id — sends never create a new topic.
 func (sh *Shell) selectTopic(t history.Topic) {
 	if sh.hist == nil || sh.chatAgentId == "" {
 		return
 	}
+	sh.storeComposerDraft()
 	sh.cancelChatStream()
 	sh.chatError.Set("")
 	sh.chatFailed = nil
-	sh.chatInput.Set("")
 	sh.chatStreaming.Set(false)
 	sh.chatHistoryMsgs = nil
 	sh.chatMessages.Set(nil)
@@ -495,23 +505,25 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
 	sh.chatSaveTopicId = t.Id
+	sh.restoreComposerDraft(sh.chatAgentId, t.Id)
 	sh.bindChatTopicModel(t)
 	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
 }
 
-// newChat returns to a new conversation with the F-052 composer and an empty
-// message list, keeping the agent's loaded conversations.
+// newChat returns to a new conversation with the F-052 composer holding
+// the open agent's new-chat draft, and an empty message list, keeping the
+// agent's loaded conversations.
 func (sh *Shell) newChat() {
 	if sh.chatOpen == nil {
 		return
 	}
+	sh.storeComposerDraft()
 	sh.cancelChatStream()
 	if sh.hist != nil {
 		sh.hist.NewChat()
 	}
 	sh.chatHistoryMsgs = nil
 	sh.chatMessages.Set(nil)
-	sh.chatInput.Set("")
 	sh.chatError.Set("")
 	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
@@ -523,6 +535,7 @@ func (sh *Shell) newChat() {
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
 	sh.resetChatTopicModel()
+	sh.restoreComposerDraft(sh.chatAgentId, "")
 }
 
 // retryTopics reloads the open agent's conversations: the Retry button after
@@ -847,6 +860,7 @@ func (sh *Shell) editChatMessage(target *chatMessage) {
 	sh.chatFailed = nil
 	sh.chatError.Set("")
 	sh.chatInput.Set(text)
+	sh.storeComposerDraft()
 	if sh.chatComposer != nil {
 		sh.chatComposer.Focus()
 	}
@@ -947,6 +961,7 @@ func (sh *Shell) chatSend() {
 	}
 
 	sh.chatInput.Set("")
+	sh.removeDraft(sh.currentDraftKey())
 	sh.chatNext++
 	user := &chatMessage{
 		id:       sh.chatNext,
