@@ -32,7 +32,9 @@
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
     "allowedModifications": [
-      "apps/desktop-mygo/internal/shell/*_test.go"
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/history_test.go",
+      "apps/desktop-mygo/internal/app/branch_test.go"
     ]
   },
   "outOfScope": [
