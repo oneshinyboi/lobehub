@@ -95,9 +95,10 @@ func (sh *Shell) initChatTypoBar() {
 // chatPlusTypoItem adds the Plus menu's formatting group after the Goal
 // item: a divider (key chat-plus-divider-typo) and the Formatting tool
 // switch row (key chat-plus-typo) with the Type icon and its label, checked
-// while the composer shows the formatting toolbar. Clicking the row turns
-// the toolbar on or off and closes the menu, as the Goal item does, so the
-// toolbar it shows is ready to use.
+// while the composer shows the formatting toolbar. The Advanced parameters
+// row follows it in the same group. Clicking the row turns the toolbar on or
+// off and closes the menu, as the Goal item does, so the toolbar it shows is
+// ready to use.
 func (sh *Shell) chatPlusTypoItem() {
 	ui.Divider().Key("chat-plus-divider-typo")
 	if sh.chatTypoBar == nil {
@@ -123,9 +124,7 @@ func (sh *Shell) toggleChatTypoBar() {
 		return
 	}
 	sh.chatTypoBar.Set(!sh.chatTypoBar.Peek())
-	if sh.chatPlusOpen != nil {
-		sh.chatPlusOpen.Set(false)
-	}
+	sh.closeChatPlusMenu()
 }
 
 // chatTypoSwitch is the Formatting tool row's trailing switch: a small track

@@ -270,6 +270,10 @@ type Server struct {
 	// search holds the topic.searchTopics query's controls, in search.go.
 	search *searchControls
 
+	// creds holds the market.creds.listForContext query's controls, in
+	// creds.go.
+	creds *credsControls
+
 	trpcRequests []TRPCRequest
 
 	// chatStatus, when non-zero, makes the chat route answer it with

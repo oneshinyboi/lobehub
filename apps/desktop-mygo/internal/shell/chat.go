@@ -339,6 +339,9 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.initChatTypoBar()
 	sh.initChatTabs()
 	sh.initChatTopicHeader()
+	sh.initChatPlusMenu()
+	sh.initChatVault()
+	sh.initChatControlBar()
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is
@@ -448,9 +451,8 @@ func (sh *Shell) closeChat() {
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
 	sh.resetChatClear()
-	if sh.chatPlusOpen != nil {
-		sh.chatPlusOpen.Set(false)
-	}
+	sh.closeChatPlusMenu()
+	sh.resetChatVault()
 	if sh.chatModelOverride != nil {
 		sh.chatModelOverride.Set(modelChoice{})
 	}

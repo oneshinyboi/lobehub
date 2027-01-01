@@ -73,22 +73,37 @@ func plusButton(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 }
 
 // openPlusMenu clicks the composer's Plus button and waits for its menu to
-// show the Upload file or image item.
+// show its first row, Attachments.
 func openPlusMenu(t *testing.T, f *sessionFixture) {
 	t.Helper()
 	if err := f.tt.Click(plusActionLabel); err != nil {
 		t.Fatalf("click Plus: %v", err)
 	}
 	eventually(t, f.tt, "the Plus menu", func() bool {
+		_, ok := f.tt.AccessByRole(ui.RoleButton, attachmentsActionLabel)
+		return ok
+	})
+}
+
+// openAttachmentsMenu opens the Plus menu's Attachments submenu and waits for
+// its Upload file or image item.
+func openAttachmentsMenu(t *testing.T, f *sessionFixture) {
+	t.Helper()
+	openPlusMenu(t, f)
+	if err := f.tt.Click(attachmentsActionLabel); err != nil {
+		t.Fatalf("click %q: %v", attachmentsActionLabel, err)
+	}
+	eventually(t, f.tt, "the Attachments submenu", func() bool {
 		_, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel)
 		return ok
 	})
 }
 
-// chooseUpload opens the Plus menu and chooses Upload file or image.
+// chooseUpload opens the Plus menu, its Attachments submenu and chooses
+// Upload file or image.
 func chooseUpload(t *testing.T, f *sessionFixture) {
 	t.Helper()
-	openPlusMenu(t, f)
+	openAttachmentsMenu(t, f)
 	if err := f.tt.Click(uploadActionLabel); err != nil {
 		t.Fatalf("click %q: %v", uploadActionLabel, err)
 	}
@@ -203,38 +218,65 @@ func TestShellChatPlusButtonInComposerActionRow(t *testing.T) {
 
 // TestShellChatPlusMenuOpensAndCloses checks the Plus menu: closed before
 // the button is clicked, opened beside the Plus button (above it, as the
-// composer sits at the window's bottom edge) with the Upload file or image
-// item, closed by Escape and by a click outside, and closed when the item is
-// chosen — choosing it opens the file picker, and dismissing the picker
-// changes nothing.
+// composer sits at the window's bottom edge) with its Attachments row and,
+// inside the Attachments submenu, the Upload file or image item; closed by
+// Escape and by a click outside, and closed when Upload is chosen — choosing
+// it opens the file picker, and dismissing the picker changes nothing.
 func TestShellChatPlusMenuOpensAndCloses(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openSavedTopic(t, f)
 
 	plus := plusButton(t, f.tt)
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel); ok {
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, attachmentsActionLabel); ok {
 		t.Errorf("Plus menu item shown before the Plus button is clicked; texts %q", f.tt.Texts())
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel); ok {
+		t.Errorf("Upload item shown before the Plus button is clicked; texts %q", f.tt.Texts())
 	}
 
 	if err := f.tt.Click(plusActionLabel); err != nil {
 		t.Fatalf("click Plus: %v", err)
 	}
-	item, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel)
+	item, ok := f.tt.AccessByRole(ui.RoleButton, attachmentsActionLabel)
 	if !ok {
-		t.Fatalf("Plus menu item %q missing after clicking Plus; texts %q", uploadActionLabel, f.tt.Texts())
+		t.Fatalf("Plus menu item %q missing after clicking Plus; texts %q", attachmentsActionLabel, f.tt.Texts())
 	}
 	if item.Disabled {
-		t.Errorf("Upload file or image item is disabled: %+v", item)
+		t.Errorf("Attachments item is disabled: %+v", item)
 	}
 	if item.Bounds.Y+item.Bounds.H > plus.Bounds.Y+1 {
 		t.Errorf("Plus menu item at y=%.1f..%.1f is not above the Plus button starting at y=%.1f",
 			item.Bounds.Y, item.Bounds.Y+item.Bounds.H, plus.Bounds.Y)
 	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel); ok {
+		t.Errorf("Upload item shown before the Attachments submenu opens; texts %q", f.tt.Texts())
+	}
 
-	// Escape closes the menu.
+	// The Attachments submenu opens beside its row with the Upload file or
+	// image item, enabled.
+	if err := f.tt.Click(attachmentsActionLabel); err != nil {
+		t.Fatalf("click %q: %v", attachmentsActionLabel, err)
+	}
+	upload, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel)
+	if !ok {
+		t.Fatalf("Upload item %q missing after opening Attachments; texts %q", uploadActionLabel, f.tt.Texts())
+	}
+	if upload.Disabled {
+		t.Errorf("Upload file or image item is disabled: %+v", upload)
+	}
+
+	// Escape closes the submenu first, then the menu itself.
 	f.tt.Key(0, ui.KeyEscape)
 	f.tt.Frame()
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel); ok {
+		t.Errorf("Attachments submenu still open after Escape; texts %q", f.tt.Texts())
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, attachmentsActionLabel); !ok {
+		t.Errorf("Plus menu closed by the Escape that closed its submenu; texts %q", f.tt.Texts())
+	}
+	f.tt.Key(0, ui.KeyEscape)
+	f.tt.Frame()
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, attachmentsActionLabel); ok {
 		t.Errorf("Plus menu still open after Escape; texts %q", f.tt.Texts())
 	}
 
@@ -242,12 +284,12 @@ func TestShellChatPlusMenuOpensAndCloses(t *testing.T) {
 	if err := f.tt.Click(plusActionLabel); err != nil {
 		t.Fatalf("click Plus again: %v", err)
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel); !ok {
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, attachmentsActionLabel); !ok {
 		t.Fatalf("Plus menu item missing after the second click; texts %q", f.tt.Texts())
 	}
 	f.tt.ClickAt(ui.Point{X: 1200, Y: 30})
 	f.tt.Frame()
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel); ok {
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, attachmentsActionLabel); ok {
 		t.Errorf("Plus menu still open after a click outside; texts %q", f.tt.Texts())
 	}
 
@@ -258,6 +300,9 @@ func TestShellChatPlusMenuOpensAndCloses(t *testing.T) {
 	chooseUpload(t, f)
 	eventually(t, f.tt, "the file picker to be asked", func() bool { return picker.count() == 1 })
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel); ok {
+		t.Errorf("Attachments submenu still open after choosing Upload file or image; texts %q", f.tt.Texts())
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, attachmentsActionLabel); ok {
 		t.Errorf("Plus menu still open after choosing Upload file or image; texts %q", f.tt.Texts())
 	}
 	f.tt.Frame()

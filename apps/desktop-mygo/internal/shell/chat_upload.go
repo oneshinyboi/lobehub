@@ -272,9 +272,8 @@ func (sh *Shell) resetChatUploads() {
 	if sh.chatUploadErr != nil {
 		sh.chatUploadErr.Set("")
 	}
-	if sh.chatPlusOpen != nil {
-		sh.chatPlusOpen.Set(false)
-	}
+	sh.closeChatPlusMenu()
+	sh.resetChatVault()
 }
 
 // chatFilesOf returns the completed uploads' files, in order: the files a
@@ -292,14 +291,13 @@ func chatFilesOf(list []chatUpload) []chatFile {
 // chatPlusButton is the composer action row's Plus button, at the row's left
 // end: an icon button named "Add files, tools, and more context…" with key
 // chat-plus, disabled while the composer is disabled. Clicking it opens the
-// Plus menu (key chat-plus-menu) beside the button: a dropdown whose Upload
-// file or image item (key chat-plus-upload) picks files for the open
-// conversation and, after a divider, whose Goal item (key chat-plus-goal) puts
-// the goal marker at the head of the message.
+// Plus menu (key chat-plus-menu) beside the button: LobeHub's full
+// conversation menu (chatPlusMenuItems).
 func (sh *Shell) chatPlusButton() {
 	btn := ui.ButtonBase().
 		Key("chat-plus").
 		Label(plusActionLabel).
+		HasPopup(ui.PopupMenu).
 		Style(chatIconButton).
 		OnClick(sh.toggleChatPlusMenu)
 	btn.Children(func() {
@@ -315,50 +313,28 @@ func (sh *Shell) chatPlusButton() {
 
 // toggleChatPlusMenu opens or closes the Plus menu: the Plus button's click.
 // It does nothing while the composer is disabled — the Plus button is
-// disabled then.
+// disabled then. The menu opens with its submenus closed.
 func (sh *Shell) toggleChatPlusMenu() {
 	if sh.chatPlusOpen == nil {
 		return
 	}
 	if sh.chatPlusOpen.Peek() {
-		sh.chatPlusOpen.Set(false)
+		sh.closeChatPlusMenu()
 		return
 	}
 	if sh.chatComposerDisabledPeek() {
 		return
 	}
+	sh.closeChatPlusSubmenus()
 	sh.chatPlusOpen.Set(true)
 }
 
-// chatPlusMenuItems builds the Plus menu's items: the attachments group — the
-// upload item, its FileUp icon and its "Upload file or image" label — then,
-// after a divider, the goal group, then after another divider the Formatting
-// tool switch. Choosing Upload file or image closes the menu and opens the
-// file picker; choosing Goal closes it and puts "/goal " at the head of the
-// message; toggling Formatting tool closes it and turns the formatting
-// toolbar on or off.
-func (sh *Shell) chatPlusMenuItems() {
-	item := ui.ButtonBase().
-		Key("chat-plus-upload").
-		Label(uploadActionLabel).
-		Style(chatPlusItem).
-		OnClick(sh.pickUploadFiles)
-	item.Children(func() {
-		ui.Icon(fileUpIcon).Style(s.Width(14), s.Height(14))
-		ui.Text(uploadActionLabel)
-	})
-	sh.chatPlusGoalItem()
-	sh.chatPlusTypoItem()
-}
-
-// pickUploadFiles is the Plus menu's Upload file or image item: it closes
-// the menu and opens the system file picker for several files off the UI
-// thread; the files the user chose join the conversation's uploads when the
-// picker answers, and dismissing the picker changes nothing.
+// pickUploadFiles is the Attachments submenu's Upload file or image item: it
+// closes the menu and opens the system file picker for several files off the
+// UI thread; the files the user chose join the conversation's uploads when
+// the picker answers, and dismissing the picker changes nothing.
 func (sh *Shell) pickUploadFiles() {
-	if sh.chatPlusOpen != nil {
-		sh.chatPlusOpen.Set(false)
-	}
+	sh.closeChatPlusMenu()
 	if sh.chatComposerDisabledPeek() {
 		return
 	}

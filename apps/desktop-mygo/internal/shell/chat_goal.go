@@ -24,12 +24,12 @@ var (
 	goalTargetIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`))
 )
 
-// chatPlusGoalItem adds the Plus menu's goal group after the attachments
-// group: a divider (key chat-plus-divider), then the Goal item (key
-// chat-plus-goal) with its target icon and its "Goal" label. Choosing it
+// chatPlusGoalItem adds the Plus menu's goal group after the tools, skills
+// and vault group: a divider (key chat-plus-divider-goal), then the Goal item
+// (key chat-plus-goal) with its target icon and its "Goal" label. Choosing it
 // closes the menu and puts "/goal " at the head of the message.
 func (sh *Shell) chatPlusGoalItem() {
-	ui.Divider().Key("chat-plus-divider")
+	ui.Divider().Key("chat-plus-divider-goal")
 	item := ui.ButtonBase().
 		Key("chat-plus-goal").
 		Label(goalActionLabel).
@@ -49,9 +49,7 @@ func (sh *Shell) chatPlusGoalItem() {
 // stores the conversation's draft as usual. Choosing it on a disabled composer
 // changes nothing.
 func (sh *Shell) insertGoalMarker() {
-	if sh.chatPlusOpen != nil {
-		sh.chatPlusOpen.Set(false)
-	}
+	sh.closeChatPlusMenu()
 	if sh.chatComposerDisabledPeek() {
 		return
 	}

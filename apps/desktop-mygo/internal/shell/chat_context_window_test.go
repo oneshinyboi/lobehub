@@ -69,8 +69,9 @@ func replyUsageStats(totalTokens int) sessiontest.ChatStats {
 // TestShellChatContextWindowShowsPercentAndTooltip checks that a reply whose
 // usage event reported 15,360 tokens on the 128,000-token GPT-4o card shows a
 // chat-context-window indicator reading "12%" with the tooltip "Context
-// window: 15,360 / 128,000 tokens": between the model chip and Send on the
-// composer's action row. Hovering and focusing it show that tooltip.
+// window: 15,360 / 128,000 tokens": at the end of the control bar under the
+// composer, right of the approval-mode control. Hovering and focusing it show
+// that tooltip.
 func TestShellChatContextWindowShowsPercentAndTooltip(t *testing.T) {
 	f := contextWindowFixture(t, func(s *sessiontest.Server) {
 		s.SetLobeChatDeltas(sessiontest.ChatDelta{Content: "Certainly."})
@@ -104,22 +105,27 @@ func TestShellChatContextWindowShowsPercentAndTooltip(t *testing.T) {
 		t.Errorf("percent text 12%% not shown; texts %q", f.tt.Texts())
 	}
 
-	// It sits in the composer action row between the model chip and Send:
-	// right of the chip and left of Send, on Send's row.
-	model := modelButton(t, f.tt)
-	send, ok := f.tt.AccessByRole(ui.RoleButton, "Send")
+	// It sits in the control bar under the composer, at the bar's right end:
+	// right of the approval-mode control and below the Message field.
+	approval, ok := f.tt.AccessByRole(ui.RoleButton, approvalModeAutoRunLabel)
 	if !ok {
-		t.Fatalf("Send button missing; texts %q", f.tt.Texts())
+		t.Fatalf("approval-mode control missing; texts %q", f.tt.Texts())
 	}
-	if gap := node.Bounds.X - (model.Bounds.X + model.Bounds.W); gap < -0.5 {
-		t.Errorf("indicator at x=%.1f overlaps the Model chip ending at x=%.1f", node.Bounds.X, model.Bounds.X+model.Bounds.W)
+	msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
+	if !ok {
+		t.Fatalf("Message field missing; texts %q", f.tt.Texts())
 	}
-	if gap := send.Bounds.X - (node.Bounds.X + node.Bounds.W); gap < -0.5 {
-		t.Errorf("indicator at x=%.1f..%.1f is not left of Send at x=%.1f",
-			node.Bounds.X, node.Bounds.X+node.Bounds.W, send.Bounds.X)
+	if gap := node.Bounds.X - (approval.Bounds.X + approval.Bounds.W); gap < -0.5 {
+		t.Errorf("indicator at x=%.1f overlaps the approval-mode control ending at x=%.1f",
+			node.Bounds.X, approval.Bounds.X+approval.Bounds.W)
 	}
-	if dy := node.Bounds.Center().Y - send.Bounds.Center().Y; dy < -4 || dy > 4 {
-		t.Errorf("indicator center y=%.1f is not on Send's row center y=%.1f", node.Bounds.Center().Y, send.Bounds.Center().Y)
+	if node.Bounds.Y < msg.Bounds.Y+msg.Bounds.H {
+		t.Errorf("indicator at y=%.1f is not below the Message field ending at y=%.1f",
+			node.Bounds.Y, msg.Bounds.Y+msg.Bounds.H)
+	}
+	if dy := node.Bounds.Center().Y - approval.Bounds.Center().Y; dy < -4 || dy > 4 {
+		t.Errorf("indicator center y=%.1f is not on the approval-mode control's row center y=%.1f",
+			node.Bounds.Center().Y, approval.Bounds.Center().Y)
 	}
 
 	// Hovering the indicator shows the tooltip.

@@ -21,10 +21,13 @@ func chooseGoal(t *testing.T, f *sessionFixture) {
 }
 
 // TestShellChatPlusGoalMenuItem checks the Plus menu's goal group: closed
-// before the Plus button is clicked, then the Upload file or image item, a
-// divider and the Goal item in that order inside the menu — both items
-// enabled — then, after the formatting toolbar's divider, the Formatting tool
-// switch row; and choosing Upload file or image still opens the file picker.
+// before the Plus button is clicked, then inside the menu LobeHub's full
+// conversation menu in its order — Attachments, Tools, Skills, Vault, Goal,
+// the Formatting tool switch and Advanced parameters — each item enabled, the
+// three dividers between the groups (attachments | tools · skills · vault |
+// goal | formatting · params) and the Goal item after the tools, skills and
+// vault rows; and choosing Upload file or image from the Attachments submenu
+// still opens the file picker.
 func TestShellChatPlusGoalMenuItem(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openSavedTopic(t, f)
@@ -41,23 +44,22 @@ func TestShellChatPlusGoalMenuItem(t *testing.T) {
 	if !ok {
 		t.Fatalf("Plus menu popup missing after clicking Plus; texts %q", f.tt.Texts())
 	}
-	upload, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel)
-	if !ok {
-		t.Fatalf("Upload item %q missing; texts %q", uploadActionLabel, f.tt.Texts())
-	}
-	goal, ok := f.tt.AccessByRole(ui.RoleButton, goalActionLabel)
-	if !ok {
-		t.Fatalf("Goal item %q missing; texts %q", goalActionLabel, f.tt.Texts())
-	}
-	if upload.Disabled {
-		t.Errorf("Upload file or image item is disabled: %+v", upload)
-	}
-	if goal.Disabled {
-		t.Errorf("Goal item is disabled: %+v", goal)
-	}
-	if upload.ParentID != popup.ID || goal.ParentID != popup.ID {
-		t.Errorf("menu items parents = %d (upload), %d (goal), want the popup %d",
-			upload.ParentID, goal.ParentID, popup.ID)
+	byName := map[string]ui.AccessInfo{}
+	for _, label := range []string{
+		attachmentsActionLabel, toolsActionLabel, skillsActionLabel,
+		vaultActionLabel, goalActionLabel, paramsActionLabel,
+	} {
+		item, ok := f.tt.AccessByRole(ui.RoleButton, label)
+		if !ok {
+			t.Fatalf("Plus menu item %q missing; texts %q", label, f.tt.Texts())
+		}
+		if item.Disabled {
+			t.Errorf("Plus menu item %q is disabled: %+v", label, item)
+		}
+		if item.ParentID != popup.ID {
+			t.Errorf("Plus menu item %q parent = %d, want the popup %d", label, item.ParentID, popup.ID)
+		}
+		byName[label] = item
 	}
 	typo, ok := f.tt.AccessByRole(ui.RoleSwitch, typoActionLabel)
 	if !ok {
@@ -69,65 +71,79 @@ func TestShellChatPlusGoalMenuItem(t *testing.T) {
 	if typo.Checked {
 		t.Errorf("Formatting tool row is checked before the toolbar is turned on: %+v", typo)
 	}
-
-	// The menu holds the two button items and, after Goal, the Formatting
-	// tool switch row, with a divider between each neighbouring pair.
-	var names []string
-	var separators []ui.AccessInfo
-	for _, a := range f.tt.AccessAll() {
-		if a.ParentID != popup.ID {
-			continue
-		}
-		switch a.Role {
-		case ui.RoleButton:
-			names = append(names, a.Name)
-		case ui.RoleSeparator:
-			separators = append(separators, a)
-		}
-	}
-	wantNames := []string{uploadActionLabel, goalActionLabel}
-	if !slices.Equal(names, wantNames) {
-		t.Errorf("Plus menu items = %q, want %q in order", names, wantNames)
-	}
 	if typo.ParentID != popup.ID {
 		t.Errorf("Formatting tool row parent = %d, want the popup %d", typo.ParentID, popup.ID)
 	}
-	if len(separators) != 2 {
-		t.Errorf("Plus menu separators = %d, want 2 dividers: between Upload and Goal, and between Goal and Formatting tool",
-			len(separators))
-	} else {
-		sep := separators[0]
-		if sep.Bounds.Y < upload.Bounds.Y+upload.Bounds.H-1 {
-			t.Errorf("divider at y=%.1f is not after the Upload item ending at y=%.1f",
-				sep.Bounds.Y, upload.Bounds.Y+upload.Bounds.H)
-		}
-		if sep.Bounds.Y+sep.Bounds.H > goal.Bounds.Y+1 {
-			t.Errorf("divider ending at y=%.1f is not before the Goal item starting at y=%.1f",
-				sep.Bounds.Y+sep.Bounds.H, goal.Bounds.Y)
-		}
-		next := separators[1]
-		if next.Bounds.Y < goal.Bounds.Y+goal.Bounds.H-1 {
-			t.Errorf("Formatting tool divider at y=%.1f is not after the Goal item ending at y=%.1f",
-				next.Bounds.Y, goal.Bounds.Y+goal.Bounds.H)
-		}
-		if next.Bounds.Y+next.Bounds.H > typo.Bounds.Y+1 {
-			t.Errorf("Formatting tool divider ending at y=%.1f is not before the Formatting tool row starting at y=%.1f",
-				next.Bounds.Y+next.Bounds.H, typo.Bounds.Y)
-		}
+
+	// The menu items keep LobeHub's order, top to bottom: Attachments, Tools,
+	// Skills, Vault, Goal, Formatting tool, Advanced parameters.
+	order := []string{
+		attachmentsActionLabel, toolsActionLabel, skillsActionLabel,
+		vaultActionLabel, goalActionLabel, typoActionLabel, paramsActionLabel,
 	}
-	if goal.Bounds.Y < upload.Bounds.Y+upload.Bounds.H-1 {
-		t.Errorf("Goal item at y=%.1f is not after the Upload item ending at y=%.1f",
-			goal.Bounds.Y, upload.Bounds.Y+upload.Bounds.H)
+	itemOf := map[string]ui.AccessInfo{typoActionLabel: typo}
+	for label, item := range byName {
+		itemOf[label] = item
 	}
-	if typo.Bounds.Y < goal.Bounds.Y+goal.Bounds.H-1 {
-		t.Errorf("Formatting tool row at y=%.1f is not after the Goal item ending at y=%.1f",
-			typo.Bounds.Y, goal.Bounds.Y+goal.Bounds.H)
+	for i := 1; i < len(order); i++ {
+		above, below := itemOf[order[i-1]], itemOf[order[i]]
+		if below.Bounds.Y < above.Bounds.Y {
+			t.Errorf("Plus menu item %q at y=%.1f is not below %q at y=%.1f; want LobeHub's order",
+				order[i], below.Bounds.Y, order[i-1], above.Bounds.Y)
+		}
 	}
 
-	// Choosing Upload file or image still behaves as before: the menu
-	// closes and the file picker is asked.
+	// Three dividers join the four groups: after Attachments, after Vault and
+	// after Goal.
+	var separators []ui.AccessInfo
+	for _, a := range f.tt.AccessAll() {
+		if a.ParentID == popup.ID && a.Role == ui.RoleSeparator {
+			separators = append(separators, a)
+		}
+	}
+	if len(separators) != 3 {
+		t.Errorf("Plus menu separators = %d, want 3 dividers: after Attachments, after Vault and after Goal",
+			len(separators))
+	} else {
+		slices.SortFunc(separators, func(a, b ui.AccessInfo) int {
+			switch {
+			case a.Bounds.Y < b.Bounds.Y:
+				return -1
+			case a.Bounds.Y > b.Bounds.Y:
+				return 1
+			}
+			return 0
+		})
+		between := [][2]string{
+			{attachmentsActionLabel, toolsActionLabel},
+			{vaultActionLabel, goalActionLabel},
+			{goalActionLabel, typoActionLabel},
+		}
+		for i, pair := range between {
+			sep := separators[i]
+			above, below := itemOf[pair[0]], itemOf[pair[1]]
+			if sep.Bounds.Y < above.Bounds.Y+above.Bounds.H-1 {
+				t.Errorf("divider %d at y=%.1f is not after %q ending at y=%.1f",
+					i+1, sep.Bounds.Y, pair[0], above.Bounds.Y+above.Bounds.H)
+			}
+			if sep.Bounds.Y+sep.Bounds.H > below.Bounds.Y+1 {
+				t.Errorf("divider %d ending at y=%.1f is not before %q starting at y=%.1f",
+					i+1, sep.Bounds.Y+sep.Bounds.H, pair[1], below.Bounds.Y)
+			}
+		}
+	}
+
+	// Choosing Upload file or image from the Attachments submenu still
+	// behaves as before: the menu closes and the file picker is asked.
 	picker := &uploadPicker{}
 	useUploadPicker(f, picker)
+	if err := f.tt.Click(attachmentsActionLabel); err != nil {
+		t.Fatalf("click %q: %v", attachmentsActionLabel, err)
+	}
+	eventually(t, f.tt, "the Attachments submenu", func() bool {
+		_, ok := f.tt.AccessByRole(ui.RoleButton, uploadActionLabel)
+		return ok
+	})
 	if err := f.tt.Click(uploadActionLabel); err != nil {
 		t.Fatalf("click %q: %v", uploadActionLabel, err)
 	}

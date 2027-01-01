@@ -292,18 +292,39 @@ type Shell struct {
 	// chips' keys), chatUploadGen counts resets (signing out drops the
 	// answers of uploads in flight), chatUploadErr is the error line a
 	// failed upload shows in the chat, and chatPlusOpen is whether the Plus
-	// menu shows.
-	chatUploads    map[string][]chatUpload
-	chatUploadList *ui.Signal[[]chatUpload]
-	chatUploadSeq  int
-	chatUploadGen  int
-	chatUploadErr  *ui.Signal[string]
-	chatPlusOpen   *ui.Signal[bool]
+	// menu shows. chatPlusAttachmentsOpen and chatPlusVaultOpen are whether
+	// the menu's Attachments and Vault submenus show beside their rows: the
+	// menu closes them with itself and they open closed.
+	chatUploads             map[string][]chatUpload
+	chatUploadList          *ui.Signal[[]chatUpload]
+	chatUploadSeq           int
+	chatUploadGen           int
+	chatUploadErr           *ui.Signal[string]
+	chatPlusOpen            *ui.Signal[bool]
+	chatPlusAttachmentsOpen *ui.Signal[bool]
+	chatPlusVaultOpen       *ui.Signal[bool]
 	// uploadHTTP is the HTTP client uploads go through; pickFiles chooses the
 	// files of the Plus menu's Upload file or image item (nil opens the
 	// system file picker, tests answer without a native dialog).
 	uploadHTTP *http.Client
 	pickFiles  func() ([]string, error)
+
+	// chatVaultStatus is how the Vault submenu's credential list stands —
+	// Idle (not fetched yet), Loading, Ready (chatVaultCreds holds the list
+	// the signed-in account returned) or Error (chatVaultErr says why) —
+	// chatVaultCreds is that list, and chatVaultSeq drops an answer the
+	// submenu closing or a newer load superseded.
+	chatVaultStatus *ui.Signal[history.Status]
+	chatVaultCreds  *ui.Signal[[]contextCredential]
+	chatVaultErr    *ui.Signal[string]
+	chatVaultSeq    int
+
+	// chatApprovalMode is the control bar's approval mode — auto-run (Auto
+	// approve) at start — and chatApprovalOpen whether its mode dropdown
+	// shows; chatDeviceOpen whether the device chip's dropdown shows.
+	chatApprovalMode *ui.Signal[approvalMode]
+	chatApprovalOpen *ui.Signal[bool]
+	chatDeviceOpen   *ui.Signal[bool]
 
 	// drafts keeps each conversation's unsent composer text: the open
 	// agent's new chat (no topic selected) and each saved topic, separately
