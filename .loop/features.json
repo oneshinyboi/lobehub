@@ -5849,8 +5849,8 @@
       "id": "F-089",
       "title": "Agents directory: card grid instead of a text list",
       "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-089.json",
       "branch": "feature/F-089-a1",
@@ -5858,7 +5858,44 @@
         "stampedAt": "2027-01-01T06:19:49.097Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-089-a1",
+          "number": 1,
+          "base": "f16a465c80db0d3c87666757fd82a979812f62b4",
+          "branch": "feature/F-089-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-089-a1",
+          "contractHash": "4b63f15d6af2f51ec66f86c4d4896e52f94506e5bfebdb26de42c09f71a759e7",
+          "state": "landed",
+          "createdAt": "2027-01-01T09:18:27.627Z",
+          "implementTaskId": "task_nodHk34niCSs",
+          "implementTaskIdentifier": "T-378",
+          "head": "c9544ef1945b42c4984660efd61babf91f50c257",
+          "candidate": ".loop/candidates/F-089-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_sYfni4wFQN9u",
+              "taskIdentifier": "T-380",
+              "sha": "c9544ef1945b42c4984660efd61babf91f50c257",
+              "at": "2027-01-01T09:36:38.441Z"
+            }
+          ],
+          "evaluatorTaskId": "task_sYfni4wFQN9u",
+          "evaluatorTaskIdentifier": "T-380",
+          "verificationRound": 1,
+          "mergeSha": "c9544ef1945b42c4984660efd61babf91f50c257",
+          "receipt": ".loop/evaluations/F-089-a1-c9544ef1945b.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-089 a1: PASS at c9544ef1945b42c4984660efd61babf91f50c257. Agents directory verified live: heading, 240px clearable search filtering title/description case-insensitively, responsive 2->4 column card grid with tinted 80px cover/a 50px straddling avatar/name/description, hover lift, card opens chat; loading/empty/error+Retry and sidebar/chat/tab behaviour intact.\n\n# F-089 evaluation — product-check observations\n\nCandidate c9544ef1945b42c4984660efd61babf91f50c257 built from a clean worktree and exercised as a real MyGo\napp in a private headless desk `f089` (1920x1080) with a private gnome-keyring and a seeded LobeHub test\nserver. Signed in through the app's own OIDC flow (LOBEHUB_DESKTOP_AUTH_URL_FILE + sessiontest handoff).\nSeed: 6 agents (Researcher: description + agent-avatar:cat:red; NoWindow: no description, no avatar;\nblank-title agent with ghost:purple; long title/description robot:green; Default Avatar with legacy\n/avatars/agent-default.png; Writer frog:cyan).\n\n## Exercised on the real product\n\n- Agents section replaces the plain text list: heading \"Agents\"; search field placeholder \"Search agent...\",\n  accessible name \"Search agents\", width 240; a card per agent (6 buttons named by title). No agent text rows.\n- Card layout: 80 DIP straight cover band tinted from the avatar colour (Researcher red, Untitled purple,\n  Long green, Writer teal); neutral grey band for NoWindow and Default Avatar (legacy default treated as no\n  avatar); circular avatar ring (56 incl. 3 rim, 50 face) centred on the cover's bottom edge; centred\n  one-line name with ellipsis (long title truncated); blank title shows \"Untitled agent\"; 2-line description\n  when present (ellipsis) and none for NoWindow.\n- Responsive grid: at the 960-wide tiled window, 6 cards in 2 columns (328 wide, 16 gap); after\n  `niri msg action set-window-width 1400`, 4 columns (266 wide, 16 gap) — auto-fill with 260 minimum + 16 gap.\n- Hover: pointer over card 1 changed its top border y=163 -> 162 (translateY(-1px)) with a shadow gradient\n  above it; cover band stays 80 px.\n- Search: fill \"sources\" (description-only word) -> only Researcher; \"WRITER\" (uppercase) -> only Writer;\n  typed live \"Wri\" -> only Writer; \"zzz\" -> \"No search results found\"; Clear button restores all 6.\n  Description and title matching are case-insensitive; spaces-only is treated as no search.\n- Card click: Researcher card -> chat view heading \"Researcher\", tabs, topics Deep dive/Pinned chat,\n  composer; Writer card -> chat heading \"Writer\" (\"No conversations yet\"); \"Back to agents\" returns to the\n  directory. Sidebar Agents group intact; opening an agent adds it to Recents. Pages/Library/Browser/Settings\n  still behave as before (Settings still shows \"Signed in to ...\").\n- Loading/empty/error: hold list requests + Reload -> \"Loading agents…\"; release -> cards. Empty agent list\n  + Reload -> directory (heading + search field) with \"No agents yet\". Agents endpoint 500 + Reload -> error\n  text + Retry; clear failure + Retry -> cards restored.\n- Compared against the same-build reference capture `/tmp/uiparity/shots/ref-10-agents.png`\n  (LobeHub 2.3.11-fork.18) and read `src/features/AgentViewAll/AgentCard.tsx` + `AgentViewAllPage.tsx`.\n\n## Parity notes (minor, not contract failures)\n\n- Description style uses MyGo `s.BreakAll(true)` (CSS word-break: break-all like), so ordinary words split\n  mid-word in narrow cards (e.g. \"summa/rizes\", \"regulat/ions\", \"clea/r\"); LobeHub uses\n  `overflow-wrap: anywhere`, which keeps whole words when they fit. Visible typography nit only.\n- The page heading is larger than the reference NavHeader title (existing native section-heading style).\n- LobeHub's filter also ignores internal spaces (\"lobeai\" finds \"Lobe AI\"); the candidate lowercases and\n  trims only. The contract asks for case-insensitive title/description matching, which holds.\n- LobeHub's In-sidebar row, role chip, + create menu, owner line, per-card actions/context menu, favourite\n  toggle are explicitly out of scope (F-089 outOfScope) and absent, as specified.\n\n## Limitations\n\n- Did not start a fresh reference Electron window (the one-copy rule); used the existing same-build\n  reference capture from the earlier parity audit for the look comparison.\n- Did not exercise grids wider than 1400 (4 columns) or the hover animation timing; checked static hover state.\n- Card description text is not exposed in the MyGo accessibility snapshot (button children), so its wording\n  was verified from window screenshots, not the snapshot.\n\nAcceptance commands are not re-run here; the verdict command independently reruns them at this SHA.\nDesk, app copy, seed server and private keyring were stopped afterwards; the user's LobeHub app was untouched.\n Landed as c9544ef1945b42c4984660efd61babf91f50c257.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "4b63f15d6af2f51ec66f86c4d4896e52f94506e5bfebdb26de42c09f71a759e7",
+      "currentAttempt": 1
     },
     {
       "id": "F-090",
