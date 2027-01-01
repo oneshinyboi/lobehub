@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "F-082",
+  "title": "Composer: context window indicator (contextWindow)",
+  "goal": "After this ships, the composer shows how much of the model's context window the open conversation uses, updating as replies arrive and when the model changes — and nothing when there is no usage to show.",
+  "goalRef": ".loop/spec.md",
+  "description": "LobeHub MainChatInput rightActions ['model','voiceMessage','contextWindow']; the context window indicator (TokenTag) sits after the model control with a ring showing percent and a details popup. App data: model card contextWindowTokens exists in internal/catalogs/model_catalog.gen.json; the reply usage (F-066) is on messages (usage.totalTokens). Indicator: text percent rounded (e.g. '12%'), tooltip 'Context window: X / Y tokens' (thousands separators allowed), key chat-context-window, between the model chip and Send/Stop. Hidden when the open conversation has no usage total or the model card has no context window (0). Updates on reply usage events, model change, topic switch, new chat and Clear (hidden).",
+  "base": "ac3e2b23c3d0ea8106cc8ffd44d9ffbef725a885",
+  "branch": "feature/F-082-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The composer action row shall show a context-window indicator (key chat-context-window) between the model chip and Send/Stop when the open conversation's latest assistant reply has a usage total and the current model's catalog card has contextWindowTokens: the indicator shows the rounded percentage used = usage.totalTokens / contextWindowTokens, clamped 0-100, and a hover/focus tooltip reading Context window: X / Y tokens (X used, Y the limit).",
+    "The indicator shall be hidden when the open conversation has no usage total, the model card has no context window (zero/absent), or the chat is cleared; it stays hidden on a new chat with no reply yet.",
+    "The indicator shall update when a reply's usage stream event arrives, when the model is changed (chip pick or per-conversation pin), when another conversation is selected that has a usage total, and when the chat returns to a new chat/cleared state (hidden).",
+    "The model chip, Send/Stop, Clear, Plus, attachments, drafts and all other composer behaviour stay unchanged; with the indicator hidden the composer renders as today.",
+    "ui.Tester tests in internal/shell shall cover the indicator appearing with the right percent and tooltip, hidden without usage or context window, update on usage event and model change, topic switch, Clear hiding it; sessiontest seeds a message usage and the catalog carries contextWindowTokens."
+  ],
+  "invariants": [
+    "Existing composer, chat, history, model and clear behaviour unchanged.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green; no skipped tests; files <= 1200 lines."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'chat-context-window' apps/desktop-mygo/internal/shell"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "LobeHub's full token breakdown (system prompt/tools/history estimation) and the details popup; context compression; the voiceMessage action",
+    "server, web app and Electron app changes"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "feature": "F-081",
+  "attempt": 1,
+  "attemptId": "F-081-a1",
+  "base": "d18782bd3555e57f265b8cef60a448880e1814b1",
+  "head": "ac3e2b23c3d0ea8106cc8ffd44d9ffbef725a885",
+  "branch": "feature/F-081-a1",
+  "contractHash": "b8efe2e0e2bb3eeb40bef5d25df64482e6527d025e4d5516fc0f561a383d8fd2",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/shell/chat_goal.go",
+    "apps/desktop-mygo/internal/shell/chat_goal_test.go",
+    "apps/desktop-mygo/internal/shell/chat_upload.go",
+    "apps/desktop-mygo/internal/shell/chat_upload_test.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_goal.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_goal_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_upload.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_upload_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T04:30:03.297Z"
+}

@@ -5303,13 +5303,65 @@
       "id": "F-081",
       "title": "Composer Plus menu: Set goal item puts /goal at the head of the message",
       "description": "LobeHub Plus menu (ActionBar/Plus/index.tsx): after the attachments group a divider and the goal group — item key set-topic-goal, TargetIcon, label tEditor('slash.goal') = 'Goal', onClick insertGoalTag(editor, tEditor('slash.goal')) which puts the goal marker at the head of the composer. App's composer is plain text: add the menu item Goal (key chat-plus-goal, Target icon, label Goal) separated by a divider from Upload file or image; choosing it closes the menu and puts /goal  at the head of the composer text (prepending to existing text), focusing the field; sending works as usual (the server receives the text with the /goal prefix).",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-081.json",
       "branch": "feature/F-081-a1",
       "origin": {
         "stampedAt": "2027-01-01T04:20:47.506Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-081-a1",
+          "number": 1,
+          "base": "d18782bd3555e57f265b8cef60a448880e1814b1",
+          "branch": "feature/F-081-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-081-a1",
+          "contractHash": "b8efe2e0e2bb3eeb40bef5d25df64482e6527d025e4d5516fc0f561a383d8fd2",
+          "state": "landed",
+          "createdAt": "2027-01-01T04:20:49.753Z",
+          "implementTaskId": "task_iQMoIVx5R5sf",
+          "implementTaskIdentifier": "T-321",
+          "head": "ac3e2b23c3d0ea8106cc8ffd44d9ffbef725a885",
+          "candidate": ".loop/candidates/F-081-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_S0aSbOExUcsx",
+              "taskIdentifier": "T-325",
+              "sha": "ac3e2b23c3d0ea8106cc8ffd44d9ffbef725a885",
+              "at": "2027-01-01T04:30:09.316Z"
+            }
+          ],
+          "evaluatorTaskId": "task_S0aSbOExUcsx",
+          "evaluatorTaskIdentifier": "T-325",
+          "verificationRound": 1,
+          "mergeSha": "ac3e2b23c3d0ea8106cc8ffd44d9ffbef725a885",
+          "receipt": ".loop/evaluations/F-081-a1-ac3e2b23c3d0.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-081 a1: PASS at ac3e2b23c3d0ea8106cc8ffd44d9ffbef725a885. Composer Plus menu now shows a divider and Goal item after Upload file or image; choosing Goal prepends '/goal ' to the composer (empty and existing text), focuses the field, and Send posts the /goal text; dismissal, drafts, and F-079 upload still work (verified on the real native desktop binary in a headless desk).\n\nF-081 candidate ac3e2b23c3d0ea8106cc8ffd44d9ffbef725a885 — product check (real app binary, private headless desk f081)\n\nSetup\n- Built the candidate's apps/desktop-mygo binary from `git -C repo archive ac3e2b23 apps/desktop-mygo` extracted to /tmp/f081-eval/cand (candidate worktree untouched); only an evaluation-only cmd/evalserver driver was added in that scratch copy. The evalserver runs the candidate's own internal/session/sessiontest stand-in HTTP server with fixture: workspace \"Eval Workspace\", agent \"Eval Agent\" (agt-1, openai/gpt-4o), topic \"Saved chat\" (t-1) and chunk reply \"Goal received.\".\n- Ran the real app in a fresh headless desk f081 (1920x1080) with isolated HOME/XDG dirs, a private unlocked gnome-keyring Secret Service on the desk bus, MYGO_AUTOMATION=/tmp/f081-eval/automation.sock, LOBEHUB_DESKTOP_AUTH_URL_FILE=/tmp/f081-eval/auth-url.txt, and config serverUrl pointing at the stand-in. Signed in through Settings -> Sign in (OIDC handoff/token against the stand-in); workspace and agent loaded.\n- Drove with mygo-automation snapshot/press/fill/type/key/click/screenshot and the desk's wtype/grim for the GTK file dialog. Observed both accessibility tree (text + JSON bounds) and screenshots.\n\nObserved on the candidate (ac3e2b23)\n1. Plus menu contents and order: Agents -> \"Eval Agent\" -> new chat. Before clicking Plus there is no popup and no Goal item. Clicking the composer Plus button (chat-plus, \"Add files, tools, and more context…\") opens `[popup] key=chat-plus-menu` containing, in order: `[button] \"Upload file or image\" key=chat-plus-upload`, `[separator] key=chat-plus-divider`, `[button] \"Goal\" key=chat-plus-goal`. Screenshot 01-plus-menu.png shows the FileUp icon, the divider line, and the target icon on Goal. Geometry: popup x=531 y=894.0 w=196 h=52.6; upload y=897.0..917.8; divider y=919.8; Goal y=922.8..943.6; Plus button y=948.6..970.6. The taller two-item menu auto-flips above the Plus button at the window's bottom edge (the popover placement option is unchanged in the diff); every item is on-screen and clickable.\n2. Choosing Goal on an empty composer: menu and its items disappear; Message field value is exactly \"/goal \" (with trailing space), field has focus, Send button becomes enabled. Typing \"ship the release\" appends at the caret -> \"/goal ship the release\". Screenshot 02-after-goal.png / 03-typed.png.\n3. Send after Goal: clicking Send posts message.createMessage input {\"agentId\":\"agt-1\",\"content\":\"/goal ship the release\",...,\"role\":\"user\"} and the chat request body carries {\"role\":\"user\",\"content\":\"/goal ship the release\"}; the UI shows the user bubble \"/goal ship the release\", the reply \"Goal received.\", and the composer clears. Screenshot 04-sent.png.\n4. Choosing Goal on a non-empty composer: with \"Prepare the launch\" typed, choosing Goal yields \"/goal Prepare the launch\" with focus; typing \" today\" yields \"/goal Prepare the launch today\". Screenshot 05-prepend.png.\n5. Dismissal: with \"existing draft\" in the composer, opening Plus and pressing Escape closes the menu/items and leaves the Message value \"existing draft\" (field keeps focus); opening Plus and clicking outside at (1200,30) closes the menu and leaves \"existing draft\" and no uploads list / no /api/v1/files request.\n6. Draft: after choosing Goal on an empty composer, /tmp/f081-eval/config/LobeHub/drafts.json holds {\"agent:agt-1:topic:t-new-1\":{\"text\":\"/goal \",...}}; switching to \"Saved chat\" and back to the new conversation restores \"/goal \" in the Message field (F-076 unchanged).\n7. Upload still behaves as in F-079: choosing \"Upload file or image\" closes the menu and opens the GTK file picker titled \"Upload file or image\"; picked /tmp/f081-eval/upload/eval-attachment.txt via Ctrl+L/path/Return; the composer showed the upload chip \"eval-attachment.txt\" with Remove (chat-upload-1/chat-upload-remove-1) and server log shows POST /api/v1/files; Send posted message.createMessage with content \"upload check\" and files [\"file-eval-attachment.txt\"], chat body carried the text, and the UI showed \"upload check\" with \"eval-attachment.txt\" beneath it. Screenshots 06-upload-dialog.png / 08-uploaded.png / 09-upload-sent.png.\n8. Code/invariants: candidate diff is exactly 4 files under apps/desktop-mygo (new internal/shell/chat_goal.go 70 lines, chat_goal_test.go 307 lines; modified chat_upload.go 709 lines, chat_upload_test.go 962 lines); no t.Skip/disabled tests in the changed tests; worktree clean at ac3e2b23. Acceptance commands were not re-run by this evaluator; the verdict command reruns them at this SHA.\n\nNote on menu placement\n- The existing F-079 test assertion that the Upload item sat below the Plus button was updated by the candidate to assert the two-item menu sits above it. This matches the observed auto-flip of MyGo's Popover (added height no longer fits below at the window's bottom edge); the menu still opens, lists both items in contract order, upload works, and Escape/outside dismiss works. Treated as the expected popover collision behavior of the taller menu, not a functional regression.\n\nLimitations\n- Exercised against the in-repo sessiontest stand-in, not the live cloud server; the goal's server-side ActionTag/builtin-goal effect is explicitly out of scope in the contract. Base binary A/B was not rebuilt (the delta is additive plus the popover height flip; F-079 upload behavior was re-exercised end-to-end on the candidate).\n\nCleanup: candidate app, stand-in server, private keyring daemon and desk f081 stopped; `niri-computer-use desk list` empty; no /tmp/f081-eval or ncu-d/f081 processes left. The user's running Electron LobeHub (PID 1777533) and host keyring (PID 1611) were never touched.\n Landed as ac3e2b23c3d0ea8106cc8ffd44d9ffbef725a885.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "b8efe2e0e2bb3eeb40bef5d25df64482e6527d025e4d5516fc0f561a383d8fd2",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-082",
+      "title": "Composer: context window indicator (contextWindow)",
+      "description": "LobeHub MainChatInput rightActions ['model','voiceMessage','contextWindow'] — the context window indicator sits at the right of the composer after the model control; TokenTag shows a percent ring with the token totals and a details popup. App: a compact indicator (key chat-context-window) between the model chip and Send/Stop showing the percentage of the model's context window used by the open conversation: used = the latest assistant reply's usage.totalTokens (SSE usage event / message.getMessages usage), limit = the current model's contextWindowTokens from the embedded model catalog; hidden when there is no usage for the conversation or the model card has no context window. Tooltip text 'Context window: X / Y tokens'. Updates on reply usage, model change, topic switch, new chat, Clear.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-082.json",
+      "branch": "feature/F-082-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T04:38:42.522Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
