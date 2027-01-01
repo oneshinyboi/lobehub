@@ -5953,8 +5953,8 @@
       "id": "F-091",
       "title": "Composer parity: full Plus menu items, control bar, contextual placeholder",
       "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-091.json",
       "branch": "feature/F-091-a1",
@@ -5962,7 +5962,110 @@
         "stampedAt": "2027-01-01T06:19:49.741Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-091-a1",
+          "number": 1,
+          "base": "7430fe57871cda392f94a3b6b61ea60fb706e73e",
+          "branch": "feature/F-091-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-091-a1",
+          "contractHash": "40041bb89449279b537fa3f4a5e31b2b4f470f26f340b14fb780863ce1d36e71",
+          "state": "landed",
+          "createdAt": "2027-01-01T11:17:37.910Z",
+          "implementTaskId": "task_zpz9sjQCNZmk",
+          "implementTaskIdentifier": "T-387",
+          "head": "8aed4ba61ca8f9e876769462a6290bef9927b5e2",
+          "candidate": ".loop/candidates/F-091-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_QNRWpgkL8vK4",
+              "taskIdentifier": "T-388",
+              "sha": "4cc68904b802da677e0ce9ba745b11d0568db25a",
+              "at": "2027-01-01T11:47:10.101Z"
+            },
+            {
+              "at": "2027-01-01T12:08:43.967Z",
+              "contractHash": "40041bb89449279b537fa3f4a5e31b2b4f470f26f340b14fb780863ce1d36e71",
+              "reused": true,
+              "round": 2,
+              "sha": "8aed4ba61ca8f9e876769462a6290bef9927b5e2",
+              "taskId": "task_QNRWpgkL8vK4",
+              "taskIdentifier": "T-388"
+            }
+          ],
+          "evaluatorTaskId": "task_QNRWpgkL8vK4",
+          "evaluatorTaskIdentifier": "T-388",
+          "outcomes": [
+            {
+              "kind": "contract_defect",
+              "comment": "F-091 a1: CONTRACT_DEFECT at 4cc68904b802da677e0ce9ba745b11d0568db25a. Candidate implements the contract literally, but the contract's placeholder-state rule contradicts LobeHub source and the reference app: LobeHub shows 'Follow up.' only while a run is loading, not for any conversation with messages; the real LobeHub Electron oracle showed its idle saved conversation using the default send placeholder. The contract needs revision (and the Ctrl+Enter hint vs existing native send behavior clarified).\n\nF-091 evaluation notes — candidate 4cc68904b802da677e0ce9ba745b11d0568db25a\n\nEnvironment exercised\n- Built sibling candidate binary at 4cc68904b8 and ran it in the headless desk `f091` (2560x1440) with isolated HOME/XDG_CONFIG_HOME/XDG_CACHE_HOME, an isolated gnome-keyring Secret Service on the desk bus, and the MyGo automation socket (`MYGO_AUTOMATION`).\n- Ran a local fake LobeHub server (sessiontest-backed) on 127.0.0.1:18191. Signed in through the real OIDC sign-in UI (Settings -> Sign in; auth URL file; handoff/token exchange saved tokens to the keyring). Seeded workspace `Acme`, agents `Researcher`/`Writer`, saved topic `First chat` with user+assistant messages (assistant usage totalTokens 15360, model openai/gpt-4o -> 12%), and vault credentials OpenAI Key/GitHub (Workspace)/MS Graph (Shared by Ada).\n- Exercised real UI: new-chat composer, saved-topic composer, Add menu and submenus, Attachments submenu, Vault submenu, Goal, Formatting tool, approval mode dropdown, device menu, context-window indicator, sending a message during a held stream, releasing the stream, and typing/clearing text.\n- Reference oracle: launched the installed LobeHub Electron app (2.3.11-fork.19) in the same desk with an isolated profile copy (gateway disabled, sqlite-backed copy) and CDP port 9451; inspected its composer and opened its Plus menu. Candidate app was closed before launching the reference app, so only one app copy was alive at a time.\n\nObserved candidate product results (all screenshots in /tmp/f091-eval/)\n- New chat: placeholder visually renders `Ask, create, or start a task, Press [Ctrl] [Enter] to insert a line break...` with key caps; control bar is a 28px row under the bordered composer (`Control bar` group bounds height 28), with device chip `This computer` at left and `Auto approve` at right. Context-window indicator absent with no usage.\n- Add menu opens from the composer Plus button with items and top-to-bottom order: Attachments | Tools, Skills, Vault | Goal | Formatting tool, Advanced parameters; three separators after Attachments, after Vault, and after Goal. Attachments submenu shows `Upload file or image`. Vault submenu loads and lists `OpenAI Key`, `GitHub` + `Workspace`, `MS Graph` + `Shared by Ada`. Goal inserts `/goal ` at head and closes menu. Formatting tool toggles the toolbar and closes menu. Advanced parameters row has no divider after Formatting tool (matches LobeHub group).\n- Control bar: `This computer` opens a menu with the chosen `This computer` row. `Auto approve` dropdown lists `Auto approve`, `Allow list`, `Manual` with LobeHub descriptions; picking Manual updates the control label to `Manual`; picking Auto approve restores it. Saved topic shows a `12%` context-window status at the right of the bar with description/tooltip `Context window: 15,360 / 128,000 tokens`.\n- Saved conversation at rest: placeholder visual and accessible value `Follow up.`. While the reply was held streaming, placeholder became `Follow up. Ctrl Enter to queue it instead` with key caps and Stop replaced Send; after release it reverted to `Follow up.`. Typing hides the visual placeholder; clearing restores it.\n- Goal, Formatting, upload entry, send, streaming/stop, context indicator all still function. No crash/visual break observed.\n- Tool/Skill/Advanced-parameters clicks each close the menu and open the existing right-side `Overview` panel (`Ready to work`); this has no tools/skills/params content. Vault credential click closes the menu and focuses Message without inserting a credential tag. Both are outside the contract's stated scope (Tools/Skills/Vault submenu contents beyond what the signed-in account returns), noted for completeness rather than as blocking defects.\n\nContract defect / goal mismatch (primary)\n- Contract provides #3 says: \"The composer placeholder is contextual: a conversation with messages shows 'Follow up.' (and while the alternate send is offered, 'Follow up. Ctrl Enter to queue it instead'); a new chat shows LobeHub's send placeholder ...\".\n- That claim contradicts the repository's LobeHub source and the reference app. `src/features/Conversation/ChatInput/utils.ts:getConversationChatInputUiState` computes:\n  `const followUp = !disableFollowUpVariant && isInputLoading && isInputEmpty;`\n  `placeholderVariant: followUp ? 'followUp' : 'default'`.\n  So LobeHub uses the `followUp` placeholder only while a run is loading and the composer is empty; an idle saved conversation with messages uses the `default` send placeholder (e.g. `sendPlaceholder` / `sendPlaceholderWithAgentAssignment`), not `Follow up.`.\n- Reference app observation: its idle conversation with existing messages showed `Ask, create, or start a task. @ to assign tasks to other agents.` (the default placeholder with agent-assignment hint, because mentions are enabled in LobeHub; @ mentions are out of scope for the native app). It did not show `Follow up.`.\n- Candidate follows the contract literally: because the native implementation checks `len(chatMessages)>0`, an idle saved conversation with messages shows `Follow up.`. This satisfies the contract text but does not match LobeHub's contextual-placeholder behavior/goal. The planner should revise the contract: the follow-up placeholder is a loading/streaming state (empty composer while a reply runs; alternate-send version when the alternate send is offered), and the default send placeholder is used in an idle conversation as well as a new chat.\n\nSecondary mismatch worth deciding at contract revision (hotkey semantics)\n- The new-chat placeholder copies LobeHub's `\"Ask, create, or start a task, Press Ctrl Enter to insert a line break...\"` with key caps, but the native composer's actual behavior is unchanged: `ChatInput` TextArea `OnSubmit` is wired to `chatSend`, so Ctrl+Enter (`Cmd+Enter` on macOS) sends the message while idle — verified in the product: filling `line one` and pressing CmdOrCtrl+Enter cleared the field, added the message, and POSTed `/webapi/chat/openai`. While streaming, `chatSend` returns early, so the displayed `\"Follow up. Ctrl Enter to queue it instead\"` shortcut does nothing. LobeHub (source `InputEditor/index.tsx`) uses Ctrl/Cmd+Enter to break the line when idle and to send the alternate follow-up while running. The contract simultaneously asks for this hint and preserves existing composer send behavior; clarify whether the native keyboard behavior/placeholder wording should match LobeHub or whether the shortcut hint should be adjusted.\n\nOracle comparison of the other surfaces\n- Reference Plus menu (opened in Electron) shows the same labels/order/icons/groups: Attachments | Tools, Skills, Vault | Goal | Formatting tool, Advanced parameters. Candidate matches this.\n- Reference control bar has device `This computer`, working-directory `lobehub`, branch, `Auto approve`, and context ring; candidate omits working-directory/branch per contract out-of-scope, and matches device/approval/context placement and labels.\n- Reference idle conversation placeholder differs as above; assignment hint is due LobeHub mentions (candidate @ mentions are out of scope).\n\nLimitations\n- The reference Electron app used an isolated copy of the local profile and only read its conversation; no messages were sent to production.\n- The native upload file picker dialog was not opened because no file was selected; the Attachments submenu item and its existing code path were observed by UI and covered by the existing acceptance tests.\n Planner intervention required.",
+              "from": 1,
+              "receipt": ".loop/evaluations/F-091-a1-4cc68904b802.json",
+              "recordedAt": "2027-01-01T12:02:16.121Z"
+            }
+          ],
+          "contractRevisions": [
+            {
+              "at": "2027-01-01T12:02:16.121Z",
+              "from": "c69169cd77052a6f12133cdf43fb087ffcac9d0b3803f34c7ef55f3ff08336eb",
+              "to": "40041bb89449279b537fa3f4a5e31b2b4f470f26f340b14fb780863ce1d36e71"
+            }
+          ],
+          "previousCandidates": [
+            {
+              "archivedManifest": ".loop/candidates/F-091-a1.4cc68904b802.json",
+              "base": "8036ea6abcc14bc29f9569ea3bfc318ea3432830",
+              "head": "4cc68904b802da677e0ce9ba745b11d0568db25a",
+              "manifest": ".loop/candidates/F-091-a1.json",
+              "at": "2027-01-01T12:02:16.121Z"
+            }
+          ],
+          "priorVerifications": [
+            {
+              "round": 1,
+              "taskId": "task_QNRWpgkL8vK4",
+              "taskIdentifier": "T-388",
+              "sha": "4cc68904b802da677e0ce9ba745b11d0568db25a",
+              "at": "2027-01-01T11:47:10.101Z",
+              "contractHash": "c69169cd77052a6f12133cdf43fb087ffcac9d0b3803f34c7ef55f3ff08336eb"
+            }
+          ],
+          "wakes": [
+            {
+              "at": "2027-01-01T12:02:16.121Z",
+              "contractHash": "40041bb89449279b537fa3f4a5e31b2b4f470f26f340b14fb780863ce1d36e71",
+              "message": "F-091 contract revised (40041bb89449). This is the same attempt F-091-a1 — do not create a new task.\nRead the revised contract: .loop/contracts/F-091.json.\nBase: 7430fe57871cda392f94a3b6b61ea60fb706e73e. Worktree: /home/diamond/Projects/AI/lobehub/.loop/worktrees/F-091-a1. Current worktree HEAD: 73e48056404803e7727a7e7c3464fb58748f8346 (previous candidate replayed onto the revised base).\nThe planner chose to reuse the current evaluator session for your next submission.\nPlanner note: Contract F-091 revised (accepted). Two code changes on top of your candidate:\n\n1. Placeholder state rule follows LobeHub getConversationChatInputUiState: followUp = isInputLoading && isInputEmpty. So \"Follow up.\" shows only while a reply is streaming/loading and the composer is empty — an idle conversation with messages uses the default send placeholder (the same as a new chat, sendPlaceholder/sendPlaceholderChat). The alternate-send hint \"Follow up. Ctrl Enter to queue it instead\" must never show: native offers no alternate send, and LobeHub Placeholder shows the plain \"Follow up.\" when offersAlternateSend is false.\n\n2. Send keys match LobeHub InputEditor onPressEnter (default useCmdEnterToSend false): Enter still sends; Ctrl+Enter (Cmd+Enter on macOS) inserts a line break while the composer is idle — so the default placeholder hint \"Press Ctrl Enter to insert a line break\" is true. While a reply is streaming the composer still does not send.\n\nUpdate the ui.Tester tests to cover the placeholder per state and the Ctrl/Cmd+Enter line break. Add menu and control bar verified fine — no change needed there.\nEnd command: `agent-loop submit --feature F-091 --base 7430fe57871cda392f94a3b6b61ea60fb706e73e --head <candidate-sha> --task task_zpz9sjQCNZmk`",
+              "operationId": "op_1798804937412_agt_adp46NawrCBP_tpc_kdx9oSTQmECy_lf0o9J0q",
+              "role": "implementer",
+              "taskId": "task_zpz9sjQCNZmk",
+              "topicId": "tpc_kdx9oSTQmECy",
+              "startedAt": "2027-01-01T12:02:18.230Z"
+            },
+            {
+              "at": "2027-01-01T12:08:43.967Z",
+              "contractHash": "40041bb89449279b537fa3f4a5e31b2b4f470f26f340b14fb780863ce1d36e71",
+              "message": "F-091 a1: the implementer submitted candidate 8aed4ba61ca8f9e876769462a6290bef9927b5e2.\nThe planner chose to reuse this evaluator session — re-evaluate this SHA under the contract.\nRead the contract: .loop/contracts/F-091.json.\nEnd command: `agent-loop verdict --feature F-091 --sha 8aed4ba61ca8f9e876769462a6290bef9927b5e2 --result pass|fail|contract_defect|error --summary \"...\" --task task_QNRWpgkL8vK4`",
+              "operationId": "op_1798805325373_agt_PUZi8klR0YGu_tpc_CNU4A3Js03pt_ytUK5xEn",
+              "role": "evaluator",
+              "source": "submit",
+              "taskId": "task_QNRWpgkL8vK4",
+              "topicId": "tpc_CNU4A3Js03pt"
+            }
+          ],
+          "verificationRound": 2,
+          "mergeSha": "8aed4ba61ca8f9e876769462a6290bef9927b5e2",
+          "receipt": ".loop/evaluations/F-091-a1-r2-8aed4ba61ca8.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-091 a1: PASS at 8aed4ba61ca8f9e876769462a6290bef9927b5e2. Revised contract requirements are met: placeholder now follows LobeHub's loading rule (plain 'Follow up.' only while loading + empty; default send placeholder in new chat/idle), Ctrl/Cmd+Enter inserts a line break while Enter sends, and the full Add menu, 28px control bar with device/approval/context indicator, plus existing upload/Goal/Formatting behavior all work in the real native app in a headless desk.\n\nF-091 re-evaluation — candidate 8aed4ba61ca8f9e876769462a6290bef9927b5e2 (revised contract)\n\nEnvironment exercised\n- Built the candidate binary at 8aed4ba61c from .loop/worktrees/F-091-a1 and ran it in a fresh headless desk `f091b` (2560x1440) with isolated HOME/XDG dirs, an isolated gnome-keyring Secret Service on the desk bus, and the MyGo automation socket.\n- Ran a local fake LobeHub server (sessiontest-backed) on 127.0.0.1:18191. Signed in through the real OIDC sign-in UI (Settings -> Sign in against the fake server; handoff/token exchange saved tokens in the keyring). Seeded workspace Acme, agents Researcher/Writer, saved topic First chat with messages + 15360 tokens usage, and Vault credentials OpenAI Key/GitHub (Workspace)/MS Graph (Shared by Ada).\n- Closed candidate app after checks.\n\nObserved product results (screenshots in /tmp/f091-eval2/)\n- New chat composer: placeholder visually renders `Ask, create, or start a task, Press [Ctrl] [Enter] to insert a line break...` with key caps. Control bar is a 28px row under the bordered composer: `This computer` device chip at left; `Auto approve` approval control at right; context indicator absent with no usage.\n- Saved conversation (`First chat`) at rest: placeholder now shows the default `Ask, create, or start a task, Press [Ctrl] [Enter] to insert a line break...` (no longer `Follow up.`), matching LobeHub's idle/default placeholder state after the contract revision. Control bar shows `This computer`, `Auto approve`, and `12%` context status with `Context window: 15,360 / 128,000 tokens`.\n- While a reply was held streaming (new chat and saved topic): empty composer shows plain `Follow up.` with no alternate-send hint and Send is replaced by Stop. After release: placeholder returns to the default `Ask, create, or start a task, Press Ctrl Enter to insert a line break...`. Visual placeholder hides when text is typed and restores when cleared.\n- Send keys: filled `line one` and pressed CmdOrCtrl+Enter -> field became `line one\\n`, caret moved to position 9, Send enabled, and no /webapi/chat request was sent. Pressed Enter on the same text -> field cleared, user message appeared, POST /webapi/chat/openai fired, and composer entered streaming state. While streaming, pressing Enter did not send another request; CmdOrCtrl+Enter inserted a newline into the typed field. Also verified Ctrl+Enter replaces a selected text range (`abcdef`, select `ef`, Ctrl+Enter -> `abcd\\n`).\n- Add menu: full items/order with separators observed in popup tree and screenshot: Attachments | Tools, Skills, Vault | Goal | Formatting tool, Advanced parameters. Attachments submenu shows `Upload file or image`. Vault submenu loaded from the fake server and listed OpenAI Key, GitHub + Workspace, MS Graph + Shared by Ada. Goal inserted `/goal ` at the start; Formatting tool showed the formatting toolbar (Bold etc.) and toggled off. Approval dropdown listed Auto approve, Allow list, Manual; picking Manual changed the control label and picking Auto approve changed it back. Device menu had `This computer` and closed when picked.\n- Existing behavior spot-checked in product: sign-in flow, agent chat opening, new-chat send, saved-topic send/stream/release, Stop/Send swap, context indicator, drafts/typing, message rendering all worked without crash.\n\nAssessment\n- The revised contract's placeholder state rule matches the implementation and the observed product: follow-up only while loading + empty; default send placeholder in new chat and idle conversations; no alternate-send hint.\n- Ctrl/Cmd+Enter line break is implemented and verified in the real composer, both at end-of-text and over a selection; Enter still sends; streaming does not send from the composer.\n- Add menu, control bar, upload/Goal/Formatting behavior, Vault loading, approval modes, and context-window indicator are present and working.\n- No blocking defect observed. (Tools/Skills/Advanced parameters open the existing Overview panel and Vault selection focuses the Message field without inserting a credential tag; both remain within the contract's out-of-scope notes on Tools/Skills/Vault submenu contents beyond the signed-in account.)\n Landed as 8aed4ba61ca8f9e876769462a6290bef9927b5e2.",
+            "from": 2
+          }
+        }
+      ],
+      "contractHash": "40041bb89449279b537fa3f4a5e31b2b4f470f26f340b14fb780863ce1d36e71",
+      "currentAttempt": 1
     },
     {
       "id": "F-092",

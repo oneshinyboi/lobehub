@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "feature": "F-091",
+  "attempt": 1,
+  "attemptId": "F-091-a1",
+  "base": "7430fe57871cda392f94a3b6b61ea60fb706e73e",
+  "head": "8aed4ba61ca8f9e876769462a6290bef9927b5e2",
+  "branch": "feature/F-091-a1",
+  "contractHash": "40041bb89449279b537fa3f4a5e31b2b4f470f26f340b14fb780863ce1d36e71",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/session/sessiontest/creds.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/trpc.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_composer.go",
+    "apps/desktop-mygo/internal/shell/chat_context_window_test.go",
+    "apps/desktop-mygo/internal/shell/chat_control_bar.go",
+    "apps/desktop-mygo/internal/shell/chat_control_bar_test.go",
+    "apps/desktop-mygo/internal/shell/chat_goal.go",
+    "apps/desktop-mygo/internal/shell/chat_goal_test.go",
+    "apps/desktop-mygo/internal/shell/chat_placeholder.go",
+    "apps/desktop-mygo/internal/shell/chat_placeholder_test.go",
+    "apps/desktop-mygo/internal/shell/chat_plus.go",
+    "apps/desktop-mygo/internal/shell/chat_plus_menu_test.go",
+    "apps/desktop-mygo/internal/shell/chat_test.go",
+    "apps/desktop-mygo/internal/shell/chat_typo.go",
+    "apps/desktop-mygo/internal/shell/chat_upload.go",
+    "apps/desktop-mygo/internal/shell/chat_upload_test.go",
+    "apps/desktop-mygo/internal/shell/chat_vault.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/creds.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/trpc.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_composer.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_context_window_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_control_bar.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_control_bar_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_goal.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_goal_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_placeholder.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_placeholder_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_plus.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_plus_menu_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_upload.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_upload_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_vault.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T12:08:43.173Z"
+}
