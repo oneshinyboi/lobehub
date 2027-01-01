@@ -1,7 +1,9 @@
 // Package history loads an agent's saved conversations (topics) and the
 // messages of a selected topic from the LobeHub server over its lambda tRPC
 // procedures: `topic.getTopics` with {agentId, pageSize: 50, current} and
-// `message.getMessages` with {topicId, agentId}. It searches an agent's
+// `message.getMessages` with {topicId, agentId} — each message's attachments
+// come back in its fileList array (the file's id and name), read into
+// Message.Files in that order. It searches an agent's
 // conversations by keyword with `topic.searchTopics` {agentId, keywords}
 // (search.go). It renames a conversation
 // with `topic.updateTopic` {id, value: {title}}, pins and unpins one with
@@ -101,6 +103,16 @@ func TopicTitle(title string) string {
 // it is empty.
 func TopicLabel(t Topic) string { return TopicTitle(t.Title) }
 
+// File is one attachment of a saved message, as message.getMessages sends it
+// in the message's fileList (a ChatFileItem): its id on the server and its
+// name.
+type File struct {
+	// Id is the attachment's file id on the server.
+	Id string
+	// Name is the attachment's file name.
+	Name string
+}
+
 // Message is one user or assistant message of a topic, in server order.
 type Message struct {
 	// Id identifies the message in message.getMessages.
@@ -112,6 +124,10 @@ type Message struct {
 	// Reasoning is the reasoning the model streamed beside the message,
 	// when the server stored one; empty when the message has none.
 	Reasoning string
+	// Files are the attachments the message carries, in the order
+	// message.getMessages sent them in its fileList; empty when the
+	// message has none.
+	Files []File
 	// CreatedAt is when the message was created; the zero time when the
 	// server sent none.
 	CreatedAt time.Time
@@ -767,9 +783,19 @@ func (r topicRow) topic() Topic {
 	return topic
 }
 
+// fileRow is one attachment as message.getMessages sends it in a message's
+// fileList (a ChatFileItem): the file's id and name. The other ChatFileItem
+// fields — url, size, fileType, content, ... — are not read.
+type fileRow struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // parseMessages decodes the superjson-decoded result of message.getMessages:
-// an array of messages with id, role, content, reasoning and createdAt. Only
-// user and assistant messages are kept, in server order.
+// an array of messages with id, role, content, reasoning, createdAt and
+// fileList (its attachments, read into Message.Files in order). Only user and
+// assistant messages are kept, in server order; a message without a fileList
+// gets an empty list.
 func parseMessages(value any) ([]Message, error) {
 	items, ok := value.([]any)
 	if !ok {
@@ -784,6 +810,7 @@ func parseMessages(value any) ([]Message, error) {
 		Role      string          `json:"role"`
 		Content   json.RawMessage `json:"content"`
 		Reasoning json.RawMessage `json:"reasoning"`
+		FileList  []fileRow       `json:"fileList"`
 		CreatedAt *time.Time      `json:"createdAt"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil {
@@ -803,6 +830,9 @@ func parseMessages(value any) ([]Message, error) {
 		}
 		if len(item.Reasoning) > 0 {
 			message.Reasoning = parseReasoning(item.Reasoning)
+		}
+		for _, row := range item.FileList {
+			message.Files = append(message.Files, File{Id: row.Id, Name: row.Name})
 		}
 		if item.CreatedAt != nil {
 			message.CreatedAt = *item.CreatedAt

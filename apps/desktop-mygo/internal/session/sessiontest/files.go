@@ -5,6 +5,7 @@ import (
 	"mime"
 	"net/http"
 	"path/filepath"
+	"strings"
 )
 
 // This file holds the stub's answer for the files route the composer's Plus
@@ -35,9 +36,30 @@ type filesControls struct {
 	filesRequests []FilesRequest
 }
 
+// fileIdPrefix starts every file id the files route answers with.
+const fileIdPrefix = "file-"
+
 // FileId returns the id the files route gives the uploaded file of name: the
 // id is derived from the uploaded name — "file-" followed by it.
-func FileId(name string) string { return "file-" + name }
+func FileId(name string) string { return fileIdPrefix + name }
+
+// FileName returns the name of the uploaded file with id: the name FileId
+// built it from, or id itself when it carries no "file-" prefix.
+func FileName(id string) string { return strings.TrimPrefix(id, fileIdPrefix) }
+
+// fileItem returns the ChatFileItem message.getMessages answers with in a
+// message's fileList for the file id: its id, the name FileName derives from
+// it, its media type, a zero size and the stub's content path.
+func fileItem(id string) map[string]any {
+	name := FileName(id)
+	return map[string]any{
+		"id":       id,
+		"name":     name,
+		"size":     0,
+		"url":      "/api/v1/files/" + id + "/content",
+		"fileType": fileTypeOf(name),
+	}
+}
 
 // FailFiles makes the files route answer status with a REST error envelope
 // carrying message; status 0 makes it succeed again.

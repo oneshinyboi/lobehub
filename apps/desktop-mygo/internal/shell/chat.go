@@ -181,9 +181,10 @@ type chatMessage struct {
 	save *messageSave
 	// text is the message's answer text.
 	text *ui.Signal[string]
-	// files are the uploaded files a sent user message carries, in the
-	// order they were chosen: their names show under the message's text
-	// and their ids are saved in the message's files array.
+	// files are the attachments the message carries, in the order they
+	// were chosen or message.getMessages sent them in its fileList: their
+	// names show under the message's text and a sent user message's ids
+	// are saved in the message's files array.
 	files []chatFile
 	// reasoning is the reasoning the model streamed with the message, in
 	// plain text; empty when the message has none.
@@ -465,7 +466,7 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.restoreComposerDraft(sh.chatAgentId, "")
 	}
 	sh.applyTopicModel(st)
-	if !slices.Equal(st.Messages, sh.chatHistoryMsgs) {
+	if !sameHistoryMessages(st.Messages, sh.chatHistoryMsgs) {
 		sh.setHistoryMessages(st.Messages)
 	}
 }
@@ -491,6 +492,7 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 			serverId:     m.Id,
 			saved:        ui.NewSignal(m.Id != ""),
 			text:         ui.NewSignal(m.Content),
+			files:        chatFilesFromHistory(m.Files),
 			reasoning:    ui.NewSignal(m.Reasoning),
 			thinkingOpen: ui.NewSignal(false),
 			done:         ui.NewSignal(true),
@@ -725,7 +727,8 @@ func (sh *Shell) chatView() {
 }
 
 // chatMessageRow renders one message: the user's plain in a bubble on the
-// right, the assistant's as Markdown with ui/markdown streaming, its
+// right, the assistant's as Markdown with ui/markdown streaming, the
+// message's attachment names under its text when it carries any, its
 // Thinking block above the answer when it carries reasoning, one tool-call
 // card per call it streamed between the answer and the action bar, and the
 // message's action bar under them.
@@ -733,13 +736,7 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 	if m.mine {
 		ui.Column().Style(s.Grow(1), s.Align(s.End), s.Gap(2)).Children(func() {
 			ui.Text(m.text).Selectable().Style(chatBubble)
-			if len(m.files) > 0 {
-				ui.Column().Style(chatMessageFiles).Children(func() {
-					for _, f := range m.files {
-						ui.Text(f.name).Style(chatMessageFile)
-					}
-				})
-			}
+			sh.chatMessageFilesUnder(m)
 			sh.chatMessageActions(m)
 		})
 		return
@@ -747,6 +744,7 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 	ui.Column().Style(s.Grow(1), s.MaxWidth(760)).Children(func() {
 		sh.chatThinkingBlock(m)
 		markdown.Stream(m.text, m.done, &sh.chatMD)
+		sh.chatMessageFilesUnder(m)
 		sh.chatToolCalls(m)
 		sh.chatMessageActions(m)
 		sh.chatTranslationBlock(m)

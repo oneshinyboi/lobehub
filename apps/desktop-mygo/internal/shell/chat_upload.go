@@ -100,7 +100,14 @@ var (
 		s.Gap(2),
 		s.Align(s.End),
 	)
-	// chatMessageFile is one attachment's name under a sent user message.
+	// chatMessageFilesStart is the column of attachment names under an
+	// assistant message's text: the same lines, aligned with the answer's
+	// text.
+	chatMessageFilesStart = s.Of(
+		s.Gap(2),
+		s.Align(s.Start),
+	)
+	// chatMessageFile is one attachment's name under a message's text.
 	chatMessageFile = s.Of(
 		s.FontSize(12),
 		s.TextColor(s.Palette.TextMuted),

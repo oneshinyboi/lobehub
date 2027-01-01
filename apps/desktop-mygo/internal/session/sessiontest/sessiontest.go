@@ -72,7 +72,8 @@ type ModelReasoning struct {
 // ({"content":"...","duration":...}); when it is nil, ReasoningText, when
 // non-nil, sends a plain JSON string in the reasoning field instead (the
 // legacy shape). Files are the ids of the uploaded files the message
-// carries, sent as its files array.
+// carries; message.getMessages answers with them as the message's fileList,
+// one ChatFileItem per id whose name FileName derives from the id.
 type Message struct {
 	Id            string
 	Role          string
@@ -681,7 +682,11 @@ func (s *Server) serveMessages(w http.ResponseWriter, topicId string) {
 			"updatedAt": stamp,
 		}
 		if len(message.Files) > 0 {
-			item["files"] = append([]string(nil), message.Files...)
+			fileList := make([]map[string]any, 0, len(message.Files))
+			for _, id := range message.Files {
+				fileList = append(fileList, fileItem(id))
+			}
+			item["fileList"] = fileList
 		}
 		items = append(items, item)
 		values[fmt.Sprintf("%d.createdAt", i)] = []string{"Date"}
