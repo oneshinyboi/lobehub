@@ -7293,6 +7293,21 @@
       ],
       "contractHash": "8c056a43d2dcc45f6f187aa191a065684d990deac82c6aff3a9000b492559cc5",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-109",
+      "title": "Model picker: favorite models — star, persist and the Favorites tab",
+      "description": "F-092 note: the picker's Favorites tab stays empty until favourites are managed. LobeHub's ModelSwitchPanel stars a model from its row (FavoriteToggle), persists via user.setFavoriteModel, sorts starred models first and lists them in the Favorites tab.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-109.json",
+      "branch": "feature/F-109-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T21:55:46.971Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

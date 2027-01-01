@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "F-109",
+  "title": "Model picker: favorite models \u2014 star, persist and the Favorites tab",
+  "goal": "After this ships, a user can star a model in the model picker and find it in the Favorites tab \u2014 the stars persist like LobeHub's \u2014 while the rest of the picker behaves as today.",
+  "goalRef": "UI parity audit A-001 (model picker covered by F-092; F-092 note: the empty Favorites tab until favourites are managed). LobeHub: src/features/ModelSwitchPanel/components/List/FavoriteToggle.tsx (star: StarIcon, labels ModelSwitchPanel.addFavorite 'Add to Favorites' / ModelSwitchPanel.removeFavorite 'Remove from Favorites', aria-pressed, fill when starred, colour colorWarning when starred, opacity 0 until the row is hovered or focused, hideStarred inside the Favorites tab); ModelRowRender.tsx (star in the row's extra column, before the model meta); hooks/useBuildListItems.ts (favoriteItems across providers in rail order then list order; sortModels starred before the rest; hasFavoritesTab only while a starred model is listed or while the open panel shows it; favoritesEmpty); components/List/index.tsx (toggleFavorite: user.setFavoriteModel then toast ModelSwitchPanel.favoriteSaveFailed 'Could not save your favorite. Please try again.' on failure; favorites empty state StarIcon + ModelSwitchPanel.favoritesEmpty); src/store/user/slices/preference/action.ts (setFavoriteModel optimistically keeps the returned favoriteModels); apps/server/src/routers/lambda/user/settings.ts user.setFavoriteModel input { favorite: boolean; model: string; provider: string } returns FavoriteModel[]; packages/types/src/favoriteModel.ts FavoriteModel { model, provider } and favoriteModelKey(provider, model); packages/database/src/models/user.ts getUserState returns preference (favoriteModels). Native: apps/desktop-mygo/internal/shell/chat_model_picker.go (modelRailTabs always prepends Favorites; modelPickerGroups returns none for Favorites; modelFavoritesEmptyText), chat_model.go modelOption key() = providerID + '/' + modelID, modelRailTabs/selectModelRail.",
+  "description": "Star models from the picker's rows, remember the stars on the server preference (user.setFavoriteModel), and list them in the Favorites tab like LobeHub's ModelSwitchPanel; the rail offers the Favorites tab only while stars exist or while the picker shows it.",
+  "base": "b278e3cadeb190312ba4a72f6b7f3daf5c68b12c",
+  "branch": "feature/F-109-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "Every model row of the picker's list (each model-option-<provider>/<model> row, in a provider list and in the Favorites tab) carries a star toggle at the row's trailing area before the provider name: a Lucide StarIcon (the glyph the rail's Favorites tab already uses) drawn outlined when the model is not starred and filled when it is (LobeHub's FavoriteToggle: fill currentColor when starred, colour colorWarning when starred), Key('model-favorite-<provider>/<model>') on the toggle, accessible name and tooltip 'Add to Favorites' while the model is not starred and 'Remove from Favorites' while it is (LobeHub's ModelSwitchPanel.addFavorite / ModelSwitchPanel.removeFavorite), and a pressed state (LobeHub's aria-pressed) matching whether the model is starred. Clicking the star toggles that model's favorite state and does not pick the model, change the current model or close the picker.",
+    "The star stays hidden (opacity 0, no pointer hit) until its row is hovered or keyboard-focused; inside the Favorites tab every row is starred, so there the star is revealed only while its row is hovered or focused (LobeHub's FavoriteToggle styles.onHover and hideStarred).",
+    "Toggling a star persists through the server: the app calls the user.setFavoriteModel mutation with { favorite: bool, model, provider } and keeps the FavoriteModel[] it returns as the remembered favorites; the remembered list is read from preference.favoriteModels of the user.getUserState response when the user state loads, so a starred model is still starred after closing and reopening the picker, restarting the app, or signing in again. A failed write puts the star back to its previous state and shows LobeHub's toast 'Could not save your favorite. Please try again.' (ModelSwitchPanel.favoriteSaveFailed).",
+    "The Favorites tab lists the user's starred models: every starred model an enabled provider still offers, across all providers, as one flat list without provider headers, in the rail's provider order and then the provider's catalog list order (LobeHub's favoriteItems); each row is a normal model row (name, provider name, star) and picking it picks that model as a provider-list row does.",
+    "The rail offers the Favorites tab only while a starred model is listed, or while the open picker is showing it (LobeHub's hasFavoritesTab) \u2014 so unstarring the last favorite while the Favorites tab is active keeps the tab and its empty text while the picker stays open; with no starred model the picker opens on the current model's provider as today. The Favorites empty text stays 'No favorites yet. Click the star next to a model to add it here.' (ModelSwitchPanel.favoritesEmpty).",
+    "Within a provider's list the user's starred models sort before the unstarred ones, catalog order kept inside each group (LobeHub's sortModels: starred models rank before the rest; its pinned new models do not exist in the native catalog).",
+    "ui.Tester tests cover: the star toggle on a model row (labels, pressed state, toggling without picking the model), starring and unstarring calling user.setFavoriteModel and keeping the returned list, the remembered list coming from user.getUserState preference.favoriteModels, the Favorites tab listing starred models across providers in rail then catalog order and picking one, a starred model sorting first in its provider list, the rail offering the Favorites tab only with stars or while it is shown, and a failed write reverting the star and showing the toast; existing model picker tests stay green."
+  ],
+  "invariants": [
+    "Everything else behaves as today: the provider rail and provider logos, grouped provider lists, the search across providers with 'No search results found', the Reasoning effort bar, picking a model sets the chat model and closes the picker, the model chip and context ring, and every other surface of the shell.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "LobeHub's last-picked rail tab memory (lastProvider) and its default-tab rule 'opens on the stars when any is listed'; the native picker keeps opening on the current model's provider",
+    "LobeHub's pinned new models (pickPinnedNewModels) and its featured models, which the native catalog does not have",
+    "model favourites outside the model picker (agent/chat model favourites elsewhere, Home favourites)",
+    "server, web app and Electron app changes"
+  ]
+}
