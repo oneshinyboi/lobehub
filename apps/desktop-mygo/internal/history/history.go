@@ -9,8 +9,13 @@
 // with `topic.updateTopic` {id, value: {title}}, pins and unpins one with
 // `topic.updateTopic` {id, value: {favorite}} (favorite.go), pins a
 // conversation's model with `topic.updateTopicModel` {id, model, provider}
-// (model.go), deletes one with `topic.removeTopic` {id} and forks one from a
-// message with `topic.forkTopic` {id, messageId} (branch.go). It creates a
+// (model.go), pins a conversation's reasoning effort with
+// `topic.updateTopicMetadata` {id, metadata: {reasoningConfig:
+// {reasoningEffort}}} and saves an agent's default reasoning effort with
+// `agent.updateAgentConfig` {agentId, value: {chatConfig: {reasoningEffort}}}
+// (reasoning.go), deletes one with `topic.removeTopic` {id} and forks one
+// from a message with `topic.forkTopic` {id, messageId} (branch.go). It
+// creates a
 // new conversation with `topic.createTopic` {title, agentId, model, provider} —
 // answered with the new topic's id — and saves its messages with
 // `message.createMessage` {id, role, content, agentId, topicId, model,
@@ -81,6 +86,10 @@ type Topic struct {
 	// Provider is the provider serving Model; empty when the server sent
 	// none.
 	Provider string
+	// ReasoningEffort is the reasoning effort pinned on the conversation
+	// (metadata.reasoningConfig.reasoningEffort of the topic pin, for the
+	// model Model and Provider name); empty when the server sent none.
+	ReasoningEffort string
 	// Trigger is what started the conversation — "channel", "cron",
 	// "webhook" and the like — empty when the server sent none. Search
 	// results carrying the channel trigger are dropped (search.go).
@@ -836,13 +845,14 @@ func parseTopics(value any) ([]Topic, int, error) {
 // send it: the fields the app reads. Only id is required; a missing title,
 // favorite, model, provider, trigger or updatedAt reads as its zero value.
 type topicRow struct {
-	Id        string     `json:"id"`
-	Title     *string    `json:"title"`
-	Favorite  *bool      `json:"favorite"`
-	Model     *string    `json:"model"`
-	Provider  *string    `json:"provider"`
-	Trigger   *string    `json:"trigger"`
-	UpdatedAt *time.Time `json:"updatedAt"`
+	Id        string          `json:"id"`
+	Title     *string         `json:"title"`
+	Favorite  *bool           `json:"favorite"`
+	Model     *string         `json:"model"`
+	Provider  *string         `json:"provider"`
+	Trigger   *string         `json:"trigger"`
+	UpdatedAt *time.Time      `json:"updatedAt"`
+	Metadata  json.RawMessage `json:"metadata"`
 }
 
 // topic returns the row as the Topic the app shows.
@@ -866,7 +876,25 @@ func (r topicRow) topic() Topic {
 	if r.UpdatedAt != nil {
 		topic.UpdatedAt = *r.UpdatedAt
 	}
+	topic.ReasoningEffort = topicReasoningEffort(r.Metadata)
 	return topic
+}
+
+// topicReasoningEffort reads a topic row's metadata.reasoningConfig.
+// reasoningEffort, "" when the metadata carries none.
+func topicReasoningEffort(metadata json.RawMessage) string {
+	if len(metadata) == 0 {
+		return ""
+	}
+	var md struct {
+		ReasoningConfig *struct {
+			ReasoningEffort string `json:"reasoningEffort"`
+		} `json:"reasoningConfig"`
+	}
+	if err := json.Unmarshal(metadata, &md); err != nil || md.ReasoningConfig == nil {
+		return ""
+	}
+	return md.ReasoningConfig.ReasoningEffort
 }
 
 // fileRow is one attachment as message.getMessages sends it in a message's

@@ -49,11 +49,15 @@ func openChat(t *testing.T, f *sessionFixture, title string) {
 
 // sentBody is the JSON body of one chat request the stub received.
 type sentBody struct {
-	Model       string         `json:"model"`
-	Provider    string         `json:"provider"`
-	Messages    []chat.Message `json:"messages"`
-	Temperature int            `json:"temperature"`
-	Stream      bool           `json:"stream"`
+	Model           string         `json:"model"`
+	Provider        string         `json:"provider"`
+	Messages        []chat.Message `json:"messages"`
+	Temperature     int            `json:"temperature"`
+	Stream          bool           `json:"stream"`
+	ReasoningEffort string         `json:"reasoning_effort"`
+	Thinking        *struct {
+		Type string `json:"type"`
+	} `json:"thinking"`
 }
 
 // sentBodies decodes every chat request body the stub received.

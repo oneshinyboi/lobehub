@@ -233,8 +233,8 @@ func TestShellChatTabsKeepDraftAndModel(t *testing.T) {
 		return f.tt.HasText("Pinned answer")
 	})
 	typeComposer(t, f, "pinned draft")
-	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5" {
-		t.Fatalf("model label in Pinned chat = %q, want Claude Fable 5", got)
+	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5 High" {
+		t.Fatalf("model label in Pinned chat = %q, want Claude Fable 5 High", got)
 	}
 
 	clickConversationRow(t, f.tt, "Plain chat")
@@ -256,7 +256,7 @@ func TestShellChatTabsKeepDraftAndModel(t *testing.T) {
 	waitSelectedTab(t, f, "Pinned chat active", "Pinned chat")
 	eventually(t, f.tt, "Pinned chat's own draft and model", func() bool {
 		return f.tt.HasText("Pinned answer") && composerValue(t, f) == "pinned draft" &&
-			modelButtonLabel(t, f.tt) == "Claude Fable 5"
+			modelButtonLabel(t, f.tt) == "Claude Fable 5 High"
 	})
 	if err := f.tt.Click("Plain chat"); err != nil {
 		t.Fatalf("click Plain chat tab: %v", err)

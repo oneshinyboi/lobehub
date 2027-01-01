@@ -359,7 +359,7 @@ func TestShellChatTopicSendUsesModelOverride(t *testing.T) {
 	openSavedTopic(t, f)
 	pickModel(t, f.tt, "deepseek-v4-pro", "DeepSeek V4 Pro")
 	eventually(t, f.tt, "the picked model pinned on the saved conversation", func() bool {
-		return modelButtonLabel(t, f.tt) == "DeepSeek V4 Pro"
+		return modelButtonLabel(t, f.tt) == "DeepSeek V4 Pro High"
 	})
 
 	sendChatMessage(t, f, "Hi there")

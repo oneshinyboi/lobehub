@@ -115,5 +115,9 @@ func (sh *Shell) finishTopicModel(seq int, topicId string, choice modelChoice, e
 	}
 	if sh.chatSaveTopicId == topicId && sh.chatTopicModel != nil {
 		sh.chatTopicModel.Set(choice)
+		// A model switch drops the topic's old effort pin — the server
+		// clears it the same way (updateModelPin strips the stale
+		// reasoningConfig); the new model follows the agent's pick.
+		sh.setTopicEffortPin(topicId, "")
 	}
 }

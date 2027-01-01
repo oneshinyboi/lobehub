@@ -295,7 +295,7 @@ func TestShellChatModelPickerGroupsAndRail(t *testing.T) {
 	wantRows := []string{
 		"DeepSeek V4 Flash DeepSeek",
 		"DeepSeek V4 Flash Vision Exp DeepSeek",
-		"DeepSeek V4 Pro DeepSeek",
+		"DeepSeek V4 Pro High DeepSeek",
 		"DeepSeek V4.1 Flash DeepSeek",
 	}
 	if names := rowNames(rows); !slices.Equal(names, wantRows) {
@@ -328,8 +328,8 @@ func TestShellChatModelPickerGroupsAndRail(t *testing.T) {
 			activeRow = row
 		}
 	}
-	if activeRow.Name != "DeepSeek V4 Pro DeepSeek" {
-		t.Errorf("selected row = %q, want DeepSeek V4 Pro DeepSeek", activeRow.Name)
+	if activeRow.Name != "DeepSeek V4 Pro High DeepSeek" {
+		t.Errorf("selected row = %q, want DeepSeek V4 Pro High DeepSeek (its default effort shown)", activeRow.Name)
 	}
 
 	// Switching the rail to Anthropic shows Anthropic's 12 models under its
@@ -466,7 +466,7 @@ func TestShellChatModelPickUpdatesLabelAndNextSend(t *testing.T) {
 	if len(modelRows(f.tt)) != 0 {
 		t.Errorf("model rows still shown after picking a row")
 	}
-	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
+	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro High" {
 		t.Errorf("header model label after picking = %q, want DeepSeek V4 Pro; texts %q", got, f.tt.Texts())
 	}
 	if f.tt.HasExactText("GPT-4o") {
@@ -525,8 +525,8 @@ func TestShellChatModelOverrideUsedByRetry(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 	pickModel(t, f.tt, "claude-fable-5", "Claude Fable 5")
-	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5" {
-		t.Fatalf("header model label after picking = %q, want Claude Fable 5", got)
+	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5 High" {
+		t.Fatalf("header model label after picking = %q, want Claude Fable 5 High", got)
 	}
 
 	sendChatMessage(t, f, "Hello")
@@ -586,8 +586,8 @@ func TestShellChatNoModelAgentPicksModelThenSends(t *testing.T) {
 	if f.tt.HasExactText("No model configured") {
 		t.Errorf("No model configured still shown after picking a model; texts %q", f.tt.Texts())
 	}
-	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
-		t.Errorf("header model label after picking = %q, want DeepSeek V4 Pro", got)
+	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro High" {
+		t.Errorf("header model label after picking = %q, want DeepSeek V4 Pro High", got)
 	}
 	send, ok := f.tt.AccessByRole(ui.RoleButton, "Send")
 	if !ok {
@@ -643,8 +643,8 @@ func TestShellChatModelOverridesPerAgent(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 	pickModel(t, f.tt, "claude-fable-5", "Claude Fable 5")
-	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5" {
-		t.Fatalf("Researcher model label after picking = %q, want Claude Fable 5", got)
+	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5 High" {
+		t.Fatalf("Researcher model label after picking = %q, want Claude Fable 5 High", got)
 	}
 
 	// Back to the agents list and open the other agent: it starts on its
@@ -661,8 +661,8 @@ func TestShellChatModelOverridesPerAgent(t *testing.T) {
 		t.Errorf("Writer model label = %q, want its own GPT-4o", got)
 	}
 	pickModel(t, f.tt, "deepseek-v4-pro", "DeepSeek V4 Pro")
-	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
-		t.Errorf("Writer model label after picking = %q, want DeepSeek V4 Pro", got)
+	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro High" {
+		t.Errorf("Writer model label after picking = %q, want DeepSeek V4 Pro High", got)
 	}
 
 	// Writer's send goes to its own override.
@@ -687,7 +687,7 @@ func TestShellChatModelOverridesPerAgent(t *testing.T) {
 		t.Fatalf("click Researcher: %v", err)
 	}
 	f.tt.Frame()
-	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5" {
+	if got := modelButtonLabel(t, f.tt); got != "Claude Fable 5 High" {
 		t.Errorf("Researcher model label = %q, want its own Claude Fable 5", got)
 	}
 	sendChatMessage(t, f, "from researcher")
@@ -734,8 +734,8 @@ func TestShellChatModelOverridesClearedOnSignOut(t *testing.T) {
 		t.Fatalf("model label before picking = %q, want GPT-4o", got)
 	}
 	pickModel(t, f.tt, "deepseek-v4-pro", "DeepSeek V4 Pro")
-	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
-		t.Fatalf("model label after picking = %q, want DeepSeek V4 Pro", got)
+	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro High" {
+		t.Fatalf("model label after picking = %q, want DeepSeek V4 Pro High", got)
 	}
 
 	// Sign out clears the override.
@@ -764,7 +764,7 @@ func TestShellChatModelOverridesClearedOnSignOut(t *testing.T) {
 	if got := modelButtonLabel(t, f.tt); got != "GPT-4o" {
 		t.Errorf("model label after signing in again = %q, want GPT-4o (the override cleared)", got)
 	}
-	if f.tt.HasExactText("DeepSeek V4 Pro") {
+	if f.tt.HasExactText("DeepSeek V4 Pro High") {
 		t.Errorf("DeepSeek V4 Pro still shown after signing in again; texts %q", f.tt.Texts())
 	}
 
@@ -863,7 +863,7 @@ func TestShellChatModelControlInSavedTopic(t *testing.T) {
 		btn, ok := f.tt.AccessByRole(ui.RoleButton, "Model")
 		return ok && !btn.Disabled && f.tt.HasText("Saved answer")
 	})
-	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
+	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro High" {
 		t.Errorf("model label in the saved conversation = %q, want DeepSeek V4 Pro (the agent's override kept)", got)
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Search models"); ok {
@@ -875,7 +875,7 @@ func TestShellChatModelControlInSavedTopic(t *testing.T) {
 	pickModel(t, f.tt, "claude-fable-5", "Claude Fable 5")
 	eventually(t, f.tt, "the picked model in the saved conversation", func() bool {
 		btn, ok := f.tt.AccessByRole(ui.RoleButton, "Model")
-		return ok && !btn.Disabled && modelButtonLabel(t, f.tt) == "Claude Fable 5"
+		return ok && !btn.Disabled && modelButtonLabel(t, f.tt) == "Claude Fable 5 High"
 	})
 	reqs := trpcRequestsFor(f.stub, "topic.updateTopicModel")
 	if len(reqs) != 1 {
@@ -893,7 +893,7 @@ func TestShellChatModelControlInSavedTopic(t *testing.T) {
 	}
 	f.tt.Frame()
 	modelButton(t, f.tt)
-	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro" {
+	if got := modelButtonLabel(t, f.tt); got != "DeepSeek V4 Pro High" {
 		t.Errorf("model label after New chat = %q, want DeepSeek V4 Pro (the agent's override kept)", got)
 	}
 
@@ -902,7 +902,7 @@ func TestShellChatModelControlInSavedTopic(t *testing.T) {
 		t.Fatalf("click First chat again: %v", err)
 	}
 	eventually(t, f.tt, "the reopened conversation's pinned model", func() bool {
-		return f.tt.HasText("Saved answer") && modelButtonLabel(t, f.tt) == "Claude Fable 5"
+		return f.tt.HasText("Saved answer") && modelButtonLabel(t, f.tt) == "Claude Fable 5 High"
 	})
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

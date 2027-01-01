@@ -409,6 +409,7 @@ func (sh *Shell) openAgentChat(a agents.Agent) bool {
 	sh.chatModelOverride.Set(sh.chatModelChoices[a.Id])
 	sh.resetModelPicker()
 	sh.resetChatTopicModel()
+	sh.seedAgentEffort(a)
 	sh.chatOpen.Set(true)
 	if sh.hist != nil {
 		sh.hist.LoadTopics(a.Id)
@@ -521,6 +522,7 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.restoreComposerDraft(sh.chatAgentId, "")
 	}
 	sh.applyTopicModel(st)
+	sh.applyTopicEffort(st)
 	if !sameHistoryMessages(st.Messages, sh.chatHistoryMsgs) {
 		sh.setHistoryMessages(st.Messages)
 	}

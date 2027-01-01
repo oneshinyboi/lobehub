@@ -289,28 +289,31 @@ func (sh *Shell) agentModelPeek() modelChoice {
 
 // chatRequestAgent returns the open agent's chat configuration with the
 // override's provider and model in place of the agent's when the picker set
-// one, keeping its SystemRole.
+// one, keeping its SystemRole, and the reasoning parameters the current
+// model runs at: the resolved effort sent as reasoning_effort and, for a
+// model whose effort switches thinking too, thinking enabled or disabled.
 func (sh *Shell) chatRequestAgent() chat.Agent {
 	agent := sh.chatAgent
 	if override := sh.chatModelPeek(); override.configured() {
 		agent.Provider = override.ProviderID
 		agent.Model = override.ModelID
 	}
+	agent.ReasoningEffort, agent.Thinking = sh.chatRequestReasoning()
 	return agent
 }
 
 // modelChipLabel is the composer model chip's label: the current model's
 // catalog display name (falling back to its id), followed by the reasoning
-// effort's label when the user chose one for the model in the open chat, or
-// "No model configured" while neither the agent nor an override names a
-// provider and a model.
+// effort's label — the chosen effort when the model offers it, else the
+// model's default, as LobeHub's trigger shows — or "No model configured"
+// while neither the agent nor an override names a provider and a model.
 func (sh *Shell) modelChipLabel() string {
 	choice := sh.chatModel()
 	if !choice.configured() {
 		return noModelLabel
 	}
 	label := modelDisplayName(choice)
-	if level := sh.chatEffortPick(); level != "" {
+	if level := sh.chatModelEffortValue(); level != "" {
 		if effort := reasoningEffortLabel(level); effort != "" {
 			label += " " + effort
 		}

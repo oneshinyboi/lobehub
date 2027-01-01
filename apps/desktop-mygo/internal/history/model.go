@@ -50,6 +50,9 @@ func (m *Manager) SetTopicModel(topicId, model, provider string) error {
 		if topics[i].Id == topicId {
 			topics[i].Model = model
 			topics[i].Provider = provider
+			// The server's updateModelPin drops the old model's reasoning
+			// pin when the model changes, so the conversation keeps none.
+			topics[i].ReasoningEffort = ""
 		}
 	}
 	m.state.Topics = topics

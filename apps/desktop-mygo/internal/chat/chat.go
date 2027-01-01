@@ -1,8 +1,10 @@
 // Package chat sends a message to the LobeHub server's chat route
 // (`POST <server>/webapi/chat/<provider>`) and reads the reply stream as it
 // comes: it posts the agent's SystemRole, the prior conversation and the new
-// user message with the agent's Model and Provider, and calls the caller for
-// every text chunk the assistant sends.
+// user message with the agent's Model and Provider — and, when the model has
+// a reasoning-effort control, its resolved reasoning parameters
+// (reasoning_effort and thinking) — and calls the caller for every text
+// chunk the assistant sends.
 package chat
 
 import (
@@ -37,11 +39,21 @@ type Message struct {
 }
 
 // Agent is what a chat request needs of an agent: its Provider and Model
-// and, when set, the SystemRole that leads the messages.
+// and, when set, the SystemRole that leads the messages, plus the
+// reasoning parameters the model runs at.
 type Agent struct {
 	Provider   string
 	Model      string
 	SystemRole string
+	// ReasoningEffort is the effort level the request sends as
+	// reasoning_effort — the user's pick when the model offers it, else the
+	// model card's default; empty when the model has no reasoning-effort
+	// control or runs with thinking disabled at the none level.
+	ReasoningEffort string
+	// Thinking is the request's thinking type — "enabled" alongside an
+	// effort, or "disabled" at the none level, for a model whose effort
+	// control also switches thinking (controlsThinking); empty sends none.
+	Thinking string
 }
 
 // FromAgent returns the chat configuration of a: its Provider and Model
@@ -67,13 +79,43 @@ func (a Agent) Configured() bool {
 	return strings.TrimSpace(a.Provider) != "" && strings.TrimSpace(a.Model) != ""
 }
 
-// request is the JSON body of a chat request.
+// request is the JSON body of a chat request: the model and provider, the
+// messages, and the model's reasoning parameters when it has them — the
+// effort as reasoning_effort and, for a model whose effort switches thinking
+// too, a thinking object, as LobeHub's chat payload carries them.
 type request struct {
-	Model       string    `json:"model"`
-	Provider    string    `json:"provider"`
-	Messages    []Message `json:"messages"`
-	Temperature int       `json:"temperature"`
-	Stream      bool      `json:"stream"`
+	Model           string    `json:"model"`
+	Provider        string    `json:"provider"`
+	Messages        []Message `json:"messages"`
+	Temperature     int       `json:"temperature"`
+	Stream          bool      `json:"stream"`
+	ReasoningEffort string    `json:"reasoning_effort,omitempty"`
+	Thinking        *thinking `json:"thinking,omitempty"`
+}
+
+// thinking is the request's thinking object: its type, "enabled" or
+// "disabled".
+type thinking struct {
+	Type string `json:"type"`
+}
+
+// newRequest builds the request body for agent's messages: the model and
+// provider, the messages, and the reasoning parameters agent carries.
+func newRequest(agent Agent, messages []Message) request {
+	req := request{
+		Model:       agent.Model,
+		Provider:    agent.Provider,
+		Messages:    messages,
+		Temperature: 1,
+		Stream:      true,
+	}
+	if agent.ReasoningEffort != "" {
+		req.ReasoningEffort = agent.ReasoningEffort
+	}
+	if agent.Thinking != "" {
+		req.Thinking = &thinking{Type: agent.Thinking}
+	}
+	return req
 }
 
 // messages builds the request's messages: the agent's SystemRole when it is
@@ -215,13 +257,7 @@ func (s *Service) attempt(ctx context.Context, agent Agent, history []Message, u
 	if err != nil {
 		return err
 	}
-	body, err := json.Marshal(request{
-		Model:       agent.Model,
-		Provider:    agent.Provider,
-		Messages:    messages(agent, history, userText),
-		Temperature: 1,
-		Stream:      true,
-	})
+	body, err := json.Marshal(newRequest(agent, messages(agent, history, userText)))
 	if err != nil {
 		return &Error{Cause: err}
 	}

@@ -54,6 +54,9 @@ type Agent struct {
 	Model       *string
 	Provider    *string
 	SystemRole  *string
+	// ChatConfig is the agent's chatConfig object — its saved
+	// reasoningEffort among the rest; nil sends none.
+	ChatConfig map[string]any
 }
 
 // Topic is a conversation topic.getTopics and topic.searchTopics answer
@@ -70,6 +73,9 @@ type Topic struct {
 	Provider  *string
 	Trigger   string
 	UpdatedAt string
+	// ReasoningEffort is the conversation's reasoning-effort pin, sent as
+	// metadata.reasoningConfig.reasoningEffort; empty sends no metadata.
+	ReasoningEffort string
 }
 
 // ModelReasoning is the server's ModelReasoning object in a message's
@@ -259,6 +265,10 @@ type Server struct {
 	// model holds the topic.updateTopicModel mutation's controls, in
 	// topicmodel.go.
 	model *modelControls
+
+	// effort holds the reasoning-effort mutations' controls
+	// (topic.updateTopicMetadata, agent.updateAgentConfig), in effort.go.
+	effort *effortControls
 
 	// translate holds the POST /api/v1/chat/translate route's controls, in
 	// translate.go.
@@ -1133,34 +1143,7 @@ func (s *Server) serveList(w http.ResponseWriter, r *http.Request, agents bool) 
 
 	items := make([]map[string]any, 0, len(list))
 	for _, a := range list {
-		item := map[string]any{
-			"id":        a.Id,
-			"createdAt": stamp,
-			"updatedAt": stamp,
-			"personal":  false,
-			"plugins":   []any{},
-		}
-		if a.Title != nil {
-			item["title"] = *a.Title
-		} else {
-			item["title"] = nil
-		}
-		if a.Description != nil {
-			item["description"] = *a.Description
-		}
-		if a.Avatar != nil {
-			item["avatar"] = *a.Avatar
-		}
-		if a.Model != nil {
-			item["model"] = *a.Model
-		}
-		if a.Provider != nil {
-			item["provider"] = *a.Provider
-		}
-		if a.SystemRole != nil {
-			item["systemRole"] = *a.SystemRole
-		}
-		items = append(items, item)
+		items = append(items, agentJSON(a))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"success":   true,

@@ -2,7 +2,6 @@ package shell
 
 import (
 	"encoding/json"
-	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -40,36 +39,41 @@ var reasoningEffortLabels = map[string]string{
 func reasoningEffortLabel(level string) string { return reasoningEffortLabels[level] }
 
 // effortSettings is one model's reasoning-effort control, resolved: the
-// levels it offers (in canonical order) and the level it runs at when the
-// user picked none.
+// levels it offers (in canonical order), the level it runs at when the user
+// picked none, and whether the effort also switches thinking
+// (controlsThinking: the none level turns thinking off, every other level
+// turns it on).
 type effortSettings struct {
-	levels []string
-	def    string
+	levels           []string
+	def              string
+	controlsThinking bool
 }
 
 // cardEffortLevels reads a model card's settings.reasoningEffort control:
-// its levels in canonical order and the default it declares. ok is false
-// when the card declares no control, no levels or only unknown levels.
-func cardEffortLevels(card catalogs.ModelCard) (levels []string, def string, ok bool) {
+// its levels in canonical order, the default it declares and whether the
+// effort switches thinking too. ok is false when the card declares no
+// control, no levels or only unknown levels.
+func cardEffortLevels(card catalogs.ModelCard) (levels []string, def string, controlsThinking bool, ok bool) {
 	if len(card.Raw) == 0 {
-		return nil, "", false
+		return nil, "", false, false
 	}
 	var raw struct {
 		Settings struct {
 			ReasoningEffort *struct {
-				Default string   `json:"default"`
-				Levels  []string `json:"levels"`
+				ControlsThinking bool     `json:"controlsThinking"`
+				Default          string   `json:"default"`
+				Levels           []string `json:"levels"`
 			} `json:"reasoningEffort"`
 		} `json:"settings"`
 	}
 	if err := json.Unmarshal(card.Raw, &raw); err != nil || raw.Settings.ReasoningEffort == nil {
-		return nil, "", false
+		return nil, "", false, false
 	}
 	levels = canonicalEffortLevels(raw.Settings.ReasoningEffort.Levels)
 	if len(levels) == 0 {
-		return nil, "", false
+		return nil, "", false, false
 	}
-	return levels, raw.Settings.ReasoningEffort.Default, true
+	return levels, raw.Settings.ReasoningEffort.Default, raw.Settings.ReasoningEffort.ControlsThinking, true
 }
 
 // canonicalEffortLevels returns levels in the canonical low → high order
@@ -88,19 +92,21 @@ func canonicalEffortLevels(levels []string) []string {
 // control once, keyed by provider id and model id.
 var reasoningEffortCatalog = sync.OnceValue(func() map[string]effortSettings {
 	type cardSettings struct {
-		providerID string
-		levels     []string
-		def        string
-		has        bool
+		providerID       string
+		levels           []string
+		def              string
+		controlsThinking bool
+		has              bool
 	}
 	byModel := map[string][]cardSettings{}
 	for _, card := range catalogs.ModelBank.Models {
-		levels, def, has := cardEffortLevels(card)
+		levels, def, controlsThinking, has := cardEffortLevels(card)
 		byModel[card.ID] = append(byModel[card.ID], cardSettings{
-			providerID: card.ProviderID,
-			levels:     levels,
-			def:        def,
-			has:        has,
+			providerID:       card.ProviderID,
+			levels:           levels,
+			def:              def,
+			controlsThinking: controlsThinking,
+			has:              has,
 		})
 	}
 	out := map[string]effortSettings{}
@@ -134,21 +140,26 @@ var reasoningEffortCatalog = sync.OnceValue(func() map[string]effortSettings {
 			if def == "" {
 				def = settings.levels[len(settings.levels)/2]
 			}
-			out[own.providerID+"\x00"+modelID] = effortSettings{levels: settings.levels, def: def}
+			out[own.providerID+"\x00"+modelID] = effortSettings{
+				levels:           settings.levels,
+				def:              def,
+				controlsThinking: settings.controlsThinking,
+			}
 		}
 	}
 	return out
 })
 
 // modelReasoningSettings returns the reasoning-effort control of the model
-// providerID serves: its levels (low → high) and default level when the
-// user picked none. ok is false for a model without an effort control.
-func modelReasoningSettings(providerID, modelID string) (levels []string, def string, ok bool) {
+// providerID serves: its levels (low → high), the default level when the
+// user picked none and whether it switches thinking too. ok is false for a
+// model without an effort control.
+func modelReasoningSettings(providerID, modelID string) (effortSettings, bool) {
 	settings, found := reasoningEffortCatalog()[providerID+"\x00"+modelID]
 	if !found {
-		return nil, "", false
+		return effortSettings{}, false
 	}
-	return settings.levels, settings.def, true
+	return settings, true
 }
 
 // chatEffortModelKey names a model in the effort picks: "provider/model".
@@ -198,10 +209,11 @@ func (sh *Shell) chatEffortPickPeek() string {
 // for choice's model, else the open agent's pick, kept only while the
 // model's levels offer it.
 func (sh *Shell) effortPick(choice modelChoice, byTopic, byAgent map[string]string) string {
-	levels, _, ok := modelReasoningSettings(choice.ProviderID, choice.ModelID)
+	settings, ok := modelReasoningSettings(choice.ProviderID, choice.ModelID)
 	if !ok {
 		return ""
 	}
+	levels := settings.levels
 	picked := ""
 	if sh.chatSaveTopicId != "" {
 		if pin := byTopic[sh.chatSaveTopicId]; pin != "" {
@@ -219,43 +231,10 @@ func (sh *Shell) effortPick(choice modelChoice, byTopic, byAgent map[string]stri
 	return picked
 }
 
-// setChatModelEffort records level as the reasoning effort of the open
-// chat's current model: in an open saved conversation it pins the level on
-// that conversation for the model, otherwise it sets the open agent's
-// pick, so new chats of the agent use it. A level the model does not offer
-// is ignored.
-func (sh *Shell) setChatModelEffort(level string) {
-	choice := sh.chatModelPeek()
-	if !choice.configured() {
-		return
-	}
-	levels, _, ok := modelReasoningSettings(choice.ProviderID, choice.ModelID)
-	if !ok || !slices.Contains(levels, level) {
-		return
-	}
-	if sh.chatSaveTopicId != "" && sh.chatEffortByTopic != nil {
-		next := maps.Clone(sh.chatEffortByTopic.Peek())
-		if next == nil {
-			next = map[string]string{}
-		}
-		next[sh.chatSaveTopicId] = chatEffortModelKey(choice) + "\x00" + level
-		sh.chatEffortByTopic.Set(next)
-		return
-	}
-	if sh.chatEffortByAgent != nil {
-		next := maps.Clone(sh.chatEffortByAgent.Peek())
-		if next == nil {
-			next = map[string]string{}
-		}
-		next[sh.chatAgentId] = level
-		sh.chatEffortByAgent.Set(next)
-	}
-}
-
 // chatModelEffortState is what the picker's reasoning-effort bar shows for
 // the open chat's current model: whether the model has an effort control,
-// its levels and the level shown — the chosen effort when the user set one
-// the model offers, else the model's default.
+// its levels and the level shown — the user's pick when the model offers it,
+// else the model's default, as LobeHub's resolveReasoningEffortValue does.
 type chatModelEffortState struct {
 	shown  bool
 	levels []string
@@ -274,33 +253,71 @@ func (sh *Shell) chatModelEffortState() chatModelEffortState {
 	if !choice.configured() {
 		return chatModelEffortState{}
 	}
-	levels, def, ok := modelReasoningSettings(choice.ProviderID, choice.ModelID)
+	settings, ok := modelReasoningSettings(choice.ProviderID, choice.ModelID)
 	if !ok {
 		return chatModelEffortState{}
 	}
 	value := sh.chatEffortPick()
 	if value == "" {
-		value = def
+		value = settings.def
 	}
-	return chatModelEffortState{shown: true, levels: levels, value: value}
+	return chatModelEffortState{shown: true, levels: settings.levels, value: value}
 }
 
-// chatModelEffortStatePeek is chatModelEffortState for event handlers,
-// reading the signals without subscribing.
+// chatModelEffortStatePeek is chatModelEffortState for event handlers and
+// goroutines, reading the signals without subscribing.
 func (sh *Shell) chatModelEffortStatePeek() chatModelEffortState {
 	choice := sh.chatModelPeek()
 	if !choice.configured() {
 		return chatModelEffortState{}
 	}
-	levels, def, ok := modelReasoningSettings(choice.ProviderID, choice.ModelID)
+	settings, ok := modelReasoningSettings(choice.ProviderID, choice.ModelID)
 	if !ok {
 		return chatModelEffortState{}
 	}
 	value := sh.chatEffortPickPeek()
 	if value == "" {
-		value = def
+		value = settings.def
 	}
-	return chatModelEffortState{shown: true, levels: levels, value: value}
+	return chatModelEffortState{shown: true, levels: settings.levels, value: value}
+}
+
+// chatModelEffortValue returns the effort level the open chat's current
+// model runs at — the user's pick when the model offers it, else the model's
+// default — or "" when the model has no reasoning-effort control. It reads
+// the signals, so call it inside a binding.
+func (sh *Shell) chatModelEffortValue() string {
+	return sh.chatModelEffortState().value
+}
+
+// chatRequestReasoning returns the reasoning parameters a chat request for
+// the open chat's current model carries, resolved as LobeHub's
+// applyModelExtendParams resolves them: the level the model runs at — the
+// user's pick when offered, else the card's default — is sent as
+// reasoning_effort; a model whose effort control also switches thinking
+// (controlsThinking) sends thinking "enabled" alongside an effort, or
+// thinking "disabled" with no effort at Off (none). Both are "" for a model
+// without an effort control.
+func (sh *Shell) chatRequestReasoning() (effort, thinking string) {
+	choice := sh.chatModelPeek()
+	if !choice.configured() {
+		return "", ""
+	}
+	settings, ok := modelReasoningSettings(choice.ProviderID, choice.ModelID)
+	if !ok {
+		return "", ""
+	}
+	level := sh.chatEffortPickPeek()
+	if level == "" {
+		level = settings.def
+	}
+	if settings.controlsThinking {
+		if level == "none" {
+			return "", "disabled"
+		}
+		return level, "enabled"
+	}
+	return level, ""
 }
 
 // syncChatEffortSlider puts the picker's effort slider on the current

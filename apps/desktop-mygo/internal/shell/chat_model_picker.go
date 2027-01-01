@@ -359,27 +359,53 @@ func (sh *Shell) modelRailTabView(tab modelRailTab) {
 			ui.Icon(modelStarIcon).Style(s.Width(16), s.Height(16))
 			return
 		}
-		sh.providerLogo(tab.name)
+		sh.providerLogo(tab.id, tab.name)
 	})
 }
 
-// providerLogo draws a provider's logo: a rounded tile in the provider's
-// colour with its initial, the way the app draws an avatar. It is
-// decorative — the rail tab and the group header already name the
+// providerLogo draws a provider's brand logo, LobeHub's ProviderLogo: the
+// brand tile from @lobehub/icons' avatar artwork (its background colour with
+// the brand glyph scaled inside), or a letter tile for a provider without
+// one. It is decorative — the rail tab and the group header already name the
 // provider.
-func (sh *Shell) providerLogo(providerName string) ui.Element {
+func (sh *Shell) providerLogo(providerID, providerName string) ui.Element {
 	box := ui.Box().Style(modelProviderLogo)
 	box.AccessHidden(true)
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Fill(r, avatarColor(providerName), r.H/4)
-		initial := avatarInitial(providerName)
-		if initial == "" {
+		if spec, ok := providerLogoSpecs[providerID]; ok {
+			drawProviderLogo(p, r, spec)
 			return
 		}
-		label := p.ShapeText(initial, s.Of(s.FontSize(10), s.FontWeight(s.Semibold)), 0)
-		p.Text(label, r.X+(r.W-label.Width)/2, r.Y+(r.H-label.Height)/2, s.RGB(255, 255, 255))
+		drawProviderLetterLogo(p, r, providerName)
 	})
 	return box
+}
+
+// drawProviderLogo paints a provider's brand logo tile: a rounded square in
+// the brand's background colour with its glyph scaled inside, as
+// @lobehub/icons' IconAvatar draws type="avatar" shape="square".
+func drawProviderLogo(p *ui.Painter, r ui.Rect, spec providerLogoSpec) {
+	// A hairline ring keeps the light tiles (white backgrounds) visible on
+	// the panel, as LobeHub's avatar shadow does.
+	radius := r.W * 0.1
+	p.Fill(r, s.Palette.Border, radius)
+	inner := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
+	p.Fill(inner, spec.background, radius)
+	size := r.W * spec.multiple
+	glyph := ui.Rect{X: r.X + (r.W-size)/2, Y: r.Y + (r.H-size)/2, W: size, H: size}
+	p.Image(spec.glyph, glyph, ui.Contain)
+}
+
+// drawProviderLetterLogo paints the fallback tile for a provider without
+// brand artwork: its initial on the shell's avatar colour for the name.
+func drawProviderLetterLogo(p *ui.Painter, r ui.Rect, providerName string) {
+	p.Fill(r, avatarColor(providerName), r.H/4)
+	initial := avatarInitial(providerName)
+	if initial == "" {
+		return
+	}
+	label := p.ShapeText(initial, s.Of(s.FontSize(10), s.FontWeight(s.Semibold)), 0)
+	p.Text(label, r.X+(r.W-label.Width)/2, r.Y+(r.H-label.Height)/2, s.RGB(255, 255, 255))
 }
 
 // modelPickerEntryView is one row of the list: a provider header (the
@@ -387,7 +413,7 @@ func (sh *Shell) providerLogo(providerName string) ui.Element {
 func (sh *Shell) modelPickerEntryView(e modelPickerEntry) {
 	if e.option == nil {
 		ui.Row().Key(e.key).Style(modelGroupHeader).Children(func() {
-			sh.providerLogo(e.provider.name)
+			sh.providerLogo(e.provider.id, e.provider.name)
 			ui.Text(e.provider.name).Style(modelGroupHeaderName)
 		})
 		return
@@ -411,8 +437,8 @@ func (sh *Shell) modelOptionView(o modelOption) {
 	row.OnClick(func() { sh.pickModel(o.choice) })
 	row.Children(func() {
 		ui.Text(o.name).Style(modelOptionName)
-		ui.Show(func() bool { return active() && sh.chatEffortPick() != "" }, func() {
-			ui.Text(func() string { return reasoningEffortLabel(sh.chatEffortPick()) }).
+		ui.Show(func() bool { return active() && sh.chatModelEffortValue() != "" }, func() {
+			ui.Text(func() string { return reasoningEffortLabel(sh.chatModelEffortValue()) }).
 				Key("model-option-effort-" + o.key()).
 				Style(modelOptionEffort)
 		})

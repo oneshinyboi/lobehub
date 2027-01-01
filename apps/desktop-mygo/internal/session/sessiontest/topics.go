@@ -72,7 +72,7 @@ func topicJSON(topic Topic) map[string]any {
 	if topic.UpdatedAt != "" {
 		updatedAt = topic.UpdatedAt
 	}
-	return map[string]any{
+	row := map[string]any{
 		"id":        topic.Id,
 		"title":     title,
 		"favorite":  topic.Favorite,
@@ -82,6 +82,12 @@ func topicJSON(topic Topic) map[string]any {
 		"createdAt": stamp,
 		"updatedAt": updatedAt,
 	}
+	if topic.ReasoningEffort != "" {
+		row["metadata"] = map[string]any{
+			"reasoningConfig": map[string]any{"reasoningEffort": topic.ReasoningEffort},
+		}
+	}
+	return row
 }
 
 // FailUpdateTopic makes topic.updateTopic answer status with a tRPC error

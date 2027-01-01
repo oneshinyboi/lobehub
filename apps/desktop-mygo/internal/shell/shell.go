@@ -378,6 +378,14 @@ type Shell struct {
 	chatEffortByTopic *ui.Signal[map[string]string]
 	chatEffortSlider  *ui.Signal[float64]
 
+	// chatEffortWrites is the queue of reasoning-effort saves, run one at a
+	// time in pick order; chatEffortWriteSeq numbers the picks and
+	// chatEffortLastSeq holds each scope's latest pick's number, so a failed
+	// save only rolls back a pick no later pick replaced.
+	chatEffortWrites   chan chatEffortWrite
+	chatEffortWriteSeq int
+	chatEffortLastSeq  map[string]int
+
 	// chatTopicModel is the open saved conversation's pinned model: the
 	// selected conversation's Model and Provider when both are set, or
 	// those of the topic a new chat's first send created, zero while it

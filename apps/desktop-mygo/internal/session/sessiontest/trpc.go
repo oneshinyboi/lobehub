@@ -59,6 +59,7 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	s.applyClearControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyForkControls(procedure, &require, &fail, &failMessage, &gate)
 	s.applyModelControls(procedure, &require, &fail, &failMessage, &gate)
+	s.applyEffortControls(procedure, &fail, &failMessage)
 	s.applySearchControls(procedure, input, &require, &fail, &failMessage, &gate)
 	s.applyCredsControls(procedure, &fail, &failMessage, &gate)
 	s.mu.Unlock()
@@ -67,8 +68,9 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	}
 	switch procedure {
 	case "topic.getTopics", "message.getMessages", "topic.updateTopic", "topic.removeTopic",
-		"topic.updateTopicModel", "topic.createTopic", "message.createMessage", "message.removeMessage",
-		"message.removeMessagesByAssistant", "topic.forkTopic", "topic.searchTopics",
+		"topic.updateTopicModel", "topic.updateTopicMetadata", "topic.createTopic",
+		"message.createMessage", "message.removeMessage", "message.removeMessagesByAssistant",
+		"topic.forkTopic", "topic.searchTopics", "agent.updateAgentConfig",
 		"market.creds.listForContext":
 	default:
 		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
@@ -91,6 +93,12 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		return
 	case "topic.updateTopicModel":
 		s.serveUpdateTopicModel(w, input)
+		return
+	case "topic.updateTopicMetadata":
+		s.serveUpdateTopicMetadata(w, input)
+		return
+	case "agent.updateAgentConfig":
+		s.serveUpdateAgentConfig(w, input)
 		return
 	}
 	if s.serveSave(w, procedure, input) {
