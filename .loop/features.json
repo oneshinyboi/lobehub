@@ -7137,6 +7137,21 @@
       ],
       "contractHash": "be06a23fe1bb26a76d50efdd78a20d8febb691d0a0a181f1ffb49dac7620c996",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-106",
+      "title": "Sidebar: drop the Pages row",
+      "description": "UI parity audit A-001 2.6 (drop the Pages/Browser nav rows; LobeHub's sidebar has no Pages item)",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-106.json",
+      "branch": "feature/F-106-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T21:15:22.532Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
