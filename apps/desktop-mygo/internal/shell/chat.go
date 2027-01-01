@@ -122,39 +122,6 @@ var (
 		s.FontSize(13),
 		s.TextColor(s.Palette.TextMuted),
 	)
-	toolCallsBlock = s.Of(
-		s.Gap(6),
-		s.Align(s.Stretch),
-		s.PaddingTop(4),
-	)
-	toolCallCard = s.Of(
-		s.Gap(4),
-		s.Align(s.Stretch),
-		s.Padding(6, 8),
-		s.Radius(8),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Background(s.Palette.Surface),
-	)
-	toolCallHeader = s.Of(
-		s.Direction(s.Horizontal),
-		s.Gap(6),
-		s.Align(s.Center),
-	)
-	toolCallLabel = s.Of(
-		s.FontSize(13),
-		s.TextColor(s.Palette.TextMuted),
-	)
-	toolCallName = s.Of(
-		s.FontSize(13),
-		s.Font("monospace"),
-		s.TextColor(s.Palette.Text),
-	)
-	toolCallArguments = s.Of(
-		s.FontSize(13),
-		s.Font("monospace"),
-		s.TextColor(s.Palette.Text),
-	)
 )
 
 // copyIcon is Lucide's copy icon, the glyph of each message's Copy button.
@@ -237,6 +204,10 @@ type chatMessage struct {
 	// statsNow holds the latest stats snapshot the stream reported, shared
 	// with the streaming goroutine so Stop keeps what arrived before it.
 	statsNow *chatStatsNow
+	// translation is the message's translation state: the translated text
+	// kept in memory for the open chat, whether its block shows under the
+	// message, and the error line of a failed request.
+	translation *chatTranslation
 }
 
 // chatToolCallsNow is the shared slot between a reply's streaming goroutine
@@ -324,6 +295,8 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatBranching = ui.NewSignal(false)
 	sh.chatBranchErr = ui.NewSignal("")
 	sh.chatBranchSeq = 0
+	sh.chatTranslating = ui.NewSignal(false)
+	sh.chatTranslateSeq = 0
 	sh.chatMD = markdown.Options{PreserveLineBreaks: true}
 }
 
@@ -366,6 +339,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.resetTopicActions()
 	sh.resetChatSave()
 	sh.resetChatBranch()
+	sh.resetChatTranslation()
 	sh.chatModelOverride.Set(sh.chatModelChoices[a.Id])
 	sh.resetModelPicker()
 	sh.resetChatTopicModel()
@@ -406,6 +380,7 @@ func (sh *Shell) closeChat() {
 	sh.resetTopicActions()
 	sh.resetChatSave()
 	sh.resetChatBranch()
+	sh.resetChatTranslation()
 	if sh.chatModelOverride != nil {
 		sh.chatModelOverride.Set(modelChoice{})
 	}
@@ -460,6 +435,7 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.chatTokens.Set(nil)
 		sh.resetChatSave()
 		sh.resetChatBranch()
+		sh.resetChatTranslation()
 		sh.resetChatModel()
 	}
 	sh.applyTopicModel(st)
@@ -472,6 +448,7 @@ func (sh *Shell) applyHistory(st history.State) {
 // messages: the user's plain, the assistant's as Markdown with its saved
 // reasoning in the Thinking block, in server order.
 func (sh *Shell) setHistoryMessages(messages []history.Message) {
+	sh.resetChatTranslation()
 	sh.chatHistoryMsgs = append([]history.Message(nil), messages...)
 	if len(messages) == 0 {
 		sh.chatMessages.Set(nil)
@@ -492,6 +469,7 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 			thinkingOpen: ui.NewSignal(false),
 			done:         ui.NewSignal(true),
 			stats:        ui.NewSignal(chat.Stats{}),
+			translation:  newChatTranslation(),
 		})
 	}
 	sh.chatMessages.Set(rendered)
@@ -520,6 +498,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.chatMessagesErr.Set("")
 	sh.resetChatSave()
 	sh.resetChatBranch()
+	sh.resetChatTranslation()
 	sh.chatSaveTopicId = t.Id
 	sh.bindChatTopicModel(t)
 	sh.hist.LoadMessages(sh.chatAgentId, t.Id, t.Title)
@@ -548,6 +527,7 @@ func (sh *Shell) newChat() {
 	sh.chatTitle.Set(sh.chatAgentTitle)
 	sh.resetChatSave()
 	sh.resetChatBranch()
+	sh.resetChatTranslation()
 	sh.resetChatTopicModel()
 }
 
@@ -729,45 +709,8 @@ func (sh *Shell) chatMessageRow(m *chatMessage) {
 		markdown.Stream(m.text, m.done, &sh.chatMD)
 		sh.chatToolCalls(m)
 		sh.chatMessageActions(m)
+		sh.chatTranslationBlock(m)
 		sh.chatReplyStats(m)
-	})
-}
-
-// chatToolCalls renders the tool calls an assistant message streamed, one
-// card each, in the order the calls first appeared, between the answer and
-// the action row: the cards stay after the reply completes, update as the
-// arguments stream in, and a message without tool calls (a history message
-// included) renders nothing here.
-func (sh *Shell) chatToolCalls(m *chatMessage) {
-	if m == nil || m.toolCalls == nil {
-		return
-	}
-	ui.Show(func() bool { return len(m.toolCalls.Get()) > 0 }, func() {
-		ui.Column().Style(toolCallsBlock).Children(func() {
-			ui.For(m.toolCalls, func(c chat.ToolCall) int { return c.Index }, func(c chat.ToolCall) {
-				sh.chatToolCallCard(c)
-			})
-		})
-	})
-}
-
-// chatToolCallCard renders one tool call's card: a muted boxed block (the
-// theme's surface with a border, radius and padding) whose header names the
-// tool — "Tool call" and, once a chunk carried it, the function name in
-// monospace; just "Tool call" while the name is missing — and whose body is
-// the call's accumulated arguments in wrapped monospace text, growing as the
-// arguments stream.
-func (sh *Shell) chatToolCallCard(c chat.ToolCall) {
-	ui.Column().Style(toolCallCard).Children(func() {
-		ui.Row().Style(toolCallHeader).Children(func() {
-			ui.Text("Tool call").Style(toolCallLabel)
-			if c.Name != "" {
-				ui.Text(c.Name).Style(toolCallName)
-			}
-		})
-		if c.Arguments != "" {
-			ui.Text(c.Arguments).Style(toolCallArguments)
-		}
 	})
 }
 
@@ -837,6 +780,7 @@ func (sh *Shell) chatMessageActions(m *chatMessage) {
 				ui.Icon(copyIcon).Style(s.Width(14), s.Height(14))
 			})
 		sh.branchButton(m)
+		sh.translateButton(m)
 		if sh.canEdit(m) {
 			ui.ButtonBase().
 				Key("edit-" + strconv.Itoa(m.id)).
@@ -1103,6 +1047,7 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 		toolCallsNow: &chatToolCallsNow{},
 		stats:        ui.NewSignal(chat.Stats{}),
 		statsNow:     &chatStatsNow{},
+		translation:  newChatTranslation(),
 	}
 	sh.chatMessages.Update(func(ms []*chatMessage) []*chatMessage { return append(ms, reply) })
 	sh.chatStreaming.Set(true)

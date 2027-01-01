@@ -159,6 +159,13 @@ type Shell struct {
 	chatBranchErr *ui.Signal[string]
 	chatBranchSeq int
 
+	// chatTranslating is whether a chat.translate request for an assistant
+	// message is in flight: every message's Translate action shows
+	// disabled while it is. chatTranslateSeq drops a translation answer
+	// the chat or the selected conversation changed under.
+	chatTranslating  *ui.Signal[bool]
+	chatTranslateSeq int
+
 	// chatTopicEdit is the conversation whose title is edited inline in the
 	// Conversations column, "" for none, and chatTopicDraft is the editor's
 	// text. chatTopicConfirm is the conversation awaiting delete

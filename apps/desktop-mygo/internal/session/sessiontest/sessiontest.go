@@ -220,6 +220,10 @@ type Server struct {
 	// topicmodel.go.
 	model *modelControls
 
+	// translate holds the POST /api/v1/chat/translate route's controls, in
+	// translate.go.
+	translate *translateControls
+
 	trpcRequests []TRPCRequest
 
 	// chatStatus, when non-zero, makes the chat route answer it with
@@ -602,6 +606,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveList(w, r, false)
 	case r.URL.Path == "/api/v1/agents":
 		s.serveList(w, r, true)
+	case r.URL.Path == "/api/v1/chat/translate":
+		s.serveTranslate(w, r)
 	case strings.HasPrefix(r.URL.Path, "/trpc/lambda/"):
 		s.serveTRPC(w, r)
 	case strings.HasPrefix(r.URL.Path, "/webapi/chat/"):
