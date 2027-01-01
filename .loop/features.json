@@ -4679,13 +4679,65 @@
       "id": "F-071",
       "title": "Chat: branch a conversation from a message",
       "description": "P1 chat core branching: a Branch action on every message that has a server id in a persisted conversation calls topic.forkTopic {id: topicId, messageId: serverId} (Bearer + 401 refresh+retry), reloads the conversations list and opens the new topic (writable composer); failure shows an error line; no Branch in an unpersisted new chat; also make the pre-existing flaky reveal-timing test TestShellChatToolCallCardWithinMessageOrder wait for the full answer text.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-071.json",
       "branch": "feature/F-071-a1",
       "origin": {
         "stampedAt": "2026-12-31T23:13:59.998Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-071-a1",
+          "number": 1,
+          "base": "6aeca2dbfa693829fde14e64ef0b138921f6349e",
+          "branch": "feature/F-071-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-071-a1",
+          "contractHash": "b64d77a3a753c9d41d778a9f53e37341fcfc698021bf5ac4def73a6e81c9f404",
+          "state": "landed",
+          "createdAt": "2026-12-31T23:14:02.116Z",
+          "implementTaskId": "task_4OtglWZ6Wqmn",
+          "implementTaskIdentifier": "T-268",
+          "head": "a8df5ce02b33c970fa4377b93d7a3dd5585b9044",
+          "candidate": ".loop/candidates/F-071-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_GQNXzkO6Z5Cu",
+              "taskIdentifier": "T-270",
+              "sha": "a8df5ce02b33c970fa4377b93d7a3dd5585b9044",
+              "at": "2026-12-31T23:25:08.302Z"
+            }
+          ],
+          "evaluatorTaskId": "task_GQNXzkO6Z5Cu",
+          "evaluatorTaskIdentifier": "T-270",
+          "verificationRound": 1,
+          "mergeSha": "a8df5ce02b33c970fa4377b93d7a3dd5585b9044",
+          "receipt": ".loop/evaluations/F-071-a1-a8df5ce02b33.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-071 a1: PASS at a8df5ce02b33c970fa4377b93d7a3dd5585b9044. Goal met: Branch on any saved message forks the conversation via topic.forkTopic {id, messageId} (Bearer, 401 refresh+retry), reloads topic.getTopics, opens the new topic with message.getMessages and a writable composer, and leaves the original conversation unchanged; Branch absent without a server id; in-flight buttons disabled; failure shows the error line and changes nothing. Exercised the real desktop-mygo binary in a headless desk against an evaluator stand-in server. Landed as a8df5ce02b33c970fa4377b93d7a3dd5585b9044.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "b64d77a3a753c9d41d778a9f53e37341fcfc698021bf5ac4def73a6e81c9f404",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-072",
+      "title": "Chat history: pin a conversation and load older conversations",
+      "description": "Conversation list P1 slices: pin (favourite) a saved conversation via topic.updateTopic {id, value:{favorite}} with server order reload, and load older conversations beyond the first page via topic.getTopics current/pageSize and a Show more button; stub and tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-072.json",
+      "branch": "feature/F-072-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T00:38:06.513Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }

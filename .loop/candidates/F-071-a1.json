@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "feature": "F-071",
+  "attempt": 1,
+  "attemptId": "F-071-a1",
+  "base": "6aeca2dbfa693829fde14e64ef0b138921f6349e",
+  "head": "a8df5ce02b33c970fa4377b93d7a3dd5585b9044",
+  "branch": "feature/F-071-a1",
+  "contractHash": "b64d77a3a753c9d41d778a9f53e37341fcfc698021bf5ac4def73a6e81c9f404",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/app/branch_test.go",
+    "apps/desktop-mygo/internal/history/branch.go",
+    "apps/desktop-mygo/internal/history/branch_test.go",
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/session/sessiontest/fork.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_branch.go",
+    "apps/desktop-mygo/internal/shell/chat_branch_test.go",
+    "apps/desktop-mygo/internal/shell/chat_save.go",
+    "apps/desktop-mygo/internal/shell/chat_tool_calls_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/app/branch_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/branch.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/branch_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/fork.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_branch.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_branch_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_save.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tool_calls_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-31T23:25:03.444Z"
+}

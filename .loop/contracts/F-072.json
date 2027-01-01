@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "F-072",
+  "title": "Chat history: pin a conversation and load older conversations",
+  "goal": "After this ships, a user can pin a saved conversation so it stays at the top of the conversation list across reloads, and can load older conversations beyond the first page.",
+  "goalRef": ".loop/spec.md",
+  "description": "Two slices of the conversation list (P1 chat core: topics and history). Server shapes checked in the repo: topic.updateTopic input {id, value: {favorite: boolean}} (apps/server/src/routers/lambda/topic/update.ts); topic.getTopics input {agentId, pageSize, current} where current is the 0-based page index (offset = current * pageSize) and the answer is {items, total}; items carry favorite and the list orders favorites first, then by recent activity (packages/database/src/models/topic/list.ts). (1) Pin: history.Topic (apps/desktop-mygo/internal/history/history.go) gains Favorite bool parsed from topic.getTopics items (absent = false). history.Manager gains FavoriteTopic(agentId, topicId string, favorite bool) error: calls topic.updateTopic {id, value: {favorite}} through the tRPC client (Bearer, one 401 refresh + retry, as RenameTopic does) and on success reloads the agent's conversations with topic.getTopics so the server's order applies (favourites first), keeping the selected topic and its messages (reloadTopics in branch.go); a failure returns an error saying the conversation could not be updated and leaves the list as it was. The conversation row (internal/shell/topics.go) gains a pin toggle beside Rename and Delete: accessible name Pin when the topic is not pinned and Unpin when pinned (Lobe's labels actions.pin / actions.unpin), a pin glyph (lucide Pin / PinOff), disabled while sh.chatTopicBusy is set; clicking clears the action error, ignores re-clicks while busy, sets busy, and on failure shows the column's error line (chat-topics-action-error) like Rename and Delete. (2) Load more: history.State gains TopicsTotal int (the total from topic.getTopics); history.Manager gains LoadMoreTopics(agentId string) error that requests the next page with topic.getTopics {agentId, pageSize: TopicsPageSize, current: nextPage} where nextPage = len(topics) / TopicsPageSize, appends rows not already loaded (by id, in server order), updates TopicsTotal, and changes nothing on failure; the conversations column shows a Show more button (key chat-topics-more) under the list while len(Topics) < TopicsTotal, disabled while the request is in flight, hidden once every conversation is loaded; a failure shows the column's error line. sessiontest: the stub's topic.getTopics honours current/pageSize and reports total, items carry favorite and the stub keeps favourites first after an update; serveUpdateTopic accepts {favorite} as well as {title}. Tests: internal/history unit tests (FavoriteTopic request shape for true and false, 401 refresh + retry, failure, reload + favourite-first order; LoadMoreTopics current/pageSize, append, total, failure), internal/shell ui.Tester tests (pin button labels Pin/Unpin, click sends the toggle, busy disabling, failure line, pinned state after reload; Show more shown/hidden by total, click appends, disabled while in flight, failure line), with the existing rename/delete/select tests staying green. No server, web or Electron change.",
+  "base": "a8df5ce02b33c970fa4377b93d7a3dd5585b9044",
+  "branch": "feature/F-072-a1",
+  "status": "draft",
+  "paths": ["apps/desktop-mygo"],
+  "provides": [
+    "The conversations list shall show each saved conversation's pin state (favorite from topic.getTopics) and a pin toggle on each row with accessible name Pin when not pinned and Unpin when pinned, disabled while a conversation request is in flight.",
+    "Clicking the pin toggle shall call topic.updateTopic {id, value: {favorite: !current}} (Bearer, one 401 refresh + retry); on success the conversations reload from topic.getTopics so the pinned conversation sorts first in server order, with the selected conversation and its messages unchanged; on failure the column's error line shows and the list stays as it was.",
+    "When topic.getTopics reports more conversations (total) than are loaded, the conversations column shall show a Show more button (key chat-topics-more); clicking it shall request the next page with topic.getTopics {agentId, pageSize: 50, current: next page index}, append the returned rows not already listed (deduped by id, server order) and update the total; the button is disabled while loading and hidden once every conversation is loaded; a failure shows the column's error line.",
+    "The sessiontest stub shall serve topic.getTopics with current/pageSize, total and favorite, and accept topic.updateTopic {favorite}, keeping favourites first, so the shell tests and an evaluator's stand-in server use the real shapes.",
+    "history and shell tests shall cover the pin toggle (request shape, 401 retry, failure, reload order, labels, busy disabling) and load more (visibility by total, request shape, append, dedupe, hidden when complete, failure); existing tests stay green."
+  ],
+  "invariants": [
+    "Rename, delete, select, branch, persistence, streaming and every other existing behaviour stay unchanged; no new dependency that does not resolve offline (GOPROXY=off).",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts, catalogs and the parity ledger are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green; tokens stay only in the OS credential store."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'FavoriteTopic' apps/desktop-mygo/internal",
+      "grep -rq 'LoadMoreTopics' apps/desktop-mygo/internal",
+      "grep -rq 'chat-topics-more' apps/desktop-mygo/internal/shell"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/history/*_test.go",
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/session/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "pinning agents, pages, models or any other entity (the home sidebar Favorites section)",
+    "favourite limits and reordering favourites by drag",
+    "infinite scroll or virtualisation of the conversation list (the button only)",
+    "changing topic list sort modes (sortBy status, etc.)",
+    "server, web app and Electron app changes"
+  ]
+}
