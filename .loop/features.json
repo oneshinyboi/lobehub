@@ -6531,8 +6531,8 @@
       "id": "F-098",
       "title": "Composer Formatting toolbar: Underline and Math",
       "description": "UI parity audit A-001 finding (2026-01-01), see .loop/audits/A-001.md",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-098.json",
       "branch": "feature/F-098-a1",
@@ -6540,7 +6540,44 @@
         "stampedAt": "2027-01-01T07:29:52.068Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-098-a1",
+          "number": 1,
+          "base": "7b602b11429f7806a115beeb82431975cf77b5b5",
+          "branch": "feature/F-098-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-098-a1",
+          "contractHash": "29e55a05a53def0474e37ddefa2d9f072c66fd52acc3c72426d695ed184a9bd1",
+          "state": "landed",
+          "createdAt": "2027-01-01T16:41:12.432Z",
+          "implementTaskId": "task_iAwiR33yjfhR",
+          "implementTaskIdentifier": "T-417",
+          "head": "c3f9b2e2b29fcd55d1c6fc2021e5ca1e57d5762b",
+          "candidate": ".loop/candidates/F-098-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_DT2p14N9NQWG",
+              "taskIdentifier": "T-418",
+              "sha": "c3f9b2e2b29fcd55d1c6fc2021e5ca1e57d5762b",
+              "at": "2027-01-01T16:56:58.198Z"
+            }
+          ],
+          "evaluatorTaskId": "task_DT2p14N9NQWG",
+          "evaluatorTaskIdentifier": "T-418",
+          "verificationRound": 1,
+          "mergeSha": "c3f9b2e2b29fcd55d1c6fc2021e5ca1e57d5762b",
+          "receipt": ".loop/evaluations/F-098-a1-c3f9b2e2b29f.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-098 a1: PASS at c3f9b2e2b29fcd55d1c6fc2021e5ca1e57d5762b. Underline and TeX formula added to the composer Formatting toolbar in LobeHub TypoBar order with matching icons, labels and Underline's hotkey tooltip; Underline wraps/toggles with active state, TeX inserts \\(...\\) at caret or selection; the nine existing items and the switch are unchanged (verified live on the app and against the LobeHub reference).\n\n# F-098 product check observations (candidate c3f9b2e2b29fcd55d1c6fc2021e5ca1e57d5762b)\n\nReal product: apps/desktop-mygo built from `git archive c3f9b2e2b2` into a scratch copy\n(/tmp/f098-eval/cand; candidate tree and repo untouched) -> /tmp/f098-eval/bin/lobehub-desktop.\nRan in a private headless niri desk `f098` (1920x1080) with isolated HOME/XDG and a private\ngnome-keyring on the desk bus; stand-in server built from the repo's own\ninternal/session/sessiontest (workspace Eval Workspace; agents Researcher agt-1 / Writer agt-2;\ntopics Saved chat t-1 / Other chat t-2; chat reply \"Answer received.\"), config.json serverUrl =\nthe stand-in; signed in through Settings -> Sign in (OIDC handoff/token).\nDrove with mygo-automation (snapshot --full, press, fill, act selectText, key, type,\npointer move, screenshot). Reference oracle: LobeHub Desktop 2.3.11-fork.18 (Electron,\n/tmp/f098-eval/ref-profile copy, CDP 9453) launched in the same desk, its TypoBar switched on\nvia the Plus menu's Formatting tool, driven over CDP; LobeHub source read for TypoBar, editor\nhotkeys, locale and Lucide icons. No implementation file was edited; candidate worktree\nuntouched by me.\n\n## Observed on the running native app\n\n1. Default: opening Researcher shows the composer (Message field, Plus / Clear / Model / Send)\n   and no toolbar. Plus menu has `[switch] \"Formatting tool\" key=chat-plus-typo` unchecked.\n2. Pressing the Formatting tool switch closes the menu and shows `[toolbar] key=chat-typo-bar`\n   above the Message field with 11 buttons in LobeHub TypoBar order:\n   Bold (chat-typo-bold), Italic (chat-typo-italic), Underline (chat-typo-underline),\n   Strikethrough (chat-typo-strike), separator, Bulleted list (chat-typo-bulleted),\n   Numbered list (chat-typo-numbered), Task list (chat-typo-task), separator,\n   Blockquote (chat-typo-quote), separator, TeX formula (chat-typo-math),\n   Inline code (chat-typo-code), Code block (chat-typo-codeblock).\n   -> Underline sits after Italic, before Strikethrough; TeX formula before Inline code.\n3. Labels/tooltips: Underline accessible name \"Underline\"; hovering it shows a tooltip\n   pill \"Underline\" + key caps \"Ctrl\" \"U\" (tooltip description \"Underline Ctrl U\";\n   screenshot 01-toolbar-underline-hover.png). TeX formula accessible name \"TeX formula\";\n   hovering shows tooltip \"TeX formula\" (no hotkey; screenshot 03-native-math-tooltip.png).\n   Source comparison: LobeHub TypoBar uses lucide UnderlineIcon (path matches the\n   candidate's SVG exactly), SigmaIcon (path matches), label t('typobar.underline') =\n   \"Underline\" with HotkeyEnum.Underline (mod+u), and t('typobar.tex') = \"TeX formula\"\n   with no hotkey; LobeHub locale packages/locales/src/default/editor.ts.\n4. Underline on a selection: fill \"hello world\", select 0..5 (\"hello\"), press Underline ->\n   Message `<ins>hello</ins> world`, selection 5..10\n   (the wrapped text stays selected), field keeps focus, Underline button shows active\n   state (`checked`; screenshot 02-underline-active.png). Press Underline again ->\n   back to \"hello world\", selection 0..5, active state gone (checked removed).\n5. Underline at the caret: \"abc\" caret 0 -> press Underline -> `<ins></ins>abc`, caret at 5\n   (between tags), active. Typing \"xyz\" -> `<ins>xyz</ins>abc`, caret 8, active.\n   Pressing End -> caret 17 (after the span): active state clears (AfterFrame sync works\n   from a key move, not only from the button). Move caret back to 6 -> active again.\n6. Underline partial toggle-off: `a<ins>bc</ins>d` select \"b\" (6..7) -> `ab<ins>c</ins>d`,\n   selection 1..2, active off. Select \"c\" -> `abcd`, selection 2..3. Whole span\n   `a<ins>bc</ins>d` select 6..8 -> `abcd` selection 1..3.\n7. TeX formula: \"hello world\" select 0..5 -> `\\(hello\\) world`, selection 2..7,\n   field keeps focus. Empty field / caret -> `\\(\\)` caret 2,2; typing \"x^2\" ->\n   `\\(x^2\\)` caret 5,5. Insertion is the same wrap convention (delimiters at the caret,\n   selected text wrapped in place and kept selected).\n8. Markdown the app renders: a probe against the app's own parser\n   (github.com/egoist/mygo/ui/markdown/parser, the package chat messages use with\n   markdown.Options{PreserveLineBreaks:true}) reads `hello <ins>world</ins>` as the HTML\n   pair <ins></ins> (ui/markdown/spans.go draws `ins` as underline) and\n   `the value \\(x^2\\) here` as an inline parser.Math node \"x^2\" (Display=false).\n   `$x^2$` stays plain text there (ExtDollarMath is not in parser.Default) — so `\\(` `\\)`\n   is the inline math delimiter this app's markdown reads. LobeHub's editor writes its\n   underline mark as <ins>…</ins> (common plugin markdown writer) — same as here.\n9. The nine existing items still work: Bold -> `**hello** world`; Italic -> `*hello* world`;\n   Strikethrough -> `~~hello~~ world`; Inline code -> `` `hello` world ``; on \"one\\ntwo\"\n   select all: Bulleted list -> `- one\\n- two`; Numbered list -> `1. one\\n2. two`;\n   Task list -> `- [ ] one\\n- [ ] two`; Blockquote -> `> one\\n> two`; Code block ->\n   \"```\\none\\ntwo\\n```\".\n10. Formatting tool switch: reopening the Plus menu shows the switch checked; pressing it\n    removes the toolbar (no chat-typo-bar in the snapshot) and the switch shows unchecked;\n    toggling it on again restores the 11-button toolbar. The toolbar only shows while the\n    switch is on.\n11. Send still works with the new items: filled `sum \\(x^2\\) <ins>go</ins>` (no formatting\n    button clicked; raw text) and pressed Send -> topic.createTopic + message.createMessage\n    with content `sum \\(x^2\\) <ins>go</ins>` (id app-…), reply \"Answer received.\" streamed\n    and saved, composer cleared, toolbar still shown, Send disabled when empty.\n\n## Reference (oracle) comparison, same desk\n\n- LobeHub Desktop 2.3.11-fork.18 (Electron) on the same desk, own profile copy and CDP 9453;\n  enabled its Formatting tool via the Plus menu (row now highlighted/on).\n- Reference TypoBar (screenshot ref-03-typobar-open.png): 11 icon buttons in the order\n  B, I, U, S | bulleted, numbered, task | quote | Sigma, </>, codeblock — same icons and\n  same order as the native toolbar; dividers in the same places.\n- Reference Underline hover tooltip (ref-04-underline-tooltip.png): tooltip content\n  \"Underline\" + keys \"Ctrl\" \"U\" (DOM text \"UnderlineCtrlU\"). Native: \"Underline\" + \"Ctrl\" \"U\".\n- Reference Math hover tooltip (ref-05-math-tooltip.png): \"TeX formula\" (no hotkey). Native:\n  \"TeX formula\".\n- Recorded differences: native tooltip reads \"Underline Ctrl U\" as its accessible description\n  where LobeHub's DOM text has no spaces between label and kbd; visually both are\n  label + key caps. LobeHub's active TypoBar items fill the ActionIcon; native fills with the\n  pressed surface. No missing/extra TypoBar items found.\n\n## Notes / limits\n\n- Exercised against the repo's sessiontest stand-in (no live cloud server), as with prior\n  native-app evaluations; this feature has no server-side part.\n- Streaming/Stop, drafts, history, model picker etc. were not re-driven (diff only touches\n  chat_typo*.go and one field in shell.go; send and the composer were exercised).\n- The composer's disabled state (loading/streaming) for the two new buttons was not driven\n  at product level; both use the same chatTypoToolButton helper as the nine existing items.\n- Math delimiters: `\\(...\\)` is what the app's own message markdown reads as inline math\n  (verified with the parser); LobeHub's remark-math only reads `$...$`, and LobeHub's editor\n  serializes math nodes as `$code$`, so a message sent from the native app shows the TeX\n  delimiters in LobeHub's web renderer — recorded as the convention the contract's\n  \"(the inline math delimiters the markdown renders)\" and the app's markdown chose.\n- Acceptance commands (go build/vet/test, gofmt) left to the `agent-loop verdict` command.\n\n## Cleanup\n\nApp PID 631933, evalserver 631475 and private keyring 631754 stopped; reference Electron copy\nclosed via CDP Browser.close (PID 637438 gone); desk f098 stopped; the 1.1G reference profile\ncopy removed; user's Electron LobeHub untouched.\n Landed as c3f9b2e2b29fcd55d1c6fc2021e5ca1e57d5762b.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "29e55a05a53def0474e37ddefa2d9f072c66fd52acc3c72426d695ed184a9bd1",
+      "currentAttempt": 1
     },
     {
       "id": "F-099",

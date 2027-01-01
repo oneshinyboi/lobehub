@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "feature": "F-098",
+  "attempt": 1,
+  "attemptId": "F-098-a1",
+  "base": "7b602b11429f7806a115beeb82431975cf77b5b5",
+  "head": "c3f9b2e2b29fcd55d1c6fc2021e5ca1e57d5762b",
+  "branch": "feature/F-098-a1",
+  "contractHash": "29e55a05a53def0474e37ddefa2d9f072c66fd52acc3c72426d695ed184a9bd1",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/shell/chat_typo.go",
+    "apps/desktop-mygo/internal/shell/chat_typo_markdown.go",
+    "apps/desktop-mygo/internal/shell/chat_typo_markdown_test.go",
+    "apps/desktop-mygo/internal/shell/chat_typo_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo_markdown.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo_markdown_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T16:56:51.933Z"
+}
