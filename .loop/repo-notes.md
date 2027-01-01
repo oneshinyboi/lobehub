@@ -147,7 +147,7 @@ Durable knowledge for every implementer session. Keep it short.
 - Reinstalling to fix type errors that name no feature file: it re-resolves from the registry and moves the count around without changing the cause.
 - Hand-linking formatter plugins into `node_modules`: the hoisted linker is the real fix, and a hand link is lost on the next install.
 
-## Eval runs: headless cage desk only, one instrumented copy at a time
+## Eval runs: headless cage desk only; copies isolated (side by side allowed)
 
 Every app run for a feature — measurements and manual checks — happens inside a headless cage
 desk, never on the host display. The harness setup recipe is in
@@ -159,13 +159,11 @@ desk, never on the host display. The harness setup recipe is in
   with an isolated profile copy and its own CDP port. The desk is headless (its own niri/dbus,
   `WLR_BACKENDS=headless`, 2560x1440 @ 60 Hz, hardware GPU): no window on the user's display, no
   host niri focus/workspace actions, the user's own LobeHub window is never touched.
-- **One instrumented app copy at a time, total:** never two native copies alive at once (no base and
-  candidate side by side, even for A/B or screenshots). The **LobeHub reference** (desktop build
-  from this repo, isolated profile, its own CDP port) is not an instrumented native copy: capture
-  it **sequentially** — reference → capture → close it → candidate → capture → close it — and
-  never have it and a native copy alive together. Run A/B sequentially: start base → measure →
-  close it (CDP `Browser.close`, then confirm the process is gone) → start candidate → measure →
-  close it. Keep screenshots/numbers in /tmp.
+- **Copies may run side by side (limit lifted, decision 034):** the LobeHub reference and the
+  native app (and base/candidate) may be alive together in the same desk for comparison. Every
+  instance keeps its own profile dir, its own CDP port / `MYGO_AUTOMATION` socket and its recorded
+  PID; stop only the PIDs you started. Performance measurements still run one copy at a time in a
+  quiet desk. Keep screenshots/numbers in /tmp.
 - **One desk at a time**, and close everything when the run ends (also on error paths): close the
   app copy, `niri-computer-use desk stop <name>`. Verify with the process list
   (`ps -eo pid,args | grep '[.]lobe-eval/.*lobehub-desktop'` prints nothing) and
@@ -230,27 +228,32 @@ controls — not only the features behind them. The ledger must hold the missing
 features (audit LobeHub's routes under `src/routes/(main)/*` and the Electron chrome under
 `src/features/Electron/*` — tab bar, titlebar, navigation — against the native shell's sections).
 
-**UI parity gate (decision 034, design/ui-parity-gate.md) — applies to every UI contract and
-every UI evaluation.**
-- Planner: no UI contract without reading LobeHub's structure for the screen (the container the
-  element lives in) and the data source of every list (selector → procedure → server), quoted in
-  `goalRef`; `provides` states the screen as LobeHub renders it; a contract written from the
-  native frame is refused; every UI contract names the parity manual check; never dispatch work
-  inside a container on the parity-debt ledger (PD-nn, S1) — fix its structure first.
-- Evaluator: every UI evaluation ends with a parity statement (what was compared against the
-  reference capture and/or source, divergences listed). Contract satisfied but oracle-divergent
-  → fail; contract wrong → contract_defect. The parity statement is part of the verdict notes.
-- Parity debt: PD-nn items with S1 (structure/layout) / S2 (data source/content) / S3 (visual
-  detail) in design/ui-parity-gate.md; S1 blocks feature dispatch; audits re-run every 3 UI
-  landings or on a shell change, against design/ui-structure-map.md.
-
-**Evaluators of UI features: spawn a LobeHub window inside the same headless desk.**
-Alongside the candidate native app, launch the reference LobeHub desktop app (Electron, built /
-run per `apps/desktop/scripts/perf/README.md` desk harness: isolated profile, CDP port, same desk
-env) or open the LobeHub web app in a browser window in that desk, then compare the two windows
-side by side — screenshot both, check layout, wording, icons and control placement — in addition
-to the acceptance commands. The reference app is the parity oracle: when the native UI differs
-without a recorded reason, that is a defect to record in the verdict notes.
+**UI parity workflow (decision 034, design/ui-parity-workflow.md) — the goal is the
+specification; the reference is mapped by the workers.**
+- The goal is the specification; the contract is a means to an end and the goal is strictly above
+  it, everywhere. For UI the goal names LobeHub as the reference: what LobeHub does (its source and
+  the running app) is the requirement — not the contract's or the planner's description of it.
+- Reference: this repo's source (`src/features/…`, `src/routes/…`, `packages/…`) and the running
+  app — the LobeHub desktop built from this repo (`apps/desktop`, isolated `--user-data-dir`, own
+  `--remote-debugging-port`, headless cage desk, CDP) or the LobeHub web app at the same viewport.
+  Where a capture and the source disagree, the running app wins.
+- Implementer: before writing code, map what LobeHub does for the feature (structure: what sits
+  where; elements; wording; states; interactions; data sources) and write it to
+  `.loop/maps/F-0xx.md` — committed in the candidate and listed in `paths`. Implement from the map
+  and the goal. If the contract contradicts the reference, the goal wins: report a contract defect.
+- Evaluator: map the reference yourself (source + instrumented app), run the reference and the
+  candidate in the same desk and compare the same state (viewport, data, steps), and record what
+  the reference does beside what the candidate does. Contract-conformant but reference-divergent
+  → `fail`; a contract that contradicts the reference → `contract_defect`.
+- Planner: the contract is a brief — goal, the reference it serves, the bounds (paths, invariants,
+  outOfScope), acceptance commands, test policy. Never restate what LobeHub does in a contract;
+  `provides` and manual checks only where they say something the goal does not. No element names,
+  keys, dimensions or mechanisms.
+- Copies may run side by side: the one-copy limit is lifted (see "Eval runs"). Isolation stays.
+- Known parity gaps from the user's screenshot review (2027-01-01, not fixed yet): sidebar Recents
+  lists agents (LobeHub: Home/Recents → types 'sidebar' → recent chats + pages); topic header
+  above the tab strip (LobeHub: TabBar in the TitleBar, header inside the conversation route
+  below); two left columns (LobeHub: one nav panel, route swaps it — /agent/:id → AgentSidebar).
 
 ### Match the UI look and flow — and read LobeHub's source for what a screenshot cannot show (user, 2026-01-01)
 
