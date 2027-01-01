@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "F-079",
+  "title": "Composer Plus menu: Upload file or image attaches files to the message",
+  "goal": "After this ships, the composer's Plus button opens a menu whose Upload file or image item picks files, uploads them to the server, shows them as chips on the composer, and sends them with the message — as LobeHub's Plus upload does — while composers without uploads look as before.",
+  "goalRef": ".loop/spec.md",
+  "description": "LobeHub Plus action: src/features/ChatInput/ActionBar/Plus/index.tsx — PlusIcon trigger, title t('plus.contextTooltip') = 'Add files, tools, and more context…'; first menu group uploadItems: item key upload-file-or-image, FileUp icon, label t('upload.action.fileOrImageUpload') = 'Upload file or image', an Upload wrapper (multiple, beforeUpload type checks) whose onFiles calls useChatInputUpload (useChatInputUpload.ts: per-context upload list 'chat upload list', upload via the file store to POST /api/v1/files). App: Plus button in the composer action row at its left (`chat-plus`), dropdown menu (key chat-plus-menu) with the item 'Upload file or image' (key chat-plus-upload), mygo.Dialog.Open with several-file selection, FilesCreate multipart {file} via internal/api/files (response data.file File{id,name,size,url,fileType,...}), a chip per upload above the Message field, errors line chat-upload-error, files per conversation in memory cleared on send/clear/conversation, message.createMessage gains files [ids]. The chat stream request body is unchanged in this slice.",
+  "base": "a42945f2d809313d0249649b50f9646500cfeea4",
+  "branch": "feature/F-079-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The composer action row of an open chat shall show a Plus button at its left end (key chat-plus, accessible name Add files, tools, and more context…), disabled while the composer is disabled; clicking it opens a menu (key chat-plus-menu) below the button with the item Upload file or image (key chat-plus-upload); the menu closes when the item is chosen, on Escape and when clicking outside.",
+    "Choosing Upload file or image shall open the system file picker for several files (mygo.Dialog.Open); dismissing it changes nothing.",
+    "Each chosen file shall be uploaded with the generated files client's FilesCreate (POST /api/v1/files, multipart body with file; Bearer + 401 refresh/retry like other REST calls); while an upload is in flight a chip above the Message field shows the file's name with Uploading…; when it succeeds the chip shows the uploaded file's name with a remove button (key chat-upload-remove-<n>, accessible name Remove <name>) that drops it; when it fails the chip is removed and an error line (key chat-upload-error) names the failure, leaving the other uploads in place.",
+    "Uploaded files belong to the open conversation's composer like drafts: switching to another conversation and back restores that conversation's files (in memory, not written to drafts.json); sending clears only the sent conversation's files; clearing the conversation (F-078) clears its files; other conversations' files stay.",
+    "On Send with uploaded files, the user message saved through message.createMessage shall carry the files' ids in its files array (the server's message.createMessage input accepts files), and the sent user message in the chat shall show each attachment's file name under its text; the chat stream request body is unchanged.",
+    "With no files chosen and the Plus menu closed, the composer renders and behaves as today.",
+    "The sessiontest stand-in in internal/session/sessiontest shall answer POST /api/v1/files multipart uploads with a success body {success:true, data:{file:{id, name, size, url, fileType}}} (id derived from the uploaded name), recording the uploads, with a failure control so tests and the product can exercise the error line.",
+    "ui.Tester tests in internal/shell shall cover the Plus button, opening the menu and choosing Upload file or image, the upload call and chips, remove, failure line, per-conversation retention across switches, clearing on send and on Clear, the message.createMessage files ids and the attachment name under the sent message, and the unchanged zero state."
+  ],
+  "invariants": [
+    "Existing composer behaviour (send/append/stop/retry, drafts F-076, clear F-078, model chip F-075/F-073/F-065), message actions, history and search are unchanged.",
+    "All changes stay under apps/desktop-mygo; the server, web app, Electron app, generated contracts and catalogs are untouched (POST /api/v1/files and message.createMessage files are already in the generated contracts).",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green; no test skipped or disabled; files stay at or below 1200 lines."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'chat-plus' apps/desktop-mygo/internal/shell",
+      "grep -rq 'FilesCreate' apps/desktop-mygo/internal/shell"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/session/sessiontest/*.go"
+    ]
+  },
+  "outOfScope": [
+    "the rest of LobeHub's Plus menu (Knowledge, Tools, Skills, Vault, Set goal, Typo, Params) and the voice buttons",
+    "file contents reaching the model in the chat request, image previews, knowledge base upload options, multiple media upload ability checks",
+    "server, web app and Electron app changes"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "feature": "F-078",
+  "attempt": 1,
+  "attemptId": "F-078-a1",
+  "base": "d352811abff27741a00180326952fbcab3f47e04",
+  "head": "a42945f2d809313d0249649b50f9646500cfeea4",
+  "branch": "feature/F-078-a1",
+  "contractHash": "e8c763d0aabe9aa542d474138c7c92be6589be9589a13ae88a4e1b3f8701d7bf",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/history/clear.go",
+    "apps/desktop-mygo/internal/history/clear_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/clear.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/trpc.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_clear.go",
+    "apps/desktop-mygo/internal/shell/chat_clear_test.go",
+    "apps/desktop-mygo/internal/shell/chat_composer.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/clear.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/clear_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/clear.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/trpc.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_clear.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_clear_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_composer.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T03:10:36.486Z"
+}

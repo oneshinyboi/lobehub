@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-078",
+  "attempt": 1,
+  "attemptId": "F-078-a1",
+  "round": 1,
+  "sha": "a42945f2d809313d0249649b50f9646500cfeea4",
+  "base": "d352811abff27741a00180326952fbcab3f47e04",
+  "contractHash": "e8c763d0aabe9aa542d474138c7c92be6589be9589a13ae88a4e1b3f8701d7bf",
+  "changedFiles": "A\tapps/desktop-mygo/internal/history/clear.go\nA\tapps/desktop-mygo/internal/history/clear_test.go\nA\tapps/desktop-mygo/internal/session/sessiontest/clear.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/session/sessiontest/trpc.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nA\tapps/desktop-mygo/internal/shell/chat_clear.go\nA\tapps/desktop-mygo/internal/shell/chat_clear_test.go\nM\tapps/desktop-mygo/internal/shell/chat_composer.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2027-01-01T03:17:45.245Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'message.removeMessagesByAssistant' apps/desktop-mygo/internal/shell",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'chat-clear' apps/desktop-mygo/internal/shell",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-078-a1-a42945f2d809.log"
+}
