@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "feature": "F-105",
+  "attempt": 1,
+  "attemptId": "F-105-a1",
+  "base": "5be116b952583930cf5263f1db82c94edef71836",
+  "head": "2ca7021fbc441db9997769dfd80479691fb584fa",
+  "branch": "feature/F-105-a1",
+  "contractHash": "be06a23fe1bb26a76d50efdd78a20d8febb691d0a0a181f1ffb49dac7620c996",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/shell/agents.go",
+    "apps/desktop-mygo/internal/shell/agents_loading_test.go",
+    "apps/desktop-mygo/internal/shell/session_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/agents.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/agents_loading_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/session_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T21:06:37.576Z"
+}

@@ -7090,8 +7090,8 @@
       "id": "F-105",
       "title": "Agents directory: loading skeleton and empty state",
       "description": "UI parity audit A-001 #19 (loading/empty states — plain text vs Skeleton/Empty)",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-105.json",
       "branch": "feature/F-105-a1",
@@ -7099,7 +7099,44 @@
         "stampedAt": "2027-01-01T20:51:59.092Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-105-a1",
+          "number": 1,
+          "base": "5be116b952583930cf5263f1db82c94edef71836",
+          "branch": "feature/F-105-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-105-a1",
+          "contractHash": "be06a23fe1bb26a76d50efdd78a20d8febb691d0a0a181f1ffb49dac7620c996",
+          "state": "landed",
+          "createdAt": "2027-01-01T20:52:01.798Z",
+          "implementTaskId": "task_9ouJ9wxXUFm9",
+          "implementTaskIdentifier": "T-431",
+          "head": "2ca7021fbc441db9997769dfd80479691fb584fa",
+          "candidate": ".loop/candidates/F-105-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_GsTGqcA6k1XT",
+              "taskIdentifier": "T-432",
+              "sha": "2ca7021fbc441db9997769dfd80479691fb584fa",
+              "at": "2027-01-01T21:06:43.802Z"
+            }
+          ],
+          "evaluatorTaskId": "task_GsTGqcA6k1XT",
+          "evaluatorTaskIdentifier": "T-432",
+          "verificationRound": 1,
+          "mergeSha": "2ca7021fbc441db9997769dfd80479691fb584fa",
+          "receipt": ".loop/evaluations/F-105-a1-2ca7021fbc44.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-105 a1: PASS at 2ca7021fbc441db9997769dfd80479691fb584fa. Agents directory loading skeleton (8 rows, LobeHub geometry, busy, no Loading text) and centred Empty states ('No agents yet' / 'No search results found') verified by running the candidate Go app in a headless desk; search, cards, chat-open and error+Retry unchanged.\n\nF-105 evaluation notes — candidate 2ca7021fbc441db9997769dfd80479691fb584fa (base 5be116b952583930cf5263f1db82c94edef71836)\n\nHow exercised\n- Built the candidate's MyGo desktop binary from a `git archive` of the exact SHA and ran it in headless desk `f105` (2560x1440) with an isolated profile/HOME.\n- Ran a stub LobeHub server on 127.0.0.1:18099 implementing the OIDC handoff/token endpoints and the REST lists (`/api/v1/workspaces`, `/api/v1/agents`, `/api/v1/users/me`); the agents endpoint could be held, emptied, listed or made to answer 500.\n- Signed in through the app's own UI (Settings -> Server URL -> Sign in -> OIDC handoff -> token exchange -> mygo.Secrets, a private gnome-keyring on the desk bus).\n- Drove the window via the app's automation socket (`mygo-automation`: snapshot/fill/press/screenshot) and analysed the screenshots pixel-by-pixel with PIL.\n\nObserved\n1) Loading (agents request held):\n   - Snapshot: heading \"Agents\", separator, `[scroll] key=agents-skeleton-scroll`, `[group] key=agents-loading busy` bounds 264,115.8,968x366. No \"Loading agents…\" text node, no search field/cards.\n   - Screenshot /tmp/f105-loading.png: 8 rows, 7 blocks each — 28x28 rounded avatar at x=276 (corner pixel = page background, centre drawn), name bar h=14 at x=316 widths 120/144/168/192 cycled (50/60/70/80% of the 240 column), role bar h=12 at x=568 widths 80/110/140 cycled (40/55/70% of the 200 column), description bar h=12 at x=780 widths 79/100/121/143/164 cycled (~30/38/46/54/62% of the 264 column), time bar 56x12 at x=1088, two 14x14 blocks at x=1161/1189 (24x24 cells, 4 DIP gap). Rows 46 DIP apart (44 + 2 gap); list height 366 = 8*44 + 7*2. Matches LobeHub src/components/Skeleton/AgentViewAll.tsx AgentViewAllRowsSkeleton geometry and the contract.\n   - After the held answer was released the skeleton disappeared and the four cards shown.\n\n2) Empty (loaded, 0 agents):\n   - Snapshot: agents-directory scroll, search field, `[text] \"No agents yet\" key=agents-empty` bounds 708.17,746,79.67x15.6. Centre x = 748.0 = content centre (240..1256); centre y = 753.8 = midpoint of the room below the search field (search bottom 146.6 + 16 gap .. content bottom 1345). No busy/skeleton node.\n   - Screenshot /tmp/f105-empty.png: only text pixels below the search (band 749..761), no skeleton blocks.\n   - Verified LobeHub's AgentViewAllPage renders `<Empty description=... />` with no icon/image for both empty cases, so the description-only block matches the oracle; locale strings match ('No agents yet', 'No search results found').\n\n3) Search-empty:\n   - With agents loaded and search \"zzz\": `[text] \"No search results found\" key=agents-search-empty` bounds 679.59,746,136.8x15.6, same centre (748, 753.8); screenshot shows only the text band 749..758; no skeleton.\n   - With an empty account and search \"anything\": same key/text replaces \"No agents yet\", same centred bounds.\n\n4) Rest of directory stays as it was:\n   - Search \"Writer\" leaves only the Writer card; \"finds sources\" matches Researcher's description; \"PLANNER\" matches Planner case-insensitively; clearing restores all 4 cards.\n   - Clicking the Writer card opens its chat (heading Writer, chat tabs, composer).\n   - Error+Retry: agents 500 → \"Could not load agents: HTTP 500 Internal Server Error: boom\" + Retry (key=retry-session), no skeleton; Retry with server restored reloads the cards.\n   - The list container keeps key `agents-loading`; the busy state is exposed (`busy`).\n\nLimitations\n- No live LobeHub Electron window was launched side-by-side in the desk; parity was judged against the checked-out LobeHub source cited by the goalRef (AgentViewAllPage.tsx, Skeleton/AgentViewAll.tsx, @lobehub/ui Empty, locales) plus the measured native geometry.\n- The stub does not implement tRPC, so the chat's conversation list showed a tRPC 404; that is outside this feature's surfaces.\n- Acceptance commands were left to the verdict command (not re-run manually).\n\nCleanup: candidate app PID stopped, stub stopped, desk keyring daemon stopped, desk f105 stopped; `niri-computer-use desk list` is empty and no eval/f105 processes remain.\n Landed as 2ca7021fbc441db9997769dfd80479691fb584fa.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "be06a23fe1bb26a76d50efdd78a20d8febb691d0a0a181f1ffb49dac7620c996",
+      "currentAttempt": 1
     }
   ]
 }

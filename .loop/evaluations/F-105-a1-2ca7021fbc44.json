@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-105",
+  "attempt": 1,
+  "attemptId": "F-105-a1",
+  "round": 1,
+  "sha": "2ca7021fbc441db9997769dfd80479691fb584fa",
+  "base": "5be116b952583930cf5263f1db82c94edef71836",
+  "contractHash": "be06a23fe1bb26a76d50efdd78a20d8febb691d0a0a181f1ffb49dac7620c996",
+  "changedFiles": "M\tapps/desktop-mygo/internal/shell/agents.go\nA\tapps/desktop-mygo/internal/shell/agents_loading_test.go\nM\tapps/desktop-mygo/internal/shell/session_test.go",
+  "createdAt": "2027-01-01T21:14:03.515Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-105-a1-2ca7021fbc44.log"
+}
