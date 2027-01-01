@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "feature": "F-080",
+  "attempt": 1,
+  "attemptId": "F-080-a1",
+  "round": 2,
+  "sha": "3754832ac79da9116f6638e2e42a141b9b6aba00",
+  "base": "c8b09b73dcbf494203d6f06dd9cdf789d92ce9dc",
+  "contractHash": "ff5d02f5c2b8b964be5e0d4478fd175010b0e94cc69b89109d587e638ca4e255",
+  "changedFiles": "A\tapps/desktop-mygo/internal/history/filelist_test.go\nM\tapps/desktop-mygo/internal/history/history.go\nM\tapps/desktop-mygo/internal/session/sessiontest/files.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_history_test.go\nA\tapps/desktop-mygo/internal/shell/chat_message_files.go\nA\tapps/desktop-mygo/internal/shell/chat_message_files_test.go\nM\tapps/desktop-mygo/internal/shell/chat_persist_test.go\nM\tapps/desktop-mygo/internal/shell/chat_stop_retry_test.go\nM\tapps/desktop-mygo/internal/shell/chat_upload.go",
+  "createdAt": "2027-01-01T04:19:34.358Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'fileList' apps/desktop-mygo/internal/history",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-080-a1-r2-3754832ac79d.log"
+}

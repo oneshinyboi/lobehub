@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "F-081",
+  "title": "Composer Plus menu: Set goal item puts /goal at the head of the message",
+  "goal": "After this ships, the composer Plus menu offers Goal beside Upload file or image, and choosing it puts /goal at the head of the message ready to send — while the menu without using it keeps today's behaviour plus that item.",
+  "goalRef": ".loop/spec.md",
+  "description": "LobeHub Plus menu goal group: ActionBar/Plus/index.tsx — after the attachments group a divider, then goalItems: icon TargetIcon, key 'set-topic-goal', label tEditor('slash.goal') = 'Goal', onClick insertGoalTag(editor, tEditor('slash.goal')) — the goal marker goes to the head of the composer (LobeHub's editor stores it as an ActionTag node; the native app's plain-text composer carries it as the literal prefix '/goal '). App: menu (chat-plus-menu) gains a divider and the Goal item (chat-plus-goal) after Upload file or image; choosing it closes the menu and prepends '/goal ' to the composer text, focusing the field; Send posts the text as usual.",
+  "base": "3754832ac79da9116f6638e2e42a141b9b6aba00",
+  "branch": "feature/F-081-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The composer Plus menu (chat-plus-menu) shall show, after Upload file or image, a divider and the item Goal (key chat-plus-goal, label Goal, target-like icon), and choosing Upload file or image still behaves as in F-079.",
+    "Choosing Goal shall close the menu, put /goal followed by a space at the head of the composer text (the text becomes '/goal ' when empty, and '/goal ' is prepended when text exists), and focus the message field; Send posts the text as usual; typing after it works as normal text.",
+    "Dismissing the menu (Escape, clicking outside) changes nothing; the menu and composer otherwise render as after F-079.",
+    "ui.Tester tests in internal/shell shall cover the divider and Goal item in the menu, choosing Goal on an empty and a non-empty composer (prefix at the head, menu closed, field focused), the Send path after Goal, and the unchanged menu without interaction."
+  ],
+  "invariants": [
+    "F-079 upload, F-076 drafts, F-075/F-065/F-073 model chip, F-078 clear, F-080 reload attachments and all existing behaviour are unchanged.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green; no test skipped or disabled; files stay at or below 1200 lines."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'chat-plus-goal' apps/desktop-mygo/internal/shell"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "LobeHub's goal ActionTag chip rendering in the sent message, the builtin-goal tool call, goal acceptance criteria editing",
+    "the other Plus menu items (Knowledge, tools/skills/vault, Typo, Params); server, web app and Electron app changes"
+  ]
+}

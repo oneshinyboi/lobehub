@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "feature": "F-080",
+  "attempt": 1,
+  "attemptId": "F-080-a1",
+  "base": "c8b09b73dcbf494203d6f06dd9cdf789d92ce9dc",
+  "head": "3754832ac79da9116f6638e2e42a141b9b6aba00",
+  "branch": "feature/F-080-a1",
+  "contractHash": "ff5d02f5c2b8b964be5e0d4478fd175010b0e94cc69b89109d587e638ca4e255",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/history/filelist_test.go",
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/session/sessiontest/files.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_history_test.go",
+    "apps/desktop-mygo/internal/shell/chat_message_files.go",
+    "apps/desktop-mygo/internal/shell/chat_message_files_test.go",
+    "apps/desktop-mygo/internal/shell/chat_persist_test.go",
+    "apps/desktop-mygo/internal/shell/chat_stop_retry_test.go",
+    "apps/desktop-mygo/internal/shell/chat_upload.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/filelist_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/files.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_history_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_message_files.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_message_files_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_persist_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_stop_retry_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_upload.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T04:17:34.310Z"
+}
