@@ -387,6 +387,7 @@ func (sh *Shell) closeTab(id string) {
 		}
 	}
 	st.tabs = append(st.tabs[:at], st.tabs[at+1:]...)
+	sh.forgetTab(sh.chatAgentId, id)
 	if !wasActive {
 		sh.publishTabs(sh.chatAgentId)
 		return
@@ -429,7 +430,8 @@ func (sh *Shell) leaveChatTabs() {
 	}
 }
 
-// clearChatTabs clears every agent's tabs, as signing out does.
+// clearChatTabs clears every agent's tabs, as signing out does: the chat
+// views leave the app's view history with them.
 func (sh *Shell) clearChatTabs() {
 	sh.chatTabsByAgent = map[string]*agentTabState{}
 	if sh.chatTabs != nil {
@@ -438,6 +440,7 @@ func (sh *Shell) clearChatTabs() {
 	if sh.chatTabActive != nil {
 		sh.chatTabActive.Set("")
 	}
+	sh.forgetChatViews()
 }
 
 // claimChatTab makes the conversation topic id — just created by the open
@@ -455,6 +458,9 @@ func (sh *Shell) claimChatTab(id, userText string) {
 		st.tabs[at] = chatTab{id: id, title: title}
 		st.newChat = chatNewState{}
 		st.active = id
+		// The New chat tab took the created conversation's id: the history's
+		// entries for the tab follow it there.
+		sh.retargetTab(sh.chatAgentId, chatTabNewID, id)
 		sh.publishTabs(sh.chatAgentId)
 		return
 	}
@@ -542,6 +548,7 @@ func (sh *Shell) dropDeletedTopicTab(id string) {
 		}
 	}
 	st.tabs = append(st.tabs[:at], st.tabs[at+1:]...)
+	sh.forgetTab(sh.chatAgentId, id)
 	if !wasActive {
 		sh.publishTabs(sh.chatAgentId)
 		return
@@ -579,6 +586,7 @@ func (sh *Shell) dropClearedTopicTab(id string) {
 	}
 	wasActive := st.active == id
 	st.tabs = append(st.tabs[:at], st.tabs[at+1:]...)
+	sh.forgetTab(sh.chatAgentId, id)
 	if wasActive {
 		st.active = ""
 	}

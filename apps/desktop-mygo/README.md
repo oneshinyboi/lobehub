@@ -38,7 +38,11 @@ right. **Back** (`ArrowLeft`) and **Forward** (`ArrowRight`) walk the app's
 view history — every view change (the sidebar section, an agent's chat, a
 selected conversation or chat tab, the Browser) is recorded, the buttons are
 disabled when there is no entry in that direction, and a new navigation
-after going back discards the views ahead. **Reload** re-reads the current
+after going back discards the views ahead. A closed conversation's views
+leave the history with its tab, the New chat tab a first send claims becomes
+the created conversation's entry, and navigation skips a view that can no
+longer be shown, so an enabled Back or Forward always changes the view.
+**Reload** re-reads the current
 view's data as opening it does: a chat conversation's conversations and its
 selected conversation's messages from the server, the agents list in the
 Agents view, the page in the Browser view, and nothing in the views with no
