@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "feature": "F-087",
+  "attempt": 1,
+  "attemptId": "F-087-a1",
+  "base": "8ad5450b0d39a1bbd781f4495932d17a526a4435",
+  "head": "36f7bd9b977f1cc925be7d84ab6b2ad06650f730",
+  "branch": "feature/F-087-a1",
+  "contractHash": "dcdd8a912c67ce07630a956ac036fc552acbd980a5617e891ac7e4a0087bf8a2",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/internal/app/session_test.go",
+    "apps/desktop-mygo/internal/shell/auth.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/session.go",
+    "apps/desktop-mygo/internal/shell/session_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/sidebar.go",
+    "apps/desktop-mygo/internal/shell/sidebar_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/session_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/auth.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/session.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/session_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/sidebar.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/sidebar_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T08:26:21.056Z"
+}

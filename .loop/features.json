@@ -5745,8 +5745,8 @@
       "id": "F-087",
       "title": "Sidebar parity: workspace header, section list with icons, Favorites/Agents/Recents, footer",
       "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-087.json",
       "branch": "feature/F-087-a1",
@@ -5754,7 +5754,44 @@
         "stampedAt": "2027-01-01T06:19:48.448Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-087-a1",
+          "number": 1,
+          "base": "8ad5450b0d39a1bbd781f4495932d17a526a4435",
+          "branch": "feature/F-087-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-087-a1",
+          "contractHash": "dcdd8a912c67ce07630a956ac036fc552acbd980a5617e891ac7e4a0087bf8a2",
+          "state": "landed",
+          "createdAt": "2027-01-01T08:02:49.728Z",
+          "implementTaskId": "task_716lG5jsbJ8y",
+          "implementTaskIdentifier": "T-366",
+          "head": "36f7bd9b977f1cc925be7d84ab6b2ad06650f730",
+          "candidate": ".loop/candidates/F-087-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_l3zebvLIq3av",
+              "taskIdentifier": "T-369",
+              "sha": "36f7bd9b977f1cc925be7d84ab6b2ad06650f730",
+              "at": "2027-01-01T08:26:27.747Z"
+            }
+          ],
+          "evaluatorTaskId": "task_l3zebvLIq3av",
+          "evaluatorTaskIdentifier": "T-369",
+          "verificationRound": 1,
+          "mergeSha": "36f7bd9b977f1cc925be7d84ab6b2ad06650f730",
+          "receipt": ".loop/evaluations/F-087-a1-36f7bd9b977f.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-087 a1: PASS at 36f7bd9b977f1cc925be7d84ab6b2ad06650f730. Sidebar parity verified live: workspace header with menu button, an icon on every section row, Favorites/Agents/Recents groups from the loaded agents (star, recents ordering, hidden-empty, reload/empty states), fixed footer with working Help/Settings menus; all six sections, agent-open and sign-out still work; compared against a fresh LobeHub reference capture in the same headless desk.\n\n# F-087 evaluation notes — candidate 36f7bd9b977f1cc925be7d84ab6b2ad06650f730\n\nEnvironment: candidate built from the attempt worktree (`go build -o /tmp/f087eval/lobehub-desktop ./cmd/lobehub-desktop`,\nMyGo v1.0.0-beta.19 with the automation plugin), run in a private headless niri desk `f087eval`\n(2560x1440, isolated HOME/XDG, private gnome-keyring on the desk bus), signed in through the app's own\nOIDC flow against a seeded sessiontest stub server (`/tmp/f087eval/seedserver2`, workspace **Acme**,\nagents **Researcher** / **NoWindow**, topics Deep dive / Pinned chat). Screenshots in\n`/tmp/f087eval/shots/`; reference LobeHub Desktop 2.3.11-fork.18 captured fresh in the same desk\n(`ref-fresh.png`, CDP 9555, `/tmp/uiparity2/ref-profile`) and compared with\n`/tmp/f087eval/shots/native-*.png`. Desk/app/seed server/keyring stopped afterwards; the user's\nLobeHub instance was never touched.\n\n## Exercises (live, real product)\n\n- Signed out: sidebar shows the brand `LobeHub` header, six section rows, the footer (`?` Help, gear\n  Settings) pinned at the bottom (y=1341 in a 1369 window). No workspace header / no groups.\n  (`native-07-signedout.png`).\n- Sign in via Settings against the stub → workspace **Acme** appears in the header with an avatar tile\n  (A) and the \"Workspace menu\" button (`key=workspace-menu`) above the section list; the workspace\n  name stays visible on every section. (`native-01-signedin-settings.png`).\n- Every section row shows an icon before the label (Chats=Home, Agents=Bot, Pages=FilePen,\n  Library=LibraryBig, Browser=Globe, Settings=gear) and the active row keeps its filled highlight;\n  clicking each row switched the heading/content: Chats→\"Chats placeholder\", Agents→agents list,\n  Pages→\"Pages placeholder\", Library→\"Library placeholder\", Browser→Address/Go [browse view],\n  Settings→Account. All six sections work.\n- Workspace menu opens a panel with **Settings** and **Sign out**; Settings selected the Settings\n  section and closed the menu; Sign out signed the app out (header back to brand, groups gone).\n  Pointer outside-click dismissed the menu correctly (`click` on Chats).\n- Favorites: before starring, no Favorites heading (hidden like LobeHub). Star toggle on Researcher\n  (`sidebar-favorite-agt-1`) changes its label to \"Remove from favorites\", checked, accent star, and\n  adds a **Favorites** heading + Researcher row above Agents; unstar hides it again.\n  (`native-03-favorites.png`).\n- Agents group: heading + every loaded agent in server order, avatar + title, star toggle; loading\n  shows 3 skeleton bars (`sidebar-agents-loading`); Ready+empty shows \"No agents yet\"\n  (`sidebar-agents-empty`, verified after a server-side empty reload; `native-08-agents-empty.png`).\n- Choosing an agent (sidebar Agents row **NoWindow**, and Favorites row **Researcher**) switches to\n  the Agents section and opens that agent's chat (heading = agent title, chat tabs composer, topics);\n  Recents then lists the opened agents newest first (Researcher, NoWindow) (`sidebar-recent-open-*`);\n  an empty Recents group is hidden (no heading before the first agent was opened).\n- Reload with the Agents view shown re-fetches workspace+agents and the sidebar groups follow the new\n  loaded list: server changed to 1 agent → reload → sidebar shows only Researcher (NoWindow removed);\n  server empty → reload → sidebar \"No agents yet\" + Agents section empty state; server default →\n  reload → both rows back.\n- Footer: **Help** (`?`) opens the account menu with Settings and Sign out (signed in) / Settings and\n  **Sign in** (signed out); **Settings** gear opens the Settings section; both work; the Settings\n  section's own Sign out still works; signing out clears the starred/recent agents and re-signing in\n  shows no Favorites/Recents headings. Footer sits outside the scrolling middle column\n  (`sidebarFooter` in a flex column: header / scroll / footer).\n  (`native-06-help-menu.png`, `native-02-workspace-menu.png`).\n\n## Reference comparison (LobeHub Desktop 2.3.11-fork.18, same build as the A-001 oracle)\n\nFresh capture `ref-fresh.png` shows: workspace identity header (avatar + workspace name) at the top;\nicon per nav row; **Favorites**, **Agents**, **Recents** accordion groups (Favorites/Recents hidden\nwhen empty); compact footer at bottom-left with CircleHelp (`?`) and settings gear. The native\nsidebar has the same overall shape and the same footer entries/placement; icons, active row\nhighlight, hidden-when-empty Favorites/Recents and the workspace header all match. Differences\nobserved (not regressions against the contract/out-of-scope): the app keeps its existing six section\nlabels (Chats/Agents/Pages/Library/Browser/Settings; LobeHub's own labels differ and Pages/Browser\nare LobeHub-absent — contract says keep the current sidebar keys/sections and excludes the other\naudit features); LobeHub's groups are collapsible accordions with per-group hover menus (sidebar\ncollapse/customise is out of scope); the header menu button uses chevrons-up-down instead of\nLobeHub's single chevron. No blocking parity defect found.\n\n## Limitations\n\n- The seeded stub has 2 agents / 2 topics; the Recents 10-item cap and agent-row hover/overflow with\n  many agents were not exercised live (source/README only). No real avatars/covers in the stub.\n- The reference app was captured fresh but the native and reference ran sequentially (one app copy\n  alive at a time), not side by side in one frame.\n Landed as 36f7bd9b977f1cc925be7d84ab6b2ad06650f730.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "dcdd8a912c67ce07630a956ac036fc552acbd980a5617e891ac7e4a0087bf8a2",
+      "currentAttempt": 1
     },
     {
       "id": "F-088",

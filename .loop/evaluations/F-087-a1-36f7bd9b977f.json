@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "feature": "F-087",
+  "attempt": 1,
+  "attemptId": "F-087-a1",
+  "round": 1,
+  "sha": "36f7bd9b977f1cc925be7d84ab6b2ad06650f730",
+  "base": "8ad5450b0d39a1bbd781f4495932d17a526a4435",
+  "contractHash": "dcdd8a912c67ce07630a956ac036fc552acbd980a5617e891ac7e4a0087bf8a2",
+  "changedFiles": "M\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/internal/app/session_test.go\nM\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/session.go\nM\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nA\tapps/desktop-mygo/internal/shell/sidebar.go\nA\tapps/desktop-mygo/internal/shell/sidebar_test.go",
+  "createdAt": "2027-01-01T08:36:16.615Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -q 'sidebar-footer' apps/desktop-mygo/internal/shell/*.go",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-087-a1-36f7bd9b977f.log"
+}
