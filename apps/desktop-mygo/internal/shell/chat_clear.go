@@ -218,6 +218,9 @@ func (sh *Shell) finishClearChat(seq int, agentId, topicId string, err error) {
 	if sh.chatClearErr != nil {
 		sh.chatClearErr.Set("")
 	}
+	if topicId != "" {
+		sh.refreshRecents()
+	}
 	if sh.chatOpen == nil || !sh.chatOpen.Peek() || sh.chatAgentId != agentId || sh.hist == nil {
 		return
 	}

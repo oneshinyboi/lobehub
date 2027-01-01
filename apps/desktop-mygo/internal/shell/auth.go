@@ -99,9 +99,9 @@ func (sh *Shell) applyAuth(st auth.State) {
 	}
 	// Signing out clears the open chat, every agent's model override, the
 	// chats' composer uploads (in memory only), every agent's tabs, the
-	// Home prompt and its chosen agent, the sidebar's starred and recent
-	// agents and the Agents directory's search text: no chat, tab, group or
-	// search while signed out.
+	// Home prompt and its chosen agent, the sidebar's starred agents and
+	// Recents group state and the Agents directory's search text: no chat,
+	// tab, group or search while signed out.
 	// Signing in on the Docs surface (or the Docs lists still unloaded)
 	// reads its lists; signing out clears them below.
 	if st.Phase == auth.SignedIn {

@@ -360,6 +360,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.initChatPlusMenu()
 	sh.initChatVault()
 	sh.initChatControlBar()
+	sh.initRecents(svc)
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is
@@ -398,7 +399,6 @@ func (sh *Shell) openAgentChat(a agents.Agent) bool {
 	sh.chatAgentId = a.Id
 	sh.chatAgentTitle = session.AgentTitle(a)
 	sh.chatAgentInfo = a
-	sh.recordRecent(a.Id)
 	sh.chatTitle.Set(sh.chatAgentTitle)
 	sh.chatMessages.Set(nil)
 	sh.chatHistoryMsgs = nil

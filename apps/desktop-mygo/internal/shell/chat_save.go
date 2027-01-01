@@ -194,6 +194,7 @@ func (a *chatSaveAttempt) saveUser() string {
 			if a.sh.hist != nil {
 				a.sh.hist.LoadTopics(a.agentId)
 			}
+			a.sh.refreshRecents()
 		})
 	}
 	if a.newUser || a.needTopic {

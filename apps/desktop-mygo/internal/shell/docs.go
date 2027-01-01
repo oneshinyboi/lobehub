@@ -559,15 +559,17 @@ func findKnowledgeBase(list []knowledgebases.KnowledgeBaseListItem, id string) (
 }
 
 // docsDocumentByID returns the loaded document (in My docs or Shared docs)
-// with id.
+// with id. It reads the lists through Get so the Docs page heading's binding
+// follows them as they load: opening a page from the sidebar's Recents group
+// lands on the page before the Docs lists answered.
 func (sh *Shell) docsDocumentByID(id string) (documents.DocumentSummary, bool) {
 	if sh.docsMyDocs != nil {
-		if doc, ok := findDocument(sh.docsMyDocs.Peek(), id); ok {
+		if doc, ok := findDocument(sh.docsMyDocs.Get(), id); ok {
 			return doc, true
 		}
 	}
 	if sh.docsSharedDocs != nil {
-		if doc, ok := findDocument(sh.docsSharedDocs.Peek(), id); ok {
+		if doc, ok := findDocument(sh.docsSharedDocs.Get(), id); ok {
 			return doc, true
 		}
 	}

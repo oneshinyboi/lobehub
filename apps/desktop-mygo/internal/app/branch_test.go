@@ -101,17 +101,21 @@ func TestAppChatBranchesConversationFromMessage(t *testing.T) {
 	tt.ClickAt(bs[1].Bounds.Center())
 	eventually(t, tt, "the forked conversation opened", func() bool {
 		reqs := stub.TRPCRequests()
-		return len(reqs) == 5 && len(branchButtons(tt)) == 2 &&
+		return len(reqs) == 6 && len(branchButtons(tt)) == 2 &&
 			tt.HasExactText("Old question") && tt.HasText("Old answer") && !tt.HasText("Later answer")
 	})
-	procedures := make([]string, 0, 5)
+	procedures := make([]string, 0, 6)
 	for _, req := range stub.TRPCRequests() {
 		procedures = append(procedures, req.Procedure)
 		if req.Authorization != "Bearer "+sessiontest.AccessToken {
 			t.Errorf("%s Authorization = %q, want Bearer %s", req.Procedure, req.Authorization, sessiontest.AccessToken)
 		}
+		if req.OidcAuth != sessiontest.AccessToken {
+			t.Errorf("%s Oidc-Auth = %q, want %s", req.Procedure, req.OidcAuth, sessiontest.AccessToken)
+		}
 	}
 	want := []string{
+		"recent.getAll",
 		"topic.getTopics",
 		"message.getMessages",
 		"topic.forkTopic",
@@ -122,12 +126,12 @@ func TestAppChatBranchesConversationFromMessage(t *testing.T) {
 		t.Errorf("procedures = %q, want %q", procedures, want)
 	}
 	var forkInput map[string]any
-	_ = json.Unmarshal(stub.TRPCRequests()[2].Input, &forkInput)
+	_ = json.Unmarshal(stub.TRPCRequests()[3].Input, &forkInput)
 	if forkInput["id"] != "t-1" || forkInput["messageId"] != "m-2" || len(forkInput) != 2 {
 		t.Errorf("topic.forkTopic input = %v, want {id: t-1, messageId: m-2}", forkInput)
 	}
 	var loadInput map[string]any
-	_ = json.Unmarshal(stub.TRPCRequests()[4].Input, &loadInput)
+	_ = json.Unmarshal(stub.TRPCRequests()[5].Input, &loadInput)
 	if loadInput["topicId"] != "t-fork-1" || loadInput["agentId"] != "agt-1" {
 		t.Errorf("fork message load input = %v, want {topicId: t-fork-1, agentId: agt-1}", loadInput)
 	}

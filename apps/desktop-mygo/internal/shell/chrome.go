@@ -210,6 +210,7 @@ func adjacentZoom(cur, direction int) int {
 // views with no server data nothing is requested. The conversation's Browser
 // tab reloads its page with its own Reload control.
 func (sh *Shell) reloadView() {
+	sh.refreshRecents()
 	switch sh.selected.Peek() {
 	case "agents":
 		if sh.chatOpen != nil && sh.chatOpen.Peek() {

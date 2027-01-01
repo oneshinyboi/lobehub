@@ -161,8 +161,11 @@ type TRPCRequest struct {
 	Procedure     string
 	Query         string
 	Authorization string
-	Input         json.RawMessage
-	Body          []byte
+	// OidcAuth is the Oidc-Auth header the request carried: the token the
+	// server's lambda tRPC authenticates OIDC from.
+	OidcAuth string
+	Input    json.RawMessage
+	Body     []byte
 }
 
 // Server is the LobeHub server of a test.
@@ -287,6 +290,10 @@ type Server struct {
 
 	// search holds the topic.searchTopics query's controls, in search.go.
 	search *searchControls
+
+	// recents holds the recent.getAll query's, the document mutations' and
+	// topic.hasTopicFiles' rows and controls, in recents.go.
+	recents *recentsControls
 
 	// creds holds the market.creds.listForContext query's controls, in
 	// creds.go.

@@ -231,6 +231,9 @@ func (s *Server) serveUpdateTopic(w http.ResponseWriter, input json.RawMessage) 
 			s.topics[agentId] = favoritesFirst(topics)
 		}
 	}
+	if in.Value.Title != nil {
+		s.updateRecentTopicTitleLocked(in.Id, *in.Value.Title)
+	}
 	s.mu.Unlock()
 	if !found {
 		writeSuperJSONResult(w, []any{}, nil)
@@ -290,6 +293,7 @@ func (s *Server) serveRemoveTopic(w http.ResponseWriter, input json.RawMessage) 
 		}
 		s.topics[agentId] = kept
 	}
+	s.removeRecentTopicLocked(in.Id)
 	s.mu.Unlock()
 	writeSuperJSONUndefined(w)
 }

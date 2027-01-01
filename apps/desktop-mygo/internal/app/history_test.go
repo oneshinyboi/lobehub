@@ -71,15 +71,21 @@ func TestAppChatShowsConversationsAndMessages(t *testing.T) {
 		t.Errorf("a read-only note shown in the selected conversation; texts %q", tt.Texts())
 	}
 	reqs := stub.TRPCRequests()
-	if len(reqs) != 2 {
-		t.Fatalf("tRPC requests = %d, want topic.getTopics then message.getMessages", len(reqs))
+	wantProcedures := []string{"recent.getAll", "topic.getTopics", "message.getMessages"}
+	if len(reqs) != len(wantProcedures) {
+		t.Fatalf("tRPC requests = %d, want %v", len(reqs), wantProcedures)
 	}
-	if reqs[0].Procedure != "topic.getTopics" || reqs[1].Procedure != "message.getMessages" {
-		t.Errorf("procedures = %q, %q, want topic.getTopics, message.getMessages", reqs[0].Procedure, reqs[1].Procedure)
+	for i, want := range wantProcedures {
+		if reqs[i].Procedure != want {
+			t.Errorf("procedure %d = %q, want %q", i, reqs[i].Procedure, want)
+		}
 	}
 	for _, req := range reqs {
 		if req.Authorization != "Bearer "+sessiontest.AccessToken {
 			t.Errorf("%s Authorization = %q, want Bearer %s", req.Procedure, req.Authorization, sessiontest.AccessToken)
+		}
+		if req.OidcAuth != sessiontest.AccessToken {
+			t.Errorf("%s Oidc-Auth = %q, want %s", req.Procedure, req.OidcAuth, sessiontest.AccessToken)
 		}
 	}
 	if u := tt.Untracked(); len(u) > 0 {

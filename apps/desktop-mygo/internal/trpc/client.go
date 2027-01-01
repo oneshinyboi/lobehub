@@ -68,10 +68,12 @@ func WithHeader(key, value string) ClientOption {
 	}
 }
 
-// WithTokenSource makes every call send Authorization: Bearer <access token>
-// from source, with one token refresh and a retry on a 401 answer. The token
-// is read through source for each call, so a refreshed token is used by the
-// retry and by later calls.
+// WithTokenSource makes every call send the access token from source in the
+// Oidc-Auth header — the header the server's lambda tRPC reads the OIDC token
+// from (LOBE_CHAT_OIDC_AUTH_HEADER) — and as Authorization: Bearer, with one
+// token refresh and a retry on a 401 answer. The token is read through source
+// for each call, so a refreshed token is used by the retry and by later
+// calls.
 func WithTokenSource(source TokenSource) ClientOption {
 	return func(c *Client) {
 		if source != nil {
@@ -99,9 +101,10 @@ func WithLambdaPath(lambdaPath string) ClientOption {
 // (time.Time for Dates, Undefined for undefined). A tRPC error envelope is
 // returned as *Error.
 //
-// When the client has a token source, each call sends Authorization: Bearer
-// <access token>; a 401 answer refreshes the token once through the source and
-// retries the call with the refreshed token.
+// When the client has a token source, each call sends Oidc-Auth: <access
+// token> (what the server's lambda context authenticates OIDC from) and
+// Authorization: Bearer <access token>; a 401 answer refreshes the token once
+// through the source and retries the call with the refreshed token.
 func (c *Client) Call(ctx context.Context, procedure string, input any) (any, error) {
 	definition, ok := LookupProcedure(procedure)
 	if !ok {
@@ -172,6 +175,7 @@ func (c *Client) call(ctx context.Context, method, procedure string, input any) 
 			return nil, err
 		}
 		if token != "" {
+			request.Header.Set("Oidc-Auth", token)
 			request.Header.Set("Authorization", "Bearer "+token)
 		}
 	}

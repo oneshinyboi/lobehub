@@ -686,6 +686,7 @@ func (sh *Shell) finishRenameTopic(id, title string, err error) {
 		t.Title = title
 		return t
 	})
+	sh.refreshRecents()
 }
 
 // startDeleteTopic switches the conversation's row to its delete confirmation
@@ -764,6 +765,7 @@ func (sh *Shell) finishDeleteTopic(id string, err error) {
 	sh.removeTopicSearchRow(id)
 	sh.removeDraft(draftKey(sh.chatAgentId, id))
 	sh.dropDeletedTopicTab(id)
+	sh.refreshRecents()
 }
 
 // topicsMoreButton is the conversations column's Show more button under the

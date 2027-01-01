@@ -205,7 +205,8 @@ Settings — and the selected section stays highlighted; clicking a row switches
 to that section.
 
 Under the sections, while signed in, the **Favorites / Agents / Recents** area
-lists the workspace's agents from the loaded agent list:
+lists the workspace's agents under Favorites and Agents, and the account's
+recent chats and pages under Recents:
 
 - **Favorites** lists the agents the user starred (the star toggle at each
   agent row's end); like LobeHub, the group is hidden while nothing is
@@ -214,13 +215,30 @@ lists the workspace's agents from the loaded agent list:
   list loads and "No agents yet" for an empty list. A row opens the agent's
   chat (switching to the Agents section); its star adds the agent to or
   removes it from Favorites.
-- **Recents** lists the agents whose chat was opened most recently, newest
-  first (at most 10); like LobeHub, the group is hidden while empty.
+- **Recents** is LobeHub's sidebar Recents for the account, from
+  `recent.getAll` with `{limit: pageSize + 1, types: "sidebar"}`: the newest
+  chats (topics) and pages (documents), newest first, each with its type's
+  icon (MessageCircleText for a chat, FileText for a page) and title — a chat
+  row's icon tooltip names its agent. A chat row opens its conversation in
+  the Agents section; a page row opens its Docs page in the Library section.
+  Hovering a row reveals its `⋯` button and a right-click gives the same
+  menu: Rename (a dialog saving `topic.updateTopic` / `document.updateDocument`)
+  and Delete (a topic's confirmation asks `topic.hasTopicFiles` and shows
+  "Also delete images and files uploaded in this topic" when it has files,
+  deleting through `topic.removeTopic`; a page deletes through
+  `document.deleteDocument`). Past the page size (default 10; the header's
+  `Show` menu picks 5, 10, 15 or 20 items) the `More` row opens the All
+  Recents drawer — a 280 DIP side panel below the title bar beside the
+  sidebar with a `Search recent...` field filtering the account's 50 newest
+  rows and `No search results found` when nothing matches. The section shows
+  three skeleton rows while it loads, `Failed to load` with Retry when the
+  load fails, collapses from its heading, hides while the account has no
+  recent rows, and clears on sign-out.
 
-Choosing an agent in any of the groups opens its chat as the Agents
-directory's cards do, and the area follows the workspace and agents load
-(Reload or Retry reloads the rows; signing out clears the starred and recent
-agents).
+Choosing an agent in Favorites or Agents opens its chat as the Agents
+directory's cards do; the area follows the workspace and agents load (Reload
+or Retry reloads the rows; signing out clears the starred agents and the
+Recents rows).
 
 The **footer** at the bottom of the sidebar carries the **Help** (`?`) and
 **Settings** (gear) entries. Help opens the account menu — **Settings** and

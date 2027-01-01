@@ -20,6 +20,7 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/chat"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/recent"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 )
 
@@ -203,14 +204,55 @@ type Shell struct {
 
 	// workspaceMenuOpen and helpMenuOpen are whether the sidebar's workspace
 	// menu and the footer's account menu show. sidebarFavorites is the ids of
-	// the agents the user starred (the Favorites group) and sidebarRecents
-	// the ids of the agents whose chat was opened most recently, newest first
-	// (the Recents group); both are kept in memory for the signed-in session,
-	// cleared when signing out.
+	// the agents the user starred (the Favorites group), kept in memory for
+	// the signed-in session and cleared when signing out.
 	workspaceMenuOpen *ui.Signal[bool]
 	helpMenuOpen      *ui.Signal[bool]
 	sidebarFavorites  *ui.Signal[[]string]
-	sidebarRecents    *ui.Signal[[]string]
+
+	// recents is the manager of the sidebar's Recents group and the All
+	// recents drawer — the account's recent chats and pages from the server
+	// — and the signals below mirror its state: recentsItems, recentsStatus,
+	// recentsError, recentsValidating and recentsPageSize for the sidebar's
+	// list, recentsAllItems, recentsAllStatus, recentsAllError and
+	// recentsAllValidating for the drawer's 50-row list. recentsCollapsed is
+	// whether the Recents section is collapsed, recentsHoverRow the row key
+	// under the pointer (a row shows its action button while hovered, as
+	// LobeHub does) and recentsHoverHeader whether the section header is
+	// hovered (its ⋯ menu button shows then). recentsDrawerOpen and
+	// recentsDrawerQuery are the All
+	// recents drawer's state; recentsRename* the Rename dialog's and
+	// recentsDelete* the Delete confirmation's. recentsDeleteSeq drops a
+	// topic file check a newer check or a sign-out superseded, and recentsCtx
+	// is the view's context the background answers post to.
+	recents                  *recent.Manager
+	recentsItems             *ui.Signal[[]recent.Item]
+	recentsStatus            *ui.Signal[recent.Status]
+	recentsError             *ui.Signal[string]
+	recentsValidating        *ui.Signal[bool]
+	recentsPageSize          *ui.Signal[int]
+	recentsCollapsed         *ui.Signal[bool]
+	recentsHoverRow          *ui.Signal[string]
+	recentsHoverHeader       *ui.Signal[bool]
+	recentsAllItems          *ui.Signal[[]recent.Item]
+	recentsAllStatus         *ui.Signal[recent.Status]
+	recentsAllError          *ui.Signal[string]
+	recentsAllValidating     *ui.Signal[bool]
+	recentsDrawerOpen        *ui.Signal[bool]
+	recentsDrawerQuery       *ui.Signal[string]
+	recentsRenameOpen        *ui.Signal[bool]
+	recentsRenameItem        recent.Item
+	recentsRenameDraft       *ui.Signal[string]
+	recentsRenameSaving      *ui.Signal[bool]
+	recentsRenameErr         *ui.Signal[string]
+	recentsDeleteOpen        *ui.Signal[bool]
+	recentsDeleteItem        recent.Item
+	recentsDeleteHasFiles    *ui.Signal[bool]
+	recentsDeleteRemoveFiles *ui.Signal[bool]
+	recentsDeleteSaving      *ui.Signal[bool]
+	recentsDeleteErr         *ui.Signal[string]
+	recentsDeleteSeq         int
+	recentsCtx               *ui.Context
 
 	// chatSvc sends messages for the open chat; nil leaves no chat.
 	chatSvc *chat.Service
@@ -583,11 +625,14 @@ func (sh *Shell) openExternalURL(u string) error {
 }
 
 // Close stops the shell's background work: a reply in flight is cancelled
-// and the conversation history loader is closed.
+// and the conversation history and recent-list loaders are closed.
 func (sh *Shell) Close() {
 	sh.cancelChatStream()
 	if sh.hist != nil {
 		sh.hist.Close()
+	}
+	if sh.recents != nil {
+		sh.recents.Close()
 	}
 }
 
@@ -616,6 +661,9 @@ func (sh *Shell) View() {
 	sh.bindSettings()
 	if sh.hist != nil {
 		sh.bindHistory()
+	}
+	if sh.recents != nil {
+		sh.bindRecents()
 	}
 	if sh.sess != nil {
 		sh.bindSession()
@@ -682,5 +730,7 @@ func (sh *Shell) View() {
 				})
 			})
 		})
+		sh.recentsOverlayView()
+		sh.recentsDialogs()
 	})
 }

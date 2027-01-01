@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/recent"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
@@ -49,6 +50,41 @@ func sidebarText(t *testing.T, tt *ui.Tester, name string) ui.Rect {
 func sidebarHasText(tt *ui.Tester, name string) bool {
 	for _, a := range tt.AccessAll() {
 		if a.Role == ui.RoleText && a.Name == name && a.Bounds.X < SidebarWidth {
+			return true
+		}
+	}
+	return false
+}
+
+// sidebarRecentsHeading returns the sidebar's Recents section heading: the
+// Recents section's collapse trigger button, named "Recents".
+func sidebarRecentsHeading(t *testing.T, tt *ui.Tester) ui.Rect {
+	t.Helper()
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == "Recents" && a.Bounds.X < SidebarWidth && a.Bounds.W > 0 {
+			return a.Bounds
+		}
+	}
+	t.Fatalf("no Recents section heading in the sidebar; access %+v", tt.AccessAll())
+	return ui.Rect{}
+}
+
+// sidebarShowsRecents reports whether the sidebar's Recents group is shown:
+// its heading (button or text) is in the sidebar.
+func sidebarShowsRecents(tt *ui.Tester) bool {
+	for _, a := range tt.AccessAll() {
+		if a.Name == "Recents" && a.Bounds.X < SidebarWidth && a.Bounds.W > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// sidebarHasButton reports whether the sidebar holds a button (or menu
+// button) named name.
+func sidebarHasButton(tt *ui.Tester, name string) bool {
+	for _, a := range tt.AccessAll() {
+		if (a.Role == ui.RoleButton || a.Role == ui.RoleMenuButton) && a.Name == name && a.Bounds.X < SidebarWidth && a.Bounds.W > 0 {
 			return true
 		}
 	}
@@ -329,7 +365,8 @@ func TestShellSidebarGroups(t *testing.T) {
 		t.Fatalf("click Agents: %v", err)
 	}
 	eventually(t, f.tt, "the agents to load", func() bool {
-		return f.tt.HasExactText("Writer") && f.tt.HasExactText("Researcher")
+		return f.tt.HasExactText("Writer") && f.tt.HasExactText("Researcher") &&
+			f.sh.recentsStatus.Peek() == recent.Ready
 	})
 	f.tt.Frame()
 
@@ -350,10 +387,11 @@ func TestShellSidebarGroups(t *testing.T) {
 
 	// Favorites and Recents hold nothing yet, so — as LobeHub hides its
 	// empty Favorites and Recents sections — they are not shown.
-	for _, hidden := range []string{"Favorites", "Recents"} {
-		if sidebarHasText(f.tt, hidden) {
-			t.Errorf("%s heading shown while the group is empty; texts %q", hidden, f.tt.Texts())
-		}
+	if sidebarShowsRecents(f.tt) {
+		t.Errorf("Recents heading shown while the group is empty; texts %q", f.tt.Texts())
+	}
+	if sidebarHasText(f.tt, "Favorites") {
+		t.Errorf("Favorites heading shown while the group is empty; texts %q", f.tt.Texts())
 	}
 
 	// The sidebar reloads with the workspace and agents load: Reload reads
@@ -382,7 +420,8 @@ func TestShellSidebarGroupsEmpty(t *testing.T) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 	})
 	eventually(t, f.tt, "the empty state", func() bool {
-		return f.tt.HasExactText("No agents yet") && f.tt.HasExactText("Acme")
+		return f.tt.HasExactText("No agents yet") && f.tt.HasExactText("Acme") &&
+			f.sh.recentsStatus.Peek() == recent.Ready
 	})
 	f.tt.Frame()
 	if !sidebarHasText(f.tt, "Agents") {
@@ -391,18 +430,17 @@ func TestShellSidebarGroupsEmpty(t *testing.T) {
 	if !sidebarHasText(f.tt, "No agents yet") {
 		t.Errorf("empty state No agents yet missing in the sidebar; texts %q", f.tt.Texts())
 	}
-	for _, hidden := range []string{"Favorites", "Recents"} {
-		if sidebarHasText(f.tt, hidden) {
-			t.Errorf("%s heading shown with no agents; texts %q", hidden, f.tt.Texts())
-		}
+	if sidebarShowsRecents(f.tt) {
+		t.Errorf("Recents heading shown with no agents; texts %q", f.tt.Texts())
+	}
+	if sidebarHasText(f.tt, "Favorites") {
+		t.Errorf("Favorites heading shown with no agents; texts %q", f.tt.Texts())
 	}
 }
 
-// TestShellSidebarAgentOpensChatAndRecents checks choosing an agent in the
-// sidebar opens its chat — from any section — and that the Recents group
-// lists the opened agents, newest first, as rows from the loaded agent list;
-// a Recents row opens its agent's chat too.
-func TestShellSidebarAgentOpensChatAndRecents(t *testing.T) {
+// TestShellSidebarAgentOpensChat checks choosing an agent in the sidebar
+// opens its chat — from any section — and switches to the Agents section.
+func TestShellSidebarAgentOpensChat(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(
@@ -430,76 +468,67 @@ func TestShellSidebarAgentOpensChatAndRecents(t *testing.T) {
 		t.Errorf("chat composer missing after choosing an agent in the sidebar; texts %q", f.tt.Texts())
 	}
 
-	// The Recents group lists the opened agent, below the Agents group.
-	recents := sidebarText(t, f.tt, "Recents")
-	if recents.Y <= sidebarText(t, f.tt, "Agents").Y {
-		t.Errorf("Recents heading at y=%.1f is not below the Agents heading", recents.Y)
-	}
-	if rows := sidebarGroupRows(f.tt, "Researcher", recents, nil); len(rows) == 0 {
-		t.Errorf("Researcher not listed under Recents; access %+v", f.tt.AccessAll())
-	}
-
-	// A second agent: Writer's chat opens and Recents lists it before
-	// Researcher, newest first.
+	// A second agent opens its chat too.
 	writer := sidebarAgentRow(t, f.tt, "Writer")
 	f.tt.ClickAt(writer.Bounds.Center())
 	eventually(t, f.tt, "Writer's chat opened from the sidebar", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Writer"
 	})
-	f.tt.Frame()
-	recents = sidebarText(t, f.tt, "Recents")
-	writerRows := sidebarGroupRows(f.tt, "Writer", recents, nil)
-	researcherRows := sidebarGroupRows(f.tt, "Researcher", recents, nil)
-	if len(writerRows) != 1 || len(researcherRows) != 1 {
-		t.Fatalf("Recents rows: Writer %d, Researcher %d, want one each; access %+v", len(writerRows), len(researcherRows), f.tt.AccessAll())
-	}
-	if writerRows[0].Bounds.Y >= researcherRows[0].Bounds.Y {
-		t.Errorf("Recents order: Writer at y=%.1f, Researcher at y=%.1f, want Writer first (newest)", writerRows[0].Bounds.Y, researcherRows[0].Bounds.Y)
-	}
-
-	// Choosing the agent again from its Recents row switches the chat back.
-	f.tt.ClickAt(researcherRows[0].Bounds.Center())
-	eventually(t, f.tt, "Researcher's chat opened from its Recents row", func() bool {
-		hs := headings(f.tt)
-		return len(hs) == 1 && hs[0] == "Researcher"
-	})
-	if got := selectedItems(f.tt); len(got) != 1 || got[0] != "Agents" {
-		t.Errorf("selected section after choosing a Recents row = %q, want [Agents]", got)
-	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
-// TestShellSidebarRecentsFollowLoadedAgents checks the Recents group lists
-// only agents the loaded agent list still carries: when a reload drops an
-// agent, its Recents row leaves with it.
-func TestShellSidebarRecentsFollowLoadedAgents(t *testing.T) {
+// TestShellSidebarRecentsFollowServerList checks the Recents group lists the
+// account's recent chats and pages from recent.getAll — not the agents that
+// were opened — and follows the server list on Reload: rows the server adds
+// appear, rows it drops leave, and an empty list hides the whole group.
+func TestShellSidebarRecentsFollowServerList(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(
 			chatAgent("agt-a", "Researcher", "openai", "gpt-4o", ""),
 			chatAgent("agt-b", "Writer", "openai", "gpt-4o", ""),
 		)
+		s.SetRecents(
+			sessiontest.RecentItem{Id: "tpc-1", Type: "topic", Title: "Planning chat", AgentId: "agt-a"},
+		)
 	})
-	eventually(t, f.tt, "the agents to load", func() bool { return f.tt.HasExactText("Researcher") })
+	eventually(t, f.tt, "the first recent row", func() bool { return sidebarHasButton(f.tt, "Planning chat") })
+	f.tt.Frame()
+
+	// Opening an agent's chat does not add the agent to Recents: the group
+	// lists the server's topics and pages.
 	f.tt.ClickAt(sidebarAgentRow(t, f.tt, "Writer").Bounds.Center())
 	eventually(t, f.tt, "Writer's chat", func() bool { return headingName(f.tt) == "Writer" })
-	if err := f.tt.Click("Back to agents"); err != nil {
-		t.Fatalf("click Back to agents: %v", err)
+	recents := sidebarRecentsHeading(t, f.tt)
+	for _, name := range []string{"Writer", "Researcher"} {
+		if rows := sidebarGroupRows(f.tt, name, recents, nil); len(rows) != 0 {
+			t.Errorf("agent %q listed under Recents: %+v", name, rows)
+		}
 	}
-	f.tt.Frame()
-	if rows := sidebarGroupRows(f.tt, "Writer", sidebarText(t, f.tt, "Recents"), nil); len(rows) != 1 {
-		t.Fatalf("Writer not in Recents before the reload; access %+v", f.tt.AccessAll())
+	if rows := sidebarGroupRows(f.tt, "Planning chat", recents, nil); len(rows) != 1 {
+		t.Errorf("Planning chat rows under Recents = %d, want 1", len(rows))
 	}
 
-	// The reloaded list no longer holds Writer: its Recents row goes, so the
-	// empty Recents group hides.
-	f.stub.SetAgents(chatAgent("agt-a", "Researcher", "openai", "gpt-4o", ""))
+	// The server answers a new list: Reload shows the new row and drops the
+	// old one.
+	f.stub.SetRecents(
+		sessiontest.RecentItem{Id: "tpc-2", Type: "topic", Title: "Second chat", AgentId: "agt-b"},
+		sessiontest.RecentItem{Id: "doc-1", Type: "document", Title: "Design notes"},
+	)
 	clickChromeButton(t, f.tt, "Reload")
-	eventually(t, f.tt, "Writer gone from the sidebar", func() bool {
-		return len(findSidebarButtons(f.tt, "Writer")) == 0 && !sidebarHasText(f.tt, "Recents")
+	eventually(t, f.tt, "the reloaded recents", func() bool {
+		return sidebarHasButton(f.tt, "Second chat") && sidebarHasButton(f.tt, "Design notes") &&
+			!sidebarHasButton(f.tt, "Planning chat")
+	})
+
+	// An empty list hides the whole group, heading included.
+	f.stub.SetRecents()
+	clickChromeButton(t, f.tt, "Reload")
+	eventually(t, f.tt, "the empty Recents group hidden", func() bool {
+		return !sidebarShowsRecents(f.tt) && !sidebarHasButton(f.tt, "Second chat")
 	})
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -571,13 +600,16 @@ func TestShellSidebarFavorites(t *testing.T) {
 }
 
 // TestShellSidebarSignOutClearsGroups checks signing out through the
-// Settings section (as before) clears the sidebar's Favorites and Recents
-// groups and its agent rows, and signing in again loads the Agents group
-// afresh with no starred or recent agents.
+// Settings section (as before) clears the sidebar's Favorites group, its
+// Recents rows and its agent rows, and signing in again loads the Agents
+// group and the account's Recents afresh with no starred agents.
 func TestShellSidebarSignOutClearsGroups(t *testing.T) {
 	f := newSignInFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(chatAgent("agt-a", "Researcher", "openai", "gpt-4o", ""))
+		s.SetRecents(
+			sessiontest.RecentItem{Id: "tpc-1", Type: "topic", Title: "Planning chat", AgentId: "agt-a"},
+		)
 	})
 	if err := f.tt.Click("Settings"); err != nil {
 		t.Fatalf("click Settings: %v", err)
@@ -589,15 +621,17 @@ func TestShellSidebarSignOutClearsGroups(t *testing.T) {
 	if err := f.tt.Click("Agents"); err != nil {
 		t.Fatalf("click Agents: %v", err)
 	}
-	eventually(t, f.tt, "the agents after sign-in", func() bool { return f.tt.HasExactText("Researcher") })
+	eventually(t, f.tt, "the agents and recents after sign-in", func() bool {
+		return f.tt.HasExactText("Researcher") && sidebarHasButton(f.tt, "Planning chat")
+	})
 	f.tt.Frame()
 
-	// Star and open Researcher: Favorites and Recents both list it.
+	// Star Researcher: Favorites lists it while Recents lists the server's
+	// recent rows.
 	toggle := sidebarRowToggle(t, f.tt, "Researcher")
 	f.tt.ClickAt(toggle.Bounds.Center())
-	f.tt.ClickAt(sidebarAgentRow(t, f.tt, "Researcher").Bounds.Center())
-	eventually(t, f.tt, "Recents after opening Researcher", func() bool {
-		return sidebarHasText(f.tt, "Favorites") && sidebarHasText(f.tt, "Recents")
+	eventually(t, f.tt, "Favorites and Recents", func() bool {
+		return sidebarHasText(f.tt, "Favorites") && sidebarShowsRecents(f.tt)
 	})
 
 	// Sign out through the Settings section, as before.
@@ -611,20 +645,24 @@ func TestShellSidebarSignOutClearsGroups(t *testing.T) {
 		_, ok := f.tt.Find("Sign in")
 		return ok && !f.tt.HasText("Signed in to ")
 	})
-	for _, gone := range []string{"Favorites", "Agents", "Recents"} {
+	for _, gone := range []string{"Favorites", "Agents"} {
 		if sidebarHasText(f.tt, gone) {
 			t.Errorf("%s group still shown in the sidebar after signing out; texts %q", gone, f.tt.Texts())
 		}
 	}
+	if sidebarShowsRecents(f.tt) {
+		t.Errorf("Recents group still shown in the sidebar after signing out; texts %q", f.tt.Texts())
+	}
 	if len(findSidebarButtons(f.tt, "Researcher")) != 0 {
 		t.Errorf("agent row kept in the sidebar after signing out")
 	}
-	if len(f.sh.sidebarFavorites.Peek()) != 0 || len(f.sh.sidebarRecents.Peek()) != 0 {
-		t.Errorf("sidebar state after signing out: favorites %q, recents %q, want empty", f.sh.sidebarFavorites.Peek(), f.sh.sidebarRecents.Peek())
+	if len(f.sh.sidebarFavorites.Peek()) != 0 || len(f.sh.recentsItems.Peek()) != 0 || f.sh.recentsStatus.Peek() != recent.Idle {
+		t.Errorf("sidebar state after signing out: favorites %q, recents %q (%q), want empty",
+			f.sh.sidebarFavorites.Peek(), f.sh.recentsItems.Peek(), f.sh.recentsStatus.Peek())
 	}
 
-	// Signing in again lists the Agents group with no starred or recent
-	// agents.
+	// Signing in again loads the Agents group and the account's Recents with
+	// no starred agents.
 	if err := f.tt.Click("Sign in"); err != nil {
 		t.Fatalf("click Sign in again: %v", err)
 	}
@@ -632,15 +670,15 @@ func TestShellSidebarSignOutClearsGroups(t *testing.T) {
 	if err := f.tt.Click("Agents"); err != nil {
 		t.Fatalf("click Agents again: %v", err)
 	}
-	eventually(t, f.tt, "the agents again", func() bool { return f.tt.HasExactText("Researcher") })
+	eventually(t, f.tt, "the agents and recents again", func() bool {
+		return f.tt.HasExactText("Researcher") && sidebarHasButton(f.tt, "Planning chat")
+	})
 	f.tt.Frame()
 	if sidebarAgentRow(t, f.tt, "Researcher").Bounds.W == 0 {
 		t.Errorf("Researcher row missing from the Agents group after signing in again")
 	}
-	for _, hidden := range []string{"Favorites", "Recents"} {
-		if sidebarHasText(f.tt, hidden) {
-			t.Errorf("%s heading shown after signing in again; texts %q", hidden, f.tt.Texts())
-		}
+	if sidebarHasText(f.tt, "Favorites") {
+		t.Errorf("Favorites heading shown after signing in again; texts %q", f.tt.Texts())
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -732,7 +770,7 @@ func TestShellSidebarFooter(t *testing.T) {
 		_, ok := f.tt.Find("Sign in")
 		return ok && !f.tt.HasText("Signed in to ")
 	})
-	if sidebarHasText(f.tt, "Recents") || sidebarHasText(f.tt, "Favorites") {
+	if sidebarShowsRecents(f.tt) || sidebarHasText(f.tt, "Favorites") {
 		t.Errorf("sidebar groups kept after signing out; texts %q", f.tt.Texts())
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
@@ -751,10 +789,13 @@ func TestShellSidebarFooterSignedOut(t *testing.T) {
 		t.Errorf("Help entry at y=%.1f is not at the bottom of the sidebar", help.Bounds.Y)
 	}
 	// No sidebar groups while signed out.
-	for _, hidden := range []string{"Favorites", "Agents", "Recents"} {
+	for _, hidden := range []string{"Favorites", "Agents"} {
 		if sidebarHasText(f.tt, hidden) {
 			t.Errorf("%s group heading shown while signed out; texts %q", hidden, f.tt.Texts())
 		}
+	}
+	if sidebarShowsRecents(f.tt) {
+		t.Errorf("Recents group heading shown while signed out; texts %q", f.tt.Texts())
 	}
 	if err := f.tt.Click("Help"); err != nil {
 		t.Fatalf("click Help: %v", err)

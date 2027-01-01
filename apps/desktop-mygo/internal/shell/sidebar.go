@@ -18,10 +18,6 @@ import (
 // section list.
 const sidebarFooterKey = "sidebar-footer"
 
-// recentLimit is the most agents the sidebar's Recents group lists, as
-// LobeHub's default recent page size.
-const recentLimit = 10
-
 // The sidebar groups' headings, as LobeHub's sidebar names its Favorites,
 // Agents and Recents sections.
 const (
@@ -175,26 +171,23 @@ var (
 	)
 )
 
-// initSidebar sets up the sidebar's own state: whether its two menus show,
-// the ids of the starred agents (the Favorites group) and the recently
-// opened agents (the Recents group). It runs once, from the shell's
-// constructors.
+// initSidebar sets up the sidebar's own state: whether its two menus show
+// and the ids of the starred agents (the Favorites group). It runs once,
+// from the shell's constructors.
 func (sh *Shell) initSidebar() {
 	sh.workspaceMenuOpen = ui.NewSignal(false)
 	sh.helpMenuOpen = ui.NewSignal(false)
 	sh.sidebarFavorites = ui.NewSignalFunc[[]string](nil, slices.Equal)
-	sh.sidebarRecents = ui.NewSignalFunc[[]string](nil, slices.Equal)
 }
 
-// resetSidebarState clears the sidebar's in-memory state — the starred and
-// recently opened agents and the open menu — as signing out does.
+// resetSidebarState clears the sidebar's in-memory state — the starred
+// agents, the open menu and the Recents group's view state — as signing out
+// does.
 func (sh *Shell) resetSidebarState() {
 	if sh.sidebarFavorites != nil {
 		sh.sidebarFavorites.Set(nil)
 	}
-	if sh.sidebarRecents != nil {
-		sh.sidebarRecents.Set(nil)
-	}
+	sh.resetRecentsState()
 	sh.closeSidebarMenus()
 }
 
@@ -289,12 +282,13 @@ func (sh *Shell) openSidebarAgent(a agents.Agent) {
 }
 
 // sidebarGroups is the Favorites / Agents / Recents area under the sections,
-// while signed in: the workspace's agents from the loaded agent list, grouped
-// as LobeHub's sidebar groups them. The Favorites group lists the starred
-// agents and the Recents group the recently opened ones — each hidden while
-// it holds no agent, as LobeHub hides its empty Favorites and Recents
-// sections — and the Agents group lists every loaded agent, a skeleton while
-// the list loads and "No agents yet" for an empty list.
+// while signed in: the workspace's agents from the loaded agent list under
+// Favorites and Agents, as LobeHub's sidebar groups them, and the account's
+// recent chats and pages under Recents (sidebarRecentsGroup). The Favorites
+// group lists the starred agents and stays hidden while it holds none, as
+// LobeHub hides its empty Favorites section, and the Agents group lists every
+// loaded agent, a skeleton while the list loads and "No agents yet" for an
+// empty list.
 func (sh *Shell) sidebarGroups() {
 	if sh.sess == nil || sh.phase == nil || sh.agentList == nil || sh.sessionStatus == nil {
 		return
@@ -323,14 +317,7 @@ func (sh *Shell) sidebarGroups() {
 					})
 				})
 			})
-			ui.Show(func() bool { return len(sh.recentAgents()) > 0 }, func() {
-				ui.Text(recentsHeading).Style(sidebarGroupTitle)
-				ui.Column().Style(sidebarGroupList).Children(func() {
-					ui.For(func() []agents.Agent { return sh.recentAgents() }, agentID, func(a agents.Agent) {
-						sh.sidebarRecentRow(a)
-					})
-				})
-			})
+			sh.sidebarRecentsGroup()
 		})
 	})
 }
@@ -390,18 +377,6 @@ func (sh *Shell) sidebarFavoriteButton(a agents.Agent) {
 			}
 			return s.Palette.TextMuted
 		}))
-	})
-}
-
-// sidebarRecentRow is one agent of the Recents group: its avatar and title,
-// opening the agent's chat.
-func (sh *Shell) sidebarRecentRow(a agents.Agent) {
-	title := session.AgentTitle(a)
-	open := ui.ButtonBase().Key("sidebar-recent-open-" + a.Id).Label(title).Style(sidebarRowButton)
-	open.OnClick(func() { sh.openSidebarAgent(a) })
-	open.Children(func() {
-		sidebarAvatar(title, 22, false)
-		ui.Text(title).Style(sidebarRowLabel)
 	})
 }
 
@@ -589,24 +564,6 @@ func (sh *Shell) toggleFavorite(id string) {
 	sh.sidebarFavorites.Set(next)
 }
 
-// recordRecent puts the agent id at the front of the Recents group, dropping
-// the oldest past recentLimit: opening an agent's chat records it.
-func (sh *Shell) recordRecent(id string) {
-	if sh.sidebarRecents == nil || id == "" {
-		return
-	}
-	cur := sh.sidebarRecents.Peek()
-	next := make([]string, 0, min(len(cur)+1, recentLimit))
-	next = append(next, id)
-	for _, v := range cur {
-		if v == id || len(next) >= recentLimit {
-			continue
-		}
-		next = append(next, v)
-	}
-	sh.sidebarRecents.Set(next)
-}
-
 // favoriteAgents returns, for a binding, the loaded agents the user starred,
 // in the order they were starred: the Favorites group's rows.
 func (sh *Shell) favoriteAgents() []agents.Agent {
@@ -614,15 +571,6 @@ func (sh *Shell) favoriteAgents() []agents.Agent {
 		return nil
 	}
 	return agentsByID(sh.agentList.Get(), sh.sidebarFavorites.Get())
-}
-
-// recentAgents returns, for a binding, the loaded agents whose chat was
-// opened most recently, newest first: the Recents group's rows.
-func (sh *Shell) recentAgents() []agents.Agent {
-	if sh.agentList == nil || sh.sidebarRecents == nil {
-		return nil
-	}
-	return agentsByID(sh.agentList.Get(), sh.sidebarRecents.Get())
 }
 
 // agentsByID returns the agents of list named by ids, in the order of ids,

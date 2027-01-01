@@ -11,7 +11,9 @@ import (
 // conversations (topic.getTopics), a keyword search of them
 // (topic.searchTopics), a topic's messages (message.getMessages), the saved
 // credentials the composer's Vault submenu lists
-// (market.creds.listForContext), and the topic mutations — renaming
+// (market.creds.listForContext), the sidebar Recents' rows and row writes
+// (recent.getAll, topic.hasTopicFiles, document.updateDocument,
+// document.deleteDocument — recents.go), and the topic mutations — renaming
 // (topic.updateTopic), deleting (topic.removeTopic), model pinning
 // (topic.updateTopicModel), forking (topic.forkTopic) and the save, remove
 // and clear mutations (save.go, remove.go, clear.go, fork.go, topicmodel.go,
@@ -32,6 +34,7 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		Procedure:     procedure,
 		Query:         r.URL.RawQuery,
 		Authorization: r.Header.Get("Authorization"),
+		OidcAuth:      r.Header.Get("Oidc-Auth"),
 		Input:         append(json.RawMessage(nil), input...),
 		Body:          append([]byte(nil), body...),
 	})
@@ -64,6 +67,7 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 	s.applyEffortControls(procedure, &fail, &failMessage)
 	s.applySearchControls(procedure, input, &require, &fail, &failMessage, &gate)
 	s.applyCredsControls(procedure, &fail, &failMessage, &gate)
+	s.applyRecentsControls(procedure, input, &require, &fail, &failMessage, &gate)
 	s.mu.Unlock()
 	if gate != nil {
 		<-gate
@@ -73,12 +77,17 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		"topic.updateTopicModel", "topic.updateTopicMetadata", "topic.createTopic",
 		"message.createMessage", "message.removeMessage", "message.removeMessagesByAssistant",
 		"topic.forkTopic", "topic.searchTopics", "agent.updateAgentConfig",
-		"market.creds.listForContext", "user.getUserState", "user.updateInterests":
+		"market.creds.listForContext", "user.getUserState", "user.updateInterests",
+		"recent.getAll", "topic.hasTopicFiles", "document.updateDocument", "document.deleteDocument":
 	default:
 		writeTRPCError(w, http.StatusNotFound, "NOT_FOUND", "no procedure "+procedure, procedure)
 		return
 	}
-	if require != "" && r.Header.Get("Authorization") != "Bearer "+require {
+	// The server's lambda tRPC context authenticates OIDC from Oidc-Auth
+	// (LOBE_CHAT_OIDC_AUTH_HEADER), not from Authorization: a request without
+	// the token in that header is refused as unauthenticated, as the server's
+	// x-auth-failure no_token does.
+	if require != "" && r.Header.Get("Oidc-Auth") != require {
 		writeTRPCError(w, http.StatusUnauthorized, "UNAUTHORIZED", "the access token was refused", procedure)
 		return
 	}
@@ -122,6 +131,9 @@ func (s *Server) serveTRPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.serveSearch(w, procedure, input) {
+		return
+	}
+	if s.serveRecents(w, procedure, input) {
 		return
 	}
 	if procedure == "market.creds.listForContext" {
