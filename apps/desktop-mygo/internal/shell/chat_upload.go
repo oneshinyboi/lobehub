@@ -332,9 +332,11 @@ func (sh *Shell) toggleChatPlusMenu() {
 
 // chatPlusMenuItems builds the Plus menu's items: the attachments group — the
 // upload item, its FileUp icon and its "Upload file or image" label — then,
-// after a divider, the goal group. Choosing Upload file or image closes the
-// menu and opens the file picker; choosing Goal closes it and puts "/goal " at
-// the head of the message.
+// after a divider, the goal group, then after another divider the Formatting
+// tool switch. Choosing Upload file or image closes the menu and opens the
+// file picker; choosing Goal closes it and puts "/goal " at the head of the
+// message; toggling Formatting tool closes it and turns the formatting
+// toolbar on or off.
 func (sh *Shell) chatPlusMenuItems() {
 	item := ui.ButtonBase().
 		Key("chat-plus-upload").
@@ -346,6 +348,7 @@ func (sh *Shell) chatPlusMenuItems() {
 		ui.Text(uploadActionLabel)
 	})
 	sh.chatPlusGoalItem()
+	sh.chatPlusTypoItem()
 }
 
 // pickUploadFiles is the Plus menu's Upload file or image item: it closes

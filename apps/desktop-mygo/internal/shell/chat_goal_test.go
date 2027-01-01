@@ -23,7 +23,8 @@ func chooseGoal(t *testing.T, f *sessionFixture) {
 // TestShellChatPlusGoalMenuItem checks the Plus menu's goal group: closed
 // before the Plus button is clicked, then the Upload file or image item, a
 // divider and the Goal item in that order inside the menu — both items
-// enabled — and choosing Upload file or image still opens the file picker.
+// enabled — then, after the formatting toolbar's divider, the Formatting tool
+// switch row; and choosing Upload file or image still opens the file picker.
 func TestShellChatPlusGoalMenuItem(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openSavedTopic(t, f)
@@ -58,8 +59,19 @@ func TestShellChatPlusGoalMenuItem(t *testing.T) {
 		t.Errorf("menu items parents = %d (upload), %d (goal), want the popup %d",
 			upload.ParentID, goal.ParentID, popup.ID)
 	}
+	typo, ok := f.tt.AccessByRole(ui.RoleSwitch, typoActionLabel)
+	if !ok {
+		t.Fatalf("Formatting tool row %q missing; texts %q", typoActionLabel, f.tt.Texts())
+	}
+	if typo.Disabled {
+		t.Errorf("Formatting tool row is disabled: %+v", typo)
+	}
+	if typo.Checked {
+		t.Errorf("Formatting tool row is checked before the toolbar is turned on: %+v", typo)
+	}
 
-	// The menu holds exactly the two items, in order.
+	// The menu holds the two button items and, after Goal, the Formatting
+	// tool switch row, with a divider between each neighbouring pair.
 	var names []string
 	var separators []ui.AccessInfo
 	for _, a := range f.tt.AccessAll() {
@@ -77,8 +89,12 @@ func TestShellChatPlusGoalMenuItem(t *testing.T) {
 	if !slices.Equal(names, wantNames) {
 		t.Errorf("Plus menu items = %q, want %q in order", names, wantNames)
 	}
-	if len(separators) != 1 {
-		t.Errorf("Plus menu separators = %d, want 1 divider between the items", len(separators))
+	if typo.ParentID != popup.ID {
+		t.Errorf("Formatting tool row parent = %d, want the popup %d", typo.ParentID, popup.ID)
+	}
+	if len(separators) != 2 {
+		t.Errorf("Plus menu separators = %d, want 2 dividers: between Upload and Goal, and between Goal and Formatting tool",
+			len(separators))
 	} else {
 		sep := separators[0]
 		if sep.Bounds.Y < upload.Bounds.Y+upload.Bounds.H-1 {
@@ -89,10 +105,23 @@ func TestShellChatPlusGoalMenuItem(t *testing.T) {
 			t.Errorf("divider ending at y=%.1f is not before the Goal item starting at y=%.1f",
 				sep.Bounds.Y+sep.Bounds.H, goal.Bounds.Y)
 		}
+		next := separators[1]
+		if next.Bounds.Y < goal.Bounds.Y+goal.Bounds.H-1 {
+			t.Errorf("Formatting tool divider at y=%.1f is not after the Goal item ending at y=%.1f",
+				next.Bounds.Y, goal.Bounds.Y+goal.Bounds.H)
+		}
+		if next.Bounds.Y+next.Bounds.H > typo.Bounds.Y+1 {
+			t.Errorf("Formatting tool divider ending at y=%.1f is not before the Formatting tool row starting at y=%.1f",
+				next.Bounds.Y+next.Bounds.H, typo.Bounds.Y)
+		}
 	}
 	if goal.Bounds.Y < upload.Bounds.Y+upload.Bounds.H-1 {
 		t.Errorf("Goal item at y=%.1f is not after the Upload item ending at y=%.1f",
 			goal.Bounds.Y, upload.Bounds.Y+upload.Bounds.H)
+	}
+	if typo.Bounds.Y < goal.Bounds.Y+goal.Bounds.H-1 {
+		t.Errorf("Formatting tool row at y=%.1f is not after the Goal item ending at y=%.1f",
+			typo.Bounds.Y, goal.Bounds.Y+goal.Bounds.H)
 	}
 
 	// Choosing Upload file or image still behaves as before: the menu

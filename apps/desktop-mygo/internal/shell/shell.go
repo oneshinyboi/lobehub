@@ -213,6 +213,10 @@ type Shell struct {
 	// a selected saved conversation's messages: Edit gives it the focus.
 	chatComposer *ui.TextAreaElement
 
+	// chatTypoBar is whether the composer shows its formatting toolbar: the
+	// Plus menu's Formatting tool switch turns it on and off, off at start.
+	chatTypoBar *ui.Signal[bool]
+
 	// chatUploads holds each conversation's composer uploads in memory,
 	// keyed like drafts (draftKey): the files chosen in the conversation's
 	// composer, uploading or uploaded. chatUploadList is the open

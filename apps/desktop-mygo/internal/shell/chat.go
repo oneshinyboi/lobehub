@@ -313,6 +313,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.initInputHistory(svc)
 	sh.initChatClear()
 	sh.initChatUpload()
+	sh.initChatTypoBar()
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is
