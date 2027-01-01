@@ -2,25 +2,48 @@
   "version": 1,
   "id": "F-087",
   "title": "Sidebar parity: workspace header, section list with icons, Favorites/Agents/Recents, footer",
-  "goal": "After this ships, the left sidebar matches LobeHub's — workspace header, the full section list with icons, Favorites/Agents/Recents, footer controls — while the sections themselves behave as today.",
+  "goal": "After this ships, the sidebar matches LobeHub's: a workspace header, the section list with an icon on every row, the Favorites / Agents / Recents area and a footer — while every section it navigates to still works.",
   "goalRef": "",
-  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
-  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "description": "UI parity audit A-001 (and T-342): the sidebar is six text rows with a workspace name, no icons, no agent/favourite/recents area and no footer. Match LobeHub's sidebar (src/features/… sidebar components, its workspace header, the section list with icons, the Favorites/Agents/Recents group and the footer) in apps/desktop-mygo/internal/shell. Keep the existing section switching, sign-out, and the current sidebar keys working.",
+  "base": "d3902352b1c3cd3ecc87fcac4808586d142aa7a0",
   "branch": "feature/F-087-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "A sidebar header above the sections showing the workspace (workspace name from /api/v1/workspaces, LobeHub's workspace header shape with a menu button) keeping the workspace name visible as before.",
+    "Every sidebar section row shows its icon before the label (Chats, Agents, Pages, Library, Browser, Settings — LobeHub's icons), the active section highlighted as now; clicking a row still switches to that section.",
+    "A Favorites / Agents / Recents area in the sidebar: the workspace's agents grouped under those headings come from the loaded agents list (Favorites and empty states as LobeHub shows them), and choosing an agent opens its chat as today; the sidebar reloads this list with the workspace/agents load.",
+    "A sidebar footer at the bottom with the account/settings entry (LobeHub's footer row), reachable without scrolling the section list; sign-out and Settings continue to work.",
+    "ui.Tester tests cover the header, the icon per section row, the Favorites/Agents/Recents area and the footer, and that section switching, agent open and sign-out are unchanged; existing sidebar tests stay green."
+  ],
+  "invariants": [
+    "All existing sections, chat, browser and settings behaviour is unchanged; other screens unaffected.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
   "acceptance": {
-    "commands": [],
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -q 'sidebar-footer' apps/desktop-mygo/internal/shell/*.go"
+    ],
     "manual": []
   },
   "testPolicy": {
     "newTests": "allowed",
-    "modifyExisting": "needs_approval",
+    "modifyExisting": "allowed",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "other audit features F-088..F-098; sidebar collapse/search; server, web app and Electron app changes"
+  ]
 }
