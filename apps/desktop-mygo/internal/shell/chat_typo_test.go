@@ -11,11 +11,11 @@ import (
 
 // toolbarLabels are the formatting toolbar's buttons' accessible names, in
 // the order the bar shows them: LobeHub's editor typobar labels without the
-// rich-text-only items.
+// other rich-text-only items (link, image, table and undo/redo).
 var toolbarLabels = []string{
-	typoBoldLabel, typoItalicLabel, typoStrikeLabel,
+	typoBoldLabel, typoItalicLabel, typoUnderlineLabel, typoStrikeLabel,
 	typoBulletedLabel, typoNumberedLabel, typoTaskLabel,
-	typoQuoteLabel, typoCodeLabel, typoCodeBlockLabel,
+	typoQuoteLabel, typoMathLabel, typoCodeLabel, typoCodeBlockLabel,
 }
 
 // toolbarButtons returns the formatting toolbar's buttons in tree order.
@@ -89,6 +89,18 @@ func clickToolbar(t *testing.T, f *sessionFixture, label string) {
 		t.Fatalf("click %q: %v", label, err)
 	}
 	f.tt.Frame()
+}
+
+// toolbarButton returns the formatting toolbar's button named label.
+func toolbarButton(t *testing.T, f *sessionFixture, label string) ui.AccessInfo {
+	t.Helper()
+	for _, b := range toolbarButtons(f.tt) {
+		if b.Name == label {
+			return b
+		}
+	}
+	t.Fatalf("toolbar button %q missing; texts %q", label, f.tt.Texts())
+	return ui.AccessInfo{}
 }
 
 // TestShellChatTypoBarOffByDefault checks the composer before the Formatting
@@ -543,4 +555,190 @@ func TestShellChatTypoBarDisabledWhileLoadingMessages(t *testing.T) {
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
+}
+
+// TestShellChatTypoBarUnderlineTogglesTheSelection checks Underline on a
+// selection: the selected text is wrapped in <ins> … </ins> in place and
+// stays selected, the button showing its active state while the selection is
+// underlined; clicking Underline again takes the underline off the selection
+// and the active state goes.
+func TestShellChatTypoBarUnderlineTogglesTheSelection(t *testing.T) {
+	f := typoFixture(t)
+	typeComposer(t, f, "hello world")
+	selectComposer(t, f, 6, 11)
+	if b := toolbarButton(t, f, typoUnderlineLabel); b.Checked {
+		t.Fatalf("Underline button is active before any underline: %+v", b)
+	}
+
+	clickToolbar(t, f, typoUnderlineLabel)
+
+	msg := messageField(t, f)
+	if want := "hello <ins>world</ins>"; msg.Value != want {
+		t.Fatalf("Message after Underline = %q, want %q", msg.Value, want)
+	}
+	if msg.SelStart != 11 || msg.SelEnd != 16 {
+		t.Errorf("selection after Underline = %d..%d, want 11..16 (the underlined text stays selected)",
+			msg.SelStart, msg.SelEnd)
+	}
+	if !f.tt.Focused("Message") {
+		t.Errorf("Message field does not have the focus after Underline")
+	}
+	if b := toolbarButton(t, f, typoUnderlineLabel); !b.Checked {
+		t.Errorf("Underline button is not active while the selection is underlined: %+v", b)
+	}
+
+	clickToolbar(t, f, typoUnderlineLabel)
+
+	msg = messageField(t, f)
+	if want := "hello world"; msg.Value != want {
+		t.Errorf("Message after Underline again = %q, want %q", msg.Value, want)
+	}
+	if msg.SelStart != 6 || msg.SelEnd != 11 {
+		t.Errorf("selection after Underline again = %d..%d, want 6..11", msg.SelStart, msg.SelEnd)
+	}
+	if b := toolbarButton(t, f, typoUnderlineLabel); b.Checked {
+		t.Errorf("Underline button is still active after the underline was taken off: %+v", b)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatTypoBarUnderlineAtCaret checks Underline with an empty
+// selection: the empty <ins></ins> pair goes in at the caret with the caret
+// between the tags and the button active; clicking Underline again takes the
+// pair away and the active state goes.
+func TestShellChatTypoBarUnderlineAtCaret(t *testing.T) {
+	f := typoFixture(t)
+	typeComposer(t, f, "hello")
+	selectComposer(t, f, 2, 2)
+
+	clickToolbar(t, f, typoUnderlineLabel)
+
+	msg := messageField(t, f)
+	if want := "he<ins></ins>llo"; msg.Value != want {
+		t.Fatalf("Message after Underline at the caret = %q, want %q", msg.Value, want)
+	}
+	if msg.SelStart != 7 || msg.SelEnd != 7 {
+		t.Errorf("caret after Underline = %d..%d, want 7 (between the tags)", msg.SelStart, msg.SelEnd)
+	}
+	if b := toolbarButton(t, f, typoUnderlineLabel); !b.Checked {
+		t.Errorf("Underline button is not active with the caret between <ins> and </ins>: %+v", b)
+	}
+
+	clickToolbar(t, f, typoUnderlineLabel)
+
+	msg = messageField(t, f)
+	if want := "hello"; msg.Value != want {
+		t.Errorf("Message after Underline again = %q, want %q", msg.Value, want)
+	}
+	if msg.SelStart != 2 || msg.SelEnd != 2 {
+		t.Errorf("caret after Underline again = %d..%d, want 2", msg.SelStart, msg.SelEnd)
+	}
+	if b := toolbarButton(t, f, typoUnderlineLabel); b.Checked {
+		t.Errorf("Underline button is still active after the pair was taken off: %+v", b)
+	}
+}
+
+// TestShellChatTypoBarUnderlineFollowsTheSelection checks the Underline
+// button's active state follows the Message field's selection: active while
+// the selection — or the caret — lies inside an <ins> … </ins> span of the
+// text, and not when it lies outside it.
+func TestShellChatTypoBarUnderlineFollowsTheSelection(t *testing.T) {
+	f := typoFixture(t)
+	typeComposer(t, f, "hello <ins>world</ins>")
+
+	selectComposer(t, f, 11, 16)
+	if b := toolbarButton(t, f, typoUnderlineLabel); !b.Checked {
+		t.Errorf("Underline button is not active with the underlined word selected: %+v", b)
+	}
+
+	selectComposer(t, f, 0, 5)
+	if b := toolbarButton(t, f, typoUnderlineLabel); b.Checked {
+		t.Errorf("Underline button is active with text outside the span selected: %+v", b)
+	}
+
+	selectComposer(t, f, 13, 13)
+	if b := toolbarButton(t, f, typoUnderlineLabel); !b.Checked {
+		t.Errorf("Underline button is not active with the caret inside the span: %+v", b)
+	}
+}
+
+// TestShellChatTypoBarMath checks TeX formula: the selected text is wrapped
+// in the inline math delimiters \( and \) in place and stays selected, and
+// with an empty selection the pair is inserted at the caret with the caret
+// between the two.
+func TestShellChatTypoBarMath(t *testing.T) {
+	cases := []struct {
+		name               string
+		text               string
+		start, end         int
+		want               string
+		wantStart, wantEnd int
+	}{
+		{
+			name: "around a selection", text: "the value x^2 here", start: 10, end: 13,
+			want: `the value \(x^2\) here`, wantStart: 12, wantEnd: 15,
+		},
+		{
+			name: "at the caret in the middle", text: "ab", start: 1, end: 1,
+			want: `a\(\)b`, wantStart: 3, wantEnd: 3,
+		},
+		{
+			name: "at the caret on an empty field", text: "", start: 0, end: 0,
+			want: `\(\)`, wantStart: 2, wantEnd: 2,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := typoFixture(t)
+			if tc.text != "" {
+				typeComposer(t, f, tc.text)
+			}
+			selectComposer(t, f, tc.start, tc.end)
+
+			clickToolbar(t, f, typoMathLabel)
+
+			msg := messageField(t, f)
+			if msg.Value != tc.want {
+				t.Errorf("Message after TeX formula = %q, want %q", msg.Value, tc.want)
+			}
+			if msg.SelStart != tc.wantStart || msg.SelEnd != tc.wantEnd {
+				t.Errorf("selection after TeX formula = %d..%d, want %d..%d",
+					msg.SelStart, msg.SelEnd, tc.wantStart, tc.wantEnd)
+			}
+			if !f.tt.Focused("Message") {
+				t.Errorf("Message field does not have the focus after TeX formula")
+			}
+			if u := f.tt.Untracked(); len(u) > 0 {
+				t.Errorf("signals read once, outside any binding, at %v", u)
+			}
+		})
+	}
+}
+
+// TestShellChatTypoBarTooltips checks the two new buttons' tooltips:
+// Underline's names its label and the keys of its hotkey, as LobeHub's Typo
+// bar tooltip does, and TeX formula's is its label.
+func TestShellChatTypoBarTooltips(t *testing.T) {
+	f := typoFixture(t)
+
+	under := typoUnderlineLabel + " " + placeholderModKey() + " U"
+	if !hoverTooltip(t, f.tt, typoUnderlineLabel, under) {
+		t.Errorf("Underline tooltip = %q, want %q", tooltipTexts(f.tt), under)
+	}
+	if !hoverTooltip(t, f.tt, typoMathLabel, typoMathLabel) {
+		t.Errorf("TeX formula tooltip missing; tooltips %q", tooltipTexts(f.tt))
+	}
+}
+
+// tooltipTexts returns the names of the tooltips the window shows.
+func tooltipTexts(tt *ui.Tester) []string {
+	var out []string
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleTooltip {
+			out = append(out, a.Name)
+		}
+	}
+	return out
 }

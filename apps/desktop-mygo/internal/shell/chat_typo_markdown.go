@@ -78,22 +78,30 @@ func typoTouchedLines(spans []typoLineSpan, start, end int) (first, last int) {
 // place and the wrapped text stays selected; the caret goes between the
 // markers when nothing was selected.
 func typoWrapInline(text string, selStart, selEnd int, marker string) typoEdit {
+	return typoWrapDelimited(text, selStart, selEnd, marker, marker)
+}
+
+// typoWrapDelimited wraps the selected text between open and close, or with
+// an empty selection puts the pair at the caret: a selection is wrapped in
+// place and the wrapped text stays selected; the caret goes between the two
+// when nothing was selected.
+func typoWrapDelimited(text string, selStart, selEnd int, open, close string) typoEdit {
 	r := []rune(text)
 	selStart, selEnd = typoClampSelection(len(r), selStart, selEnd)
-	width := utf8.RuneCountInString(marker)
+	openWidth := utf8.RuneCountInString(open)
 	var b strings.Builder
 	b.WriteString(string(r[:selStart]))
-	b.WriteString(marker)
+	b.WriteString(open)
 	if selStart == selEnd {
-		b.WriteString(marker)
+		b.WriteString(close)
 		b.WriteString(string(r[selStart:]))
-		at := selStart + width
+		at := selStart + openWidth
 		return typoEdit{text: b.String(), start: at, end: at}
 	}
 	b.WriteString(string(r[selStart:selEnd]))
-	b.WriteString(marker)
+	b.WriteString(close)
 	b.WriteString(string(r[selEnd:]))
-	return typoEdit{text: b.String(), start: selStart + width, end: selEnd + width}
+	return typoEdit{text: b.String(), start: selStart + openWidth, end: selEnd + openWidth}
 }
 
 // typoPrefixKind is one of the Typo bar's line prefixes.
@@ -257,4 +265,124 @@ func typoCodeBlock(text string, selStart, selEnd int) typoEdit {
 		}
 	}
 	return typoEdit{text: b.String(), start: mapPoint(selStart), end: mapPoint(selEnd)}
+}
+
+// The underline mark's tags: the <ins> … </ins> LobeHub's editor writes for
+// its underline format, which the Markdown renders as underlined text.
+const (
+	typoUnderlineOpen  = "<ins>"
+	typoUnderlineClose = "</ins>"
+)
+
+// The inline TeX math delimiters: \( … \), the inline math pair the Markdown
+// reads — the app's own Markdown with its math extension, and LobeHub's,
+// whose preprocessing turns it into the $ … $ that remark-math reads.
+const (
+	typoMathOpen  = `\(`
+	typoMathClose = `\)`
+)
+
+// typoUnderlineSpan is one <ins> … </ins> pair of the Message field's text,
+// as rune offsets: the underlined text is text[openEnd:closeStart].
+type typoUnderlineSpan struct {
+	openStart, openEnd, closeStart, closeEnd int
+}
+
+// runesHavePrefix reports whether r starts with tag.
+func runesHavePrefix(r, tag []rune) bool {
+	if len(r) < len(tag) {
+		return false
+	}
+	for i, c := range tag {
+		if r[i] != c {
+			return false
+		}
+	}
+	return true
+}
+
+// typoUnderlineSpans returns the <ins> … </ins> pairs of r: each opening
+// <ins> with the </ins> that closes it, the inner pair first for nested
+// ones, and a <ins> or </ins> without a partner left as text.
+func typoUnderlineSpans(r []rune) []typoUnderlineSpan {
+	open, close := []rune(typoUnderlineOpen), []rune(typoUnderlineClose)
+	var spans []typoUnderlineSpan
+	var opens []int
+	for i := 0; i < len(r); {
+		switch {
+		case runesHavePrefix(r[i:], open):
+			opens = append(opens, i)
+			i += len(open)
+		case len(opens) > 0 && runesHavePrefix(r[i:], close):
+			at := opens[len(opens)-1]
+			opens = opens[:len(opens)-1]
+			spans = append(spans, typoUnderlineSpan{
+				openStart:  at,
+				openEnd:    at + len(open),
+				closeStart: i,
+				closeEnd:   i + len(close),
+			})
+			i += len(close)
+		default:
+			i++
+		}
+	}
+	return spans
+}
+
+// typoEnclosingSpan returns the <ins> … </ins> span that holds the whole
+// selection of r, if there is one: an empty selection's caret lies between
+// the tags for one.
+func typoEnclosingSpan(r []rune, selStart, selEnd int) (typoUnderlineSpan, bool) {
+	for _, sp := range typoUnderlineSpans(r) {
+		if sp.openEnd <= selStart && selEnd <= sp.closeStart {
+			return sp, true
+		}
+	}
+	return typoUnderlineSpan{}, false
+}
+
+// typoUnderlined reports whether the selection of text is underlined: an
+// <ins> … </ins> span holds all of it, the caret of an empty selection
+// between the tags of one included.
+func typoUnderlined(text string, selStart, selEnd int) bool {
+	r := []rune(text)
+	selStart, selEnd = typoClampSelection(len(r), selStart, selEnd)
+	_, ok := typoEnclosingSpan(r, selStart, selEnd)
+	return ok
+}
+
+// typoUnderline toggles the underline of the selection, as the Underline
+// button does: a selection that is not underlined is wrapped in <ins> …
+// </ins> — an empty selection gets the empty pair at its caret with the
+// caret between the tags, as the other inline marks do — and an underlined
+// selection loses the mark on the selected text instead, the rest of the
+// <ins> span staying underlined: a span whose whole text is selected drops
+// its tags, an empty pair at the caret goes, and a selection inside a
+// longer span splits it around the selection.
+func typoUnderline(text string, selStart, selEnd int) typoEdit {
+	r := []rune(text)
+	selStart, selEnd = typoClampSelection(len(r), selStart, selEnd)
+	span, ok := typoEnclosingSpan(r, selStart, selEnd)
+	if !ok {
+		return typoWrapDelimited(text, selStart, selEnd, typoUnderlineOpen, typoUnderlineClose)
+	}
+	var b strings.Builder
+	at := 0
+	write := func(s string) {
+		b.WriteString(s)
+		at += utf8.RuneCountInString(s)
+	}
+	write(string(r[:span.openStart]))
+	if left := string(r[span.openEnd:selStart]); left != "" {
+		write(typoUnderlineOpen + left + typoUnderlineClose)
+	}
+	start := at
+	write(string(r[selStart:selEnd]))
+	end := at
+	if right := string(r[selEnd:span.closeStart]); right != "" {
+		write(typoUnderlineOpen + right + typoUnderlineClose)
+	}
+	write(string(r[span.closeEnd:]))
+	return typoEdit{text: b.String(), start: start, end: end}
 }

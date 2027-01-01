@@ -337,7 +337,12 @@ type Shell struct {
 
 	// chatTypoBar is whether the composer shows its formatting toolbar: the
 	// Plus menu's Formatting tool switch turns it on and off, off at start.
-	chatTypoBar *ui.Signal[bool]
+	// chatTypoUnderlined tells whether the Message field's selection lies
+	// inside an <ins> … </ins> span: the toolbar's Underline button shows its
+	// active state while it does, synced after every frame and after each
+	// edit the toolbar makes.
+	chatTypoBar        *ui.Signal[bool]
+	chatTypoUnderlined *ui.Signal[bool]
 
 	// chatUploads holds each conversation's composer uploads in memory,
 	// keyed like drafts (draftKey): the files chosen in the conversation's
