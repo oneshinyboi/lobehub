@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "feature": "F-094",
+  "attempt": 1,
+  "attemptId": "F-094-a1",
+  "base": "9e25d86accd53e8bc90b40d0d20592ebe577552d",
+  "head": "f6e93fb28a0270328927c236625fb51cc4b7fc7a",
+  "branch": "feature/F-094-a1",
+  "contractHash": "cb6ca734242fb010d3782e742a8d4647c443c7afc9494f44a5b82b8db62e93b4",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/internal/session/sessiontest/docs.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/shell/auth.go",
+    "apps/desktop-mygo/internal/shell/chrome.go",
+    "apps/desktop-mygo/internal/shell/chrome_test.go",
+    "apps/desktop-mygo/internal/shell/docs.go",
+    "apps/desktop-mygo/internal/shell/docs_test.go",
+    "apps/desktop-mygo/internal/shell/docs_view.go",
+    "apps/desktop-mygo/internal/shell/session.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/shell_test.go",
+    "apps/desktop-mygo/internal/shell/viewhistory.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/docs.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/auth.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chrome.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chrome_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/docs.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/docs_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/docs_view.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/session.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/viewhistory.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T15:43:17.482Z"
+}
