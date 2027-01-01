@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "feature": "F-101",
+  "attempt": 1,
+  "attemptId": "F-101-a1",
+  "base": "f3d5b7f79bfaedf513316edafa1c7c8f24331bb2",
+  "head": "28e106829d2db5639d482905bb24dfe566db83e6",
+  "branch": "feature/F-101-a1",
+  "contractHash": "39cd49d7cbe4c831b90ccea005a55708f666cbbdcf201a37e1011485457fb74a",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/shell/chat_tabs.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_drag.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_drag_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_layout.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_drag.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_drag_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_layout.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T19:05:20.216Z"
+}

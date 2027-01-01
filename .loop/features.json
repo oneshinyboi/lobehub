@@ -6724,8 +6724,8 @@
       "id": "F-101",
       "title": "Tab strip: drag reorder and keyboard move",
       "description": "UI parity audit A-001 #7 (tab-bar interaction gaps), slice 3",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-101.json",
       "branch": "feature/F-101-a1",
@@ -6733,7 +6733,44 @@
         "stampedAt": "2027-01-01T18:39:01.448Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-101-a1",
+          "number": 1,
+          "base": "f3d5b7f79bfaedf513316edafa1c7c8f24331bb2",
+          "branch": "feature/F-101-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-101-a1",
+          "contractHash": "39cd49d7cbe4c831b90ccea005a55708f666cbbdcf201a37e1011485457fb74a",
+          "state": "landed",
+          "createdAt": "2027-01-01T18:39:22.678Z",
+          "implementTaskId": "task_2g32FBsI2Bpu",
+          "implementTaskIdentifier": "T-423",
+          "head": "28e106829d2db5639d482905bb24dfe566db83e6",
+          "candidate": ".loop/candidates/F-101-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_8oLwuryu5kWG",
+              "taskIdentifier": "T-424",
+              "sha": "28e106829d2db5639d482905bb24dfe566db83e6",
+              "at": "2027-01-01T19:05:26.458Z"
+            }
+          ],
+          "evaluatorTaskId": "task_8oLwuryu5kWG",
+          "evaluatorTaskIdentifier": "T-424",
+          "verificationRound": 1,
+          "mergeSha": "28e106829d2db5639d482905bb24dfe566db83e6",
+          "receipt": ".loop/evaluations/F-101-a1-28e106829d2d.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-101 a1: PASS at 28e106829d2db5639d482905bb24dfe566db83e6. Drag reorder (across the strip, in/out of the pinned run, live preview with 4 DIP threshold, grabFraction, 12 DIP penalty and earliest-tie) and Alt+Shift+ArrowLeft/Right one-slot move work and keep the strip's existing rules; verified with independent ui.Tester probes on the real shell UI plus a signed-out binary launch in a headless desk, and against LobeHub's useTabDrag/tabDrag/TabItem/moveTab source.\n\n# F-101 evaluation notes — candidate 28e106829d2db5639d482905bb24dfe566db83e6\n\n## Verdict: pass\n\n## Goal read\nAfter this ships, a chat tab can be dragged to a new place in the strip — across the other tabs and\nin or out of the pinned run — or moved one slot with Alt+Shift+ArrowLeft/Right, with the strip\nkeeping every rule it already has.\n\n## How the product was exercised\n1. Fresh detached worktree at the exact candidate SHA (`.loop/worktrees/verify-F-101-eval`, since\n   removed). I did not touch the implementer's worktree or its transcript.\n2. Derived user-visible checks from the goal and drove the **real shell UI** headlessly with the\n   product's own harness (`ui.Tester`, which is how this native app is run and tested per its\n   README) against the real `session.Manager` and the in-process LobeHub API stub\n   (`sessiontest.Server`), seeded with one agent and three conversations (Alpha/Beta/Gamma chat).\n   I wrote my own `f101_eval_probe_test.go` probe (7 tests) and asserted only observable state:\n   the RoleTab elements and their order/widths from the accessibility tree, the selected tab, the\n   chat view's conversation/message text, the pinned divider position, the overflow control's\n   label and menu, the context menu entries/enabled state, and the tab order after hotkeys.\n3. Also built the real binary (`go build ./cmd/lobehub-desktop`) and launched it detached in a\n   fresh headless desk (`f101eval`, 1920x1080) with an isolated profile, driven via the app's\n   automation socket (`MYGO_AUTOMATION`). It rendered the signed-out shell (window \"LobeHub\",\n   chrome bar, sidebar sections, Home surface, greeting, Prompt field, Send disabled, starters) and\n   was then stopped by its exact PID; desk stopped; no app copy or desk left running.\n\n## What I observed (all checks passed)\n- **Drag reorder (flow run):** press Alpha, move to Gamma → live preview `[Beta, Gamma, Alpha]`\n  with widths/x matching `layoutChatTabs` over the previewed order and the active tab (Gamma), the\n  shown conversation (`t-3`) and the tab state unchanged while previewing. Release → committed\n  `[Beta, Gamma, Alpha]`, state `t-2 t-3 t-1`, active tab still Gamma chat, chat view still shows\n  \"Gamma answer\".\n  - Tie rule observed through the UI: pointer at relative x=201 (101 DIP from both slot centres\n    100 and 302) keeps the earlier slot (preview unchanged); x=202 previews one slot over.\n- **Drop target arithmetic:**\n  - `grabFraction`: grabbed 20 DIP into Alpha's 200 wide tab (0.1) and moved to x=180 → preview\n    `[Beta, Gamma, Alpha]` (dragged centre 260); same pointer with grab at the tab centre (0.5) →\n    stays `[Beta, Alpha, Gamma]`.\n  - Candidate slot width: grabbing at 0.1 and moving to x=40 crosses into the pinned run and\n    previews Alpha as the 32 DIP pill in the second pinned slot (`[Beta, Alpha, Gamma]`, w=32) —\n    the centre is computed at the candidate's 32 DIP width, not the current 200.\n  - 12 DIP group-switch penalty: with Beta pinned, pointer at strip x=95 keeps Alpha in the flow\n    run (w=200; flow distance 52 vs pinned 45+12=57) and x=90 pins it (w=32; 40+12=52 < 57).\n- **In/out of the pinned run:** flow Alpha dragged onto the pinned Beta previews two 32 DIP pills\n  with the divider after them and drops pinned at the head (`t-1* t-2* t-3`); pinned Alpha dragged\n  onto the flow run previews as a flow tab and drops unpinned (`t-2* t-3 t-1`). Active tab and\n  conversation unchanged both times.\n- **Keyboard move:** clicking a tab focuses it (`Focused(\"Beta chat\") == true`); Alt+Shift+ArrowLeft\n  → `t-2 t-1 t-3`, Alt+Shift+ArrowRight → `t-1 t-2 t-3`, active tab and conversation unchanged.\n  At strip ends nothing moves; pinned Beta moves ahead of pinned Alpha keeping the 32 DIP pill;\n  ArrowRight on the last pill and ArrowLeft on the first flow tab do nothing (no crossing);\n  Alt+ArrowLeft alone does nothing. Hotkeys follow the reorder.\n- **Threshold / Ctrl / cancel / close control:**\n  - Press on Alpha, move 3 DIP, release → Alpha activates (a click), order unchanged.\n  - Press on inactive Gamma, move exactly 4 DIP, release → no activation (it is a drag), order\n    unchanged.\n  - Ctrl+press and drag to another tab → no preview, no activation, no order change.\n  - Live drag preview then Escape → preview reverts, further moves show nothing, release commits\n    nothing. Same when the window loses focus (`SetFocused(false)` → PreviewCancel path).\n  - Escape also cancels while the preview is reshaping the tab into the pinned pill.\n  - Press on the close control (\"Close Beta chat\"), move to another tab → no drag starts, nothing\n    changes; a plain click on that control still closes Beta chat.\n- **Drag the active tab:** dragging Gamma (active) to the first flow slot commits `t-2* t-3 t-1`\n  while Gamma stays the selected tab and its conversation (`t-3`, \"Gamma answer\") stays shown.\n- **Lone tab drag:** the only tab cannot move; order/selection/conversation untouched.\n- **Existing strip rules after moves:** Cmd/Ctrl+1/2/3/9, Ctrl+Shift+Tab and Ctrl+Tab all follow\n  the new order; context-menu enable counts of the moved last tab (Close tabs to the left enabled,\n  Close tabs to the right disabled, Close other tabs enabled); close then Cmd/Ctrl+Shift+T reopens\n  the moved tab at its dropped place; middle-click still closes; the New tab button still adds\n  \"New chat\" at the end; right-click still opens the tab menu.\n- **Overflow:** 16 tabs at 960x600 (5 hidden): dragging the second visible tab far past the right\n  end previews it at the last visible slot (never hidden), drops there, the visible order equals\n  the preview, the tab order places it among the visible tabs, the overflow control still reads\n  \"5 more tabs\" and lists the 5 hidden tabs (not the dragged one).\n\n## LobeHub source comparison (behaviour read from source, not just screenshots)\nCompared against `src/features/Electron/titlebar/TabBar/{tabDrag.ts,hooks/useTabDrag.ts,TabItem.tsx,index.tsx,tabLayout.ts}`\nand `src/store/electron/actions/tabPages.ts` (`moveTab`): the 4 DIP threshold (horizontal), Ctrl+\npress exclusion, close-control exclusion, grabFraction from press point, candidate placement and\ncentre formula using the candidate slot's width, 12 DIP group-switch penalty, strict `<` tie\nhandling in `[true,false]` run order, `stripOrder` reconstruction, `moveTab` clamp to the pinned/\nflow ranges with pinned flag replacement, `handleMoveBy` neighbour-in-same-run rule and\nAlt+Shift+ArrowLeft/Right all match.\n\n## Parity notes (not contract failures)\n- LobeHub's drag also draws the dragged tab following the pointer with `springX` + `rubberBand`\n  and springs the strip; the native implementation previews by re-laying the strip into the\n  candidate slot order without a pointer-following ghost. The contract's `provides` enumerates\n  only the four/slot/penalty/preview rules, all of which hold; recorded as a minor visual-parity\n  gap only.\n- LobeHub activates an inactive tab on pointerdown; here a click under the threshold activates on\n  release and a drag leaves the active tab unchanged, which is what the contract explicitly says\n  (\"below that the press stays a click and activates the tab as today\"; \"The active tab does not\n  change\").\n\n## Limitations\n- The signed-in surface of the shipped binary could not be exercised in the desk: tokens live in\n  the OS credential store and sign-in is an OIDC browser flow, so the binary only reached its\n  signed-out Home shell there. All tab-strip checks were therefore exercised through the app's\n  own headless `ui.Tester` harness with the real shell/session code and the in-process LobeHub\n  API stub (the product's documented way to drive this view).\n- No side-by-side screenshot comparison against the Electron reference was made (the native app\n  cannot reach the tab strip in the desk without a real signed-in session); behaviour was judged\n  by reading LobeHub's source as above.\n- I did not re-run the acceptance commands; `agent-loop verdict` reruns them.\n\n## Cleanup\nScratch worktree removed (`git worktree list` shows only main and F-101-a1), temp binaries/profile\ndeleted, desk `f101eval` stopped (`niri-computer-use desk list` is empty), app PID verified gone.\n Landed as 28e106829d2db5639d482905bb24dfe566db83e6.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "39cd49d7cbe4c831b90ccea005a55708f666cbbdcf201a37e1011485457fb74a",
+      "currentAttempt": 1
     }
   ]
 }
