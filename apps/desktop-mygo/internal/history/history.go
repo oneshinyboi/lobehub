@@ -431,10 +431,12 @@ func (m *Manager) RenameTopic(topicId, title string) error {
 
 // RemoveTopic deletes the saved conversation topicId through the lambda
 // mutation topic.removeTopic {id}. On success the conversation leaves the
-// list; when it was the selected conversation the selection returns to a new
-// chat (no selected topic and no messages). A failure returns an error and
-// keeps the conversation. The call goes through the auth service's tokens
-// and the tRPC client's one 401 refresh and retry, as loading does.
+// list and TopicsTotal follows it down (never below the conversations still
+// loaded, so a list showing all of them hides Show more); when it was the
+// selected conversation the selection returns to a new chat (no selected
+// topic and no messages). A failure returns an error and keeps the
+// conversation. The call goes through the auth service's tokens and the tRPC
+// client's one 401 refresh and retry, as loading does.
 func (m *Manager) RemoveTopic(topicId string) error {
 	if m == nil || !m.signedIn() {
 		return fmt.Errorf("Could not delete conversation: %w", auth.ErrSignedOut)
@@ -451,12 +453,25 @@ func (m *Manager) RemoveTopic(topicId string) error {
 		return nil
 	}
 	topics := make([]Topic, 0, len(m.state.Topics))
+	removed := false
 	for _, topic := range m.state.Topics {
 		if topic.Id != topicId {
 			topics = append(topics, topic)
+			continue
 		}
+		removed = true
 	}
 	m.state.Topics = topics
+	// The server's total counts one conversation fewer once a deleted one
+	// leaves the list, and the list can never hold more than the total:
+	// keep TopicsTotal at len(Topics) or above, so a column showing every
+	// conversation it loaded hides Show more.
+	if removed && m.state.TopicsTotal > len(topics) {
+		m.state.TopicsTotal--
+	}
+	if m.state.TopicsTotal < len(topics) {
+		m.state.TopicsTotal = len(topics)
+	}
 	if m.state.SelectedTopicId == topicId {
 		m.messagesSeq++
 		if m.cancelMessages != nil {

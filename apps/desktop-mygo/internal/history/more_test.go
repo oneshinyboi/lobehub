@@ -182,3 +182,79 @@ func TestManagerLoadMoreTopicsFailure(t *testing.T) {
 		t.Errorf("topic.getTopics requests = %d, want 2 (the load and the failed page)", got)
 	}
 }
+
+// TestManagerRemoveTopicUpdatesTotal checks that deleting a loaded
+// conversation lowers TopicsTotal with it, never below the conversations
+// still loaded: a list that showed every conversation keeps hiding Show
+// more, and a list with unloaded pages keeps counting them.
+func TestManagerRemoveTopicUpdatesTotal(t *testing.T) {
+	t.Run("every conversation loaded", func(t *testing.T) {
+		stub := sessiontest.New()
+		t.Cleanup(stub.Close)
+		stub.SetTopics("agt-1",
+			sessiontest.Topic{Id: "t-1", Title: strptr("First chat")},
+			sessiontest.Topic{Id: "t-2", Title: strptr("Second chat")},
+		)
+		svc := newSignedIn(t, stub)
+		m := history.New(svc)
+		t.Cleanup(m.Close)
+
+		m.LoadTopics("agt-1")
+		eventually(t, "the topics", func() bool { return m.State().TopicsStatus == history.Ready })
+		if st := m.State(); len(st.Topics) != 2 || st.TopicsTotal != 2 {
+			t.Fatalf("history after the load = %d of %d, want 2 of 2", len(st.Topics), st.TopicsTotal)
+		}
+
+		if err := m.RemoveTopic("t-2"); err != nil {
+			t.Fatalf("RemoveTopic: %v", err)
+		}
+		st := m.State()
+		if len(st.Topics) != 1 || st.Topics[0].Id != "t-1" {
+			t.Errorf("topics after the delete = %+v, want only t-1", st.Topics)
+		}
+		if st.TopicsTotal != 1 {
+			t.Errorf("topics total after the delete = %d, want 1 (the deleted conversation is not counted)",
+				st.TopicsTotal)
+		}
+
+		if err := m.RemoveTopic("t-1"); err != nil {
+			t.Fatalf("RemoveTopic of the last topic: %v", err)
+		}
+		st = m.State()
+		if len(st.Topics) != 0 || st.TopicsTotal != 0 {
+			t.Errorf("history after deleting the last topic = %d of %d, want 0 of 0",
+				len(st.Topics), st.TopicsTotal)
+		}
+	})
+
+	t.Run("more pages left", func(t *testing.T) {
+		stub := sessiontest.New()
+		t.Cleanup(stub.Close)
+		stub.SetTopics("agt-1", manyTopics(60)...)
+		svc := newSignedIn(t, stub)
+		m := history.New(svc)
+		t.Cleanup(m.Close)
+
+		m.LoadTopics("agt-1")
+		eventually(t, "the first page", func() bool {
+			st := m.State()
+			return st.TopicsStatus == history.Ready && len(st.Topics) == history.TopicsPageSize
+		})
+
+		if err := m.RemoveTopic("t-3"); err != nil {
+			t.Fatalf("RemoveTopic: %v", err)
+		}
+		st := m.State()
+		if len(st.Topics) != history.TopicsPageSize-1 {
+			t.Fatalf("topics after the delete = %d, want %d", len(st.Topics), history.TopicsPageSize-1)
+		}
+		if st.TopicsTotal != 59 {
+			t.Errorf("topics total after the delete = %d, want 59 (60 less the deleted one)", st.TopicsTotal)
+		}
+		for _, topic := range st.Topics {
+			if topic.Id == "t-3" {
+				t.Errorf("deleted t-3 still listed: %+v", st.Topics)
+			}
+		}
+	})
+}

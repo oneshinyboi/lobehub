@@ -259,3 +259,110 @@ func TestShellChatShowMoreFailureShowsErrorLine(t *testing.T) {
 		t.Errorf("topic.getTopics requests after the retry = %d, want 3", got)
 	}
 }
+
+// TestShellChatShowMoreHiddenAfterDeleteWhenAllLoaded checks that deleting a
+// conversation from a fully loaded list keeps Show more hidden: the total
+// drops with the deleted row, so the column offers no next page that does
+// not exist and sends no needless topic.getTopics.
+func TestShellChatShowMoreHiddenAfterDeleteWhenAllLoaded(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+		s.SetTopics("agt-1",
+			sessiontest.Topic{Id: "t-1", Title: strptr("First chat")},
+			sessiontest.Topic{Id: "t-2", Title: strptr("Second chat")},
+		)
+	})
+	openChat(t, f, "Researcher")
+	eventually(t, f.tt, "the conversations", func() bool {
+		return f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat")
+	})
+	if got := len(buttonsNamed(f.tt, "Show more")); got != 0 {
+		t.Fatalf("Show more buttons with both conversations loaded = %d, want 0", got)
+	}
+
+	// Delete the second conversation: with First chat left, every
+	// conversation is loaded.
+	clickButtonNamed(t, f.tt, "Delete", 1)
+	if err := f.tt.Click("Confirm"); err != nil {
+		t.Fatalf("click Confirm: %v", err)
+	}
+	eventually(t, f.tt, "the deleted conversation", func() bool {
+		return !f.tt.HasExactText("Second chat") && f.tt.HasExactText("First chat")
+	})
+	if got := len(buttonsNamed(f.tt, "Show more")); got != 0 {
+		t.Errorf("Show more buttons after deleting from a fully loaded list = %d, want 0; texts %q",
+			got, f.tt.Texts())
+	}
+	st := f.sh.hist.State()
+	if len(st.Topics) != 1 || st.TopicsTotal != 1 {
+		t.Errorf("history after the delete = %d of %d, want 1 of 1 (Show more stays hidden)",
+			len(st.Topics), st.TopicsTotal)
+	}
+	if got := len(trpcRequestsFor(f.stub, "topic.getTopics")); got != 1 {
+		t.Errorf("topic.getTopics requests after the delete = %d, want 1 (no needless next page)", got)
+	}
+	if got := len(trpcRequestsFor(f.stub, "topic.removeTopic")); got != 1 {
+		t.Errorf("topic.removeTopic requests = %d, want 1", got)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatShowMoreStaysAfterDeleteWithMorePages checks that deleting
+// from a partially loaded list keeps Show more: the deleted row lowers the
+// total but unloaded conversations remain.
+func TestShellChatShowMoreStaysAfterDeleteWithMorePages(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+		s.SetTopics("agt-1", manyChatTopics(60)...)
+	})
+	openChat(t, f, "Researcher")
+	eventually(t, f.tt, "the first page", func() bool {
+		return f.tt.HasExactText("Chat 1") && f.tt.HasExactText("Chat 50")
+	})
+
+	clickButtonNamed(t, f.tt, "Delete", 2)
+	if err := f.tt.Click("Confirm"); err != nil {
+		t.Fatalf("click Confirm: %v", err)
+	}
+	eventually(t, f.tt, "the deleted conversation", func() bool {
+		return !f.tt.HasExactText("Chat 3") && len(trpcRequestsFor(f.stub, "topic.removeTopic")) == 1
+	})
+	st := f.sh.hist.State()
+	if len(st.Topics) != 49 || st.TopicsTotal != 59 {
+		t.Errorf("history after the delete = %d of %d, want 49 of 59", len(st.Topics), st.TopicsTotal)
+	}
+	if got := len(buttonsNamed(f.tt, "Show more")); got != 1 {
+		t.Errorf("Show more buttons after deleting with pages left = %d, want 1; texts %q", got, f.tt.Texts())
+	}
+
+	// Show more still loads the rest: with 49 of 50 rows loaded the next
+	// page index len(topics)/50 is 0 again, so the first click walks the
+	// shifted list (the already listed ids are skipped, the one new row
+	// appended) and the second page brings the remaining conversations.
+	scrollConversationsToEnd(t, f.tt)
+	clickButtonNamed(t, f.tt, "Show more", 0)
+	eventually(t, f.tt, "the first new conversation", func() bool {
+		return f.tt.HasExactText("Chat 51") && len(trpcRequestsFor(f.stub, "topic.getTopics")) == 2
+	})
+	st = f.sh.hist.State()
+	if len(st.Topics) != 50 || st.TopicsTotal != 59 {
+		t.Errorf("history after the first next page = %d of %d, want 50 of 59", len(st.Topics), st.TopicsTotal)
+	}
+	if got := len(buttonsNamed(f.tt, "Show more")); got != 1 {
+		t.Errorf("Show more buttons after the first next page = %d, want 1 (more loaded rows left)", got)
+	}
+	scrollConversationsToEnd(t, f.tt)
+	clickButtonNamed(t, f.tt, "Show more", 0)
+	eventually(t, f.tt, "every conversation loaded", func() bool {
+		return f.tt.HasExactText("Chat 60") && len(buttonsNamed(f.tt, "Show more")) == 0 &&
+			len(trpcRequestsFor(f.stub, "topic.getTopics")) == 3
+	})
+	st = f.sh.hist.State()
+	if len(st.Topics) != 59 || st.TopicsTotal != 59 {
+		t.Errorf("history after Show more = %d of %d, want 59 of 59", len(st.Topics), st.TopicsTotal)
+	}
+}
