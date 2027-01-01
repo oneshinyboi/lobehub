@@ -358,11 +358,25 @@ type Shell struct {
 	// chatModelOverride is the open agent's model choice from the picker,
 	// zero while the agent's own Provider and Model are used;
 	// chatModelChoices holds each agent's choice for the signed-in session.
-	// chatModelOpen and chatModelQuery are the model picker popup's state.
+	// chatModelOpen and chatModelQuery are the model picker popup's state,
+	// and chatModelRail is its selected rail tab: an enabled provider's id
+	// or modelFavoritesTab (the Favorites star); it is "" while a search
+	// spans every provider.
 	chatModelOverride *ui.Signal[modelChoice]
 	chatModelChoices  map[string]modelChoice
 	chatModelOpen     *ui.Signal[bool]
 	chatModelQuery    *ui.Signal[string]
+	chatModelRail     *ui.Signal[string]
+
+	// chatEffortByAgent and chatEffortByTopic keep the reasoning effort
+	// the user picked: chatEffortByAgent maps an agent's id to the level
+	// its new chats use, chatEffortByTopic maps a saved conversation's id
+	// to "provider/model\x00level" — the level pinned for that model in
+	// that conversation. chatEffortSlider is the picker's reasoning-effort
+	// slider position (the level's index) while the picker shows.
+	chatEffortByAgent *ui.Signal[map[string]string]
+	chatEffortByTopic *ui.Signal[map[string]string]
+	chatEffortSlider  *ui.Signal[float64]
 
 	// chatTopicModel is the open saved conversation's pinned model: the
 	// selected conversation's Model and Provider when both are set, or

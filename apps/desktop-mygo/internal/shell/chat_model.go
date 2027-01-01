@@ -1,21 +1,15 @@
 package shell
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 	"sync"
 
 	s "github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
 
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/catalogs"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/chat"
 )
-
-// modelPickerLimit is the most rows the model picker lists at once; a query
-// that matches more shows the count caption instead.
-const modelPickerLimit = 50
 
 // noModelLabel is the model chip's label while neither the open agent nor a
 // pick names a Provider and a Model.
@@ -32,15 +26,11 @@ var (
 		s.Radius(8),
 	)
 	modelPickerPanel = s.Of(
-		s.Width(360),
+		s.Width(420),
 	)
 	modelPicker = s.Of(
 		s.Gap(6),
 		s.Align(s.Stretch),
-	)
-	modelPickerCaption = s.Of(
-		s.FontSize(13),
-		s.TextColor(s.Palette.TextMuted),
 	)
 	modelPickerList = s.Of(
 		s.MaxHeight(360),
@@ -85,12 +75,69 @@ func (c modelChoice) configured() bool {
 type modelOption struct {
 	choice       modelChoice
 	name         string
+	providerID   string
 	providerName string
 }
 
 // key names the option's row: its provider and model ids.
 func (o modelOption) key() string {
 	return o.choice.ProviderID + "/" + o.choice.ModelID
+}
+
+// modelProvider is one enabled provider that offers enabled chat models: the
+// provider's id and its display name (its card's name, falling back to its
+// id). The picker's provider rail lists these, and each provider's models are
+// grouped under its header.
+type modelProvider struct {
+	id   string
+	name string
+}
+
+// chatModelProviders returns the enabled providers that offer at least one
+// enabled chat model, ordered by provider name then provider id — the order
+// the model picker's rail and provider headers show. The embedded catalog
+// never changes, so the list is built once.
+var chatModelProviders = sync.OnceValue(func() []modelProvider {
+	var providers []modelProvider
+	for _, provider := range catalogs.ModelBank.Providers {
+		if !provider.Enabled {
+			continue
+		}
+		offers := false
+		for _, model := range catalogs.ModelsByProvider(provider.ID) {
+			if model.Enabled && model.Type == "chat" {
+				offers = true
+				break
+			}
+		}
+		if !offers {
+			continue
+		}
+		name := strings.TrimSpace(provider.Name)
+		if name == "" {
+			name = provider.ID
+		}
+		providers = append(providers, modelProvider{id: provider.ID, name: name})
+	}
+	sort.SliceStable(providers, func(i, j int) bool {
+		a, b := providers[i], providers[j]
+		if c := compareFolded(a.name, b.name); c != 0 {
+			return c < 0
+		}
+		return a.id < b.id
+	})
+	return providers
+})
+
+// chatModelProvider returns the rail entry of providerID and whether the
+// provider offers enabled chat models.
+func chatModelProvider(providerID string) (modelProvider, bool) {
+	for _, provider := range chatModelProviders() {
+		if provider.id == providerID {
+			return provider, true
+		}
+	}
+	return modelProvider{}, false
 }
 
 // chatModelOptions returns the models the picker offers: every enabled chat
@@ -119,6 +166,7 @@ var chatModelOptions = sync.OnceValue(func() []modelOption {
 			options = append(options, modelOption{
 				choice:       modelChoice{ProviderID: model.ProviderID, ModelID: model.ID},
 				name:         name,
+				providerID:   provider.ID,
 				providerName: providerName,
 			})
 		}
@@ -252,19 +300,28 @@ func (sh *Shell) chatRequestAgent() chat.Agent {
 }
 
 // modelChipLabel is the composer model chip's label: the current model's
-// catalog display name (falling back to its id), or "No model configured"
-// while neither the agent nor an override names a provider and a model.
+// catalog display name (falling back to its id), followed by the reasoning
+// effort's label when the user chose one for the model in the open chat, or
+// "No model configured" while neither the agent nor an override names a
+// provider and a model.
 func (sh *Shell) modelChipLabel() string {
 	choice := sh.chatModel()
 	if !choice.configured() {
 		return noModelLabel
 	}
-	return modelDisplayName(choice)
+	label := modelDisplayName(choice)
+	if level := sh.chatEffortPick(); level != "" {
+		if effort := reasoningEffortLabel(level); effort != "" {
+			label += " " + effort
+		}
+	}
+	return label
 }
 
 // toggleModelPicker opens or closes the model picker: opening starts from an
-// empty search, so the first rows of the catalog show. It does nothing while
-// a reply streams or a model update is in flight.
+// empty search on the current model's provider tab, so that provider's models
+// show, with the reasoning-effort slider on the current model's level. It
+// does nothing while a reply streams or a model update is in flight.
 func (sh *Shell) toggleModelPicker() {
 	if sh.chatModelOpen == nil {
 		return
@@ -282,6 +339,10 @@ func (sh *Shell) toggleModelPicker() {
 	if sh.chatModelQuery != nil {
 		sh.chatModelQuery.Set("")
 	}
+	if sh.chatModelRail != nil {
+		sh.chatModelRail.Set(sh.defaultModelRail())
+	}
+	sh.syncChatEffortSlider()
 	sh.chatModelOpen.Set(true)
 }
 
@@ -319,7 +380,8 @@ func (sh *Shell) pickModel(choice modelChoice) {
 	sh.chatModelOverride.Set(choice)
 }
 
-// resetModelPicker closes the picker and clears its search.
+// resetModelPicker closes the picker, clears its search and drops the rail
+// tab picked for the previous opening.
 func (sh *Shell) resetModelPicker() {
 	if sh.chatModelOpen != nil {
 		sh.chatModelOpen.Set(false)
@@ -327,64 +389,23 @@ func (sh *Shell) resetModelPicker() {
 	if sh.chatModelQuery != nil {
 		sh.chatModelQuery.Set("")
 	}
+	if sh.chatModelRail != nil {
+		sh.chatModelRail.Set("")
+	}
 }
 
-// clearChatModelChoices drops every agent's model override, as signing out
-// does, and closes the picker.
+// clearChatModelChoices drops every agent's model override and every
+// reasoning-effort pick, as signing out does, and closes the picker.
 func (sh *Shell) clearChatModelChoices() {
 	sh.chatModelChoices = map[string]modelChoice{}
 	if sh.chatModelOverride != nil {
 		sh.chatModelOverride.Set(modelChoice{})
 	}
+	if sh.chatEffortByAgent != nil {
+		sh.chatEffortByAgent.Set(map[string]string{})
+	}
+	if sh.chatEffortByTopic != nil {
+		sh.chatEffortByTopic.Set(map[string]string{})
+	}
 	sh.resetModelPicker()
-}
-
-// modelPickerView builds the model picker popup: a search field focused on
-// open, the match count caption when more than modelPickerLimit models
-// match, and up to modelPickerLimit rows of the matching enabled chat
-// models, each showing the model's name and its provider's name.
-func (sh *Shell) modelPickerView() {
-	ui.Column().Style(modelPicker).Children(func() {
-		search := ui.TextInput(sh.chatModelQuery)
-		search.Label("Search models")
-		search.Placeholder("Search models")
-		search.Key("model-search")
-		search.AutoFocus()
-		ui.Show(func() bool { return len(sh.modelPickerMatches()) > modelPickerLimit }, func() {
-			ui.Text(func() string {
-				return fmt.Sprintf("%d matches — type to narrow", len(sh.modelPickerMatches()))
-			}).Key("model-matches").Style(modelPickerCaption)
-		})
-		ui.Column().Style(modelPickerList).Role(ui.RoleList).Label("Models").Children(func() {
-			ui.For(func() []modelOption { return sh.modelPickerRows() }, func(o modelOption) string { return o.key() }, func(o modelOption) {
-				row := ui.Row().Style(modelOptionRow).Key("model-option-" + o.key()).Role(ui.RoleListItem)
-				row.OnClick(func() { sh.pickModel(o.choice) })
-				row.Children(func() {
-					ui.Text(o.name).Style(modelOptionName)
-					ui.Spacer()
-					ui.Text(o.providerName).Style(modelOptionProvider)
-				})
-			})
-		})
-	})
-}
-
-// modelPickerMatches returns the picker options matching the search text,
-// reading the query for a binding.
-func (sh *Shell) modelPickerMatches() []modelOption {
-	query := ""
-	if sh.chatModelQuery != nil {
-		query = sh.chatModelQuery.Get()
-	}
-	return chatModelMatches(query)
-}
-
-// modelPickerRows returns the rows the picker shows: the first
-// modelPickerLimit matches.
-func (sh *Shell) modelPickerRows() []modelOption {
-	matches := sh.modelPickerMatches()
-	if len(matches) > modelPickerLimit {
-		matches = matches[:modelPickerLimit]
-	}
-	return matches
 }

@@ -252,80 +252,128 @@ func TestShellChatModelPickerOpensWithFocusedSearch(t *testing.T) {
 	}
 }
 
-// TestShellChatModelPickerCapAndCaption checks the picker's empty query: the
-// enabled chat models ordered by provider name then model display name, at
-// most 50 rows, and the muted "N matches — type to narrow" caption when more
-// match. Narrowing removes the caption and lists every match.
-func TestShellChatModelPickerCapAndCaption(t *testing.T) {
+// TestShellChatModelPickerGroupsAndRail checks the picker's LobeHub panel:
+// a provider icon rail on the left (the Favorites star, then every enabled
+// provider that offers chat models), the current model's provider tab
+// selected, and the list showing that provider's models grouped under its
+// provider header (logo and name). Every row shows the model's name and its
+// provider, and the current model's row is marked selected with a check.
+func TestShellChatModelPickerGroupsAndRail(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
-		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+		s.SetAgents(chatAgent("agt-1", "Researcher", "deepseek", "deepseek-v4-pro", ""))
 	})
 	openChat(t, f, "Researcher")
 	openModelPicker(t, f.tt)
 
-	// The embedded catalog holds 104 enabled chat models of enabled
-	// providers: the caption counts them all, the list shows the first 50.
-	const allMatches = "104 matches — type to narrow"
-	if !f.tt.HasExactText(allMatches) {
-		t.Errorf("caption %q missing; texts %q", allMatches, f.tt.Texts())
+	// The rail lists the Favorites star then every enabled provider that
+	// offers chat models, in provider name order.
+	tabs := pickerTabs(t, f.tt)
+	var tabNames []string
+	selected := map[string]bool{}
+	for _, tab := range tabs {
+		tabNames = append(tabNames, tab.Name)
+		selected[tab.Name] = tab.Selected
 	}
-	rows := modelRows(f.tt)
-	if len(rows) != modelPickerLimit {
-		t.Fatalf("model rows with an empty query = %d, want %d", len(rows), modelPickerLimit)
+	wantTabs := []string{"Favorites", "Anthropic", "CometAPI", "DeepSeek", "Google", "LobeBase", "OpenAI"}
+	if !slices.Equal(tabNames, wantTabs) {
+		t.Errorf("rail tabs = %q, want %q", tabNames, wantTabs)
 	}
-	names := rowNames(rows)
-	// Ordered by provider name then model display name: Anthropic's 12
-	// models, CometAPI's 28, DeepSeek's 4 and Google's first 6 up to the
-	// 50-row cap, each row showing the model name and the provider name.
-	wantRows := map[int]string{
-		0:  "Claude Fable 5 Anthropic",
-		1:  "Claude Fable 5.1 Anthropic",
-		2:  "Claude Fable 5.2 Anthropic",
-		3:  "Claude Haiku 4.5 Anthropic",
-		11: "Claude Sonnet 5.5 Anthropic",
-		12: "ChatGPT-4o CometAPI",
-		13: "Claude 3.5 Haiku CometAPI",
-		39: "o4-mini CometAPI",
-		40: "DeepSeek V4 Flash DeepSeek",
-		43: "DeepSeek V4.1 Flash DeepSeek",
-		44: "Gemini 3.1 Pro Preview Google",
-		45: "Gemini 3.5 Flash-Lite Google",
-		48: "Gemini 4 Carbon Google",
-		49: "Gemini 4 Hydrogen Google",
+	// The picker opens on the current model's provider: DeepSeek selected.
+	if !selected["DeepSeek"] {
+		t.Errorf("rail tab DeepSeek not selected on open: %v", selected)
 	}
-	for i, want := range wantRows {
-		if names[i] != want {
-			t.Errorf("row %d = %q, want %q", i, names[i], want)
+	for _, name := range tabNames {
+		if name != "DeepSeek" && selected[name] {
+			t.Errorf("rail tab %q selected while the current model is DeepSeek's", name)
 		}
-	}
-	// The row past the cap stays out of the list.
-	if f.tt.HasExactText("Gemini 4 Neon") {
-		t.Errorf("51st model shown past the %d-row cap; texts %q", modelPickerLimit, f.tt.Texts())
-	}
-	// Each row shows the model's display name and its provider's name.
-	if !f.tt.HasExactText("Claude Fable 5") || !f.tt.HasExactText("Anthropic") {
-		t.Errorf("first row texts missing; texts %q", f.tt.Texts())
 	}
 
-	// A query with at most 50 matches lists every match and hides the
-	// caption.
-	replaceFieldText(f.tt, "gemini")
-	rows = modelRows(f.tt)
-	if len(rows) != 24 {
-		t.Errorf("model rows for gemini = %d, want 24", len(rows))
+	// The list shows DeepSeek's 4 enabled chat models under the DeepSeek
+	// provider header, each row showing the model's name and its provider.
+	rows := modelRows(f.tt)
+	wantRows := []string{
+		"DeepSeek V4 Flash DeepSeek",
+		"DeepSeek V4 Flash Vision Exp DeepSeek",
+		"DeepSeek V4 Pro DeepSeek",
+		"DeepSeek V4.1 Flash DeepSeek",
 	}
-	if f.tt.HasText("matches — type to narrow") {
-		t.Errorf("caption still shown with 24 matches; texts %q", f.tt.Texts())
+	if names := rowNames(rows); !slices.Equal(names, wantRows) {
+		t.Fatalf("model rows on the DeepSeek tab = %q, want %q", names, wantRows)
 	}
-	names = rowNames(rows)
-	for _, want := range []string{"Gemini 2.5 Pro CometAPI", "Gemini 4 Argon Google", "Nano Banana 3 LobeBase"} {
-		if !slices.Contains(names, want) {
-			t.Errorf("row %q missing from %q", want, names)
+	// The DeepSeek provider header sits above the first row.
+	list := pickerList(t, f.tt)
+	headerY := float32(0)
+	foundHeader := false
+	for _, a := range f.tt.AccessAll() {
+		if a.Role == ui.RoleText && a.ParentID == list.ID && a.Name == "DeepSeek" {
+			headerY, foundHeader = a.Bounds.Y, true
 		}
 	}
-	if slices.Contains(names, "DeepSeek V4 Pro DeepSeek") {
-		t.Errorf("row DeepSeek V4 Pro listed for gemini; rows %q", names)
+	if !foundHeader {
+		t.Fatalf("provider header DeepSeek missing from the list; texts %q", f.tt.Texts())
+	}
+	if rows[0].Bounds.Y < headerY {
+		t.Errorf("first row at y=%.1f is above the DeepSeek header at y=%.1f", rows[0].Bounds.Y, headerY)
+	}
+
+	// The current model's row is the only one marked selected (it carries
+	// the check mark).
+	var activeRow ui.AccessInfo
+	for _, row := range rows {
+		if row.Selected {
+			if activeRow.Name != "" {
+				t.Errorf("more than one model row selected: %q and %q", activeRow.Name, row.Name)
+			}
+			activeRow = row
+		}
+	}
+	if activeRow.Name != "DeepSeek V4 Pro DeepSeek" {
+		t.Errorf("selected row = %q, want DeepSeek V4 Pro DeepSeek", activeRow.Name)
+	}
+
+	// Switching the rail to Anthropic shows Anthropic's 12 models under its
+	// header, and none is selected (the current model is DeepSeek's).
+	if err := f.tt.Click("Anthropic"); err != nil {
+		t.Fatalf("click rail tab Anthropic: %v", err)
+	}
+	f.tt.Frame()
+	rows = modelRows(f.tt)
+	if len(rows) != 12 {
+		t.Fatalf("model rows on the Anthropic tab = %d, want 12: %q", len(rows), rowNames(rows))
+	}
+	for _, name := range rowNames(rows) {
+		if !strings.HasSuffix(name, " Anthropic") {
+			t.Errorf("row %q on the Anthropic tab does not show its provider", name)
+		}
+	}
+	for _, row := range rows {
+		if row.Selected {
+			t.Errorf("row %q selected on the Anthropic tab; the current model is DeepSeek V4 Pro", row.Name)
+		}
+	}
+	// The rail marks Anthropic selected now, and DeepSeek no longer.
+	selected = map[string]bool{}
+	for _, tab := range pickerTabs(t, f.tt) {
+		selected[tab.Name] = tab.Selected
+	}
+	if !selected["Anthropic"] || selected["DeepSeek"] {
+		t.Errorf("rail selection after picking Anthropic = %v, want Anthropic only", selected)
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Search models"); !ok {
+		t.Errorf("search field missing after switching the rail tab; texts %q", f.tt.Texts())
+	}
+
+	// The Favorites tab shows LobeHub's favorites empty state.
+	if err := f.tt.Click("Favorites"); err != nil {
+		t.Fatalf("click rail tab Favorites: %v", err)
+	}
+	f.tt.Frame()
+	if len(modelRows(f.tt)) != 0 {
+		t.Errorf("model rows on the Favorites tab = %d, want none", len(modelRows(f.tt)))
+	}
+	if !f.tt.HasExactText("No favorites yet. Click the star next to a model to add it here.") {
+		t.Errorf("favorites empty state missing; texts %q", f.tt.Texts())
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

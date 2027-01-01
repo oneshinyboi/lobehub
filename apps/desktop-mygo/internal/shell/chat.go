@@ -321,6 +321,10 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatModelChoices = map[string]modelChoice{}
 	sh.chatModelOpen = ui.NewSignal(false)
 	sh.chatModelQuery = ui.NewSignal("")
+	sh.chatModelRail = ui.NewSignal("")
+	sh.chatEffortByAgent = ui.NewSignalFunc[map[string]string](nil, nil)
+	sh.chatEffortByTopic = ui.NewSignalFunc[map[string]string](nil, nil)
+	sh.chatEffortSlider = ui.NewSignal(0.0)
 	sh.chatTopicModel = ui.NewSignal(modelChoice{})
 	sh.chatModelBusy = ui.NewSignal(false)
 	sh.chatModelErr = ui.NewSignal("")
