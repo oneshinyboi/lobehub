@@ -159,8 +159,11 @@ desk, never on the host display. The harness setup recipe is in
   with an isolated profile copy and its own CDP port. The desk is headless (its own niri/dbus,
   `WLR_BACKENDS=headless`, 2560x1440 @ 60 Hz, hardware GPU): no window on the user's display, no
   host niri focus/workspace actions, the user's own LobeHub window is never touched.
-- **One instrumented app copy at a time, total:** never two copies alive at once (no base and
-  candidate side by side, even for A/B or screenshots). Run A/B sequentially: start base → measure →
+- **One instrumented app copy at a time, total:** never two native copies alive at once (no base and
+  candidate side by side, even for A/B or screenshots). The **LobeHub reference** (desktop build
+  from this repo, isolated profile, its own CDP port) is not an instrumented native copy: capture
+  it **sequentially** — reference → capture → close it → candidate → capture → close it — and
+  never have it and a native copy alive together. Run A/B sequentially: start base → measure →
   close it (CDP `Browser.close`, then confirm the process is gone) → start candidate → measure →
   close it. Keep screenshots/numbers in /tmp.
 - **One desk at a time**, and close everything when the run ends (also on error paths): close the
@@ -226,6 +229,20 @@ closely as its behaviour: screens, layout, chrome and
 controls — not only the features behind them. The ledger must hold the missing UI surfaces as
 features (audit LobeHub's routes under `src/routes/(main)/*` and the Electron chrome under
 `src/features/Electron/*` — tab bar, titlebar, navigation — against the native shell's sections).
+
+**UI parity gate (decision 034, design/ui-parity-gate.md) — applies to every UI contract and
+every UI evaluation.**
+- Planner: no UI contract without reading LobeHub's structure for the screen (the container the
+  element lives in) and the data source of every list (selector → procedure → server), quoted in
+  `goalRef`; `provides` states the screen as LobeHub renders it; a contract written from the
+  native frame is refused; every UI contract names the parity manual check; never dispatch work
+  inside a container on the parity-debt ledger (PD-nn, S1) — fix its structure first.
+- Evaluator: every UI evaluation ends with a parity statement (what was compared against the
+  reference capture and/or source, divergences listed). Contract satisfied but oracle-divergent
+  → fail; contract wrong → contract_defect. The parity statement is part of the verdict notes.
+- Parity debt: PD-nn items with S1 (structure/layout) / S2 (data source/content) / S3 (visual
+  detail) in design/ui-parity-gate.md; S1 blocks feature dispatch; audits re-run every 3 UI
+  landings or on a shell change, against design/ui-structure-map.md.
 
 **Evaluators of UI features: spawn a LobeHub window inside the same headless desk.**
 Alongside the candidate native app, launch the reference LobeHub desktop app (Electron, built /

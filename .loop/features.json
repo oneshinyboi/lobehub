@@ -7299,7 +7299,7 @@
       "title": "Model picker: favorite models — star, persist and the Favorites tab",
       "description": "F-092 note: the picker's Favorites tab stays empty until favourites are managed. LobeHub's ModelSwitchPanel stars a model from its row (FavoriteToggle), persists via user.setFavoriteModel, sorts starred models first and lists them in the Favorites tab.",
       "passes": false,
-      "state": "open",
+      "state": "blocked",
       "evidence": null,
       "contract": ".loop/contracts/F-109.json",
       "branch": "feature/F-109-a1",
@@ -7307,7 +7307,9 @@
         "stampedAt": "2027-01-01T21:55:46.971Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "blockedReason": "loop paused: UI parity gate (decision 034) being put in place before any further UI features; F-109 not dispatched",
+      "blockedAt": "2027-01-01T22:01:13.417Z"
     }
   ]
 }

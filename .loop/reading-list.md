@@ -21,6 +21,8 @@ Resolve titles with `listDocuments` (`titleContains`) and read with `readDocumen
 - `.loop/features.json` — in-flight feature, state, attempt base
 - the in-flight contract `.loop/contracts/F-0xx.json` (+ `.md`)
 - newest `.loop/audits/A-0NN.md`
+- `.loop/design/ui-parity-gate.md` — the UI parity gate (decision 034): oracle rules, contract rules, parity statement, PD ledger
+- `.loop/design/ui-structure-map.md` — the canonical LobeHub shell structure (once audit A-002 builds it)
 - `.loop/decisions/`, `.loop/design/`
 
 ## 3. Commands
