@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "feature": "F-084",
+  "attempt": 1,
+  "attemptId": "F-084-a1",
+  "base": "1e9a1b3f36995a8cc7a639221ff5d34b1a8a48cb",
+  "head": "b3f50e1a2fa168f73bfd2a499a3126c1d4238a3a",
+  "branch": "feature/F-084-a1",
+  "contractHash": "018e89676a90ba1bb3b5879858be723f032fb97621423206a12ef52c708eb324",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_composer.go",
+    "apps/desktop-mygo/internal/shell/chat_goal_test.go",
+    "apps/desktop-mygo/internal/shell/chat_typo.go",
+    "apps/desktop-mygo/internal/shell/chat_typo_markdown.go",
+    "apps/desktop-mygo/internal/shell/chat_typo_markdown_test.go",
+    "apps/desktop-mygo/internal/shell/chat_typo_test.go",
+    "apps/desktop-mygo/internal/shell/chat_upload.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_composer.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_goal_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo_markdown.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo_markdown_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_typo_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_upload.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T05:53:10.391Z"
+}

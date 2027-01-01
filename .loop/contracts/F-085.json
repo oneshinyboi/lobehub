@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-085",
+  "title": "Chat tabs: browser-style tab bar over open conversations",
+  "goal": "After this ships, a chat user can keep several conversations open as browser-style tabs at the top of the window — switching, closing and adding them like LobeHub's desktop tab bar — while the rest of the app stays unchanged.",
+  "goalRef": "",
+  "description": "LobeHub Electron tab bar parity (src/features/Electron/titlebar/TabBar + TabHost + store/electron tabPages): a browser-style tab strip at the top of the window; each tab is an open conversation/topic, with title, close X, plus button, switch on click, close, reorder, context menu (close others/left/right), per-tab state.",
+  "base": "1e9a1b3f36995a8cc7a639221ff5d34b1a8a48cb",
+  "branch": "feature/F-085-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

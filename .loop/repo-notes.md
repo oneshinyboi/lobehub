@@ -217,3 +217,29 @@ desk, never on the host display. The harness setup recipe is in
 - After a feature lands, remove its attempt worktree: `git worktree remove --force .loop/worktrees/F-0XX-a1` (only the in-flight feature's worktree stays); `git worktree prune`; check with `git worktree list` and `du -sh .loop/worktrees`.
 - Watch `df -h /home`: each attempt worktree carries `node_modules` (several GB). Remove landed ones after every PASS, and stale `verify-*` worktrees left by evaluators.
 - Never remove another live attempt's worktree or a fork repo's in-flight worktree.
+
+## UI parity is a first-class requirement (user, 2026-01-01)
+
+The native app must match LobeHub's **UI** as closely as its behaviour: screens, layout, chrome and
+controls — not only the features behind them. The ledger must hold the missing UI surfaces as
+features (audit LobeHub's routes under `src/routes/(main)/*` and the Electron chrome under
+`src/features/Electron/*` — tab bar, titlebar, navigation — against the native shell's sections).
+
+**Evaluators of UI features: spawn a LobeHub window inside the same headless desk.**
+Alongside the candidate native app, launch the reference LobeHub desktop app (Electron, built /
+run per `apps/desktop/scripts/perf/README.md` desk harness: isolated profile, CDP port, same desk
+env) or open the LobeHub web app in a browser window in that desk, then compare the two windows
+side by side — screenshot both, check layout, wording, icons and control placement — in addition
+to the acceptance commands. The reference app is the parity oracle: when the native UI differs
+without a recorded reason, that is a defect to record in the verdict notes.
+
+### Match the UI look and flow — and read LobeHub's source for what a screenshot cannot show (user, 2026-01-01)
+
+The native UI must **generally match LobeHub's look and flow** — the same screens, layout, elements,
+wording, icons, spacing as a whole, the same interaction flows. It does NOT need pixel-level
+matching; do not spend time chasing small pixel differences ("too far, would be a waste of time").
+Screenshots show the look but not the interactions: when a behaviour cannot be seen in a screenshot
+(hover/focus/disabled states, keyboard shortcuts, menu open/close, what a click does, ordering,
+validation, persistence, loading/error paths), read LobeHub's source (src/features/…, src/routes/…,
+apps/desktop/src/…, node_modules/@lobehub/ui) and judge the native behaviour against the code as
+well. For every gap say whether you compared screens or read source.

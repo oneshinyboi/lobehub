@@ -5459,13 +5459,65 @@
       "id": "F-084",
       "title": "Composer: Formatting tool — Plus menu switch shows a markdown formatting toolbar",
       "description": "LobeHub Typo parity: Formatting tool switch in the composer Plus menu toggles a markdown formatting toolbar (bold, italic, strikethrough, bulleted/numbered/task list, blockquote, inline code, code block) that wraps/prefixes the Message field's selection.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-084.json",
       "branch": "feature/F-084-a1",
       "origin": {
         "stampedAt": "2027-01-01T05:35:37.356Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-084-a1",
+          "number": 1,
+          "base": "1e9a1b3f36995a8cc7a639221ff5d34b1a8a48cb",
+          "branch": "feature/F-084-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-084-a1",
+          "contractHash": "018e89676a90ba1bb3b5879858be723f032fb97621423206a12ef52c708eb324",
+          "state": "landed",
+          "createdAt": "2027-01-01T05:35:50.446Z",
+          "implementTaskId": "task_jpvCp3dHN53f",
+          "implementTaskIdentifier": "T-337",
+          "head": "b3f50e1a2fa168f73bfd2a499a3126c1d4238a3a",
+          "candidate": ".loop/candidates/F-084-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_WXXRIHUcWyIZ",
+              "taskIdentifier": "T-340",
+              "sha": "b3f50e1a2fa168f73bfd2a499a3126c1d4238a3a",
+              "at": "2027-01-01T05:53:15.802Z"
+            }
+          ],
+          "evaluatorTaskId": "task_WXXRIHUcWyIZ",
+          "evaluatorTaskIdentifier": "T-340",
+          "verificationRound": 1,
+          "mergeSha": "b3f50e1a2fa168f73bfd2a499a3126c1d4238a3a",
+          "receipt": ".loop/evaluations/F-084-a1-b3f50e1a2fa1.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-084 a1: PASS at b3f50e1a2fa168f73bfd2a499a3126c1d4238a3a. Formatting tool toggle in the Plus menu shows a 9-button markdown toolbar above the Message field; inline wrap, line prefixes, code block and toggle-off all work on the real app, and the rest of the composer (drafts, Send/Enter, Clear, model chip, input history, Goal, Upload) is unchanged.\n\n# F-084 product check observations (candidate b3f50e1a2fa168f73bfd2a499a3126c1d4238a3a)\n\nReal product: apps/desktop-mygo native app, built from `git archive b3f50e1a2f` into a\nscratch copy (/tmp/f084-eval/cand; candidate tree and repo untouched), plus an\nevaluation-only `cmd/evalserver` driver around the repo's own `internal/session/sessiontest`\nstand-in (workspace \"Eval Workspace\"; agents Researcher agt-1 and Writer agt-2, both\nopenai/gpt-4o; topics \"Saved chat\" t-1 and \"Other chat\" t-2 for agt-1; chat reply\n\"Answer received.\"). Ran the binary in a private headless niri desk `f084` (1920x1080) with\nisolated HOME/XDG dirs and a private gnome-keyring Secret Service on the desk bus,\nMYGO_AUTOMATION socket and LOBEHUB_DESKTOP_AUTH_URL_FILE; config.json serverUrl = the\nstand-in. Signed in through Settings -> Sign in (OIDC handoff/token against the stand-in).\nDrove with mygo-automation snapshot --full / key / type / press / click / act selectText /\nscreenshot. No implementation file was edited.\n\n## What I observed\n\n1. Default (before touching the switch): opening Researcher shows the composer action row\n   Plus / Clear / Model / Send and the Message field; no `chat-typo-bar` element anywhere.\n   The Plus menu has `chat-plus-upload` \"Upload file or image\", `chat-plus-divider`,\n   `chat-plus-goal` \"Goal\", `chat-plus-divider-typo`, and\n   `[switch] \"Formatting tool\" key=chat-plus-typo` unchecked (screenshot 01-plus-menu.png).\n2. Pressing the Formatting tool switch: the Plus menu closes and a `[toolbar]\n   key=chat-typo-bar` appears directly above the Message field (toolbar y=868.4..898.4;\n   Message field y=906.4..937.2), with the nine buttons and accessible names:\n   Bold chat-typo-bold, Italic chat-typo-italic, Strikethrough chat-typo-strike,\n   Bulleted list chat-typo-bulleted, Numbered list chat-typo-numbered, Task list\n   chat-typo-task, Blockquote chat-typo-quote, Inline code chat-typo-code, Code block\n   chat-typo-codeblock (plus vertical separators). Reopening the Plus menu shows\n   `[switch] \"Formatting tool\" key=chat-plus-typo checked`.\n3. Inline wrap on a non-empty selection (\"hello world\", select 0..5 \"hello\"):\n   Bold -> `**hello** world`, selection 2,7; Italic -> `*hello* world`, selection 1,6;\n   Strikethrough -> `~~hello~~ world`, selection 2,7; Inline code -> `` `hello` world ``,\n   selection 1,6. In every case the wrapped text stayed selected and the field kept focus.\n   Unicode check: \"héllo 🌍 world\" select 6..8 (\"🌍 \"), Bold -> `héllo **🌍 **world`,\n   selection 8,10 (no off-by-one with non-ASCII).\n4. Inline wrap with an empty selection (caret): Bold inserts `****` caret 2,2; Italic `**`\n   caret 1,1; Strikethrough `~~~~` caret 2,2; Inline code `` `` `` caret 1,1 — marker pair at\n   the caret with the caret between the markers. Typing \"hi\" inside gave `**hi**`.\n5. Line prefixes on `one\\ntwo\\nthree` with selection 0..13 (all three lines):\n   Bulleted list -> `- one\\n- two\\n- three` (selection 2,19);\n   Numbered list -> `1. one\\n2. two\\n3. three` (selection 3,22);\n   Task list -> `- [ ] one\\n- [ ] two\\n- [ ] three` (selection 6,31);\n   Blockquote -> `> one\\n> two\\n> three` (selection 2,19).\n   Pressing the same button again with every touched line prefixed removes the prefix:\n   bulleted `- one\\n- two\\n- three` -> `one\\ntwo\\nthree`; task -> `one\\ntwo\\nthree`;\n   numbered `1. one\\n2. two\\n3. three` -> `one\\ntwo\\nthree`; quote -> `one\\ntwo\\nthree`.\n6. Caret-only (empty selection) on line 2 of `alpha\\nbeta` (selection 8,8): Bulleted list ->\n   `alpha\\n- beta` (only the caret's line prefixed; caret 10,10). Mixed selection\n   `- one\\ntwo` 0..9 + Bulleted list -> `- one\\n- two` (existing prefix kept, missing one added).\n7. Code block: `one\\ntwo` select 0..7 -> \"```\\none\\ntwo\\n```\" selection 4,11; partial\n   selection over `aa one\\nbb two\\ncc` (4..12) -> \"```\\naa one\\nbb two\\n```\\ncc\" selection\n   8,16 (whole touched lines wrapped, untouched line after); empty field + empty selection ->\n   \"```\\n\\n```\" caret 4,4 (two fences with the caret on the line between them).\n8. Toggle off: Plus -> Formatting tool (checked) closes the menu and the toolbar\n   disappears (snapshot has no chat-typo-bar; switch later shows unchecked); the composer\n   text was kept across toggle. Toggle on again brings the toolbar back.\n9. Pointer click on a toolbar button (click key=chat-typo-bold) works the same as press and\n   returns the focus to the Message field (typing after the click went into the field).\n10. Toolbar above the grown multi-line field: with `line one\\nline two\\nline three` the\n    toolbar is at y=834.8..864.8 and the field at 872.8..937.2 (still directly above).\n11. Rest of the composer, with the feature present:\n    - Goal item still puts \"/goal \" at the head of the Message field.\n    - Clear still opens the confirmation dialog (\"Clear current conversation messages\",\n      Cancel / OK); Escape cancels without changing anything.\n    - Model chip still opens the picker with the \"Search models\" field.\n    - Drafts: typing/bold-editing writes drafts.json (e.g.\n      `agent:agt-1:topic:t-1` text `**draft** test`); the [Draft] hint shows in the\n      conversation list; the draft clears after send (drafts.json `{}`).\n    - Enter in the Message field sent the formatted text: TRPC message.createMessage\n      content `**hi** there`, the new conversation appeared with the user bubble\n      `**hi** there` and the reply \"Answer received.\", the field cleared, Send disabled,\n      and the toolbar stayed on (screenshot 02-after-send.png).\n    - Input history (F-083): on the empty field ArrowUp opened\n      `[popup] \"Input history\" key=chat-history-popup` listing `chat-history-0 \"**hi** there\"`.\n    - Upload file or image still opens its picker: pressing it created the app's\n      \"Upload file or image\" window (niri window list, PID of the app); Escape closed it\n      and the composer state (text, toolbar) was intact.\n    - The toolbar is shown in a saved conversation too (Saved chat t-1) and in a new chat.\n12. Formatting off-state selection check (before the switch was first used): the composer\n    was the plain Message field only; Send disabled when empty; plus menu as in item 1.\n\n## Limits / notes\n\n- Exercised against the repo's sessiontest stand-in (no live cloud server), as in the\n  earlier native-app evaluations; the feature has no server-side part.\n- Context-window indicator and streaming/Stop were not re-exercised (the seeded scenario\n  has no usage totals / long stream); the diff does not touch them — chat_composer.go only\n  calls chatTypoBarView() above the TextArea and chat_upload.go only appends the\n  Formatting tool group to the Plus menu.\n- Acceptance commands (go build/vet/test, gofmt, grep) were not re-run by me; the verdict\n  command reruns them independently at the SHA.\n- Cleanup: my app copy, evalserver and private keyring stopped; desk f084 stopped;\n  user's Electron LobeHub untouched.\n Landed as b3f50e1a2fa168f73bfd2a499a3126c1d4238a3a.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "018e89676a90ba1bb3b5879858be723f032fb97621423206a12ef52c708eb324",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-085",
+      "title": "Chat tabs: browser-style tab bar over open conversations",
+      "description": "LobeHub Electron tab bar parity (src/features/Electron/titlebar/TabBar + TabHost + store/electron tabPages): a browser-style tab strip at the top of the window; each tab is an open conversation/topic, with title, close X, plus button, switch on click, close, reorder, context menu (close others/left/right), per-tab state.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-085.json",
+      "branch": "feature/F-085-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T05:44:09.144Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
