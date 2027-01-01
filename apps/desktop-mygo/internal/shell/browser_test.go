@@ -9,18 +9,16 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
-// fakePage is a page without a window: it keeps a history the way a browser
-// does (Back and Forward move through it), records every call the chrome
-// makes on it, reports its loading state and reports changes to its
-// watchers through OnChange.
+// fakePage is the window's browser page without a window: it keeps a
+// history the way a browser does, records every call the chrome makes on it,
+// reports its loading state and reports changes to its watchers through
+// OnChange.
 type fakePage struct {
 	history  []string
 	index    int
 	redirect map[string]string
 
 	loads    []string
-	backs    int
-	forwards int
 	reloads  int
 	stops    int
 	reloaded []string
@@ -51,22 +49,6 @@ func (p *fakePage) LoadURL(url string) error {
 	return nil
 }
 
-func (p *fakePage) GoBack() {
-	p.backs++
-	if p.index > 0 {
-		p.index--
-		p.notify()
-	}
-}
-
-func (p *fakePage) GoForward() {
-	p.forwards++
-	if p.index+1 < len(p.history) {
-		p.index++
-		p.notify()
-	}
-}
-
 func (p *fakePage) Reload() {
 	p.reloads++
 	p.reloaded = append(p.reloaded, p.URL())
@@ -87,9 +69,7 @@ func (p *fakePage) URL() string {
 	return p.history[p.index]
 }
 
-func (p *fakePage) IsLoading() bool    { return p.loading }
-func (p *fakePage) CanGoBack() bool    { return p.index > 0 }
-func (p *fakePage) CanGoForward() bool { return p.index+1 < len(p.history) }
+func (p *fakePage) IsLoading() bool { return p.loading }
 
 // finishLoad ends the load the page is in, as a page that finished loading.
 func (p *fakePage) finishLoad() {
@@ -118,20 +98,23 @@ func (p *fakePage) notify() {
 	}
 }
 
-// browserFixture is a session fixture whose conversations get a fake browser
-// page and a *ui.TestWebView each, keyed by conversation ("topic:t-1",
-// "draft:agt-1"): the shell's browser factory hands them out.
+// browserFixture is a session fixture whose window has one fake browser
+// page and one *ui.TestWebView: the shell's browser factory hands them out,
+// as the app makes one web view of its window for every conversation.
+// created counts how many times the shell asked for a page: the app keeps
+// one live web view per window, for all conversations.
 type browserFixture struct {
 	*sessionFixture
-	pages map[string]*fakePage
-	views map[string]*ui.TestWebView
+	page    *fakePage
+	view    *ui.TestWebView
+	created int
 }
 
 func newBrowserFixture(t *testing.T, configure func(*sessiontest.Server)) *browserFixture {
 	t.Helper()
 	f := &browserFixture{
-		pages: map[string]*fakePage{},
-		views: map[string]*ui.TestWebView{},
+		page: newFakePage(),
+		view: &ui.TestWebView{},
 	}
 	f.sessionFixture = newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -152,12 +135,9 @@ func newBrowserFixture(t *testing.T, configure func(*sessiontest.Server)) *brows
 			configure(s)
 		}
 	})
-	f.sh.SetBrowserFactory(func(conversation string) (page, ui.NativeWebView) {
-		p := newFakePage()
-		v := &ui.TestWebView{}
-		f.pages[conversation] = p
-		f.views[conversation] = v
-		return p, v
+	f.sh.SetBrowserFactory(func() (page, ui.NativeWebView) {
+		f.created++
+		return f.page, f.view
 	})
 	return f
 }
@@ -195,7 +175,7 @@ func browserPanel(t *testing.T, tt *ui.Tester) ui.Rect {
 }
 
 // browserBodyPoint is a point in the Browser tab's page area, below the
-// toolbar: where the conversation's web view shows.
+// toolbar: where the browser's web view shows.
 func browserBodyPoint(t *testing.T, tt *ui.Tester) ui.Point {
 	t.Helper()
 	panel := browserPanel(t, tt)
@@ -423,6 +403,7 @@ func TestShellWorkingPanelBrowserTab(t *testing.T) {
 	if _, ok := f.tt.AccessByRole(ui.RoleTabList, "Working panel tabs"); !ok {
 		t.Errorf("working panel missing after the Working panel button; texts %q", f.tt.Texts())
 	}
+
 	// The header's Overview toggle shows the Overview tab when it opens the
 	// panel, even after the Browser tab was the panel's last tab.
 	clickPanelTab(t, f.tt, "Browser")
@@ -443,13 +424,16 @@ func TestShellWorkingPanelBrowserTab(t *testing.T) {
 	if !f.tt.HasExactText("Ready to work") {
 		t.Errorf("Overview content missing after the Overview toggle opened the panel; texts %q", f.tt.Texts())
 	}
+	if f.created != 1 {
+		t.Errorf("browser factory called %d times, want 1 (one web view for the window)", f.created)
+	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
 // TestShellBrowserAddressLoad checks the Browser tab's address field: Enter
-// loads the normalised address on the conversation's page, the field shows
+// loads the normalised address on the window's browser page, the field shows
 // the page's URL, the empty state gives way to the page's web view, and
 // while the page loads Reload reads "Stop loading" and stops the load.
 func TestShellBrowserAddressLoad(t *testing.T) {
@@ -457,19 +441,16 @@ func TestShellBrowserAddressLoad(t *testing.T) {
 	f.openPanel(t)
 	clickPanelTab(t, f.tt, "Browser")
 
-	key := "topic:t-1"
-	page := f.pages[key]
-	view := f.views[key]
-	if page == nil || view == nil {
-		t.Fatalf("conversation %s got no browser page; pages %v", key, f.pages)
+	if f.page == nil || f.view == nil {
+		t.Fatalf("browser fixture has no page or view")
 	}
 	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != nil {
 		t.Errorf("WebViewAt = %v before any page is opened, want none", got)
 	}
 
 	f.enterAddress(t, "example.com")
-	if !slices.Equal(page.loads, []string{"https://example.com"}) {
-		t.Errorf("LoadURL calls = %q, want [https://example.com]", page.loads)
+	if !slices.Equal(f.page.loads, []string{"https://example.com"}) {
+		t.Errorf("LoadURL calls = %q, want [https://example.com]", f.page.loads)
 	}
 	if got := f.address(t); got != "https://example.com" {
 		t.Errorf("address field = %q, want https://example.com", got)
@@ -477,8 +458,8 @@ func TestShellBrowserAddressLoad(t *testing.T) {
 	if f.tt.HasExactText("Start browsing") {
 		t.Errorf("empty state still shown after loading a page; texts %q", f.tt.Texts())
 	}
-	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != view {
-		t.Errorf("WebViewAt = %v, want the conversation's web view", got)
+	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != f.view {
+		t.Errorf("WebViewAt = %v, want the window's web view", got)
 	}
 
 	// The page is loading: the reload control reads "Stop loading" and
@@ -490,11 +471,14 @@ func TestShellBrowserAddressLoad(t *testing.T) {
 		t.Errorf("Reload control shown while the page loads")
 	}
 	clickPanelButton(t, f.tt, "Stop loading")
-	if page.stops != 1 {
-		t.Errorf("Stop calls = %d, want 1", page.stops)
+	if f.page.stops != 1 {
+		t.Errorf("Stop calls = %d, want 1", f.page.stops)
 	}
 	if _, ok := findPanelButton(f.tt, "Reload"); !ok {
 		t.Errorf("Reload control missing after stopping the load; texts %q", f.tt.Texts())
+	}
+	if f.created != 1 {
+		t.Errorf("browser factory called %d times, want 1 (one web view for the window)", f.created)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -508,22 +492,21 @@ func TestShellBrowserEmptyAddressDoesNothing(t *testing.T) {
 	f := newBrowserFixture(t, nil)
 	f.openPanel(t)
 	clickPanelTab(t, f.tt, "Browser")
-	page := f.pages["topic:t-1"]
 
 	if err := f.tt.Click("Address"); err != nil {
 		t.Fatalf("focus Address: %v", err)
 	}
 	f.tt.Key(0, ui.KeyEnter)
 	f.tt.Frame()
-	if len(page.loads) != 0 {
-		t.Errorf("empty address called LoadURL %q, want nothing", page.loads)
+	if len(f.page.loads) != 0 {
+		t.Errorf("empty address called LoadURL %q, want nothing", f.page.loads)
 	}
 
 	f.typeAddress(t, "   ")
 	f.tt.Key(0, ui.KeyEnter)
 	f.tt.Frame()
-	if len(page.loads) != 0 {
-		t.Errorf("blank address called LoadURL %q, want nothing", page.loads)
+	if len(f.page.loads) != 0 {
+		t.Errorf("blank address called LoadURL %q, want nothing", f.page.loads)
 	}
 	if !f.tt.HasExactText("Start browsing") {
 		t.Errorf("empty state gone after an empty address; texts %q", f.tt.Texts())
@@ -533,12 +516,11 @@ func TestShellBrowserEmptyAddressDoesNothing(t *testing.T) {
 // TestShellBrowserToolbarControls checks the toolbar controls: Back and
 // Forward are disabled with no history and walk it once pages were loaded,
 // Reload reloads the current URL, and a navigation the page makes on its own
-// updates the address field.
+// updates the address field and history.
 func TestShellBrowserToolbarControls(t *testing.T) {
 	f := newBrowserFixture(t, nil)
 	f.openPanel(t)
 	clickPanelTab(t, f.tt, "Browser")
-	page := f.pages["topic:t-1"]
 
 	if b := panelButton(t, f.tt, "Back"); !b.Disabled {
 		t.Errorf("Back enabled with no history")
@@ -554,51 +536,91 @@ func TestShellBrowserToolbarControls(t *testing.T) {
 	}
 
 	f.enterAddress(t, "a.test")
-	page.finishLoad()
+	f.page.finishLoad()
 	f.tt.Frame()
 	f.enterAddress(t, "b.test")
-	page.finishLoad()
+	f.page.finishLoad()
 	f.tt.Frame()
 	if got := f.address(t); got != "https://b.test" {
 		t.Fatalf("address field = %q after loading A then B, want https://b.test", got)
 	}
+	if b := panelButton(t, f.tt, "Forward"); !b.Disabled {
+		t.Errorf("Forward enabled at the newest history entry")
+	}
 
 	clickPanelButton(t, f.tt, "Back")
-	if page.backs != 1 {
-		t.Errorf("GoBack calls = %d, want 1", page.backs)
-	}
+	f.page.finishLoad()
+	f.tt.Frame()
 	if got := f.address(t); got != "https://a.test" {
 		t.Errorf("address field after Back = %q, want https://a.test", got)
 	}
-	clickPanelButton(t, f.tt, "Forward")
-	if page.forwards != 1 {
-		t.Errorf("GoForward calls = %d, want 1", page.forwards)
+	if b := panelButton(t, f.tt, "Forward"); b.Disabled {
+		t.Errorf("Forward disabled after going back")
 	}
+	if got := f.page.URL(); got != "https://a.test" {
+		t.Errorf("page URL after Back = %q, want https://a.test", got)
+	}
+	clickPanelButton(t, f.tt, "Forward")
+	f.page.finishLoad()
+	f.tt.Frame()
 	if got := f.address(t); got != "https://b.test" {
 		t.Errorf("address field after Forward = %q, want https://b.test", got)
 	}
+	if got := f.page.URL(); got != "https://b.test" {
+		t.Errorf("page URL after Forward = %q, want https://b.test", got)
+	}
+	if b := panelButton(t, f.tt, "Forward"); !b.Disabled {
+		t.Errorf("Forward enabled again at the newest history entry")
+	}
 
 	clickPanelButton(t, f.tt, "Reload")
-	if page.reloads != 1 {
-		t.Errorf("Reload calls = %d, want 1", page.reloads)
+	if f.page.reloads != 1 {
+		t.Errorf("Reload calls = %d, want 1", f.page.reloads)
 	}
-	if !slices.Equal(page.reloaded, []string{"https://b.test"}) {
-		t.Errorf("Reload requested %q, want https://b.test", page.reloaded)
+	if !slices.Equal(f.page.reloaded, []string{"https://b.test"}) {
+		t.Errorf("Reload requested %q, want https://b.test", f.page.reloaded)
 	}
 	if _, ok := findPanelButton(f.tt, "Stop loading"); !ok {
 		t.Errorf("Stop loading missing while Reload loads the page; texts %q", f.tt.Texts())
 	}
-	page.finishLoad()
+	f.page.finishLoad()
 	f.tt.Frame()
 	if _, ok := findPanelButton(f.tt, "Reload"); !ok {
 		t.Errorf("Reload missing after the load finished; texts %q", f.tt.Texts())
 	}
 
-	// The page follows a link on its own: the address field follows it.
-	page.navigate("https://b.test/next")
+	// The page follows a link on its own: the address field follows it and
+	// Back returns to the URL before the link.
+	f.page.navigate("https://b.test/next")
 	f.tt.Frame()
 	if got := f.address(t); got != "https://b.test/next" {
 		t.Errorf("address field after the page navigated = %q, want https://b.test/next", got)
+	}
+	clickPanelButton(t, f.tt, "Back")
+	if got := f.address(t); got != "https://b.test" {
+		t.Errorf("address field after Back from a link = %q, want https://b.test", got)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellBrowserRedirectReplacesHistoryEntry checks that a redirect lands
+// on the redirected URL as the history entry: the address shows where it
+// landed and Back has nowhere to go, as a browser replaces the URL asked for
+// with the one it redirected to.
+func TestShellBrowserRedirectReplacesHistoryEntry(t *testing.T) {
+	f := newBrowserFixture(t, nil)
+	f.page.redirect = map[string]string{"https://example.com": "https://example.com/home"}
+	f.openPanel(t)
+	clickPanelTab(t, f.tt, "Browser")
+
+	f.enterAddress(t, "example.com")
+	if got := f.address(t); got != "https://example.com/home" {
+		t.Errorf("address field = %q after a redirect, want https://example.com/home", got)
+	}
+	if b := panelButton(t, f.tt, "Back"); !b.Disabled {
+		t.Errorf("Back enabled after a redirect replaced the entry asked for")
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -619,7 +641,7 @@ func TestShellBrowserOpenInSystemBrowser(t *testing.T) {
 	clickPanelTab(t, f.tt, "Browser")
 
 	f.enterAddress(t, "example.com/page")
-	f.pages["topic:t-1"].finishLoad()
+	f.page.finishLoad()
 	f.tt.Frame()
 	clickPanelButton(t, f.tt, browserOpenExternalLabel)
 	if !slices.Equal(opened, []string{"https://example.com/page"}) {
@@ -631,29 +653,28 @@ func TestShellBrowserOpenInSystemBrowser(t *testing.T) {
 }
 
 // TestShellBrowserPerConversationRetention checks that each conversation
-// keeps its own browser page: switching conversations restores that
-// conversation's page and address, a conversation with no page shows the
-// empty state, closing and reopening the panel keeps the conversation's page
-// and address, and a new conversation starts empty.
+// keeps its own browser page while the window has one web view: switching
+// conversations restores that conversation's page and address, a
+// conversation with no page shows the empty state, closing and reopening the
+// panel keeps the conversation's page and address, and a new conversation
+// starts empty.
 func TestShellBrowserPerConversationRetention(t *testing.T) {
 	f := newBrowserFixture(t, nil)
 	f.openPanel(t)
 	clickPanelTab(t, f.tt, "Browser")
 
 	f.enterAddress(t, "first.example")
-	page1 := f.pages["topic:t-1"]
-	view1 := f.views["topic:t-1"]
-	if page1 == nil || view1 == nil {
-		t.Fatalf("first conversation got no browser page; pages %v", f.pages)
-	}
-	page1.finishLoad()
+	f.page.finishLoad()
 	f.tt.Frame()
 	if got := f.address(t); got != "https://first.example" {
 		t.Fatalf("address field = %q, want https://first.example", got)
 	}
+	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != f.view {
+		t.Fatalf("WebViewAt = %v, want the window's web view", got)
+	}
 
 	// Switching to the second conversation keeps the Browser tab shown and
-	// starts that conversation empty.
+	// starts that conversation empty: no page of its own yet.
 	if err := f.tt.Click("Second chat"); err != nil {
 		t.Fatalf("click Second chat: %v", err)
 	}
@@ -669,25 +690,28 @@ func TestShellBrowserPerConversationRetention(t *testing.T) {
 	if got := f.address(t); got != "" {
 		t.Errorf("second conversation's address field = %q, want empty", got)
 	}
-	page2 := f.pages["topic:t-2"]
-	view2 := f.views["topic:t-2"]
-	if page2 == nil || view2 == nil || page2 == page1 {
-		t.Fatalf("second conversation got no browser page of its own; pages %v", f.pages)
-	}
 	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != nil {
 		t.Errorf("WebViewAt = %v in the empty second conversation, want none", got)
 	}
 
-	// Loading a page in the second conversation does not touch the first.
+	// Loading a page in the second conversation shows it in the window's
+	// one web view.
+	before := len(f.page.loads)
 	f.enterAddress(t, "second.example")
-	page2.finishLoad()
+	f.page.finishLoad()
 	f.tt.Frame()
 	if got := f.address(t); got != "https://second.example" {
 		t.Errorf("second conversation's address field = %q, want https://second.example", got)
 	}
+	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != f.view {
+		t.Errorf("WebViewAt = %v, want the window's web view", got)
+	}
+	if len(f.page.loads) != before+1 || f.page.loads[before] != "https://second.example" {
+		t.Errorf("LoadURL calls = %q, want https://second.example after %q", f.page.loads, f.page.loads[:before])
+	}
 
-	// Switching back restores the first conversation's page and address
-	// without loading anything again.
+	// Switching back restores the first conversation's page and address by
+	// loading its saved URL in the window's web view.
 	if err := f.tt.Click("First chat"); err != nil {
 		t.Fatalf("click First chat: %v", err)
 	}
@@ -697,11 +721,11 @@ func TestShellBrowserPerConversationRetention(t *testing.T) {
 	if got := f.address(t); got != "https://first.example" {
 		t.Errorf("first conversation's address field = %q, want https://first.example", got)
 	}
-	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != view1 {
-		t.Errorf("WebViewAt = %v, want the first conversation's web view", got)
+	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != f.view {
+		t.Errorf("WebViewAt = %v, want the window's web view", got)
 	}
-	if len(page1.loads) != 1 || len(page2.loads) != 1 {
-		t.Errorf("loads = %d and %d, want one each", len(page1.loads), len(page2.loads))
+	if f.page.URL() != "https://first.example" {
+		t.Errorf("page URL = %q after returning to the first conversation, want https://first.example", f.page.URL())
 	}
 
 	// And the second conversation still shows its own page.
@@ -714,12 +738,14 @@ func TestShellBrowserPerConversationRetention(t *testing.T) {
 	if got := f.address(t); got != "https://second.example" {
 		t.Errorf("second conversation's address field = %q, want https://second.example", got)
 	}
-	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != view2 {
-		t.Errorf("WebViewAt = %v, want the second conversation's web view", got)
+	if f.page.URL() != "https://second.example" {
+		t.Errorf("page URL = %q after returning to the second conversation, want https://second.example", f.page.URL())
 	}
 
-	// Closing and reopening the panel restores the conversation's page and
-	// address on the Browser tab.
+	// Closing and reopening the panel keeps the conversation's page, address
+	// and the window's one web view; the page is already showing, so it is
+	// not loaded again.
+	loads := len(f.page.loads)
 	clickPanelButton(t, f.tt, "Close panel")
 	if _, ok := f.tt.AccessByRole(ui.RoleRegion, "Browser"); ok {
 		t.Errorf("working panel still shown after its close control")
@@ -734,11 +760,14 @@ func TestShellBrowserPerConversationRetention(t *testing.T) {
 	if got := f.address(t); got != "https://second.example" {
 		t.Errorf("address field = %q after reopening the panel, want https://second.example", got)
 	}
-	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != view2 {
-		t.Errorf("WebViewAt = %v after reopening the panel, want the second conversation's web view", got)
+	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != f.view {
+		t.Errorf("WebViewAt = %v after reopening the panel, want the window's web view", got)
+	}
+	if len(f.page.loads) != loads {
+		t.Errorf("LoadURL calls = %q after reopening the panel, want no new load", f.page.loads[loads:])
 	}
 
-	// A new conversation starts empty, with a browser page of its own.
+	// A new conversation starts empty, with no page loaded for it.
 	if err := f.tt.Click("New chat"); err != nil {
 		t.Fatalf("click New chat: %v", err)
 	}
@@ -752,8 +781,14 @@ func TestShellBrowserPerConversationRetention(t *testing.T) {
 	if got := f.tt.WebViewAt(browserBodyPoint(t, f.tt)); got != nil {
 		t.Errorf("WebViewAt = %v in a new conversation, want none", got)
 	}
-	if p := f.pages["draft:agt-1"]; p == nil || len(p.loads) != 0 {
-		t.Errorf("draft conversation's page = %v, want a fresh page with no loads", p)
+	if len(f.page.loads) != loads {
+		t.Errorf("LoadURL calls = %q for a new conversation, want no load", f.page.loads[loads:])
+	}
+
+	// Every conversation used the window's one browser page: its web view
+	// is made once.
+	if f.created != 1 {
+		t.Errorf("browser factory called %d times, want 1 (one web view for the window)", f.created)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

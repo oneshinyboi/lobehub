@@ -434,11 +434,10 @@ func TestShellChromeReloadWithBrowserPanel(t *testing.T) {
 	f.openPanel(t)
 	clickPanelTab(t, f.tt, "Browser")
 	f.enterAddress(t, "example.com/page")
-	page := f.pages["topic:t-1"]
-	page.finishLoad()
+	f.page.finishLoad()
 	f.tt.Frame()
-	if len(page.loads) != 1 {
-		t.Fatalf("LoadURL calls = %q, want the typed address", page.loads)
+	if len(f.page.loads) != 1 {
+		t.Fatalf("LoadURL calls = %q, want the typed address", f.page.loads)
 	}
 
 	before := trpcCount(f.stub, "message.getMessages")
@@ -446,16 +445,16 @@ func TestShellChromeReloadWithBrowserPanel(t *testing.T) {
 	eventually(t, f.tt, "the reloaded conversation", func() bool {
 		return trpcCount(f.stub, "message.getMessages") > before
 	})
-	if page.reloads != 0 {
-		t.Errorf("title bar Reload reloaded the browser page %d times, want 0", page.reloads)
+	if f.page.reloads != 0 {
+		t.Errorf("title bar Reload reloaded the browser page %d times, want 0", f.page.reloads)
 	}
 
 	clickPanelButton(t, f.tt, "Reload")
-	if page.reloads != 1 {
-		t.Errorf("browser Reload calls on the page = %d, want 1", page.reloads)
+	if f.page.reloads != 1 {
+		t.Errorf("browser Reload calls on the page = %d, want 1", f.page.reloads)
 	}
-	if !slices.Equal(page.reloaded, []string{"https://example.com/page"}) {
-		t.Errorf("the page reloaded %q, want its current URL https://example.com/page", page.reloaded)
+	if !slices.Equal(f.page.reloaded, []string{"https://example.com/page"}) {
+		t.Errorf("the page reloaded %q, want its current URL https://example.com/page", f.page.reloaded)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

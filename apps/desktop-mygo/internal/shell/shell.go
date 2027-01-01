@@ -455,14 +455,18 @@ type Shell struct {
 	chatModelErr   *ui.Signal[string]
 	chatModelSeq   int
 
-	// browsers is each conversation's browser tab — its page, web view and
-	// chrome state — by the conversation's key ("topic:<id>" or
+	// browsers is each conversation's browser state (its address, URL,
+	// loading state and history) by the conversation's key ("topic:<id>" or
 	// "draft:<agentId>"), so each conversation keeps its own page while the
-	// working panel closes or another conversation opens. browserSource
-	// makes a conversation's page and web view: nil makes a web view of the
-	// shell's window (windowBrowserPage); SetBrowserFactory replaces it.
+	// working panel closes or another conversation opens. browser is the
+	// window's one browser page and web view, which every conversation's
+	// Browser tab drives: MyGo 1.0.0-beta.19 on Linux paints only the first
+	// live web view of a window. browserSource makes that page and web view:
+	// nil makes a web view of the shell's window (windowBrowserPage);
+	// SetBrowserFactory replaces it.
 	browsers      map[string]*browserTab
-	browserSource func(conversation string) (page, ui.NativeWebView)
+	browser       *browserPage
+	browserSource func() (page, ui.NativeWebView)
 
 	// docsSection and docsItem are where the Docs surface — the Pages and
 	// Library sections' two-pane surface — shows: the category section's

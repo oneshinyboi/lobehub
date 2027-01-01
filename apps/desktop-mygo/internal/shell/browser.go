@@ -84,24 +84,19 @@ var (
 	)
 )
 
-// page is the page a conversation's browser chrome drives: the navigation
-// and state of a MyGo page (Page.LoadURL, GoBack, GoForward, Reload, Stop,
-// URL, IsLoading and CanGoBack/CanGoForward). A *mygo.Page is driven
-// through mygoPage; a fake implements it in a test without a window.
+// page is the window's browser page: the navigation and state of a MyGo
+// page (Page.LoadURL, Reload, Stop, URL and IsLoading). A *mygo.Page is
+// driven through mygoPage; a fake implements it in a test without a window.
 type page interface {
 	LoadURL(url string) error
-	GoBack()
-	GoForward()
 	Reload()
 	Stop()
 	URL() string
 	IsLoading() bool
-	CanGoBack() bool
-	CanGoForward() bool
 }
 
-// pageEvents is a page that announces when its URL, loading state or
-// history changed, as a MyGo page does through OnDidNavigate,
+// pageEvents is a page that announces when its URL, loading state or the
+// navigation changed, as a MyGo page does through OnDidNavigate,
 // OnDidFinishLoad and OnDidFailLoad. The chrome follows it so the address
 // field, the Reload/Stop control and Back/Forward update when the page
 // navigates on its own (a link click, a redirect) and when a navigation
@@ -110,14 +105,29 @@ type pageEvents interface {
 	OnChange(fn func()) (off func())
 }
 
-// browserTab is one conversation's browser: the page its chrome drives, the
-// web view that shows the page, and the chrome's state (the address field's
-// text, the opened URL, whether the page loads and can go back or forward,
-// and a load error).
+// browserPage is the window's one browser page and web view. MyGo
+// 1.0.0-beta.19 on Linux paints only the first live web view of a window —
+// a second one shows its page's background but none of its content — so
+// every conversation's Browser tab drives this one page, and the chrome
+// keeps each conversation's own address and history. owner is the
+// conversation whose state the page's events sync into.
+type browserPage struct {
+	page  page
+	view  ui.NativeWebView
+	off   func()
+	owner string
+}
+
+// browserTab is one conversation's browser state: the address field's text,
+// the opened URL, whether the conversation's page loads and can go back or
+// forward, its visited URLs (history[0..at], history[at] being the URL
+// shown), its load error and the URL a load in flight is expected to land
+// on. Every conversation shares the window's one browser page.
 type browserTab struct {
-	page page
-	view ui.NativeWebView
-	off  func()
+	key     string
+	history []string
+	at      int
+	pending string
 
 	input      *ui.Signal[string]
 	url        *ui.Signal[string]
@@ -128,9 +138,12 @@ type browserTab struct {
 	canForward *ui.Signal[bool]
 }
 
-// newBrowserTab returns a tab driving p, shown in v (nil for no web view).
-func newBrowserTab(p page, v ui.NativeWebView) *browserTab {
-	b := &browserTab{
+// newBrowserTab returns the empty browser state of conversation key: no
+// page opened yet, no history, and Back and Forward with nowhere to go.
+func newBrowserTab(key string) *browserTab {
+	return &browserTab{
+		key:        key,
+		at:         -1,
 		input:      ui.NewSignal(""),
 		url:        ui.NewSignal(""),
 		err:        ui.NewSignal(""),
@@ -139,60 +152,34 @@ func newBrowserTab(p page, v ui.NativeWebView) *browserTab {
 		canBack:    ui.NewSignal(false),
 		canForward: ui.NewSignal(false),
 	}
-	b.attach(p, v)
-	return b
 }
 
-// attach points the tab at p and its web view v, keeping the chrome's
-// state: the shell gave the conversation its page.
-func (b *browserTab) attach(p page, v ui.NativeWebView) {
-	b.unwatch()
-	b.page, b.view = p, v
-	b.attached.Set(p != nil)
-	b.sync()
-	b.watch()
+// atHistory moves the conversation's place in its history to i: what Back
+// and Forward can reach.
+func (b *browserTab) atHistory(i int) {
+	b.at = i
+	b.canBack.Set(i > 0)
+	b.canForward.Set(i >= 0 && i < len(b.history)-1)
 }
 
-// watch follows the page's own changes when it reports them.
-func (b *browserTab) watch() {
-	if b.page == nil {
+// pushHistory appends url as the newest history entry after the current
+// one, dropping what was ahead, and makes it the current entry.
+func (b *browserTab) pushHistory(url string) {
+	if b.at >= 0 && b.at < len(b.history) && b.history[b.at] == url {
 		return
 	}
-	if w, ok := b.page.(pageEvents); ok {
-		b.off = w.OnChange(b.sync)
-	}
+	b.history = append(b.history[:b.at+1], url)
+	b.atHistory(len(b.history) - 1)
 }
 
-// unwatch stops following the page.
-func (b *browserTab) unwatch() {
-	if b.off != nil {
-		b.off()
-		b.off = nil
-	}
-}
-
-// sync copies the page's current URL, loading state and history state into
-// the chrome's state. The address changes only when the page has one, so an
-// empty page does not wipe what the user typed.
-func (b *browserTab) sync() {
-	if b.page == nil {
+// replaceCurrent makes url the current history entry, as a redirect
+// replaces the URL that was asked for.
+func (b *browserTab) replaceCurrent(url string) {
+	if b.at >= 0 && b.at < len(b.history) {
+		b.history[b.at] = url
 		return
 	}
-	if u := pageURL(b.page.URL()); u != "" {
-		b.url.Set(u)
-		b.input.Set(u)
-	}
-	b.updateFlags()
-}
-
-// updateFlags copies whether the page loads and can go back or forward.
-func (b *browserTab) updateFlags() {
-	if b.page == nil {
-		return
-	}
-	b.loading.Set(b.page.IsLoading())
-	b.canBack.Set(b.page.CanGoBack())
-	b.canForward.Set(b.page.CanGoForward())
+	b.pushHistory(url)
 }
 
 // pageURL returns u with the blank page read as no page ("").
@@ -236,86 +223,19 @@ func normalizeAddress(addr string) string {
 	return "https://" + addr
 }
 
-// goAddress loads the address field's text: the normalized URL goes to the
-// page, and an empty address does nothing.
-func (b *browserTab) goAddress() {
-	if b.page == nil {
-		return
-	}
-	target := normalizeAddress(b.input.Peek())
-	if target == "" {
-		return
-	}
-	b.err.Set("")
-	before := pageURL(b.page.URL())
-	if err := b.page.LoadURL(target); err != nil {
-		b.err.Set(err.Error())
-		return
-	}
-	if after := pageURL(b.page.URL()); after != "" && after != before {
-		// The page navigated at once, as a fake does: show the page's URL.
-		b.url.Set(after)
-		b.input.Set(after)
-	} else {
-		// A real page commits later (pageEvents then syncs the address): show
-		// the URL being loaded meanwhile instead of the previous one.
-		b.url.Set(target)
-		b.input.Set(target)
-	}
-	b.updateFlags()
-}
-
-// back asks the page to go back and shows where it went.
-func (b *browserTab) back() {
-	if b.page == nil {
-		return
-	}
-	b.page.GoBack()
-	b.sync()
-}
-
-// forward asks the page to go forward and shows where it went.
-func (b *browserTab) forward() {
-	if b.page == nil {
-		return
-	}
-	b.page.GoForward()
-	b.sync()
-}
-
-// reload asks the page to load its current URL again.
-func (b *browserTab) reload() {
-	if b.page == nil {
-		return
-	}
-	b.err.Set("")
-	b.page.Reload()
-	b.updateFlags()
-}
-
-// stop asks the page to stop loading.
-func (b *browserTab) stop() {
-	if b.page == nil {
-		return
-	}
-	b.page.Stop()
-	b.updateFlags()
-}
-
-// SetBrowserFactory replaces how each conversation's browser gets its page
-// and web view: nil — the default — makes a web view of the shell's window
+// SetBrowserFactory replaces how the window's one browser page and web view
+// are made: nil — the default — makes a web view of the shell's window
 // (windowBrowserPage) when a conversation first shows its Browser tab. A
-// test hands in a fake page and a *ui.TestWebView per conversation key
-// ("topic:<id>" or "draft:<agentId>").
-func (sh *Shell) SetBrowserFactory(fn func(conversation string) (page, ui.NativeWebView)) {
+// test hands in a fake page and a *ui.TestWebView.
+func (sh *Shell) SetBrowserFactory(fn func() (page, ui.NativeWebView)) {
 	sh.browserSource = fn
 }
 
-// windowBrowserPage makes a conversation's browser page and web view: a web
+// windowBrowserPage makes the window's browser page and web view: a web
 // view of the shell's window and the page its chrome drives. A Tester has
-// no window, so it returns nothing there unless SetBrowserFactory gives
-// pages.
-func windowBrowserPage(string) (page, ui.NativeWebView) {
+// no window, so it returns nothing there unless SetBrowserFactory gives a
+// page.
+func windowBrowserPage() (page, ui.NativeWebView) {
 	win := mygo.CurrentWindow()
 	if win == nil {
 		return nil, nil
@@ -352,7 +272,7 @@ func (sh *Shell) chatConversationKey() string {
 // conversation key signal when the chat shows another conversation and makes
 // the new conversation's browser tab when the working panel shows the
 // Browser tab. A draft that gained its topic on the first send leaves its
-// browser page behind with the draft, so the next new chat starts empty.
+// browser state behind with the draft, so the next new chat starts empty.
 func (sh *Shell) syncChatConversation() {
 	if sh.chatConversation == nil {
 		return
@@ -374,8 +294,41 @@ func (sh *Shell) syncChatConversation() {
 	sh.ensureWorkingBrowser()
 }
 
-// ensureBrowserTab returns conversation's browser tab, making it and its
-// page and web view when the conversation has none yet.
+// ensureBrowserPage returns the window's one browser page, making it first
+// when the shell has none. A page the factory could not make leaves the
+// browser unavailable.
+func (sh *Shell) ensureBrowserPage() *browserPage {
+	if sh.browser != nil && sh.browser.page != nil {
+		return sh.browser
+	}
+	src := sh.browserSource
+	if src == nil {
+		src = windowBrowserPage
+	}
+	p, v := src()
+	if sh.browser == nil {
+		sh.browser = &browserPage{}
+	}
+	if p == nil {
+		return sh.browser
+	}
+	if sh.browser.off != nil {
+		sh.browser.off()
+	}
+	sh.browser.page = p
+	sh.browser.view = v
+	if w, ok := p.(pageEvents); ok {
+		sh.browser.off = w.OnChange(sh.syncBrowserPage)
+	}
+	for _, b := range sh.browsers {
+		b.attached.Set(true)
+	}
+	return sh.browser
+}
+
+// ensureBrowserTab returns conversation's browser state, making it first
+// when the conversation has none, and shows the conversation's page in the
+// window's browser page when it has one opened.
 func (sh *Shell) ensureBrowserTab(conversation string) *browserTab {
 	if conversation == "" {
 		return nil
@@ -384,22 +337,92 @@ func (sh *Shell) ensureBrowserTab(conversation string) *browserTab {
 		sh.browsers = map[string]*browserTab{}
 	}
 	b := sh.browsers[conversation]
-	if b != nil && b.page != nil {
-		return b
-	}
-	src := sh.browserSource
-	if src == nil {
-		src = windowBrowserPage
-	}
-	p, v := src(conversation)
 	if b == nil {
-		sh.browsers[conversation] = newBrowserTab(p, v)
-		return sh.browsers[conversation]
+		b = newBrowserTab(conversation)
+		sh.browsers[conversation] = b
 	}
-	if p != nil {
-		b.attach(p, v)
+	page := sh.ensureBrowserPage()
+	if page.page != nil && !b.attached.Peek() {
+		b.attached.Set(true)
 	}
+	sh.showBrowserTab(b)
 	return b
+}
+
+// showBrowserTab shows b's page in the window's one browser page: a
+// conversation that has opened a page loads its URL again, since the page
+// held the conversation shown last; one that has not opened a page leaves
+// the page as it is and its Browser tab shows the empty state.
+func (sh *Shell) showBrowserTab(b *browserTab) {
+	if b == nil || sh.browser == nil || sh.browser.page == nil {
+		return
+	}
+	u := b.url.Peek()
+	if u == "" {
+		return
+	}
+	if sh.browser.owner == b.key && pageURL(sh.browser.page.URL()) == u {
+		return
+	}
+	sh.browserLoad(b, u)
+}
+
+// browserLoad loads target in the window's one browser page for b: b's URL
+// and address follow it, and the page's navigation and load events sync
+// into b.
+func (sh *Shell) browserLoad(b *browserTab, target string) {
+	if sh.browser == nil || sh.browser.page == nil {
+		return
+	}
+	p := sh.browser.page
+	b.err.Set("")
+	b.pending = target
+	sh.browser.owner = b.key
+	if err := p.LoadURL(target); err != nil {
+		b.err.Set(err.Error())
+		b.pending = ""
+		return
+	}
+	if b.pending == target && pageURL(p.URL()) != target {
+		// Not committed yet: show the URL being loaded meanwhile instead of
+		// the previous one.
+		b.url.Set(target)
+		b.input.Set(target)
+	}
+	b.loading.Set(p.IsLoading())
+}
+
+// syncBrowserPage copies the window's browser page's state into the
+// conversation it serves: the URL it navigated to (on its own, or the load
+// asked for — a redirect replaces the entry asked for), whether it loads and
+// that the browser is attached.
+func (sh *Shell) syncBrowserPage() {
+	if sh.browser == nil || sh.browser.page == nil {
+		return
+	}
+	b := sh.browsers[sh.browser.owner]
+	if b == nil {
+		return
+	}
+	p := sh.browser.page
+	u := pageURL(p.URL())
+	if u != "" && u != b.url.Peek() {
+		if b.pending != "" {
+			// The load asked for landed on another URL (a redirect): the
+			// entry becomes where it landed.
+			b.replaceCurrent(u)
+			b.pending = ""
+		} else {
+			// The page navigated on its own (a link click, say): a new entry.
+			b.pushHistory(u)
+		}
+		b.url.Set(u)
+		b.input.Set(u)
+	} else if b.pending != "" && u == b.pending {
+		b.pending = ""
+	}
+	b.loading.Set(p.IsLoading())
+	b.attached.Set(true)
 }
 
 // ensureWorkingBrowser makes the open conversation's browser tab when the
@@ -415,29 +438,34 @@ func (sh *Shell) ensureWorkingBrowser() {
 	sh.ensureBrowserTab(sh.chatConversation.Peek())
 }
 
-// forgetBrowser drops a conversation's browser tab and its page.
+// forgetBrowser drops a conversation's browser state.
 func (sh *Shell) forgetBrowser(conversation string) {
-	b := sh.browsers[conversation]
-	if b == nil {
+	if sh.browsers[conversation] == nil {
 		return
 	}
-	b.unwatch()
-	if d, ok := b.view.(interface{ Destroy() }); ok {
-		d.Destroy()
+	if sh.browser != nil && sh.browser.owner == conversation {
+		sh.browser.owner = ""
 	}
 	delete(sh.browsers, conversation)
 }
 
-// resetBrowsers drops every conversation's browser page and web view:
-// signing out leaves no saved page behind.
+// resetBrowsers drops every conversation's browser state and the window's
+// browser page: signing out leaves no saved page behind.
 func (sh *Shell) resetBrowsers() {
-	for conversation := range sh.browsers {
-		sh.forgetBrowser(conversation)
+	if sh.browser != nil {
+		if sh.browser.off != nil {
+			sh.browser.off()
+		}
+		if d, ok := sh.browser.view.(interface{ Destroy() }); ok {
+			d.Destroy()
+		}
 	}
+	sh.browser = nil
+	sh.browsers = nil
 }
 
 // selectWorkingPanelTab shows tab in the working panel: a tab click. Opening
-// the Browser tab makes the conversation's browser page when it has none.
+// the Browser tab makes the conversation's browser tab and shows its page.
 func (sh *Shell) selectWorkingPanelTab(tab string) {
 	if sh.chatWorkingPanelTab == nil {
 		return
@@ -454,7 +482,7 @@ func (sh *Shell) selectWorkingPanelTab(tab string) {
 // the page — or, before any page is opened, LobeHub's empty state.
 func (sh *Shell) workingPanelBrowserContent(conversation string) {
 	b := sh.browsers[conversation]
-	if b == nil {
+	if b == nil || sh.browser == nil {
 		ui.Column().Style(browserColumn).Key("browser-panel").Children(func() {
 			browserEmptyStateView()
 		})
@@ -462,7 +490,7 @@ func (sh *Shell) workingPanelBrowserContent(conversation string) {
 	}
 	ui.Column().Style(browserColumn).Key("browser-panel").Children(func() {
 		ui.Row().Style(browserToolbar).Key("browser-toolbar").Children(func() {
-			sh.browserToolbarView(b, conversation)
+			sh.browserToolbarView(b)
 		})
 		ui.Show(func() bool { return b.err.Get() != "" }, func() {
 			ui.Text(func() string { return b.err.Get() }).Key("browser-error").Style(alertText)
@@ -471,7 +499,10 @@ func (sh *Shell) workingPanelBrowserContent(conversation string) {
 			ui.Show(func() bool { return b.url.Get() == "" }, func() {
 				browserEmptyStateView()
 			}, func() {
-				ui.WebView(b.view).Key("browser-view").Style(browserView)
+				if sh.browser == nil {
+					return
+				}
+				ui.WebView(sh.browser.view).Key("browser-view").Style(browserView)
 			})
 		})
 	})
@@ -479,11 +510,11 @@ func (sh *Shell) workingPanelBrowserContent(conversation string) {
 
 // browserToolbarView fills the Browser tab's toolbar: Back, Forward,
 // Reload/Stop, the address field and Open in system browser.
-func (sh *Shell) browserToolbarView(b *browserTab, conversation string) {
+func (sh *Shell) browserToolbarView(b *browserTab) {
 	browserActionButton("browser-back", browserBackLabel, chevronLeftIcon,
-		func() bool { return !b.canBack.Get() }, b.back)
+		func() bool { return !b.canBack.Get() }, func() { sh.browserBack(b) })
 	browserActionButton("browser-forward", browserForwardLabel, chevronRightIcon,
-		func() bool { return !b.canForward.Get() }, b.forward)
+		func() bool { return !b.canForward.Get() }, func() { sh.browserForward(b) })
 	reload := ui.ButtonBase().
 		Key("browser-reload").
 		Label(func() string {
@@ -502,10 +533,10 @@ func (sh *Shell) browserToolbarView(b *browserTab, conversation string) {
 		Disabled(func() bool { return !b.attached.Get() }).
 		OnClick(func() {
 			if b.loading.Peek() {
-				b.stop()
+				sh.browserStop(b)
 				return
 			}
-			b.reload()
+			sh.browserReload(b)
 		})
 	reload.Children(func() {
 		ui.Show(func() bool { return b.loading.Get() }, func() {
@@ -516,7 +547,7 @@ func (sh *Shell) browserToolbarView(b *browserTab, conversation string) {
 	})
 	address := ui.TextInput(b.input).
 		Placeholder(browserAddressPlaceholder).
-		OnSubmit(func() { sh.browserGoAddress(conversation, b) })
+		OnSubmit(func() { sh.browserGoAddress(b.key, b) })
 	address.Label("Address").Key("browser-address").Style(browserAddress)
 	open := ui.ButtonBase().
 		Key("browser-open-external").
@@ -557,23 +588,90 @@ func browserEmptyStateView() {
 }
 
 // browserGoAddress loads the address field's text on the conversation's
-// page, making the page first when the conversation has none yet.
+// browser page, making the page and the conversation's browser state first
+// when they do not exist yet.
 func (sh *Shell) browserGoAddress(conversation string, b *browserTab) {
-	if b.page == nil {
+	if b == nil {
 		b = sh.ensureBrowserTab(conversation)
+	} else if sh.browser == nil || sh.browser.page == nil {
+		if page := sh.ensureBrowserPage(); page.page != nil {
+			b.attached.Set(true)
+		}
 	}
 	if b == nil {
 		return
 	}
-	if b.page == nil {
+	if sh.browser == nil || sh.browser.page == nil {
 		b.err.Set(browserUnavailable)
 		return
 	}
-	b.goAddress()
+	target := normalizeAddress(b.input.Peek())
+	if target == "" {
+		return
+	}
+	b.history = append(b.history[:b.at+1], target)
+	b.atHistory(len(b.history) - 1)
+	sh.browserLoad(b, target)
+}
+
+// browserBack moves the conversation to the previous URL of its history and
+// loads it in the window's browser page.
+func (sh *Shell) browserBack(b *browserTab) {
+	if b == nil || b.at <= 0 || sh.browser == nil || sh.browser.page == nil {
+		return
+	}
+	b.atHistory(b.at - 1)
+	sh.browserLoad(b, b.history[b.at])
+}
+
+// browserForward moves the conversation to the next URL of its history and
+// loads it in the window's browser page.
+func (sh *Shell) browserForward(b *browserTab) {
+	if b == nil || b.at < 0 || b.at+1 >= len(b.history) || sh.browser == nil || sh.browser.page == nil {
+		return
+	}
+	b.atHistory(b.at + 1)
+	sh.browserLoad(b, b.history[b.at])
+}
+
+// browserReload loads the conversation's current URL again: the window's
+// browser page reloads it.
+func (sh *Shell) browserReload(b *browserTab) {
+	if b == nil || sh.browser == nil || sh.browser.page == nil {
+		return
+	}
+	u := b.url.Peek()
+	if u == "" {
+		return
+	}
+	if sh.browser.owner != b.key {
+		sh.browserLoad(b, u)
+		return
+	}
+	b.err.Set("")
+	b.pending = ""
+	sh.browser.page.Reload()
+	b.loading.Set(sh.browser.page.IsLoading())
+}
+
+// browserStop asks the window's browser page to stop loading the
+// conversation's page.
+func (sh *Shell) browserStop(b *browserTab) {
+	if b == nil || sh.browser == nil || sh.browser.page == nil {
+		return
+	}
+	if sh.browser.owner != b.key {
+		return
+	}
+	sh.browser.page.Stop()
+	b.loading.Set(sh.browser.page.IsLoading())
 }
 
 // browserOpenInSystem hands the page's current URL to the system browser.
 func (sh *Shell) browserOpenInSystem(b *browserTab) {
+	if b == nil {
+		return
+	}
 	u := b.url.Peek()
 	if u == "" {
 		return
@@ -607,14 +705,10 @@ func newMygoPage(p *mygo.Page) *mygoPage {
 }
 
 func (p *mygoPage) LoadURL(address string) error { return p.p.LoadURL(address) }
-func (p *mygoPage) GoBack()                      { p.p.GoBack() }
-func (p *mygoPage) GoForward()                   { p.p.GoForward() }
 func (p *mygoPage) Reload()                      { p.p.Reload() }
 func (p *mygoPage) Stop()                        { p.p.Stop() }
 func (p *mygoPage) URL() string                  { return p.p.URL() }
 func (p *mygoPage) IsLoading() bool              { return p.p.IsLoading() }
-func (p *mygoPage) CanGoBack() bool              { return p.p.CanGoBack() }
-func (p *mygoPage) CanGoForward() bool           { return p.p.CanGoForward() }
 
 // OnChange registers fn to run when the page navigated, loaded or changed,
 // and returns the function that takes it off.
