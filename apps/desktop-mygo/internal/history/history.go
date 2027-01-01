@@ -410,6 +410,57 @@ func (m *Manager) LoadMessages(agentId, topicId, topicTitle string) {
 	go m.loadMessages(ctx, seq, agentId, topicId)
 }
 
+// Reload re-reads the agent's conversations and, when a conversation is
+// selected, that conversation's messages from the server, keeping the
+// selected conversation: what the title bar's Reload control does in an
+// open chat. Both loads run as loading them does — the list and the
+// messages show loading while they run — and their answers replace the
+// conversations and messages from before. A load already in flight is
+// superseded and its result dropped.
+func (m *Manager) Reload(agentId string) {
+	if m == nil || m.auth == nil || m.auth.State().Phase != auth.SignedIn {
+		return
+	}
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return
+	}
+	if m.cancelTopics != nil {
+		m.cancelTopics()
+	}
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.cancelTopics = cancel
+	m.topicsSeq++
+	topicsSeq := m.topicsSeq
+	m.state.Topics = nil
+	m.state.TopicsTotal = 0
+	m.state.TopicsStatus = Loading
+	m.state.TopicsError = ""
+	topicId := m.state.SelectedTopicId
+	var messagesCtx context.Context
+	messagesSeq := 0
+	if topicId != "" {
+		if m.cancelMessages != nil {
+			m.cancelMessages()
+		}
+		var messagesCancel context.CancelFunc
+		messagesCtx, messagesCancel = context.WithCancel(m.ctx)
+		m.cancelMessages = messagesCancel
+		m.messagesSeq++
+		messagesSeq = m.messagesSeq
+		m.state.Messages = nil
+		m.state.MessagesStatus = Loading
+		m.state.MessagesError = ""
+	}
+	m.mu.Unlock()
+	m.notify()
+	go m.loadTopics(ctx, topicsSeq, agentId)
+	if topicId != "" {
+		go m.loadMessages(messagesCtx, messagesSeq, agentId, topicId)
+	}
+}
+
 // NewChat clears the selected topic and its messages: back to a new chat
 // while the conversations stay loaded.
 func (m *Manager) NewChat() {

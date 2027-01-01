@@ -1,0 +1,629 @@
+package shell
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
+)
+
+// titleBarBounds returns the title bar row's box: the banner element the
+// window shows across its top.
+func titleBarBounds(t *testing.T, tt *ui.Tester) ui.Rect {
+	t.Helper()
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleBanner {
+			return a.Bounds
+		}
+	}
+	t.Fatalf("no title bar row in the window; access %+v", tt.AccessAll())
+	return ui.Rect{}
+}
+
+// inBox reports whether inner's center lies inside outer.
+func inBox(outer, inner ui.Rect) bool {
+	c := inner.Center()
+	return c.X >= outer.X && c.X <= outer.X+outer.W && c.Y >= outer.Y && c.Y <= outer.Y+outer.H
+}
+
+// chromeButton returns the title bar's button named name — the window's
+// control of that name, not the Browser section's own Back, Forward or
+// Reload below the title bar.
+func chromeButton(t *testing.T, tt *ui.Tester, name string) ui.AccessInfo {
+	t.Helper()
+	bar := titleBarBounds(t, tt)
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == name && inBox(bar, a.Bounds) {
+			return a
+		}
+	}
+	t.Fatalf("no title bar button named %q; access %+v", name, tt.AccessAll())
+	return ui.AccessInfo{}
+}
+
+// clickChromeButton clicks the title bar's button named name, failing when
+// it is disabled.
+func clickChromeButton(t *testing.T, tt *ui.Tester, name string) {
+	t.Helper()
+	b := chromeButton(t, tt, name)
+	if b.Disabled {
+		t.Fatalf("title bar button %q is disabled", name)
+	}
+	tt.ClickAt(b.Bounds.Center())
+	tt.Frame()
+}
+
+// titleBarBrand returns the brand text shown in the title bar row.
+func titleBarBrand(t *testing.T, tt *ui.Tester) ui.AccessInfo {
+	t.Helper()
+	bar := titleBarBounds(t, tt)
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleText && a.Name == Brand && inBox(bar, a.Bounds) {
+			return a
+		}
+	}
+	t.Fatalf("brand %q not shown in the title bar; texts %q", Brand, tt.Texts())
+	return ui.AccessInfo{}
+}
+
+// headingBoundsOf returns the box of the window's heading named name.
+func headingBoundsOf(t *testing.T, tt *ui.Tester, name string) ui.Rect {
+	t.Helper()
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleHeading && a.Name == name {
+			return a.Bounds
+		}
+	}
+	t.Fatalf("no heading %q; texts %q", name, tt.Texts())
+	return ui.Rect{}
+}
+
+// TestShellTitleBarRow checks the title bar: a 38 DIP row across the top of
+// the window, above the sidebar and the content, with the brand LobeHub at
+// the left and at the right Back, Forward, Reload and the zoom controls.
+func TestShellTitleBarRow(t *testing.T) {
+	tt := newTester(t)
+
+	bar := titleBarBounds(t, tt)
+	if bar.H != TitleBarHeight {
+		t.Errorf("title bar height = %v, want %d DIPs", bar.H, TitleBarHeight)
+	}
+	if bar.Y != 0 || bar.X != 0 {
+		t.Errorf("title bar at (%v, %v), want at the top-left of the window", bar.X, bar.Y)
+	}
+	if bar.W != 1280 {
+		t.Errorf("title bar width = %v, want the window's 1280", bar.W)
+	}
+
+	// The brand at the left of the bar, the controls at the right.
+	brandBox := titleBarBrand(t, tt).Bounds
+	if brandBox.X > bar.W/2 {
+		t.Errorf("brand at x=%v is not on the left of the title bar", brandBox.X)
+	}
+	names := []string{"Back", "Forward", "Reload", "Zoom out", "100%", "Zoom in"}
+	last := float32(-1)
+	for _, name := range names {
+		b := chromeButton(t, tt, name)
+		if b.Bounds.X <= bar.W/2 {
+			t.Errorf("%s at x=%v is not on the right of the title bar", name, b.Bounds.X)
+		}
+		if b.Bounds.X <= last {
+			t.Errorf("%s at x=%v is not after the control before it (x=%v)", name, b.Bounds.X, last)
+		}
+		last = b.Bounds.X
+	}
+
+	// Back and Forward are disabled: nothing to go back or forward to yet.
+	if !chromeButton(t, tt, "Back").Disabled {
+		t.Errorf("Back enabled with no view behind the initial one")
+	}
+	if !chromeButton(t, tt, "Forward").Disabled {
+		t.Errorf("Forward enabled with no view ahead of the initial one")
+	}
+	if chromeButton(t, tt, "Reload").Disabled {
+		t.Errorf("Reload disabled")
+	}
+
+	// The row stands above the sidebar and the content.
+	if tree, ok := tt.AccessByRole(ui.RoleTree, "Sections"); !ok {
+		t.Errorf("sidebar missing; access %+v", tt.AccessAll())
+	} else if tree.Bounds.Y != bar.H {
+		t.Errorf("sidebar at y=%v, want it under the title bar at y=%v", tree.Bounds.Y, bar.H)
+	}
+	if h := headingBoundsOf(t, tt, "Chats"); h.Y < bar.H {
+		t.Errorf("content heading at y=%v is not under the title bar at y=%v", h.Y, bar.H)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChromeHistory checks the title bar's Back and Forward over the
+// app's view history: switching sections records views, Back returns to
+// the previous one and Forward to the next, each is disabled when there is
+// no entry in its direction, and a new navigation after going back
+// discards the views ahead.
+func TestShellChromeHistory(t *testing.T) {
+	tt := newTester(t)
+	assertSection(t, tt, "Chats")
+
+	if err := tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
+	}
+	tt.Frame()
+	assertSection(t, tt, "Agents")
+	if chromeButton(t, tt, "Back").Disabled {
+		t.Errorf("Back disabled after switching to Agents, want it enabled")
+	}
+	if !chromeButton(t, tt, "Forward").Disabled {
+		t.Errorf("Forward enabled at the newest view, want it disabled")
+	}
+
+	if err := tt.Click("Library"); err != nil {
+		t.Fatalf("click Library: %v", err)
+	}
+	tt.Frame()
+	assertSection(t, tt, "Library")
+
+	clickChromeButton(t, tt, "Back")
+	assertSection(t, tt, "Agents")
+	if chromeButton(t, tt, "Back").Disabled {
+		t.Errorf("Back disabled on the middle view, want it enabled")
+	}
+	if chromeButton(t, tt, "Forward").Disabled {
+		t.Errorf("Forward disabled after going back, want it enabled")
+	}
+
+	clickChromeButton(t, tt, "Forward")
+	assertSection(t, tt, "Library")
+	if !chromeButton(t, tt, "Forward").Disabled {
+		t.Errorf("Forward enabled at the newest view, want it disabled")
+	}
+
+	// Going back and then making a new navigation discards what was ahead:
+	// Library is gone and Forward stays disabled.
+	clickChromeButton(t, tt, "Back")
+	assertSection(t, tt, "Agents")
+	if err := tt.Click("Pages"); err != nil {
+		t.Fatalf("click Pages: %v", err)
+	}
+	tt.Frame()
+	assertSection(t, tt, "Pages")
+	if !chromeButton(t, tt, "Forward").Disabled {
+		t.Errorf("Forward enabled after a new navigation replaced the views ahead")
+	}
+	clickChromeButton(t, tt, "Back")
+	assertSection(t, tt, "Agents")
+	clickChromeButton(t, tt, "Back")
+	assertSection(t, tt, "Chats")
+	if !chromeButton(t, tt, "Back").Disabled {
+		t.Errorf("Back enabled at the first view, want it disabled")
+	}
+
+	// Opening the Browser records that view too: Back leaves it, Forward
+	// returns to it.
+	if err := tt.Click("Browser"); err != nil {
+		t.Fatalf("click Browser: %v", err)
+	}
+	tt.Frame()
+	assertSection(t, tt, "Browser")
+	clickChromeButton(t, tt, "Back")
+	assertSection(t, tt, "Chats")
+	clickChromeButton(t, tt, "Forward")
+	assertSection(t, tt, "Browser")
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChromeChatHistory checks the view history across a chat:
+// entering an agent, opening conversations and selecting tabs are recorded
+// as views, and Back and Forward walk through them again.
+func TestShellChromeChatHistory(t *testing.T) {
+	f := tabsFixture(t, nil)
+	openChat(t, f, "Researcher")
+	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
+
+	// Entering an agent is a view: the chat open on that agent.
+	if f.sh.chatAgentId != "agt-1" {
+		t.Fatalf("open agent = %q, want agt-1", f.sh.chatAgentId)
+	}
+	// Selecting a conversation opens its tab and shows its messages.
+	clickConversationRow(t, f.tt, "Alpha chat")
+	eventually(t, f.tt, "Alpha chat's messages", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	})
+	// Opening the New chat tab is a view of its own.
+	if err := f.tt.Click("New tab"); err != nil {
+		t.Fatalf("click New tab: %v", err)
+	}
+	f.tt.Frame()
+	waitSelectedTab(t, f, "New chat active", "New chat")
+	// Selecting a saved tab is a view change again.
+	if err := f.tt.Click("Alpha chat"); err != nil {
+		t.Fatalf("click Alpha chat tab: %v", err)
+	}
+	f.tt.Frame()
+	waitSelectedTab(t, f, "Alpha chat active again", "Alpha chat")
+
+	// Back walks the views: the New chat tab, then the Alpha chat tab, then
+	// the agent's chat with no active tab, then the Agents list, then Chats.
+	clickChromeButton(t, f.tt, "Back")
+	waitSelectedTab(t, f, "New chat after Back", "New chat")
+	clickChromeButton(t, f.tt, "Back")
+	waitSelectedTab(t, f, "Alpha chat after Back", "Alpha chat")
+	eventually(t, f.tt, "Alpha chat's messages after Back", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	})
+	clickChromeButton(t, f.tt, "Back")
+	eventually(t, f.tt, "the agent's chat with no active tab after Back", func() bool {
+		return f.sh.chatTabActive.Peek() == "" && len(selectedChatTabNames(f.tt)) == 0
+	})
+	if !f.tt.HasExactText("New tab") {
+		t.Errorf("the chat strip is gone after Back to the agent's chat; texts %q", f.tt.Texts())
+	}
+	clickChromeButton(t, f.tt, "Back")
+	eventually(t, f.tt, "the Agents list after Back", func() bool {
+		return !f.sh.chatOpen.Peek() && f.tt.HasExactText("Researcher")
+	})
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Agents" {
+		t.Errorf("headings after Back to the Agents list = %q, want [Agents]", hs)
+	}
+	clickChromeButton(t, f.tt, "Back")
+	assertSection(t, f.tt, "Chats")
+	if !chromeButton(t, f.tt, "Back").Disabled {
+		t.Errorf("Back enabled at the first view, want it disabled")
+	}
+
+	// Forward walks the same views again.
+	clickChromeButton(t, f.tt, "Forward")
+	eventually(t, f.tt, "the Agents list after Forward", func() bool {
+		return f.tt.HasExactText("Researcher")
+	})
+	clickChromeButton(t, f.tt, "Forward")
+	eventually(t, f.tt, "the agent's chat after Forward", func() bool {
+		return f.sh.chatOpen.Peek() && f.sh.chatAgentId == "agt-1"
+	})
+	clickChromeButton(t, f.tt, "Forward")
+	eventually(t, f.tt, "the Alpha chat view after Forward", func() bool {
+		return f.sh.chatTabActive.Peek() == "t-1" && f.tt.HasText("Alpha answer")
+	})
+	clickChromeButton(t, f.tt, "Forward")
+	waitSelectedTab(t, f, "New chat after Forward", "New chat")
+	clickChromeButton(t, f.tt, "Forward")
+	waitSelectedTab(t, f, "Alpha chat after Forward", "Alpha chat")
+	if !chromeButton(t, f.tt, "Forward").Disabled {
+		t.Errorf("Forward enabled at the newest view, want it disabled")
+	}
+
+	// A new navigation after going back discards the views ahead.
+	clickChromeButton(t, f.tt, "Back")
+	waitSelectedTab(t, f, "New chat after Back again", "New chat")
+	if err := f.tt.Click("Chats"); err != nil {
+		t.Fatalf("click Chats: %v", err)
+	}
+	f.tt.Frame()
+	assertSection(t, f.tt, "Chats")
+	if !chromeButton(t, f.tt, "Forward").Disabled {
+		t.Errorf("Forward enabled after navigating to Chats from a view behind")
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// trpcCount returns how many lambda tRPC requests the stub recorded for
+// procedure.
+func trpcCount(stub *sessiontest.Server, procedure string) int {
+	return len(trpcRequestsFor(stub, procedure))
+}
+
+// TestShellChromeReloadChat checks that Reload in a chat conversation
+// re-reads the agent's conversations and the selected conversation's
+// messages from the server, and that with no conversation selected it
+// re-reads the conversations alone.
+func TestShellChromeReloadChat(t *testing.T) {
+	f := savedTopicFixture(t, nil)
+	openSavedTopic(t, f)
+	if got := trpcCount(f.stub, "topic.getTopics"); got != 1 {
+		t.Fatalf("topic.getTopics requests after opening = %d, want 1", got)
+	}
+	if got := trpcCount(f.stub, "message.getMessages"); got != 1 {
+		t.Fatalf("message.getMessages requests after selecting the conversation = %d, want 1", got)
+	}
+
+	// The server has new data: Reload reads both lists again and shows them.
+	f.stub.SetMessages("t-1", sessiontest.Message{Id: "m-1", Role: "assistant", Content: strptr("Fresh answer")})
+	clickChromeButton(t, f.tt, "Reload")
+	eventually(t, f.tt, "the reloaded conversation", func() bool {
+		return f.tt.HasText("Fresh answer")
+	})
+	if got := trpcCount(f.stub, "topic.getTopics"); got != 2 {
+		t.Errorf("topic.getTopics requests after Reload = %d, want 2", got)
+	}
+	if got := trpcCount(f.stub, "message.getMessages"); got != 2 {
+		t.Errorf("message.getMessages requests after Reload = %d, want 2", got)
+	}
+	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "First chat" {
+		t.Errorf("headings after Reload = %q, want [First chat] (the conversation stays selected)", hs)
+	}
+
+	// With no conversation selected, Reload re-reads the conversations only.
+	nf := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+		s.SetTopics("agt-1", sessiontest.Topic{Id: "t-1", Title: strptr("First chat")})
+	})
+	openChat(t, nf, "Researcher")
+	waitConversations(t, nf, "First chat")
+	if got := trpcCount(nf.stub, "topic.getTopics"); got != 1 {
+		t.Fatalf("topic.getTopics requests after opening a new chat = %d, want 1", got)
+	}
+	clickChromeButton(t, nf.tt, "Reload")
+	eventually(t, nf.tt, "the reloaded conversations", func() bool {
+		return trpcCount(nf.stub, "topic.getTopics") == 2 && nf.tt.HasExactText("First chat")
+	})
+	if got := trpcCount(nf.stub, "message.getMessages"); got != 0 {
+		t.Errorf("message.getMessages requests after Reload of a new chat = %d, want 0", got)
+	}
+	if nf.tt.HasExactText("Loading conversations…") {
+		t.Errorf("conversations still loading after Reload; texts %q", nf.tt.Texts())
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChromeReloadAgents checks that Reload in the Agents view re-reads
+// the agent list, and that in views with no server data it requests nothing.
+func TestShellChromeReloadAgents(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+	})
+	if err := f.tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
+	}
+	eventually(t, f.tt, "the agents to load", func() bool {
+		return f.tt.HasExactText("Researcher")
+	})
+	if got := requestCount(f.stub, "/api/v1/agents"); got != 1 {
+		t.Fatalf("/api/v1/agents requests after sign-in = %d, want 1", got)
+	}
+
+	f.stub.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""),
+		chatAgent("agt-2", "Writer", "openai", "gpt-4o", ""))
+	clickChromeButton(t, f.tt, "Reload")
+	eventually(t, f.tt, "the reloaded agent list", func() bool {
+		return f.tt.HasExactText("Writer") && f.tt.HasExactText("Researcher")
+	})
+	if got := requestCount(f.stub, "/api/v1/agents"); got != 2 {
+		t.Errorf("/api/v1/agents requests after Reload = %d, want 2", got)
+	}
+
+	// A view with no server data requests nothing: Chats, Pages, Library
+	// and Settings keep the requests they had.
+	before := len(f.stub.Requests())
+	for _, label := range []string{"Chats", "Pages", "Library", "Settings"} {
+		if err := f.tt.Click(label); err != nil {
+			t.Fatalf("click %s: %v", label, err)
+		}
+		f.tt.Frame()
+		clickChromeButton(t, f.tt, "Reload")
+		time.Sleep(20 * time.Millisecond)
+	}
+	if got := len(f.stub.Requests()); got != before {
+		t.Errorf("requests in views with no server data = %d, want the %d before", got, before)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChromeReloadBrowser checks that Reload in the Browser view
+// reloads the page.
+func TestShellChromeReloadBrowser(t *testing.T) {
+	f := newBrowserFixture(t)
+	f.open(t)
+	f.typeAddress(t, "example.com/page")
+	f.pressGo(t)
+	if len(f.page.loads) != 1 {
+		t.Fatalf("LoadURL calls = %q, want the typed address", f.page.loads)
+	}
+
+	clickChromeButton(t, f.tt, "Reload")
+	f.tt.Frame()
+	if f.page.reloads != 1 {
+		t.Errorf("Reload calls on the page = %d, want 1", f.page.reloads)
+	}
+	if !slices.Equal(f.page.reloaded, []string{"https://example.com/page"}) {
+		t.Errorf("the page reloaded %q, want its current URL https://example.com/page", f.page.reloaded)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChromeZoom checks the zoom controls: Zoom in and Zoom out step
+// through LobeHub's zoom steps, the level shows the current percentage and
+// clicking it resets the zoom to 100%, the zoom scales the window's content
+// and it stays across view changes.
+func TestShellChromeZoom(t *testing.T) {
+	tt := newTester(t)
+
+	if got := chromeButton(t, tt, "100%").Name; got != "100%" {
+		t.Fatalf("zoom level = %q at start, want 100%%", got)
+	}
+	base := headingBoundsOf(t, tt, "Chats")
+
+	steps := []int{110, 125, 150, 175, 200, 200}
+	for _, want := range steps {
+		clickChromeButton(t, tt, "Zoom in")
+		if got := chromeButton(t, tt, fmt.Sprintf("%d%%", want)).Name; got != fmt.Sprintf("%d%%", want) {
+			t.Fatalf("zoom level after Zoom in = %q, want %d%%", got, want)
+		}
+	}
+	// The zoom scaled the window's content: the heading grew with it.
+	if h := headingBoundsOf(t, tt, "Chats"); h.H <= base.H {
+		t.Errorf("heading height %v at 200%% is not larger than %v at 100%%", h.H, base.H)
+	}
+
+	// Clicking the zoom level resets the zoom to 100%.
+	clickChromeButton(t, tt, "200%")
+	if got := chromeButton(t, tt, "100%").Name; got != "100%" {
+		t.Fatalf("zoom level after clicking the level = %q, want 100%%", got)
+	}
+	if h := headingBoundsOf(t, tt, "Chats"); h.H != base.H || h.W != base.W || h.X != base.X || h.Y != base.Y {
+		t.Errorf("heading box %+v after the reset, want %+v at 100%%", h, base)
+	}
+
+	// Zoom out steps down through the other half of the steps.
+	down := []int{90, 80, 75, 67, 50, 50}
+	for _, want := range down {
+		clickChromeButton(t, tt, "Zoom out")
+		if got := chromeButton(t, tt, fmt.Sprintf("%d%%", want)).Name; got != fmt.Sprintf("%d%%", want) {
+			t.Fatalf("zoom level after Zoom out = %q, want %d%%", got, want)
+		}
+	}
+	if h := headingBoundsOf(t, tt, "Chats"); h.H >= base.H {
+		t.Errorf("heading height %v at 50%% is not smaller than %v at 100%%", h.H, base.H)
+	}
+	// A click on the level resets from 50% too.
+	clickChromeButton(t, tt, "50%")
+	if got := chromeButton(t, tt, "100%").Name; got != "100%" {
+		t.Fatalf("zoom level after resetting from 50%% = %q, want 100%%", got)
+	}
+
+	// The zoom stays across view changes.
+	clickChromeButton(t, tt, "Zoom in")
+	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
+		t.Fatalf("zoom level after Zoom in = %q, want 110%%", got)
+	}
+	zoomed := headingBoundsOf(t, tt, "Chats")
+	if zoomed.H <= base.H {
+		t.Errorf("heading height %v at 110%% is not larger than %v at 100%%", zoomed.H, base.H)
+	}
+	if err := tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
+	}
+	tt.Frame()
+	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
+		t.Errorf("zoom level after switching to Agents = %q, want 110%%", got)
+	}
+	if h := headingBoundsOf(t, tt, "Agents"); h.H != zoomed.H {
+		t.Errorf("heading height %v in Agents at 110%%, want the zoomed %v", h.H, zoomed.H)
+	}
+	clickChromeButton(t, tt, "Back")
+	assertSection(t, tt, "Chats")
+	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
+		t.Errorf("zoom level after Back = %q, want 110%%", got)
+	}
+	if h := headingBoundsOf(t, tt, "Chats"); h != zoomed {
+		t.Errorf("heading box after Back = %+v, want the zoomed %+v", h, zoomed)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChromeWindowTitle checks the window's title: bare LobeHub when
+// no chat tab is active — at start, in a section other than the chat, in a
+// chat with no active tab — and "<tab title> · LobeHub" while a chat tab is
+// active: a conversation's title or New chat. It follows the active tab, a
+// rename and leaving the chat view.
+func TestShellChromeWindowTitle(t *testing.T) {
+	f := tabsFixture(t, nil)
+	if got := f.sh.WindowTitle(); got != Brand {
+		t.Errorf("window title at start = %q, want %q", got, Brand)
+	}
+
+	if err := f.tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
+	}
+	eventually(t, f.tt, "the agents to load", func() bool { return f.tt.HasExactText("Researcher") })
+	if got := f.sh.WindowTitle(); got != Brand {
+		t.Errorf("window title in the Agents list = %q, want %q", got, Brand)
+	}
+
+	// Entering an agent's chat with no active tab keeps the bare brand.
+	if err := f.tt.Click("Researcher"); err != nil {
+		t.Fatalf("click Researcher: %v", err)
+	}
+	f.tt.Frame()
+	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
+	if got := f.sh.WindowTitle(); got != Brand {
+		t.Errorf("window title in a chat with no active tab = %q, want %q", got, Brand)
+	}
+
+	// Selecting a conversation shows its title in the window title.
+	clickConversationRow(t, f.tt, "Alpha chat")
+	eventually(t, f.tt, "the window title for Alpha chat", func() bool {
+		return f.sh.WindowTitle() == "Alpha chat · LobeHub"
+	})
+
+	// Selecting another tab changes it.
+	if err := f.tt.Click("Beta chat"); err != nil {
+		t.Fatalf("click Beta chat: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the window title for Beta chat", func() bool {
+		return f.sh.WindowTitle() == "Beta chat · LobeHub"
+	})
+
+	// The New chat tab is titled "New chat".
+	if err := f.tt.Click("New tab"); err != nil {
+		t.Fatalf("click New tab: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the window title for New chat", func() bool {
+		return f.sh.WindowTitle() == "New chat · LobeHub"
+	})
+
+	// Back to a conversation: renaming it changes the window title.
+	if err := f.tt.Click("Alpha chat"); err != nil {
+		t.Fatalf("click Alpha chat tab: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the window title for Alpha chat again", func() bool {
+		return f.sh.WindowTitle() == "Alpha chat · LobeHub"
+	})
+	startRename(t, f.tt, 0)
+	replaceFieldText(f.tt, "Renamed chat")
+	f.tt.Key(0, ui.KeyEnter)
+	eventually(t, f.tt, "the window title after the rename", func() bool {
+		return f.sh.WindowTitle() == "Renamed chat · LobeHub"
+	})
+
+	// Leaving the chat view (another section) shows the bare brand again;
+	// returning shows the title again; closing the chat shows the brand.
+	if err := f.tt.Click("Chats"); err != nil {
+		t.Fatalf("click Chats: %v", err)
+	}
+	f.tt.Frame()
+	if got := f.sh.WindowTitle(); got != Brand {
+		t.Errorf("window title after leaving the chat view = %q, want %q", got, Brand)
+	}
+	if err := f.tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the window title back on the chat view", func() bool {
+		return f.sh.WindowTitle() == "Renamed chat · LobeHub"
+	})
+	if err := f.tt.Click("Back to agents"); err != nil {
+		t.Fatalf("click Back to agents: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the window title after closing the chat", func() bool {
+		return f.sh.WindowTitle() == Brand
+	})
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}

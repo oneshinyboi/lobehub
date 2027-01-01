@@ -47,6 +47,7 @@ var (
 // browser sign-in runs, and the server with Sign out when signed in.
 func NewWithAuth(svc *auth.Service) *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID), authSvc: svc}
+	sh.initChrome()
 	sh.initChat(svc)
 	if svc != nil {
 		st := svc.State()

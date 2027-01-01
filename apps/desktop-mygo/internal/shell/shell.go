@@ -51,9 +51,12 @@ var Sections = []Section{
 const sidebarWidth = 240
 
 var (
+	// layout is the body under the title bar: the sidebar and the content
+	// filling what the title bar leaves.
 	layout = s.Of(
+		s.Grow(1),
 		s.Width(s.Fill),
-		s.Height(s.Fill),
+		s.MinHeight(0),
 		s.Align(s.Stretch),
 		s.Background(s.Palette.Background),
 	)
@@ -302,11 +305,28 @@ type Shell struct {
 	// browser is the Browser section's one tab, with the web view of the
 	// shell's window; nil leaves the section as a placeholder.
 	browser *browserTab
+
+	// zoom is the window's zoom percentage, the title bar's zoom level: the
+	// window's content is zoomed by it through zoomCtx, the view's context.
+	zoom    *ui.Signal[int]
+	zoomCtx *ui.Context
+
+	// nav is the app's view history — the views the shell showed, with
+	// navAt the view shown — and canBack and canForward say whether the
+	// title bar's Back and Forward are enabled. windowTitle is the OS
+	// window title the shell set last.
+	nav         []viewState
+	navAt       int
+	canBack     *ui.Signal[bool]
+	canForward  *ui.Signal[bool]
+	windowTitle *ui.Signal[string]
 }
 
 // New returns a shell with the Chats section selected and no sign-in area.
 func New() *Shell {
-	return &Shell{selected: ui.NewSignal(DefaultID)}
+	sh := &Shell{selected: ui.NewSignal(DefaultID)}
+	sh.initChrome()
+	return sh
 }
 
 // Close stops the shell's background work: a reply in flight is cancelled
@@ -334,6 +354,7 @@ func (sh *Shell) current() Section {
 // the bindings read the selected section again as the sidebar changes it.
 func (sh *Shell) View() {
 	sh.ensureBrowser()
+	sh.zoomCtx = ui.Current()
 	if sh.chatSvc != nil {
 		sh.chatCtx = ui.Current()
 	}
@@ -346,46 +367,50 @@ func (sh *Shell) View() {
 	if sh.sess != nil {
 		sh.bindSession()
 	}
-	ui.Row().Style(layout).Children(func() {
-		ui.Sidebar(sh.selected, func() {
-			ui.Text(Brand).Style(brand)
-			if sh.sess != nil {
-				ui.Show(func() bool {
-					return sh.workspaceName.Get() != "" && sh.phase.Get() == auth.SignedIn
-				}, func() {
-					ui.Text(func() string { return sh.workspaceName.Get() }).Style(workspaceText).Key("workspace")
-				})
-			}
-			for _, sec := range Sections {
-				ui.SidebarItem(sec.ID, nil, sec.Label)
-			}
-		}).Label("Sections").Style(sidebar)
-		ui.Column().Style(content).Children(func() {
-			ui.Row().Style(headerRow).Children(func() {
-				ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
-				ui.Spacer()
-			})
-			ui.Divider()
-			ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
-				sh.browserSection()
-			}, func() {
-				if sh.authSvc == nil {
-					ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
-					return
+	sh.bindChrome()
+	ui.Column().Style(windowLayout).Children(func() {
+		sh.titleBarView()
+		ui.Row().Style(layout).Children(func() {
+			ui.Sidebar(sh.selected, func() {
+				ui.Text(Brand).Style(brand)
+				if sh.sess != nil {
+					ui.Show(func() bool {
+						return sh.workspaceName.Get() != "" && sh.phase.Get() == auth.SignedIn
+					}, func() {
+						ui.Text(func() string { return sh.workspaceName.Get() }).Style(workspaceText).Key("workspace")
+					})
 				}
-				ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
-					sh.authPanel()
+				for _, sec := range Sections {
+					ui.SidebarItem(sec.ID, nil, sec.Label)
+				}
+			}).Label("Sections").Style(sidebar)
+			ui.Column().Style(content).Children(func() {
+				ui.Row().Style(headerRow).Children(func() {
+					ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
+					ui.Spacer()
+				})
+				ui.Divider()
+				ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
+					sh.browserSection()
 				}, func() {
-					if sh.sess == nil {
+					if sh.authSvc == nil {
 						ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
 						return
 					}
-					ui.Show(func() bool {
-						return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+					ui.Show(func() bool { return sh.current().ID == "settings" }, func() {
+						sh.authPanel()
 					}, func() {
-						sh.agentsSection()
-					}, func() {
-						ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+						if sh.sess == nil {
+							ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+							return
+						}
+						ui.Show(func() bool {
+							return sh.current().ID == "agents" && sh.phase.Get() == auth.SignedIn
+						}, func() {
+							sh.agentsSection()
+						}, func() {
+							ui.Text(func() string { return sh.current().Placeholder }).Style(placeholder)
+						})
 					})
 				})
 			})

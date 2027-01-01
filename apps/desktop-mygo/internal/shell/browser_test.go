@@ -183,6 +183,29 @@ func TestNormalizeAddress(t *testing.T) {
 	}
 }
 
+// browserButton returns the Browser section's own button named name — the
+// chrome row's Back, Forward, Reload or Go — not the title bar's control of
+// the same name, which sits above it in the title bar row.
+func browserButton(tt *ui.Tester, name string) (ui.AccessInfo, bool) {
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == name && a.Bounds.Y >= TitleBarHeight {
+			return a, true
+		}
+	}
+	return ui.AccessInfo{}, false
+}
+
+// clickBrowserButton clicks the Browser section's own button named name.
+func clickBrowserButton(t *testing.T, tt *ui.Tester, name string) {
+	t.Helper()
+	b, ok := browserButton(tt, name)
+	if !ok {
+		t.Fatalf("browser %s button missing; texts %q", name, tt.Texts())
+	}
+	tt.ClickAt(b.Bounds.Center())
+	tt.Frame()
+}
+
 // TestShellBrowserSidebarEntry checks the Browser sidebar item and its
 // section: Browser comes after Library and before Settings, and selecting
 // it shows the header, the chrome row (Back, Forward, Reload, the address
@@ -213,8 +236,8 @@ func TestShellBrowserSidebarEntry(t *testing.T) {
 		t.Errorf("headings %q, want [Browser]", hs)
 	}
 	for _, label := range []string{"Back", "Forward", "Reload", "Go"} {
-		if _, ok := f.tt.AccessByRole(ui.RoleButton, label); !ok {
-			t.Errorf("%s button missing; texts %q", label, f.tt.Texts())
+		if _, ok := browserButton(f.tt, label); !ok {
+			t.Errorf("%s browser button missing; texts %q", label, f.tt.Texts())
 		}
 	}
 	addr, ok := f.tt.AccessByRole(ui.RoleTextField, "Address")
@@ -360,9 +383,7 @@ func TestShellBrowserBackForwardReload(t *testing.T) {
 		t.Fatalf("address field = %q after loading A then B, want https://b.test", got)
 	}
 
-	if err := f.tt.Click("Back"); err != nil {
-		t.Fatalf("click Back: %v", err)
-	}
+	clickBrowserButton(t, f.tt, "Back")
 	f.tt.Frame()
 	if f.page.backs != 1 {
 		t.Errorf("GoBack calls = %d, want 1", f.page.backs)
@@ -374,9 +395,7 @@ func TestShellBrowserBackForwardReload(t *testing.T) {
 		t.Errorf("title A not shown after Back; texts %q", f.tt.Texts())
 	}
 
-	if err := f.tt.Click("Forward"); err != nil {
-		t.Fatalf("click Forward: %v", err)
-	}
+	clickBrowserButton(t, f.tt, "Forward")
 	f.tt.Frame()
 	if f.page.forwards != 1 {
 		t.Errorf("GoForward calls = %d, want 1", f.page.forwards)
@@ -388,9 +407,7 @@ func TestShellBrowserBackForwardReload(t *testing.T) {
 		t.Errorf("title B not shown after Forward; texts %q", f.tt.Texts())
 	}
 
-	if err := f.tt.Click("Reload"); err != nil {
-		t.Fatalf("click Reload: %v", err)
-	}
+	clickBrowserButton(t, f.tt, "Reload")
 	f.tt.Frame()
 	if f.page.reloads != 1 {
 		t.Errorf("Reload calls = %d, want 1", f.page.reloads)

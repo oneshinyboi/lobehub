@@ -29,6 +29,27 @@ go test ./...
 
 The shell's tests drive the view headlessly through `ui.Tester`.
 
+## Title bar
+
+Across the top of the window, above the sidebar and the content, is a 38 DIP
+title bar row (`chrome-bar`, `TitleBarHeight` = 38 as the Electron app's
+`TITLE_BAR_HEIGHT`): the brand `LobeHub` at the left and the controls at the
+right. **Back** (`ArrowLeft`) and **Forward** (`ArrowRight`) walk the app's
+view history — every view change (the sidebar section, an agent's chat, a
+selected conversation or chat tab, the Browser) is recorded, the buttons are
+disabled when there is no entry in that direction, and a new navigation
+after going back discards the views ahead. **Reload** re-reads the current
+view's data as opening it does: a chat conversation's conversations and its
+selected conversation's messages from the server, the agents list in the
+Agents view, the page in the Browser view, and nothing in the views with no
+server data. **Zoom out**, the level text (e.g. `100%`) and **Zoom in** step
+the window's zoom through LobeHub's steps (100 → 110 → 125 → 150 → 175 →
+200, and 100 → 90 → 80 → 75 → 67 → 50); clicking the level resets it to
+100%, the zoom scales the native UI and stays across view changes. The OS
+window title is `<tab title> · LobeHub` while the chat view has an active
+conversation tab with a title (a conversation's title or `New chat`), and
+bare `LobeHub` otherwise, as LobeHub's `useDesktopDocumentTitle` writes it.
+
 ## Sign in
 
 The **Settings** section signs in to a configurable LobeHub server with the

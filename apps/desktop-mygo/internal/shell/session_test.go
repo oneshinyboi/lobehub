@@ -257,9 +257,12 @@ func TestShellAgentsEmpty(t *testing.T) {
 	if _, ok := f.tt.Find("Retry"); ok {
 		t.Errorf("Retry shown for the empty state; texts %q", f.tt.Texts())
 	}
-	// Nothing stands where a workspace name would: just the sections and
-	// the empty state.
-	want := []string{"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Browser", "Settings", "Agents", "No agents yet"}
+	// Nothing stands where a workspace name would: the title bar's brand,
+	// controls and zoom level, then the sections and the empty state.
+	want := []string{
+		"LobeHub", "Back", "Forward", "Reload", "Zoom out", "100%", "Zoom in",
+		"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Browser", "Settings", "Agents", "No agents yet",
+	}
 	if got := f.tt.Texts(); !slices.Equal(got, want) {
 		t.Errorf("texts %q, want %q (no workspace name in the sidebar)", got, want)
 	}

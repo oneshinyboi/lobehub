@@ -12,6 +12,18 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
+// percentShownOutsideTitleBar reports whether the window shows a percentage
+// in its content: a chat percentage such as the context-window indicator's
+// "12%", not the title bar's zoom level above the content.
+func percentShownOutsideTitleBar(tt *ui.Tester) bool {
+	for _, a := range tt.AccessAll() {
+		if strings.Contains(a.Name, "%") && a.Bounds.Y >= TitleBarHeight {
+			return true
+		}
+	}
+	return false
+}
+
 // contextWindowIndicator returns the composer's context-window indicator: the
 // status element whose name is the rounded percentage ("12%"), present while
 // the open conversation has a usage total for the current model's context
@@ -70,7 +82,7 @@ func TestShellChatContextWindowShowsPercentAndTooltip(t *testing.T) {
 	if node, ok := contextWindowIndicator(f.tt); ok {
 		t.Fatalf("context-window indicator shown in a new chat: %+v", node)
 	}
-	if f.tt.HasText("%") {
+	if percentShownOutsideTitleBar(f.tt) {
 		t.Errorf("a percentage shown in a new chat; texts %q", f.tt.Texts())
 	}
 
@@ -154,7 +166,7 @@ func TestShellChatContextWindowHidden(t *testing.T) {
 		if node, ok := contextWindowIndicator(f.tt); ok {
 			t.Errorf("context-window indicator shown without usage: %+v", node)
 		}
-		if f.tt.HasText("%") {
+		if percentShownOutsideTitleBar(f.tt) {
 			t.Errorf("a percentage shown without usage; texts %q", f.tt.Texts())
 		}
 		if u := f.tt.Untracked(); len(u) > 0 {
@@ -427,7 +439,7 @@ func TestShellChatContextWindowNewChatAndClear(t *testing.T) {
 		if node, ok := contextWindowIndicator(f.tt); ok {
 			t.Errorf("context-window indicator shown after Clear: %+v", node)
 		}
-		if f.tt.HasText("%") {
+		if percentShownOutsideTitleBar(f.tt) {
 			t.Errorf("a percentage shown after Clear; texts %q", f.tt.Texts())
 		}
 		if u := f.tt.Untracked(); len(u) > 0 {
