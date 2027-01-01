@@ -7142,8 +7142,8 @@
       "id": "F-106",
       "title": "Sidebar: drop the Pages row",
       "description": "UI parity audit A-001 2.6 (drop the Pages/Browser nav rows; LobeHub's sidebar has no Pages item)",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-106.json",
       "branch": "feature/F-106-a1",
@@ -7151,7 +7151,44 @@
         "stampedAt": "2027-01-01T21:15:22.532Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-106-a1",
+          "number": 1,
+          "base": "6ec9280b1f2b461252d7c982ee9d5fada5fdb1fd",
+          "branch": "feature/F-106-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-106-a1",
+          "contractHash": "504f500b674cdc088c1d473d0490bf17896a9fd82a7dbb3999195b1adc765e65",
+          "state": "landed",
+          "createdAt": "2027-01-01T21:15:25.182Z",
+          "implementTaskId": "task_ZpRgxyFhhPBj",
+          "implementTaskIdentifier": "T-433",
+          "head": "f9cbb152fc8991eb8c98fa7dccb48b2ae0f99d64",
+          "candidate": ".loop/candidates/F-106-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_zgYbOQTqm0EY",
+              "taskIdentifier": "T-434",
+              "sha": "f9cbb152fc8991eb8c98fa7dccb48b2ae0f99d64",
+              "at": "2027-01-01T21:21:11.540Z"
+            }
+          ],
+          "evaluatorTaskId": "task_zgYbOQTqm0EY",
+          "evaluatorTaskIdentifier": "T-434",
+          "verificationRound": 1,
+          "mergeSha": "f9cbb152fc8991eb8c98fa7dccb48b2ae0f99d64",
+          "receipt": ".loop/evaluations/F-106-a1-f9cbb152fc89.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-106 a1: PASS at f9cbb152fc8991eb8c98fa7dccb48b2ae0f99d64. Sidebar drops the Pages row; Library is the single Docs entry. Verified live in the native app: sidebar rows Chats/Agents/Library/Settings; Library opens the Docs surface (Library breadcrumb, Home/Drive/Knowledge bases/Works, Knowledge bases heading); Down arrow goes Agents->Library; type-ahead p does nothing; Back/Forward and other sections unchanged.\n\n# F-106 evaluation — candidate f9cbb152fc8991eb8c98fa7dccb48b2ae0f99d64\n\n## What I exercised (real product)\n\nBuilt the candidate MyGo app from the F-106-a1 worktree at f9cbb152\n(`go build -o /tmp/lobehub-desktop-f106 ./cmd/lobehub-desktop`) and ran it as the\nsingle instrumented copy inside a fresh headless niri desk (`f106`, 1920x1080)\nwith `MYGO_AUTOMATION=/tmp/f106-mygo.sock` and isolated XDG data/config dirs.\nDriven via `mygo-automation` snapshots/keys, plus a window screenshot and a desk\n(`grim`) screenshot. App and desk were stopped afterwards; the user's LobeHub\n(device gateway) was never touched.\n\n## Observed\n\n- Sidebar tree \"Sections\" has exactly four rows: **Chats, Agents, Library, Settings** —\n  no Pages row (screenshot + `snapshot` tree). A full-window snapshot contains no\n  \"Pages\" item or placeholder text.\n- Pressing **Library** selects it and opens the Docs surface: Docs sidebar with\n  header \"Library\", sections Home / Drive / Knowledge bases (selected) / Works;\n  content heading \"Knowledge bases\"; \"Recent knowledge bases\", \"All knowledge bases\",\n  \"My docs\" rows.\n- Docs sections still work: Drive -> heading \"Drive\", Works -> heading \"Works\",\n  Home -> heading \"Home\"; pressing the Library row again while on Docs Home lands\n  back on the Knowledge bases gallery.\n- Keyboard navigation: with the sidebar tree focused, Down walks Chats -> Agents ->\n  **Library** -> Settings (straight from Agents to Library, no row between); Up from\n  Settings returns to Library. Type-ahead `p` changes nothing (no Pages row);\n  type-ahead `l` selects Library.\n- History: Chats -> Library, then Back returns to the Library/Docs surface and\n  Forward returns to Chats (Back/Forward enable states correct).\n- Other surfaces still render as before: Chats/Home (greeting, Prompt, starters),\n  Agents (heading + placeholder), Settings (Account, Server URL, Sign in).\n- LobeHub oracle compared by reading source (not screen): `src/hooks/useNavLayout.ts`\n  topNavItems = search, home, tasks and goals, [projects], resource (/resource,\n  `tab.resource` = \"Library\") — no Pages key; `src/routes/(main)/page/redirect.tsx`\n  -> `PagesToDocsRedirect` only.\n- Diff scope: 12 files, all under `apps/desktop-mygo/internal/shell` (6 source,\n  6 tests); no test function deleted (one renamed) and no skip/only added; no\n  change outside apps/desktop-mygo.\n\n## Limitations\n\n- Could not launch the LobeHub Electron reference window: it requires the user's\n  signed-in profile and the refresh token rotates on every boot, which would\n  invalidate the running device-gateway app's session. Parity oracle was compared\n  by reading LobeHub source instead.\n- Ran signed out (no server sign-in in the desk), so chat/topic/model-picker flows\n  could not be exercised live; they are covered by the acceptance test suite which\n  `agent-loop verdict` reruns.\n- Acceptance commands were not re-run here (per instruction).\n- Non-blocking note: `apps/desktop-mygo/README.md` still mentions a Pages row\n  (\"Chats, Agents, Pages, Library, Browser...\" and \"Library and Pages (Docs)\");\n  stale documentation only, no product impact (the README was already stale about\n  Browser).\n Landed as f9cbb152fc8991eb8c98fa7dccb48b2ae0f99d64.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "504f500b674cdc088c1d473d0490bf17896a9fd82a7dbb3999195b1adc765e65",
+      "currentAttempt": 1
     }
   ]
 }

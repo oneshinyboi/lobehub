@@ -421,5 +421,9 @@
   "F-105-a1": {
     "implementTaskId": "task_9ouJ9wxXUFm9",
     "evaluatorTaskId": "task_GsTGqcA6k1XT"
+  },
+  "F-106-a1": {
+    "implementTaskId": "task_ZpRgxyFhhPBj",
+    "evaluatorTaskId": "task_zgYbOQTqm0EY"
   }
 }

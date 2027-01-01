@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-106",
+  "attempt": 1,
+  "attemptId": "F-106-a1",
+  "round": 1,
+  "sha": "f9cbb152fc8991eb8c98fa7dccb48b2ae0f99d64",
+  "base": "6ec9280b1f2b461252d7c982ee9d5fada5fdb1fd",
+  "contractHash": "504f500b674cdc088c1d473d0490bf17896a9fd82a7dbb3999195b1adc765e65",
+  "changedFiles": "M\tapps/desktop-mygo/internal/shell/browser_test.go\nM\tapps/desktop-mygo/internal/shell/chrome.go\nM\tapps/desktop-mygo/internal/shell/chrome_test.go\nM\tapps/desktop-mygo/internal/shell/docs.go\nM\tapps/desktop-mygo/internal/shell/docs_test.go\nM\tapps/desktop-mygo/internal/shell/docs_view.go\nM\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/shell_test.go\nM\tapps/desktop-mygo/internal/shell/sidebar.go\nM\tapps/desktop-mygo/internal/shell/sidebar_test.go\nM\tapps/desktop-mygo/internal/shell/viewhistory.go",
+  "createdAt": "2027-01-01T21:25:11.960Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-106-a1-f9cbb152fc89.log"
+}
