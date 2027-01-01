@@ -2,25 +2,48 @@
   "version": 1,
   "id": "F-099",
   "title": "Chat topic header: overview menu and right working panel",
-  "goal": "After this ships, the chat view has LobeHub's topic header menu and right working panel.",
+  "goal": "After this ships, an open chat has LobeHub's topic header controls — a ⋯ menu with the topic's information and its actions, and the Overview and Working panel buttons — plus the right-hand working panel showing its Overview, while everything else in the chat stays as it is.",
   "goalRef": "",
-  "description": "The chat view's topic header ⋯ menu (Overview, Share, …) and the right working panel from LobeHub (audit A-001 #10/#117); split from F-090.",
-  "base": "73ad369a19bbe013d37a7d432b27bd01f430277c",
+  "description": "UI parity audit A-001 #10 (chat chrome), split from F-090. LobeHub source: src/routes/(main)/agent/features/Conversation/Header/index.tsx — NavHeader: left = Tags + HeaderActions, right = TerminalPanelToggle, TopicCommentButton, ShareButton, WorkingPanelToggle; Header/HeaderActions/index.tsx + useMenu.tsx — the ⋯ DropdownMenu: header TopicInfoHeader (topic title, author name, updated time) and items Pin/Unpin (topic.actions.pin/unpin), favorite, divider, Smart rename (topic.actions.autoRename), Rename (common.rename), divider, Share, Copy working directory, Open in new window, Copy topic ID (topic.actions.copySessionId), Report bug, divider, Full width switch, divider, Delete (common.delete, danger; confirmRemoveTopic); Header/WorkingPanelToggle/index.tsx — two ActionIcons: Overview (LayoutDashboardIcon, workingPanel.overview.title = 'Overview') toggle, Working panel (PanelRightOpenIcon, workingPanel.title = 'Working panel') open; src/features/Conversation/Workspace/index.tsx mounts AgentWorkingSidebar (src/features/Conversation/WorkingSidebar/index.tsx) right of the conversation row; its Overview (WorkingSidebar/Overview/index.tsx) is titled workingPanel.overview.title 'Overview' and, with no working directory, shows workingPanel.overview.emptyTitle 'Ready to work' + workingPanel.overview.empty 'Workspace activity and outputs will appear here as the agent works.'; locale packages/locales/src/default/chat.ts (workingPanel.*), topic.ts (actions.*). Native: apps/desktop-mygo/internal/shell/chat.go chatView() (the header is shell.go's headerLabel row), topics.go (pin, rename, delete topic), chat_topic_*.go, chat_tabs.go. Implement the chat view's topic header ⋯ menu and the right working panel.",
+  "base": "99c8db826fc5cd6ee94b96b195c7a46469e02405",
   "branch": "feature/F-099-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The chat view's header (an open conversation) carries LobeHub's topic header controls: the ⋯ menu button and, on the right, the Overview toggle (accessible name and tooltip 'Overview') and the Working panel button (accessible name and tooltip 'Working panel'). They show when a topic is open and follow the open conversation.",
+    "The ⋯ menu opens a dropdown whose header shows the open topic's title, author name and updated time, and whose items follow LobeHub's wording and order: Pin/Unpin (topic.actions.pin/unpin), Smart rename (topic.actions.autoRename), Rename (common.rename — opens the existing rename flow), Copy topic ID (topic.actions.copySessionId — copies the topic id, toast 'Topic ID copied'), and Delete (common.delete, danger — the existing delete confirmation). Items LobeHub shows only for a workspace, a working directory, the desktop window functions or document history are omitted.",
+    "The Overview toggle opens and closes the right working panel in its Overview view; the Working panel button opens the right working panel. The panel is a right-hand column beside the message column: heading 'Overview' and, with no workspace data, LobeHub's empty state — 'Ready to work' and 'Workspace activity and outputs will appear here as the agent works.' — and a close control collapses it again, the chat column returning to full width.",
+    "ui.Tester tests cover: the ⋯ button opening the menu with the topic header and items; Pin/Unpin toggling through the server; Rename opening the rename flow; Copy topic ID copying the id; Delete using the existing confirmation; the Overview toggle and Working panel button opening the panel; the panel showing the Overview heading and empty state, and closing. Existing chat tests stay green."
+  ],
+  "invariants": [
+    "Sending, streaming, stop/retry, edit/delete, branch, translate, attachments, message actions, persistence, drafts, tabs, composer and the Agents directory behave as before.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
   "acceptance": {
-    "commands": [],
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
     "manual": []
   },
   "testPolicy": {
     "newTests": "allowed",
-    "modifyExisting": "needs_approval",
+    "modifyExisting": "allowed",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/history/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "the Share button / share popover and modal, topic comments (TopicCommentButton), the terminal panel toggle (TerminalPanelToggle), the topic tags row, the agent sidebar and topic groups, the working panel's other tabs (Files, Browser, Canvas, Search, Review, Tools) and the working-directory overview sections (git branch, changes, PRs, worktrees, background tasks), the working-directory / open-in-new-window / report-bug / document-history menu items, the Full width switch (no native wide-screen layout yet), long-message collapse, context ring, floating New chat",
+    "server, web app and Electron app changes"
+  ]
 }
