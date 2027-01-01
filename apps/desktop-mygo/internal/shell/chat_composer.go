@@ -1,8 +1,6 @@
 package shell
 
 import (
-	"strings"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -57,10 +55,11 @@ func (sh *Shell) chatComposerDisabledPeek() bool {
 // chatComposerView is the composer: the open conversation's upload chips and,
 // while the Formatting tool switch is on, the formatting toolbar above a
 // TextArea for the message, and an action row with the Plus menu at its left
-// end, then the Clear action, the current model's chip and Send (or Stop while
-// a reply streams); the contextual placeholder sits over the empty Message
-// field and the control bar (chatControlBar) is the 28 DIP row under the
-// bordered composer. It shows under a new chat and under a selected
+// end, then the Clear action, the running indicator while a reply generates,
+// the current model's chip and the round 32 DIP Send button — or Stop while a
+// reply streams (chat_send.go); the contextual placeholder sits over the
+// empty Message field and the control bar (chatControlBar) is the 28 DIP row
+// under the bordered composer. It shows under a new chat and under a selected
 // conversation's loaded messages; while those messages load or after their
 // load failed the whole composer is disabled. Enter sends (while a reply
 // streams it does not), and Cmd/Ctrl+Enter breaks the line at the caret, as
@@ -125,16 +124,14 @@ func (sh *Shell) chatComposerView() {
 				sh.chatPlusButton()
 				ui.Spacer()
 				sh.chatClearButton()
+				ui.Show(func() bool { return sh.chatStreaming.Get() }, func() {
+					sh.chatRunningIndicator()
+				})
 				sh.chatModelChip()
 				ui.Show(func() bool { return sh.chatStreaming.Get() }, func() {
-					ui.PrimaryButton("Stop").Key("chat-stop").OnClick(sh.stopChatStream)
+					sh.chatStopButton()
 				}, func() {
-					ui.PrimaryButton("Send").Key("chat-send").
-						Disabled(func() bool {
-							return sh.chatComposerDisabled() || !sh.chatModel().configured() ||
-								strings.TrimSpace(sh.chatInput.Get()) == ""
-						}).
-						OnClick(sh.chatSend)
+					sh.chatSendButton()
 				})
 			})
 		})
