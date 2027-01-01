@@ -454,8 +454,10 @@ export const callLlm =
       });
       // Below the threshold, an expired cache makes this request resend its whole
       // history at full price; for a long, expensive conversation compress first.
+      // A hard-limit-only budget (auto compression off) skips this early pass.
       const compressOnColdCache =
         !compressionCheck.needsCompression &&
+        !llmPayload.compressionBudget.hardLimitOnly &&
         (await shouldCompressOnColdCache({
           cache,
           compressibleTokens: () => getCompressibleTokensBeyondTail(checkInput),

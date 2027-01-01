@@ -552,3 +552,113 @@ describe('Post-Context-Engine compression flow', () => {
     });
   });
 });
+
+describe('Auto compression disabled — window-edge guard', () => {
+  const createDisabledAgent = () =>
+    new GeneralChatAgent({
+      agentConfig: { maxSteps: 100 },
+      compressionConfig: { enabled: false, maxWindowToken: 200_000 },
+      modelRuntimeConfig: { model: 'gpt-4o-mini', provider: 'openai' },
+      operationId: 'op-1',
+    });
+
+  const createState = () =>
+    createMockState({
+      messages: [
+        { content: 'Analyze repo', id: 'u1', role: 'user' },
+        {
+          content: 'Findings',
+          id: 'a1',
+          metadata: { usage: { totalOutputTokens: 150_000 } },
+          role: 'assistant',
+        },
+      ] as any,
+    });
+
+  const callInstructionFor = async (agent: GeneralChatAgent, state: AgentState) =>
+    (await agent.runner(
+      createMockContext('tool_result', { parentMessageId: 'a1' }),
+      state,
+    )) as AgentInstructionCallLlm;
+
+  it('still carries a window-edge budget when auto compression is off', async () => {
+    const agent = createDisabledAgent();
+    const callInstruction = await callInstructionFor(agent, createState());
+
+    expect(callInstruction.payload.compressionBudget).toEqual({
+      hardLimitOnly: true,
+      keepRecentTokens: 8_000,
+      maxWindowToken: 200_000,
+      thresholdRatio: 1,
+    });
+  });
+
+  it('does not compress below the window when auto compression is off', async () => {
+    const agent = createDisabledAgent();
+    const state = createState();
+    const callInstruction = await callInstructionFor(agent, state);
+
+    // 105k raw → 131k adjusted: above the 100k auto threshold, below the 200k window.
+    const { host, runAttempt } = createMockHost(createAccounting(105_000));
+    const execResult = await callLlm(host)(callInstruction, state);
+
+    expect(runAttempt).toHaveBeenCalledTimes(1);
+    expect(execResult.nextContext?.phase).not.toBe('compression_required');
+  });
+
+  it('compresses at the window edge instead of leaving it to the error card', async () => {
+    const agent = createDisabledAgent();
+    const state = createState();
+    const callInstruction = await callInstructionFor(agent, state);
+
+    // 170k raw → 212.5k adjusted > 200k window: the last-resort guard fires.
+    const { host, runAttempt } = createMockHost(createAccounting(170_000));
+    const execResult = await callLlm(host)(callInstruction, state);
+
+    expect(runAttempt).not.toHaveBeenCalled();
+    expect(execResult.nextContext?.phase).toBe('compression_required');
+    expect((execResult.nextContext?.payload as any).messages).toBe(state.messages);
+    expect(execResult.newState.pendingAssistantMessageId).toBe('asst-created-1');
+  });
+
+  it('skips the cold-cache early compression when auto compression is off', async () => {
+    const compression = {
+      resolveInputRate: vi.fn(async ({ model }: { model: string }) =>
+        model === 'claude-sonnet' ? 3 : 0.3,
+      ),
+      resolveModel: vi.fn().mockResolvedValue({ model: 'gemini-flash', provider: 'lobehub' }),
+    } as unknown as CompressionTransport;
+    const agent = new GeneralChatAgent({
+      agentConfig: { maxSteps: 100 },
+      compressionConfig: { enabled: false, maxWindowToken: 1_000_000 },
+      modelRuntimeConfig: { model: 'claude-sonnet', provider: 'lobehub' },
+      operationId: 'op-1',
+    });
+    const state = createMockState({
+      messages: [
+        { content: 'Analyze repo', id: 'u1', role: 'user' },
+        {
+          content: 'Findings',
+          createdAt: Date.now() - 90 * 60_000,
+          id: 'a1',
+          metadata: { usage: { totalOutputTokens: 140_000 } },
+          model: 'claude-sonnet',
+          provider: 'lobehub',
+          role: 'assistant',
+        },
+        { content: 'Continue', id: 'u2', role: 'user' },
+      ] as any,
+    });
+    const callInstruction = (await agent.runner(
+      createMockContext('user_input', { model: 'claude-sonnet', provider: 'lobehub' }),
+      state,
+    )) as AgentInstructionCallLlm;
+    // 150k raw → 187.5k adjusted, far below the 1M window; the cold-cache pass
+    // would have compressed early, but a hard-limit-only budget must not.
+    const { host, runAttempt } = createMockHost(createAccounting(150_000), compression);
+    const execResult = await callLlm(host)(callInstruction, state);
+
+    expect(runAttempt).toHaveBeenCalledTimes(1);
+    expect(execResult.nextContext?.phase).not.toBe('compression_required');
+  });
+});

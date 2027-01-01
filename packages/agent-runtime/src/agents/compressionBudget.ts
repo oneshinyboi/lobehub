@@ -68,18 +68,27 @@ export const getCompressionThresholdFor = (config: CompressionConfig, messages: 
 export const getKeepRecentTokensFor = (config: CompressionConfig, messages: any[]): number =>
   getKeepRecentTokens(getCompressionThresholdFor(config, messages), config?.keepRecentTokens);
 
-/** Budget `call_llm` evaluates after context engineering; undefined when disabled. */
+/**
+ * Budget `call_llm` evaluates after context engineering.
+ *
+ * With auto context compression off the budget still travels as a window-edge
+ * guard: its threshold sits at the model's full window (`thresholdRatio: 1`),
+ * so it fires only when the assembled request is about to outgrow the window,
+ * and `hardLimitOnly` tells `call_llm` to skip the cheap early compressions
+ * (cold cache). Without it an unattended run that reaches the window
+ * dead-ends on the manual "Context window exceeded — Compact context" card.
+ */
 export const getCompressionBudgetPayload = (
   config: CompressionConfig,
   messages: any[],
 ): CompressionBudget | undefined => {
-  if (config?.enabled === false) return undefined;
-
+  const hardLimitOnly = config?.enabled === false;
   const existingSummary = findExistingSummary(messages);
-  const thresholdRatio = getCompressionThresholdRatio(config, messages);
+  const thresholdRatio = hardLimitOnly ? 1 : getCompressionThresholdRatio(config, messages);
   const keepRecentTokens = getKeepRecentTokensFor(config, messages);
 
   return {
+    ...(hardLimitOnly && { hardLimitOnly }),
     ...(existingSummary !== undefined && { existingSummary }),
     ...(keepRecentTokens > 0 && { keepRecentTokens }),
     ...(config?.maxWindowToken !== undefined && { maxWindowToken: config.maxWindowToken }),

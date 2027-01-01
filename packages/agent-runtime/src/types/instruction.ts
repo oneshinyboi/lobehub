@@ -123,6 +123,12 @@ export interface Agent {
 export interface CompressionBudget {
   driftMultiplier?: number;
   existingSummary?: string;
+  /**
+   * The budget only guards the window's edge: auto context compression is off,
+   * so nothing triggers below the window and early compressions (cold cache)
+   * are skipped.
+   */
+  hardLimitOnly?: boolean;
   /** Resolved kept-tail budget; see `TokenCountOptions.keepRecentTokens`. */
   keepRecentTokens?: number;
   maxWindowToken?: number;
