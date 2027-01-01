@@ -1,11 +1,14 @@
 package shell
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
@@ -337,9 +340,8 @@ func TestShellChatTabsNewChatButton(t *testing.T) {
 // TestShellChatTabsCloseButtons checks closing tabs: a tab's close button
 // (Close <title>) closes an inactive tab leaving the active tab as it is,
 // closes the active tab onto its neighbour — the tab to the right, or the
-// one to the left when it was the last — and closing the last tab returns
-// the agent to its new-chat view with no tabs, the strip keeping the + button
-// only.
+// one to the left when it was the last — while a lone tab is not closable
+// (LobeHub's isTabClosable) and offers no close control at all.
 func TestShellChatTabsCloseButtons(t *testing.T) {
 	f := tabsFixture(t, nil)
 	openChat(t, f, "Researcher")
@@ -393,39 +395,37 @@ func TestShellChatTabsCloseButtons(t *testing.T) {
 		return f.tt.HasText("Gamma answer")
 	})
 
-	// Closing the only tab leaves the new-chat view with no tabs, the strip
-	// showing the + button only.
-	if err := f.tt.Click("Close Gamma chat"); err != nil {
-		t.Fatalf("click Close Gamma chat (only tab): %v", err)
+	// A lone tab is not closable (LobeHub's isTabClosable): the strip
+	// offers no close control for Gamma chat and keeps it, the + button
+	// still there for another tab.
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Close Gamma chat"); ok {
+		t.Errorf("Close control offered for the lone tab Gamma chat; texts %q", f.tt.Texts())
 	}
-	waitTabs(t, f, "the last tab closed")
-	eventually(t, f.tt, "the agent's new-chat view with no tabs", func() bool {
-		hs := headings(f.tt)
-		msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
-		return ok && !msg.Disabled && len(hs) == 1 && hs[0] == "Researcher" &&
-			f.sh.chatTopicId.Peek() == "" && f.sh.chatSaveTopicId == "" &&
-			len(f.sh.chatMessages.Peek()) == 0 && msg.Value == ""
-	})
+	if err := f.tt.Click("Close Gamma chat"); err == nil {
+		t.Errorf("clicked a close control for the lone tab Gamma chat")
+	}
+	f.tt.Frame()
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Gamma chat"}) {
+		t.Errorf("tabs with Gamma chat alone = %q, want [Gamma chat] (a lone tab cannot be closed)", got)
+	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New tab"); !ok {
-		t.Errorf("New tab button missing with no tabs; texts %q", f.tt.Texts())
-	}
-	if got := chatTabNames(f.tt); len(got) != 0 {
-		t.Errorf("tabs after closing the last tab = %q, want none", got)
+		t.Errorf("New tab button missing with a lone tab; texts %q", f.tt.Texts())
 	}
 
 	// Closing the New chat tab falls to its neighbour and its draft goes.
 	if err := f.tt.Click("New tab"); err != nil {
 		t.Fatalf("click New tab: %v", err)
 	}
-	waitTabs(t, f, "the New chat tab", "New chat")
+	waitTabs(t, f, "the New chat tab beside Gamma chat", "Gamma chat", "New chat")
+	waitSelectedTab(t, f, "the New chat tab active", "New chat")
 	typeComposer(t, f, "new chat draft")
 	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat beside the New chat tab", "New chat", "Alpha chat")
+	waitTabs(t, f, "Alpha chat beside the New chat tab", "Gamma chat", "New chat", "Alpha chat")
 	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat")
 	if err := f.tt.Click("Close New chat"); err != nil {
 		t.Fatalf("click Close New chat: %v", err)
 	}
-	waitTabs(t, f, "New chat closed", "Alpha chat")
+	waitTabs(t, f, "New chat closed", "Gamma chat", "Alpha chat")
 	waitSelectedTab(t, f, "Alpha chat stays active", "Alpha chat")
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -584,6 +584,370 @@ func TestShellChatTabsFirstSendBecomesTopicTab(t *testing.T) {
 	}
 	if got := f.sh.chatTabs.Peek(); len(got) != 2 || got[0].id != "t-new-1" || got[1].id != "t-new-2" {
 		t.Errorf("tabs after the sends = %+v, want t-new-1 then t-new-2", got)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// middleClickTab middle-clicks the tab strip's tab titled name: a press
+// and release of the middle pointer button at the tab's centre, as a
+// mouse's middle click.
+func middleClickTab(t *testing.T, tt *ui.Tester, name string) {
+	t.Helper()
+	tab, ok := tt.AccessByRole(ui.RoleTab, name)
+	if !ok {
+		t.Fatalf("no tab titled %q to middle-click; texts %q", name, tt.Texts())
+	}
+	at := tab.Bounds.Center()
+	tt.PressButton(at, 2, 1)
+	tt.ReleaseButton(at, 2)
+	tt.Frame()
+}
+
+// tabBounds returns the boxes of the strip's RoleTab elements by name.
+func tabBounds(tt *ui.Tester) map[string]ui.Rect {
+	out := map[string]ui.Rect{}
+	for _, a := range chatTabs(tt) {
+		out[a.Name] = a.Bounds
+	}
+	return out
+}
+
+// overflowControl returns the strip's overflow control — the button named
+// "N more tabs" — when it shows one.
+func overflowControl(tt *ui.Tester) (ui.AccessInfo, bool) {
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && strings.HasSuffix(a.Name, " more tabs") {
+			return a, true
+		}
+	}
+	return ui.AccessInfo{}, false
+}
+
+// TestShellChatTabsLoneTabIsNotClosable checks LobeHub's isTabClosable
+// rule in the strip: with one tab open it offers no close control for that
+// tab — the tab stays as it is — and once a second tab opens every tab
+// offers its close control, the second tab's close leaving a lone tab with
+// none again.
+func TestShellChatTabsLoneTabIsNotClosable(t *testing.T) {
+	f := tabsFixture(t, nil)
+	openChat(t, f, "Researcher")
+	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
+
+	clickConversationRow(t, f.tt, "Alpha chat")
+	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat")
+	eventually(t, f.tt, "Alpha chat's messages", func() bool { return f.tt.HasText("Alpha answer") })
+
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat"); ok {
+		t.Errorf("Close control offered for the lone tab Alpha chat; texts %q", f.tt.Texts())
+	}
+
+	clickConversationRow(t, f.tt, "Beta chat")
+	waitTabs(t, f, "Beta chat's tab beside Alpha chat", "Alpha chat", "Beta chat")
+	eventually(t, f.tt, "both tabs' close controls", func() bool {
+		_, alpha := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat")
+		_, beta := f.tt.AccessByRole(ui.RoleButton, "Close Beta chat")
+		return alpha && beta
+	})
+	if err := f.tt.Click("Close Beta chat"); err != nil {
+		t.Fatalf("click Close Beta chat: %v", err)
+	}
+	waitTabs(t, f, "Beta chat closed", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active after the close", "Alpha chat")
+	eventually(t, f.tt, "the lone tab's close control gone again", func() bool {
+		_, ok := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat")
+		return !ok
+	})
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatTabsMiddleClickCloses checks that middle-clicking a tab
+// closes it as its close control does (LobeHub's TabItem handleAuxClick):
+// an inactive tab closes leaving the active tab and its conversation as
+// they are, the active tab closes onto its neighbour, and the lone-tab
+// rule holds for a middle-click as it does for the close control.
+func TestShellChatTabsMiddleClickCloses(t *testing.T) {
+	f := tabsFixture(t, nil)
+	openChat(t, f, "Researcher")
+	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
+	clickConversationRow(t, f.tt, "Alpha chat")
+	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
+	clickConversationRow(t, f.tt, "Beta chat")
+	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
+	clickConversationRow(t, f.tt, "Gamma chat")
+	waitTabs(t, f, "Gamma chat's tab", "Alpha chat", "Beta chat", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat")
+	eventually(t, f.tt, "Gamma chat's messages", func() bool { return f.tt.HasText("Gamma answer") })
+
+	// An inactive tab: it closes, the active tab and its messages stay.
+	middleClickTab(t, f.tt, "Beta chat")
+	waitTabs(t, f, "Beta chat closed by the middle click", "Alpha chat", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat stays active", "Gamma chat")
+	if !f.tt.HasText("Gamma answer") {
+		t.Errorf("Gamma chat's messages lost when middle-clicking the inactive Beta chat; texts %q", f.tt.Texts())
+	}
+
+	// The active tab: it closes and the tab to its left takes over.
+	middleClickTab(t, f.tt, "Gamma chat")
+	waitTabs(t, f, "Gamma chat closed by the middle click", "Alpha chat")
+	waitSelectedTab(t, f, "the tab to the left (Alpha chat) active", "Alpha chat")
+	eventually(t, f.tt, "Alpha chat's messages after the middle-click close", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	})
+
+	// The lone tab: a middle click closes nothing.
+	middleClickTab(t, f.tt, "Alpha chat")
+	f.tt.Frame()
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat"}) {
+		t.Errorf("tabs after middle-clicking the lone tab = %q, want [Alpha chat]", got)
+	}
+	waitSelectedTab(t, f, "Alpha chat still active", "Alpha chat")
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatTabsKeyboardShortcuts checks LobeHub's desktopTabScope
+// shortcuts in the tab strip: Cmd/Ctrl+1–8 switch to that tab of the open
+// agent's when it has one, Cmd/Ctrl+9 to its last tab as in browsers (a
+// digit past the tabs changes nothing), Ctrl+Tab cycles to the next tab
+// and Ctrl+Shift+Tab to the previous, both wrapping around at the ends —
+// each switching the chat view to that tab's conversation.
+func TestShellChatTabsKeyboardShortcuts(t *testing.T) {
+	f := tabsFixture(t, nil)
+	openChat(t, f, "Researcher")
+	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
+	clickConversationRow(t, f.tt, "Alpha chat")
+	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
+	clickConversationRow(t, f.tt, "Beta chat")
+	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
+	clickConversationRow(t, f.tt, "Gamma chat")
+	waitTabs(t, f, "Gamma chat's tab", "Alpha chat", "Beta chat", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat")
+	eventually(t, f.tt, "Gamma chat's messages", func() bool { return f.tt.HasText("Gamma answer") })
+
+	// Cmd/Ctrl+1 switches to the first tab and shows its conversation.
+	f.tt.Key(ui.Cmd, ui.Key1)
+	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1", "Alpha chat")
+	eventually(t, f.tt, "Alpha chat's messages on Cmd/Ctrl+1", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	})
+
+	// Cmd/Ctrl+2 to the second, Cmd/Ctrl+3 to the third.
+	f.tt.Key(ui.Cmd, ui.Key2)
+	waitSelectedTab(t, f, "Beta chat active on Cmd/Ctrl+2", "Beta chat")
+	f.tt.Key(ui.Cmd, ui.Key3)
+	waitSelectedTab(t, f, "Gamma chat active on Cmd/Ctrl+3", "Gamma chat")
+
+	// A digit past the agent's tabs changes nothing.
+	f.tt.Key(ui.Cmd, ui.Key4)
+	f.tt.Frame()
+	waitSelectedTab(t, f, "Gamma chat still active on Cmd/Ctrl+4", "Gamma chat")
+
+	// Cmd/Ctrl+9 switches to the last tab, as in browsers.
+	f.tt.Key(ui.Cmd, ui.Key1)
+	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1 again", "Alpha chat")
+	f.tt.Key(ui.Cmd, ui.Key9)
+	waitSelectedTab(t, f, "the last tab (Gamma chat) active on Cmd/Ctrl+9", "Gamma chat")
+
+	// Ctrl+Tab cycles to the next tab, wrapping from the last to the first.
+	f.tt.Key(ui.Ctrl, ui.KeyTab)
+	waitSelectedTab(t, f, "Alpha chat active on Ctrl+Tab from the last tab", "Alpha chat")
+	eventually(t, f.tt, "Alpha chat's messages after Ctrl+Tab wrapped", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	})
+	f.tt.Key(ui.Ctrl, ui.KeyTab)
+	waitSelectedTab(t, f, "Beta chat active on Ctrl+Tab", "Beta chat")
+
+	// Ctrl+Shift+Tab cycles back, wrapping from the first to the last.
+	f.tt.Key(ui.Ctrl|ui.Shift, ui.KeyTab)
+	waitSelectedTab(t, f, "Alpha chat active on Ctrl+Shift+Tab", "Alpha chat")
+	f.tt.Key(ui.Ctrl|ui.Shift, ui.KeyTab)
+	waitSelectedTab(t, f, "the last tab (Gamma chat) active on Ctrl+Shift+Tab from the first", "Gamma chat")
+	eventually(t, f.tt, "Gamma chat's messages after Ctrl+Shift+Tab wrapped", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Gamma chat" && f.tt.HasText("Gamma answer")
+	})
+
+	// The shortcuts work while the composer has the focus too, as
+	// desktopTabScope enables them on form tags.
+	typeComposer(t, f, "typing")
+	f.tt.Key(ui.Ctrl|ui.Shift, ui.KeyTab)
+	waitSelectedTab(t, f, "Beta chat active on Ctrl+Shift+Tab from the composer", "Beta chat")
+	f.tt.Key(ui.Cmd, ui.Key3)
+	waitSelectedTab(t, f, "Gamma chat active on Cmd/Ctrl+3 from the composer", "Gamma chat")
+	if got := composerValue(t, f); got != "typing" {
+		t.Errorf("composer after the shortcut switches = %q, want %q", got, "typing")
+	}
+
+	// The shortcuts belong to the chat view: back at the Agents list they
+	// are gone, and returning to the agent's chat binds them again.
+	if err := f.tt.Click("Back to agents"); err != nil {
+		t.Fatalf("click Back to agents: %v", err)
+	}
+	f.tt.Frame()
+	f.tt.Key(ui.Cmd, ui.Key1)
+	f.tt.Frame()
+	if got := f.sh.chatTabActive.Peek(); got != "" {
+		t.Errorf("active tab while the Agents list shows = %q, want none (the shortcuts go with the chat view)", got)
+	}
+	if err := f.tt.Click("Researcher"); err != nil {
+		t.Fatalf("click Researcher: %v", err)
+	}
+	waitTabs(t, f, "Researcher's tabs restored", "Alpha chat", "Beta chat", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat active after returning to the chat", "Gamma chat")
+	f.tt.Key(ui.Cmd, ui.Key1)
+	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1 after returning", "Alpha chat")
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellChatTabsSqueezeAndOverflow checks LobeHub's tab strip layout
+// under pressure: the tabs share the strip's width, shrinking from 200
+// DIPs toward a 40 DIP floor as more open — the active tab held at 150 —
+// and when they cannot all fit at the floor the tabs past the fit go
+// behind the overflow control ("N more tabs"), the active tab always
+// shown; the overflow control's menu reaches the hidden tabs, and widening
+// the strip brings them all back out.
+func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
+	const count = 16
+	topics := make([]sessiontest.Topic, 0, count)
+	for i := 1; i <= count; i++ {
+		topics = append(topics, sessiontest.Topic{Id: fmt.Sprintf("t-%02d", i), Title: strptr(fmt.Sprintf("Topic %02d", i))})
+	}
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", "You are helpful."))
+		s.SetTopics("agt-1", topics...)
+	})
+	openChat(t, f, "Researcher")
+	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("Topic 01") })
+	for i := 1; i <= count; i++ {
+		f.sh.selectTopic(history.Topic{Id: fmt.Sprintf("t-%02d", i), Title: fmt.Sprintf("Topic %02d", i)})
+		f.tt.Frame()
+	}
+	all := make([]string, 0, count)
+	for i := 1; i <= count; i++ {
+		all = append(all, fmt.Sprintf("Topic %02d", i))
+	}
+
+	// In the default 1280 DIP window all 16 tabs fit, squeezed far below
+	// LobeHub's 200 DIP maximum and no narrower than the 40 DIP minimum,
+	// with the active tab held at 150.
+	eventually(t, f.tt, "all 16 tabs in the strip", func() bool { return slices.Equal(chatTabNames(f.tt), all) })
+	if ov, ok := overflowControl(f.tt); ok {
+		t.Errorf("overflow control %q shown with every tab visible at %+v", ov.Name, ov.Bounds)
+	}
+	bounds := tabBounds(f.tt)
+	for _, name := range all {
+		w := bounds[name].W
+		if w < chatTabMinWidth-0.5 || w > chatTabMaxWidth+0.5 {
+			t.Errorf("tab %q width = %v, want between %d and %d DIPs", name, w, chatTabMinWidth, chatTabMaxWidth)
+		}
+		if name == all[len(all)-1] {
+			if w < chatTabActiveMinWidth-0.5 || w > chatTabActiveMinWidth+1 {
+				t.Errorf("active tab %q width = %v, want the active tab held at %d DIPs", name, w, chatTabActiveMinWidth)
+			}
+			continue
+		}
+		if w >= chatTabMaxWidth {
+			t.Errorf("tab %q width = %v with 16 tabs open, want it squeezed below the %d DIP maximum", name, w, chatTabMaxWidth)
+		}
+	}
+
+	// At the window's 960 DIP minimum the strip cannot show all 16 at the
+	// 40 DIP floor: the tabs past the fit go behind the overflow control —
+	// the active tab still shown — and the strip's content ends at its
+	// edge instead of running past it.
+	f.tt.Resize(960, 600)
+	eventually(t, f.tt, "the 5 more tabs overflow control", func() bool {
+		ov, ok := overflowControl(f.tt)
+		return ok && ov.Name == "5 more tabs"
+	})
+	strip, ok := tabStrip(f.tt)
+	if !ok {
+		t.Fatalf("tab strip missing; texts %q", f.tt.Texts())
+	}
+	visible := chatTabNames(f.tt)
+	if len(visible) != 11 {
+		t.Errorf("visible tabs at 960 DIPs = %q, want 11 of the 16", visible)
+	}
+	if len(visible) == 0 || visible[len(visible)-1] != "Topic 16" {
+		t.Errorf("visible tabs at 960 DIPs = %q, want the active last tab (Topic 16) shown", visible)
+	}
+	shown := map[string]bool{}
+	for _, name := range visible {
+		shown[name] = true
+	}
+	bounds = tabBounds(f.tt)
+	for _, name := range visible {
+		r := bounds[name]
+		if r.W < chatTabMinWidth-0.5 || r.W > chatTabMaxWidth+0.5 {
+			t.Errorf("visible tab %q width = %v, want between %d and %d DIPs", name, r.W, chatTabMinWidth, chatTabMaxWidth)
+		}
+		if r.X+r.W > strip.Bounds.X+strip.Bounds.W+0.5 {
+			t.Errorf("tab %q ends at %.1f, past the strip's end %.1f", name, r.X+r.W, strip.Bounds.X+strip.Bounds.W)
+		}
+	}
+	var hidden []string
+	for _, name := range all {
+		if !shown[name] {
+			hidden = append(hidden, name)
+		}
+	}
+	if want := []string{"Topic 11", "Topic 12", "Topic 13", "Topic 14", "Topic 15"}; !slices.Equal(hidden, want) {
+		t.Errorf("tabs hidden behind the overflow control = %q, want %q", hidden, want)
+	}
+	ov, _ := overflowControl(f.tt)
+	if ov.Bounds.X < strip.Bounds.X || ov.Bounds.X+ov.Bounds.W > strip.Bounds.X+strip.Bounds.W+0.5 {
+		t.Errorf("overflow control at %.1f..%.1f lies outside the strip %.1f..%.1f",
+			ov.Bounds.X, ov.Bounds.X+ov.Bounds.W, strip.Bounds.X, strip.Bounds.X+strip.Bounds.W)
+	}
+
+	// The overflow control reaches the hidden tabs: its menu lists them in
+	// strip order, and picking one activates that tab, which the strip
+	// then shows as its active tab.
+	if err := f.tt.Click("5 more tabs"); err != nil {
+		t.Fatalf("click the overflow control: %v", err)
+	}
+	var menu []string
+	for _, a := range f.tt.AccessAll() {
+		if a.Role == ui.RoleMenuItem {
+			menu = append(menu, a.Name)
+		}
+	}
+	if want := []string{"Topic 11", "Topic 12", "Topic 13", "Topic 14", "Topic 15"}; !slices.Equal(menu, want) {
+		t.Errorf("overflow menu items = %q, want the hidden tabs %q", menu, want)
+	}
+	item, ok := f.tt.AccessByRole(ui.RoleMenuItem, "Topic 13")
+	if !ok {
+		t.Fatalf("overflow menu lacks the hidden Topic 13; texts %q", f.tt.Texts())
+	}
+	f.tt.ClickAt(item.Bounds.Center())
+	eventually(t, f.tt, "Topic 13 active from the overflow menu", func() bool {
+		return f.sh.chatTabActive.Peek() == "t-13"
+	})
+	waitSelectedTab(t, f, "Topic 13's tab selected and shown", "Topic 13")
+	if visible := chatTabNames(f.tt); !slices.Contains(visible, "Topic 13") {
+		t.Errorf("tabs after picking hidden Topic 13 = %q, want Topic 13 shown", visible)
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleMenuItem, "Topic 13"); ok {
+		t.Errorf("overflow menu still open after picking Topic 13")
+	}
+
+	// Back at 1280 DIPs every tab fits again and the overflow control goes.
+	f.tt.Resize(1280, 800)
+	eventually(t, f.tt, "every tab back in the strip", func() bool { return slices.Equal(chatTabNames(f.tt), all) })
+	if ov, ok := overflowControl(f.tt); ok {
+		t.Errorf("overflow control %q still shown with the strip wide enough for every tab", ov.Name)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

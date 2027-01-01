@@ -1,6 +1,9 @@
 package shell
 
 import (
+	"fmt"
+	"strconv"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -16,60 +19,145 @@ const chatTabNewID = "new"
 // chatTabNewTitle is the title of the unsaved new chat's tab.
 const chatTabNewTitle = "New chat"
 
+// LobeHub's tabLayout.ts strip geometry, in DIPs: a tab is at most 200 wide
+// and shrinks toward 40 as more tabs share the strip, the active tab held
+// at 150 while the others divide what is left so the current conversation
+// keeps a readable title; tabs are 2 apart, the New tab button is 26 wide
+// with a gap after the last tab next to it, and the overflow control the
+// strip shows when the tabs do not fit is 34 wide.
+const (
+	chatTabMaxWidth       = 200
+	chatTabMinWidth       = 40
+	chatTabActiveMinWidth = 150
+	chatTabGap            = 2
+	chatTabNewWidth       = 26
+	chatTabNewButtonWidth = chatTabNewWidth + chatTabGap
+	chatTabOverflowWidth  = 34
+	// chatTabHeight is LobeHub's TAB_HEIGHT: the tab's box.
+	chatTabHeight = 26
+	// chatTabPadding is the room the tab's title starts after, and
+	// chatTabCloseRoom the room its close button takes at its end (the 16
+	// DIP button and its 2 DIP inset, beside the title's own).
+	chatTabPadding   = 8
+	chatTabCloseRoom = 22
+)
+
 var (
 	// chatTabsRow is the browser-style tab strip above the chat view: the
 	// open conversations' tabs in the order they were opened, the New tab
-	// button after them, and a border under the strip.
+	// button after them and, when the tabs cannot all fit, the overflow
+	// control that reaches the rest, and a border under the strip. The
+	// strip spans the chat view's width, measured to lay its tabs out.
 	chatTabsRow = s.Of(
 		s.Direction(s.Horizontal),
-		s.Gap(4),
+		s.Gap(chatTabGap),
 		s.Align(s.Center),
+		s.Width(s.Fill),
+		s.MinWidth(0),
 		s.Padding(0, 0, 6, 0),
 		s.BorderWidth(0, 0, 1, 0),
 		s.BorderColor(s.Palette.Border),
 	)
-	// chatTabItem is one tab: its title area and its close button in a
-	// row.
+	// chatTabSlot is one tab's box in the strip: as wide as the strip's
+	// layout allots it — LobeHub's 200 DIPs at most, shrinking toward 40
+	// before the strip overflows — and LobeHub's 26 DIP tab height. Its
+	// RoleTab fills it and its close button sits over the end.
+	chatTabSlot = s.Of(
+		s.Height(chatTabHeight),
+		s.NoShrink(true),
+		s.Overflow(s.Clip),
+		s.Radius(8),
+	)
+	// chatTabItem is the tab itself, the strip's RoleTab: the tab's title
+	// text in the room its close button leaves, as wide as the slot allots
+	// it, in the muted text and MyGo's selected look (the accent) while it
+	// is the active tab.
 	chatTabItem = s.Of(
 		s.Direction(s.Horizontal),
 		s.Gap(2),
 		s.Align(s.Center),
-		s.Padding(2, 4),
+		s.Padding(2, chatTabCloseRoom, 2, chatTabPadding),
 		s.Radius(8),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
-	)
-	// chatTabChoice is a tab's title area, the choice assistive technology
-	// reads as the tab: the muted text, and MyGo's selected look (the
-	// accent) while it is the active tab.
-	chatTabChoice = s.Of(
-		s.Direction(s.Horizontal),
-		s.Align(s.Center),
-		s.Padding(4, 8),
-		s.Radius(6),
 		s.Cursor(s.CursorPointer),
 		s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.TextColor(s.Palette.Text)),
+		s.Hover(s.TextColor(s.Palette.Text), s.Background(s.Palette.SurfaceHover)),
 	)
-	// chatTabTitle is a tab's title text: one line, cut short past the
-	// width a tab keeps.
+	// chatTabTitle is a tab's title text: one line, given the room beside
+	// the close button and cut short with an ellipsis where the tab is
+	// narrower than the title.
 	chatTabTitle = s.Of(
+		s.Grow(1),
+		s.MinWidth(0),
 		s.FontSize(13),
-		s.MaxWidth(200),
 		s.SingleLine(true),
 	)
-	// chatTabClose is a tab's close button: the small X beside its title.
+	// chatTabClose is a tab's close button: the small X at the tab's end,
+	// beside its title.
 	chatTabClose = s.Of(
+		s.NoShrink(true),
 		s.Padding(2),
+		s.MarginRight(2),
 		s.Radius(4),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
-	// chatTabAdd is the tab strip's + button, after the tabs.
+	// chatTabAdd is the tab strip's + button, after the tabs: LobeHub's
+	// 26 DIP New tab button.
 	chatTabAdd = s.Of(
-		s.Padding(4),
+		s.Width(chatTabNewWidth),
+		s.Height(22),
+		s.NoShrink(true),
+		s.Align(s.Center),
+		s.Justify(s.Center),
 		s.Radius(6),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	// chatTabOverflow is the strip's overflow control, after the New tab
+	// button: LobeHub's 34 DIP button showing a chevron and how many tabs
+	// the strip hides, which opens the list of them.
+	chatTabOverflow = s.Of(
+		s.Direction(s.Horizontal),
+		s.Gap(2),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Width(chatTabOverflowWidth),
+		s.Height(22),
+		s.NoShrink(true),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	// chatTabOverflowCount is the overflow control's number of hidden tabs.
+	chatTabOverflowCount = s.Of(
+		s.FontSize(11),
+		s.TextColor(s.Palette.TextMuted),
+	)
+	// chatTabOverflowMenu is the panel the overflow control opens: one row
+	// per tab the strip hides.
+	chatTabOverflowMenu = s.Of(
+		s.MinWidth(180),
+		s.Padding(2),
+		s.Gap(2),
+		s.Align(s.Stretch),
+	)
+	// chatTabOverflowItem is one hidden tab's row in the overflow menu: its
+	// title, cut to the panel's width.
+	chatTabOverflowItem = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.Start),
+		s.Padding(4, 8),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	// chatTabOverflowItemText is a hidden tab's title in the overflow menu.
+	chatTabOverflowItemText = s.Of(
+		s.FontSize(13),
+		s.TextColor(s.Palette.Text),
+		s.SingleLine(true),
 	)
 )
 
@@ -110,6 +198,7 @@ type agentTabState struct {
 func (sh *Shell) initChatTabs() {
 	sh.chatTabs = ui.NewSignalFunc[[]chatTab](nil, nil)
 	sh.chatTabActive = ui.NewSignal("")
+	sh.chatTabOverflowOpen = ui.NewSignal(false)
 	sh.chatTabsByAgent = map[string]*agentTabState{}
 }
 
@@ -156,44 +245,117 @@ func (sh *Shell) publishTabs(agentId string) {
 	sh.chatTabActive.Set(st.active)
 }
 
-// chatTabsView is the browser-style tab strip above the chat view: one tab
-// per open conversation of the open agent, in the order they were opened —
-// the conversation's title over a close button — the active tab shown as
-// selected, then the + button (New tab) that opens a new chat in a new tab.
-func (sh *Shell) chatTabsView() {
-	ui.Row().Style(chatTabsRow).Key("chat-tabs").Role(ui.RoleTabList).Label("Chat tabs").Children(func() {
-		ui.For(sh.chatTabs, func(t chatTab) string { return t.id }, func(t chatTab) {
-			sh.chatTabRow(t)
-		})
-		sh.newTabButton()
-	})
+// chatTabLayout is the strip's allocation for the open agent's tabs at the
+// width the strip measured: read in the bindings of the strip, it follows
+// the tabs, the active tab and the strip's width.
+func (sh *Shell) chatTabLayout() chatTabStrip {
+	if sh.chatTabs == nil || sh.chatTabActive == nil {
+		return chatTabStrip{}
+	}
+	tabs := sh.chatTabs.Get()
+	if len(tabs) == 0 {
+		return chatTabStrip{}
+	}
+	width := float32(0)
+	if sh.chatTabsSize != nil {
+		width = sh.chatTabsSize.Get().Width
+	}
+	return layoutChatTabs(tabs, sh.chatTabActive.Get(), width)
 }
 
-// chatTabRow is one tab of the strip: its title, which switches the chat
-// view to that conversation and makes this the active tab, and its close
-// button, which closes the tab.
-func (sh *Shell) chatTabRow(t chatTab) {
-	item := ui.Row().Style(chatTabItem).Key("chat-tab-" + t.id)
-	item.OnClick(func() { sh.activateTab(t.id) })
-	item.Children(func() {
-		title := ui.Row().
+// chatTabsView is the browser-style tab strip above the chat view: one tab
+// per open conversation of the open agent, in the order they were opened —
+// the conversation's title over a close button while the agent has more
+// than one tab — the active tab shown as selected, then the + button (New
+// tab) that opens a new chat in a new tab and, when the strip cannot show
+// every tab at LobeHub's 40 DIP minimum, the overflow control that reaches
+// the tabs behind it.
+//
+// The strip measures its own width (Element.Size) and lays its tabs out
+// across it; the width is known after the first frame, so the first frame
+// shows the strip without tabs.
+func (sh *Shell) chatTabsView() {
+	strip := ui.Row().Style(chatTabsRow).Key("chat-tabs").Role(ui.RoleTabList).Label("Chat tabs")
+	sh.chatTabsSize = strip.Size()
+	strip.Children(func() {
+		ui.For(func() []chatTabPlacement { return sh.chatTabLayout().visible },
+			func(p chatTabPlacement) string { return p.tab.id },
+			func(p chatTabPlacement) { sh.chatTabRow(p) })
+		sh.newTabButton()
+		sh.chatTabOverflowControl()
+	})
+	// The overflow menu belongs to the hidden tabs: when the strip hides
+	// none any more (the window widened, a tab went) it closes.
+	ui.Watch(func() bool { return len(sh.chatTabLayout().hidden) > 0 }, func(has, _ bool) {
+		if !has {
+			sh.closeChatTabOverflow()
+		}
+	})
+	sh.registerChatTabShortcuts()
+}
+
+// chatTabRow is one tab of the strip: the strip's RoleTab named by the
+// conversation's title — its title text, with its close button at its end
+// while the agent has more than one tab (LobeHub's isTabClosable).
+// Clicking the tab switches the chat view to its conversation and makes it
+// the active tab; clicking the close button closes it, and a middle-click
+// on the tab does the same.
+func (sh *Shell) chatTabRow(p chatTabPlacement) {
+	t := p.tab
+	slot := ui.ZStack().Style(chatTabSlot, s.Width(p.width)).Key("chat-tab-" + t.id)
+	slot.Children(func() {
+		tab := ui.Row().
 			Role(ui.RoleTab).
 			Label(t.title).
-			Style(chatTabChoice).
+			Style(chatTabItem, s.JustifySelf(s.Stretch), s.AlignSelf(s.Stretch)).
 			Selected(func() bool { return sh.chatTabActive.Get() == t.id })
-		title.OnClick(func() { sh.activateTab(t.id) })
-		title.Children(func() {
+		tab.OnClick(func() { sh.activateTab(t.id) })
+		tab.OnPointer(func(ev ui.PointerEvent) { sh.middleClickTab(t.id, ev) })
+		tab.Children(func() {
 			ui.Text(t.title).Style(chatTabTitle)
 		})
 		closeBtn := ui.ButtonBase().
-			Key("chat-tab-close-" + t.id).
-			Label("Close " + t.title).
-			Style(chatTabClose)
+			Key("chat-tab-close-"+t.id).
+			Label("Close "+t.title).
+			Style(chatTabClose, s.JustifySelf(s.End), s.AlignSelf(s.Center)).
+			Hidden(func() bool { return !sh.chatTabClosable(t.id) })
 		closeBtn.OnClick(func() { sh.closeTab(t.id) })
+		closeBtn.OnPointer(func(ev ui.PointerEvent) { sh.middleClickTab(t.id, ev) })
 		closeBtn.Children(func() {
 			ui.Icon(xIcon).Style(s.Width(12), s.Height(12))
 		})
 	})
+}
+
+// chatTabClosable reports whether the tab with id is closable now: like
+// LobeHub's isTabClosable a lone tab is not — the agent's one tab offers no
+// close control and a middle-click does nothing — while with two or more
+// tabs every one closes.
+func (sh *Shell) chatTabClosable(id string) bool {
+	if sh.chatTabs == nil {
+		return false
+	}
+	tabs := sh.chatTabs.Get()
+	if len(tabs) <= 1 {
+		return false
+	}
+	for i := range tabs {
+		if tabs[i].id == id {
+			return true
+		}
+	}
+	return false
+}
+
+// middleClickTab closes the tab a middle-button press lands on, as
+// LobeHub's TabItem handleAuxClick does: the middle button's press on the
+// tab, its title or its close button, and the lone-tab rule holds as for
+// the close control.
+func (sh *Shell) middleClickTab(id string, ev ui.PointerEvent) {
+	if ev.Button != 2 || ev.Kind != ui.PointerPress {
+		return
+	}
+	sh.closeTab(id)
 }
 
 // newTabButton is the tab strip's + button: the New tab control that opens
@@ -204,6 +366,143 @@ func (sh *Shell) newTabButton() {
 	btn.Children(func() {
 		ui.Icon(plusIcon).Style(s.Width(14), s.Height(14))
 	})
+}
+
+// chatTabOverflowControl is the strip's overflow control: shown while the
+// strip hides tabs, it shows a chevron and how many tabs are hidden
+// (LobeHub's 34 DIP overflow button, named "N more tabs" as LobeHub's
+// tab.overflow title reads), and its click opens the list of the hidden
+// tabs. Each hidden tab's row activates its conversation, which brings that
+// tab into the strip and closes the menu.
+func (sh *Shell) chatTabOverflowControl() {
+	if sh.chatTabOverflowOpen == nil {
+		return
+	}
+	ui.Show(func() bool { return len(sh.chatTabLayout().hidden) > 0 }, func() {
+		btn := ui.ButtonBase().
+			Key("chat-tab-overflow").
+			Label(func() string { return sh.chatTabOverflowLabel() }).
+			Tooltip(func() string { return sh.chatTabOverflowLabel() }).
+			HasPopup(ui.PopupMenu).
+			Style(chatTabOverflow).
+			OnClick(sh.toggleChatTabOverflow)
+		btn.Children(func() {
+			ui.Icon(chevronDownIcon).Style(s.Width(12), s.Height(12))
+			ui.Text(func() string { return strconv.Itoa(len(sh.chatTabLayout().hidden)) }).Style(chatTabOverflowCount)
+		})
+		ui.Popover(btn, sh.chatTabOverflowOpen, func(panel ui.Element) {
+			panel.Key("chat-tab-overflow-menu")
+			panel.Style(chatTabOverflowMenu)
+			sh.chatTabOverflowItems()
+		}, ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 4})
+	})
+}
+
+// chatTabOverflowLabel is the overflow control's name and tooltip: LobeHub's
+// tab.overflow, "N more tabs" for the tabs the strip hides.
+func (sh *Shell) chatTabOverflowLabel() string {
+	return fmt.Sprintf("%d more tabs", len(sh.chatTabLayout().hidden))
+}
+
+// toggleChatTabOverflow opens or closes the overflow control's menu: the
+// control's click.
+func (sh *Shell) toggleChatTabOverflow() {
+	if sh.chatTabOverflowOpen == nil {
+		return
+	}
+	sh.chatTabOverflowOpen.Set(!sh.chatTabOverflowOpen.Peek())
+}
+
+// closeChatTabOverflow closes the overflow control's menu if it shows.
+func (sh *Shell) closeChatTabOverflow() {
+	if sh.chatTabOverflowOpen != nil {
+		sh.chatTabOverflowOpen.Set(false)
+	}
+}
+
+// chatTabOverflowItems fills the overflow control's menu: one row per tab
+// the strip hides, in strip order, named by the tab's title; picking a row
+// closes the menu and activates that tab.
+func (sh *Shell) chatTabOverflowItems() {
+	ui.For(func() []chatTab { return sh.chatTabLayout().hidden },
+		func(t chatTab) string { return t.id },
+		func(t chatTab) {
+			row := ui.ButtonBase().
+				Key("chat-tab-overflow-" + t.id).
+				Label(t.title).
+				Role(ui.RoleMenuItem).
+				Style(chatTabOverflowItem).
+				OnClick(func() {
+					sh.closeChatTabOverflow()
+					sh.activateTab(t.id)
+				})
+			row.Children(func() {
+				ui.Text(t.title).Style(chatTabOverflowItemText)
+			})
+		})
+}
+
+// registerChatTabShortcuts binds the tab strip's keyboard shortcuts, as
+// LobeHub's desktopTabScope does: Cmd/Ctrl+1–8 jump to that tab of the open
+// agent's, Cmd/Ctrl+9 to its last tab as browsers do, Ctrl+Tab cycles to the
+// next tab and Ctrl+Shift+Tab to the previous, both wrapping around at the
+// ends. They last as long as the chat view that makes the strip.
+func (sh *Shell) registerChatTabShortcuts() {
+	for digit, key := range []ui.Key{
+		ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9,
+	} {
+		digit, key := digit+1, key
+		ui.Shortcut(ui.Cmd, key, func() { sh.selectChatTabDigit(digit) })
+	}
+	ui.Shortcut(ui.Ctrl, ui.KeyTab, func() { sh.cycleChatTab(1) })
+	ui.Shortcut(ui.Ctrl|ui.Shift, ui.KeyTab, func() { sh.cycleChatTab(-1) })
+}
+
+// selectChatTabDigit switches to the tab LobeHub's desktopTabScope selects
+// for a number key: digits 1–8 the nth tab of the open agent when it has
+// that many, digit 9 the last tab as in browsers.
+func (sh *Shell) selectChatTabDigit(digit int) {
+	if sh.chatOpen == nil || !sh.chatOpen.Peek() || sh.chatTabs == nil {
+		return
+	}
+	tabs := sh.chatTabs.Peek()
+	if len(tabs) == 0 {
+		return
+	}
+	n := digit
+	if digit == 9 {
+		n = len(tabs)
+	}
+	if n < 1 || n > len(tabs) {
+		return
+	}
+	sh.activateTab(tabs[n-1].id)
+}
+
+// cycleChatTab activates the open agent's tab delta places from the active
+// one, wrapping around at the ends: Ctrl+Tab is +1, Ctrl+Shift+Tab is -1.
+// With no tab active it starts at the first (or, cycled back, as
+// desktopTabScope's arithmetic lands).
+func (sh *Shell) cycleChatTab(delta int) {
+	if sh.chatOpen == nil || !sh.chatOpen.Peek() || sh.chatTabs == nil {
+		return
+	}
+	tabs := sh.chatTabs.Peek()
+	if len(tabs) == 0 {
+		return
+	}
+	current := -1
+	if sh.chatTabActive != nil {
+		active := sh.chatTabActive.Peek()
+		for i := range tabs {
+			if tabs[i].id == active {
+				current = i
+				break
+			}
+		}
+	}
+	next := ((current+delta)%len(tabs) + len(tabs)) % len(tabs)
+	sh.activateTab(tabs[next].id)
 }
 
 // restoreAgentTabs shows the tabs openChat just opened for agentId: the
@@ -388,16 +687,17 @@ func (sh *Shell) restoreNewChatSnapshot(agentId string) {
 // closeTab closes the tab with id: an inactive tab leaves the active tab
 // and the chat view as they are; the active tab makes its neighbour active
 // — the next tab to the right, else the one to the left — and shows that
-// conversation; closing the last tab returns the agent to its new-chat
-// view with no tabs, the strip showing the + button only. A closed New
-// chat tab's kept state goes with it.
+// conversation. A lone tab is not closable (LobeHub's isTabClosable), so
+// closing the agent's only tab does nothing; the agent's new-chat view with
+// no tabs is where it started, before any tab opened. A closed New chat
+// tab's kept state goes with it.
 func (sh *Shell) closeTab(id string) {
 	if sh.chatOpen == nil || !sh.chatOpen.Peek() || sh.chatAgentId == "" || sh.chatTabs == nil {
 		return
 	}
 	st := sh.tabState(sh.chatAgentId)
 	at := tabIndex(st, id)
-	if at < 0 {
+	if at < 0 || len(st.tabs) <= 1 {
 		return
 	}
 	wasActive := st.active == id
@@ -448,6 +748,7 @@ func (sh *Shell) showTabAfterClose(st *agentTabState, next string) {
 // strip clears until an agent's chat opens again.
 func (sh *Shell) leaveChatTabs() {
 	sh.saveActiveNewChatState()
+	sh.closeChatTabOverflow()
 	if sh.chatTabs != nil {
 		sh.chatTabs.Set(nil)
 	}
@@ -460,6 +761,7 @@ func (sh *Shell) leaveChatTabs() {
 // views leave the app's view history with them.
 func (sh *Shell) clearChatTabs() {
 	sh.chatTabsByAgent = map[string]*agentTabState{}
+	sh.closeChatTabOverflow()
 	if sh.chatTabs != nil {
 		sh.chatTabs.Set(nil)
 	}

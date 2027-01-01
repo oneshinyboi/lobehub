@@ -89,6 +89,7 @@ var (
 	)
 	content = s.Of(
 		s.Grow(1),
+		s.MinWidth(0),
 		s.Height(s.Fill),
 		s.Padding(24),
 		s.Gap(12),
@@ -215,9 +216,14 @@ type Shell struct {
 	// is the active tab's id ("" for the new-chat view with no active
 	// tab). chatTabsByAgent keeps every agent's tabs and active tab, so
 	// switching back to an agent restores them; signing out clears them.
-	chatTabs        *ui.Signal[[]chatTab]
-	chatTabActive   *ui.Signal[string]
-	chatTabsByAgent map[string]*agentTabState
+	// chatTabsSize is the width the strip measured (Element.Size) for the
+	// tab layout, and chatTabOverflowOpen whether the overflow control's
+	// menu of the tabs that did not fit shows.
+	chatTabs            *ui.Signal[[]chatTab]
+	chatTabActive       *ui.Signal[string]
+	chatTabsByAgent     map[string]*agentTabState
+	chatTabsSize        ui.Reader[ui.Size]
+	chatTabOverflowOpen *ui.Signal[bool]
 
 	// chatOpen is whether the Agents section shows an open chat.
 	chatOpen  *ui.Signal[bool]
