@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "feature": "F-100",
+  "attempt": 1,
+  "attemptId": "F-100-a1",
+  "base": "57f57bdc63dcf7f3ab9950b87a174f107473322b",
+  "head": "ace432a73c2aaac36384627960fe718ce42d4a20",
+  "branch": "feature/F-100-a1",
+  "contractHash": "b6024de3307b6fce0b3e50df6b2c9151e462b7bcb958161758a5531d69e4f9cb",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/shell/chat_tabs.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_avatar_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_closed_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_context_menu_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_layout.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_menu.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_pinned_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_test.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_avatar_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_closed_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_context_menu_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_layout.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_menu.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_pinned_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T18:20:18.001Z"
+}

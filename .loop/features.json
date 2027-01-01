@@ -6672,8 +6672,8 @@
       "id": "F-100",
       "title": "Tab strip: agent avatar, context menu, pinned tabs and reopen closed",
       "description": "UI parity audit A-001 #7 (tab-bar content and interaction gaps), slice 2",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-100.json",
       "branch": "feature/F-100-a1",
@@ -6681,7 +6681,44 @@
         "stampedAt": "2027-01-01T17:55:02.999Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-100-a1",
+          "number": 1,
+          "base": "57f57bdc63dcf7f3ab9950b87a174f107473322b",
+          "branch": "feature/F-100-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-100-a1",
+          "contractHash": "b6024de3307b6fce0b3e50df6b2c9151e462b7bcb958161758a5531d69e4f9cb",
+          "state": "landed",
+          "createdAt": "2027-01-01T17:55:48.891Z",
+          "implementTaskId": "task_gBPnbxbyM8X9",
+          "implementTaskIdentifier": "T-421",
+          "head": "ace432a73c2aaac36384627960fe718ce42d4a20",
+          "candidate": ".loop/candidates/F-100-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_RA7GHy2kC0b4",
+              "taskIdentifier": "T-422",
+              "sha": "ace432a73c2aaac36384627960fe718ce42d4a20",
+              "at": "2027-01-01T18:20:24.439Z"
+            }
+          ],
+          "evaluatorTaskId": "task_RA7GHy2kC0b4",
+          "evaluatorTaskIdentifier": "T-422",
+          "verificationRound": 1,
+          "mergeSha": "ace432a73c2aaac36384627960fe718ce42d4a20",
+          "receipt": ".loop/evaluations/F-100-a1-ace432a73c2a.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-100 a1: PASS at ace432a73c2aaac36384627960fe718ce42d4a20. Tab strip: 16px agent avatar with LobeHub tier rules (icon/narrow/compact/full), right-click menu with Pin/Unpin, Close tab, Close other/side tabs and Reopen closed tab with LobeHub labels and enable rules, 32 DIP pinned pills + 8/6/1/6 divider at the head, bulk closes sparing pinned tabs, per-agent closed stack and Ctrl+Shift+T reopen — verified live in the real native app in a headless desk and against LobeHub's source.\n\n# F-100 evaluation notes — ace432a73c2aaac36384627960fe718ce42d4a20\n\n**Result: pass** — the candidate achieves the goal on the real product; the \"stay as today\" parts still hold.\n\n## How the product was exercised\n\n- Built the candidate worktree (`/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-100-a1`, HEAD\n  `ace432a73c…`) → `/tmp/f100/lobehub-desktop`; private headless niri desk `f100` (2560×1440),\n  isolated `HOME`/XDG, private gnome-keyring on the desk bus; signed in through the app's own OIDC\n  flow against a `sessiontest` seed server (workspace Acme, agents Researcher/Writer, 20 topics).\n- Driven with `mygo-automation` (`snapshot --json`, `press`, `click`, `key`, `screenshot`) through\n  `MYGO_AUTOMATION=/tmp/f100/automation.sock`; the GTK context-menu popover was read from desk\n  screenshots (`grim` + OCR/pixel probes) and chosen with `wtype` keys (the automation socket cannot\n  drive GTK popovers). Evidence captures: `/tmp/f100/shots/*.png`.\n- No repository file was edited; app, seed server, keyring daemon and desk were stopped afterwards\n  (processes gone, `niri-computer-use desk list` → `[]`, no eval copies left).\n\n## Observed behaviour (live)\n\n1. **Avatar leads each tab.** 1 tab (200 DIP): 16 px circular avatar at the 8 DIP leading inset,\n   fill `rgb(0,155,167)` = `avatarColor(\"Researcher\")`; 139 px of fill in the 16×16 box plus white\n   initial (\"R\") pixels. The identical fill is drawn by the message-header avatar in the same\n   screenshot (sampled `rgb(0,155,167)`). All 3 tabs at 3 tabs, all 10 at 10 tabs show the avatar.\n2. **Tier rules (resolveTabTier thresholds).**\n   - icon tier (<58): at 17 tabs the 16 non-active tabs are 47–48 DIP — ink bbox is exactly the\n     centred 16 px avatar (rel. x 16..31 of 48), no title text, no close button in the tree.\n   - narrow (58–96): 85–91 DIP tabs show avatar + title ink and have **no** close button element.\n   - compact/full (≥96): 97..200 DIP tabs carry a `Close <title>` button (e.g. only \"Close Topic 17\"\n     at 150 among 17 tabs), and at 200 the title follows the avatar.\n   - pinned tab (32) = icon tier: avatar only, no title ink beyond the avatar, no close control.\n3. **Context menu labels.** Right-click opens the GTK popover with exactly: `Pin tab` (or\n   `Unpin tab` on a pinned pill — observed), `Close tab`, `Close other tabs`, `Close tabs to the\n   left`, `Close tabs to the right`, `Reopen closed tab`; OCR of the popup confirms the wording.\n   Boxed disabled state measured from text darkness (enabled ≈ (46,52,54), disabled ≈ (146,149,149)).\n4. **Menu enable rules.**\n   - Lone tab: menu shows only `Pin tab` + `Reopen closed tab` (no close group at all); Reopen\n     disabled while the closed stack is empty, enabled once a close was recorded.\n   - 10 tabs, no closed stack: Close * enabled, `Reopen closed tab` disabled.\n   - 2 tabs, head pinned + 1 flow tab (last), empty stack: `Close other tabs`, `Close tabs to the\n     left`, `Close tabs to the right`, `Reopen closed tab` disabled; `Close tab` enabled.\n   - After deleting a topic (`Confirm` on the topic's Delete): its tab closes and `Reopen closed\n     tab` stays **disabled** — topic deletion is not recorded.\n5. **Pin / unpin order.** Pinning mid-strip Topics moved them to the head (32 DIP pill + divider);\n   pinning a second tab put it at the **end** of the pinned run, not ahead of the first\n   ([Topic 01, Topic 02] pinned in that order); unpinning moved the tab to the first slot after the\n   run ([Topic 02(p), Topic 01]). Ctrl/Cmd+1/2/9 followed the new strip order (pinned first).\n6. **Pinned-run geometry.** Pinned pill = 32 DIP, background differs from flow tabs\n   (`rgb(233,233,236)` vs `rgb(255,255,255)`), no title ink outside the avatar, no close control.\n   Divider = 1×18 DIP at x=304 for a pill at 264..296 (8 DIP after the run end, flow starts at 311,\n   i.e. 6 DIP after the divider line) — matches tabLayout.ts `resolvePlacements` exactly.\n   Flow widths follow the arithmetic with `usableWidth = stripWidth − pinnedWidth − 28` and\n   `pinnedWidth = n*(32+2)+13`: measured 48/47 + 150 (1 pinned, 16 flow), 42/43 + 150 and\n   \"3 more tabs\" (1 pinned, 20 flow), 147×5/146 (1 pinned active, 6 flow → no active hold, since\n   the active tab was pinned). Overflow button/list contained only the 3 hidden **flow** tabs\n   (Topic 18/19/20), never the pinned one; picking Topic 18 from it activated that tab.\n7. **Bulk closes.** With pinned Gamma + 9 flow, `Close other tabs` on Beta closed the 8 other flow\n   tabs, kept pinned Gamma, kept Beta active and the heading Beta chat. `Close tabs to the left` on\n   Zeta closed the 4 unpinned tabs left of it (pinned survived, active New chat unchanged).\n   `Close tabs to the right` on Beta closed the 7 tabs right of it, pinned survived, active moved to\n   the target Beta (its active tab was among the closed).\n8. **Close tab / close control / middle-click.** Menu `Close tab` on the active last tab closed it\n   and the left neighbour became active and shown; the X control (`Close Topic 04`) closed an\n   inactive tab with the active tab unchanged; middle-click closed an inactive tab. Close fallback\n   over strip order: closing active index 0 activated the right neighbour (Topic 02).\n9. **Reopen closed tab.** `Reopen closed tab` from the menu reopened the 8-tab bulk group at their\n   old places (pinned pill still at head), activated the last restored (`New chat`, heading\n   `Researcher`); `Ctrl+Shift+T` (automation key `CmdOrCtrl+Shift+t`) reopened the left-closed group\n   and activated the last restored (Epsilon); closing a **pinned** tab and reopening restored it as\n   a 32 DIP pill at the head with the divider and active; closing Topic 01 (active), re-opening it\n   from the Conversations column and then `Ctrl+Shift+T` reused the already-open tab — 3 tabs\n   stayed 3, no duplicate, Topic 01 active.\n10. **Per-agent state.** Switching to Writer shows an empty strip; back to Researcher restores\n    Gamma pinned (32) + divider + flow tabs, active preserved.\n11. **Everything else on the strip still works**: click a tab switches the chat and the active\n    state (Alpha answer shown); the New tab (+) opens the 150 DIP `New chat` tab; overflow control\n    and its menu; lone-tab rule (no close control/close group).\n\n## Not exercised live (limits)\n\n- The 20-group closed-stack cap, and the New chat tab's \"fresh state\" after reopen, were not\n  driven 20+ times live; they are covered by the candidate's `ui.Tester` tests (acceptance run) and\n  by code read (`chatTabClosedGroupLimit = 20`, `rememberClosed` slice; `newChat = chatNewState{}`).\n- Pinning a New chat tab then having it become a topic (`claimChatTab` keeps `pinned`) was read in\n  code, not exercised live.\n- Parity nuances (non-blocking): LobeHub fades the close control in on hover at compact/full tiers;\n  the native strip shows it whenever the tier allows (as the contract words it). Active-tab look\n  (accent pill) is the pre-existing one, unchanged. Pinned pill surface uses the shell's\n  `SurfaceHover` rather than LobeHub's `colorFillQuaternary` token (same intent: it reads apart from\n  flow tabs).\n- Automation note: one mid-session right-click sequence where injected app-level `key` events were\n  sent while the GTK popover was open left subsequent popovers failing to map until the app was\n  restarted (GDK \"non-top most parent\" warnings). This is an artifact of mixing the automation\n  socket's key injection with the OS popover grab; after a fresh app start every right-click\n  opened the menu, and the same sequence was not reproducible through real UI input.\n Landed as ace432a73c2aaac36384627960fe718ce42d4a20.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "b6024de3307b6fce0b3e50df6b2c9151e462b7bcb958161758a5531d69e4f9cb",
+      "currentAttempt": 1
     }
   ]
 }
