@@ -43,6 +43,32 @@ const (
 	agentGridGap       = 16
 )
 
+// The Agents directory's loading skeleton, from LobeHub's
+// AgentViewAllRowsSkeleton (AgentViewAll.tsx): the eight placeholder rows
+// the list shows while it initialises. Each row is the 28 DIP square avatar
+// block, then the name column (240 DIP wide, its 14 DIP bar 50-80 % of it),
+// the role column (200 DIP, its 12 DIP bar 40-70 %), the description column
+// (the room left, its 12 DIP bar 30-62 %), the 56 DIP time bar at the end of
+// an 88 DIP column and the two 24 DIP action cells holding 14 DIP blocks.
+const (
+	agentSkeletonRows         = 8
+	agentSkeletonAvatarSize   = 28
+	agentSkeletonNameHeight   = 14
+	agentSkeletonRoleHeight   = 12
+	agentSkeletonDescHeight   = 12
+	agentSkeletonTimeHeight   = 12
+	agentSkeletonTimeWidth    = 56
+	agentSkeletonNameWidth    = 240
+	agentSkeletonRoleWidth    = 200
+	agentSkeletonTimeMinWidth = 88
+	agentSkeletonActionWidth  = 64
+	agentSkeletonActionCell   = 24
+	agentSkeletonActionGlyph  = 14
+	agentSkeletonActionGap    = 4
+	agentSkeletonGap          = 12
+	agentSkeletonRadius       = 8
+)
+
 // LobeHub's generated-character avatar, the palette a card's cover band and
 // face are tinted from: the shapes an `agent-avatar:<shape>:<colour>` value
 // picks from, the colour keys its seeds cycle through in getAgentAvatarTraits
@@ -101,8 +127,11 @@ var (
 	)
 	// agentsDirectory is the directory's one column: the search row above
 	// the card wall, 16 DIP apart as LobeHub's WideScreenContainer sets it.
+	// It fills the scroll lane at least, so the empty state below the
+	// search takes the room the cards would have filled.
 	agentsDirectory = s.Of(
 		s.Width(s.Fill),
+		s.MinHeight(s.Fill),
 		s.Gap(16),
 		s.Align(s.Stretch),
 	)
@@ -215,6 +244,113 @@ var (
 		s.TextColor(s.Palette.TextMuted),
 		s.BreakAll(true),
 	)
+	// agentsSkeletonList is LobeHub's AgentViewAllRowsSkeleton root: the
+	// placeholder rows in a column, 2 DIP apart.
+	agentsSkeletonList = s.Of(
+		s.Width(s.Fill),
+		s.Gap(2),
+		s.Align(s.Stretch),
+	)
+	// agentSkeletonRow is one placeholder row: the avatar and the text
+	// columns leading, the time column and the two action cells trailing,
+	// 12 DIP apart, 8 DIP above and below and 12 DIP at the sides.
+	agentSkeletonRow = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(agentSkeletonGap),
+		s.Width(s.Fill),
+		s.Padding(8, 12),
+	)
+	// agentSkeletonMain is the row's leading group: the avatar block and the
+	// name, role and description columns, filling the room the time and
+	// action cells leave.
+	agentSkeletonMain = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(agentSkeletonGap),
+		s.Grow(1),
+		s.MinWidth(0),
+	)
+	// agentSkeletonBar is one placeholder block: LobeHub's Skeleton block,
+	// rounded by the theme's radius in the hover surface.
+	agentSkeletonBar = s.Of(
+		s.Radius(agentSkeletonRadius),
+		s.Background(s.Palette.SurfaceHover),
+	)
+	// agentSkeletonAvatar is the row's square avatar placeholder.
+	agentSkeletonAvatar = s.Of(
+		agentSkeletonBar,
+		s.Width(agentSkeletonAvatarSize),
+		s.Height(agentSkeletonAvatarSize),
+		s.NoShrink(true),
+	)
+	// agentSkeletonNameColumn is the name column: LobeHub's 240 DIP column,
+	// which may shrink in a narrow window, holding the name bar.
+	agentSkeletonNameColumn = s.Of(
+		s.Width(agentSkeletonNameWidth),
+		s.MinWidth(0),
+	)
+	// agentSkeletonRoleColumn is the role column: LobeHub's 200 DIP column,
+	// which may shrink in a narrow window, holding the role bar.
+	agentSkeletonRoleColumn = s.Of(
+		s.Width(agentSkeletonRoleWidth),
+		s.MinWidth(0),
+	)
+	// agentSkeletonDescColumn is the description column: the room left past
+	// the name and role columns, holding the description bar.
+	agentSkeletonDescColumn = s.Of(
+		s.Grow(1),
+		s.MinWidth(0),
+	)
+	// agentSkeletonTimeColumn is the trailing time column: at least 88 DIP
+	// wide, its 56 DIP bar at the end.
+	agentSkeletonTimeColumn = s.Of(
+		s.MinWidth(agentSkeletonTimeMinWidth),
+		s.NoShrink(true),
+		s.Align(s.End),
+	)
+	// agentSkeletonActions is the trailing action column: two 24 DIP cells,
+	// 4 DIP apart.
+	agentSkeletonActions = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(agentSkeletonActionGap),
+		s.Width(agentSkeletonActionWidth),
+		s.NoShrink(true),
+	)
+	// agentSkeletonCell is one 24 DIP action cell, its 14 DIP block centred.
+	agentSkeletonCell = s.Of(
+		s.Width(agentSkeletonActionCell),
+		s.Height(agentSkeletonActionCell),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+	)
+	// agentsEmptyCenter is LobeHub's Center under the directory's toolbar:
+	// the room below the search field, the Empty block centred in it, 40
+	// DIP of padding around it.
+	agentsEmptyCenter = s.Of(
+		s.Grow(1),
+		s.Width(s.Fill),
+		s.MinHeight(0),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Padding(40),
+	)
+	// agentsEmptyBlock is LobeHub's Empty block: a centred column, 4 DIP
+	// between its parts, 16 DIP above and below and 8 DIP at the sides.
+	agentsEmptyBlock = s.Of(
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Gap(4),
+		s.Padding(16, 8),
+	)
+	// agentsEmptyText is the Empty block's description: LobeHub's 13 DIP
+	// tertiary text, centred.
+	agentsEmptyText = s.Of(
+		s.FontSize(13),
+		s.TextColor(s.Palette.TextMuted),
+		s.TextAlign(s.Center),
+	)
 )
 
 // initAgents sets up the Agents directory's state: the search field's text,
@@ -241,13 +377,13 @@ func (sh *Shell) agentsSection() {
 	})
 }
 
-// agentsListSection is the Agents section with no chat open: "Loading
-// agents…" while the session loads, the error message with Retry when the
+// agentsListSection is the Agents section with no chat open: LobeHub's row
+// skeleton while the session loads, the error message with Retry when the
 // load failed, and LobeHub's Agents directory once the agents loaded — the
 // heading's search field over the wall of agent cards.
 func (sh *Shell) agentsListSection() {
 	ui.Show(func() bool { return sh.sessionStatus.Get() == session.Loading }, func() {
-		ui.Text("Loading agents…").Key("agents-loading").Style(placeholder)
+		sh.agentsSkeletonView()
 	})
 	ui.Show(func() bool { return sh.sessionStatus.Get() == session.Ready }, func() {
 		sh.agentsDirectoryView()
@@ -256,6 +392,78 @@ func (sh *Shell) agentsListSection() {
 		ui.Text(func() string { return sh.sessionError.Get() }).Style(alertText)
 		ui.Button("Retry").Key("retry-session").OnClick(sh.retrySession)
 	})
+}
+
+// agentsSkeletonView is the Agents directory's loading state: LobeHub's
+// AgentViewAllRowsSkeleton, eight placeholder rows in the directory's scroll
+// lane where the card wall will be once the list initialises. The list is
+// marked busy for assistive technology, as LobeHub's aria-busy wrapper is.
+func (sh *Shell) agentsSkeletonView() {
+	ui.ScrollView().Style(agentsScroll).Key("agents-skeleton-scroll").Children(func() {
+		ui.Column().Style(agentsSkeletonList).Key("agents-loading").Busy(true).Children(func() {
+			for i := range agentSkeletonRows {
+				agentSkeletonRowView(i)
+			}
+		})
+	})
+}
+
+// agentSkeletonRowView is one row of the loading skeleton: the square avatar
+// block, the name, role and description columns holding bars of LobeHub's
+// per-row widths, the time bar at the end of its column and the two action
+// cells.
+func agentSkeletonRowView(i int) {
+	ui.Row().Style(agentSkeletonRow).Children(func() {
+		ui.Row().Style(agentSkeletonMain).Children(func() {
+			ui.Box().Style(agentSkeletonAvatar)
+			ui.Box().Style(agentSkeletonNameColumn).Children(func() {
+				ui.Box().Style(
+					agentSkeletonBar,
+					s.Height(agentSkeletonNameHeight),
+					s.Width(s.Percent(agentSkeletonWidthPct(i, 4, 50, 10))),
+				)
+			})
+			ui.Box().Style(agentSkeletonRoleColumn).Children(func() {
+				ui.Box().Style(
+					agentSkeletonBar,
+					s.Height(agentSkeletonRoleHeight),
+					s.Width(s.Percent(agentSkeletonWidthPct(i, 3, 40, 15))),
+				)
+			})
+			ui.Box().Style(agentSkeletonDescColumn).Children(func() {
+				ui.Box().Style(
+					agentSkeletonBar,
+					s.Height(agentSkeletonDescHeight),
+					s.Width(s.Percent(agentSkeletonWidthPct(i, 5, 30, 8))),
+				)
+			})
+		})
+		ui.Box().Style(agentSkeletonTimeColumn).Children(func() {
+			ui.Box().Style(
+				agentSkeletonBar,
+				s.Width(agentSkeletonTimeWidth),
+				s.Height(agentSkeletonTimeHeight),
+			)
+		})
+		ui.Row().Style(agentSkeletonActions).Children(func() {
+			for range 2 {
+				ui.Box().Style(agentSkeletonCell).Children(func() {
+					ui.Box().Style(
+						agentSkeletonBar,
+						s.Width(agentSkeletonActionGlyph),
+						s.Height(agentSkeletonActionGlyph),
+					)
+				})
+			}
+		})
+	})
+}
+
+// agentSkeletonWidthPct is the width percentage of row i's skeleton bar in a
+// column: base plus step per row, cycled every period — LobeHub's
+// `50 + (index % 4) * 10` and its like.
+func agentSkeletonWidthPct(i, period, base, step int) float32 {
+	return float32(base + (i%period)*step)
 }
 
 // agentsDirectoryView is the loaded directory: the search field leading the
@@ -285,18 +493,32 @@ func (sh *Shell) agentsSearchField() {
 }
 
 // agentsMatchesView is what the directory shows under its search field: the
-// wall of the agents the search matches, or the empty state — "No search
-// results found" for a search that matches nothing, "No agents yet" when the
-// account holds no agent at all.
+// wall of the agents the search matches, or LobeHub's centred Empty block —
+// "No search results found" for a search that matches nothing, "No agents
+// yet" when the account holds no agent at all.
 func (sh *Shell) agentsMatchesView() {
 	ui.Show(func() bool { return len(sh.filteredAgents()) == 0 }, func() {
-		ui.Show(sh.agentsSearching, func() {
-			ui.Text(agentsSearchEmpty).Key("agents-search-empty").Style(placeholder)
-		}, func() {
-			ui.Text(agentsNone).Key("agents-empty").Style(placeholder)
-		})
+		sh.agentsEmptyView()
 	}, func() {
 		sh.agentsGridView()
+	})
+}
+
+// agentsEmptyView is the directory's empty state, as LobeHub's
+// AgentViewAllPage draws it: the Empty block centred in the room below the
+// search field — its description reading "No search results found" while a
+// search matches nothing and "No agents yet" for an account without agents.
+// LobeHub passes its Empty a description alone (no icon or image), so the
+// block carries that text.
+func (sh *Shell) agentsEmptyView() {
+	ui.Column().Style(agentsEmptyCenter).Key("agents-empty-state").Children(func() {
+		ui.Column().Style(agentsEmptyBlock).Children(func() {
+			ui.Show(sh.agentsSearching, func() {
+				ui.Text(agentsSearchEmpty).Key("agents-search-empty").Style(agentsEmptyText)
+			}, func() {
+				ui.Text(agentsNone).Key("agents-empty").Style(agentsEmptyText)
+			})
+		})
 	})
 }
 

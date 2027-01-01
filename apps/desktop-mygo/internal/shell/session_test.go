@@ -137,8 +137,9 @@ func requestCount(stub *sessiontest.Server, path string) int {
 }
 
 // TestShellAgentsLoading checks the Agents section while signed in and the
-// load is in flight: "Loading agents…" and no placeholder, no workspace name
-// yet. Once the server answers, the agents replace it.
+// load is in flight: LobeHub's loading skeleton with its list marked busy,
+// no "Loading agents…" line and no placeholder, no workspace name yet. Once
+// the server answers, the agents replace it.
 func TestShellAgentsLoading(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		title := "Researcher"
@@ -151,8 +152,12 @@ func TestShellAgentsLoading(t *testing.T) {
 	}
 	f.tt.Frame()
 
-	if !f.tt.HasExactText("Loading agents…") {
-		t.Errorf("Loading agents… not shown while loading; texts %q", f.tt.Texts())
+	list := mustSkeletonBusy(t, f.tt)
+	if got := len(readAgentSkeleton(f.tt, list)); got != agentSkeletonRows {
+		t.Errorf("loading skeleton rows = %d, want %d", got, agentSkeletonRows)
+	}
+	if f.tt.HasExactText("Loading agents…") {
+		t.Errorf("Loading agents… shown while loading; texts %q", f.tt.Texts())
 	}
 	for _, unwanted := range []string{"Agents placeholder", "No agents yet", "Researcher", "Acme"} {
 		if f.tt.HasExactText(unwanted) {
@@ -165,8 +170,11 @@ func TestShellAgentsLoading(t *testing.T) {
 
 	f.stub.Release()
 	eventually(t, f.tt, "the agents to load", func() bool { return f.tt.HasExactText("Researcher") })
+	if _, ok := agentSkeletonBusy(f.tt); ok {
+		t.Errorf("loading skeleton still shown after the load; texts %q", f.tt.Texts())
+	}
 	if f.tt.HasExactText("Loading agents…") {
-		t.Errorf("Loading agents… still shown after the load; texts %q", f.tt.Texts())
+		t.Errorf("Loading agents… shown after the load; texts %q", f.tt.Texts())
 	}
 	if !f.tt.HasExactText("Acme") {
 		t.Errorf("workspace name missing after the load; texts %q", f.tt.Texts())
