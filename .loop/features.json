@@ -6719,6 +6719,21 @@
       ],
       "contractHash": "b6024de3307b6fce0b3e50df6b2c9151e462b7bcb958161758a5531d69e4f9cb",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-101",
+      "title": "Tab strip: drag reorder and keyboard move",
+      "description": "UI parity audit A-001 #7 (tab-bar interaction gaps), slice 3",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-101.json",
+      "branch": "feature/F-101-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T18:39:01.448Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
