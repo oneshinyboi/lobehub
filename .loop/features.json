@@ -7013,7 +7013,7 @@
       "title": "Chat sidebar: Topics heading with count and Start new topic entry",
       "description": "UI parity audit A-001 #10 (agent sidebar + topic rows, 5.3/5.4) and #20 copy (Conversations vs Topics)",
       "passes": false,
-      "state": "open",
+      "state": "contract_defect",
       "evidence": null,
       "contract": ".loop/contracts/F-104.json",
       "branch": "feature/F-104-a1",
@@ -7021,7 +7021,28 @@
         "stampedAt": "2027-01-01T20:33:40.786Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-104-a1",
+          "number": 1,
+          "base": "991c5371da2800373053a985ae356b16e376f33e",
+          "branch": "feature/F-104-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-104-a1",
+          "contractHash": "1a54a0f3c2887ac6937152515753f8bce747ffd47dfa8e86614fe0016ff63a74",
+          "state": "contract_defect",
+          "createdAt": "2027-01-01T20:33:54.725Z",
+          "implementTaskId": "task_ZOAPFWORDjX1",
+          "implementTaskIdentifier": "T-429",
+          "error": "F-104 cannot be verified or submitted as written. (1) acceptance.commands is empty (acceptance: {commands: [], manual: []}); the kit's verifyCandidate returns result 'error: contract has no acceptance commands configured' for every candidate, so any submit is unverifiable. Add the native acceptance commands (go build ./..., go vet ./..., go test -count=1 ./..., gofmt check). (2) testPolicy.allowedModifications is [] with modifyExisting 'needs_approval', while the contract's provides requires 'the existing conversations-column tests updated from Conversations to Topics and else unchanged' and the invariant requires 'go test -count=1 ./...' green. Existing tests assert Conversations and will fail once the heading becomes Topics: apps/desktop-mygo/internal/shell/chat_history_test.go:70,103,151,443; chat_topic_header_test.go:257,833; chat_topic_pin_test.go:337; topic_search_test.go:501,551. submit's checkCandidate rejects any modified test file not in allowedModifications, so the contract cannot be both met and submitted. Set modifyExisting: allowed and allowlist apps/desktop-mygo/internal/shell/*_test.go (or the exact files). (3) Minor factual point: the heading ui.Text(\"Conversations\").Style(conversationsTitle) has no existing element key and no explicit role (only the column has Key chat-topics); say whether the heading should get a key (e.g. chat-topics-title). (4) Count source: LobeHub currentTopicCount = currentTopicData(s)?.total (server total), which is the native chatTopicsTotal, not len(chatTopics) (50 loaded of a 60 total); specify chatTopicsTotal so the count matches LobeHub.",
+          "outcome": {
+            "kind": "contract_defect",
+            "comment": "F-104 a1: CONTRACT_DEFECT (implementer) at base 991c5371da28. F-104 cannot be verified or submitted as written. (1) acceptance.commands is empty (acceptance: {commands: [], manual: []}); the kit's verifyCandidate returns result 'error: contract has no acceptance commands configured' for every candidate, so any submit is unverifiable. Add the native acceptance commands (go build ./..., go vet ./..., go test -count=1 ./..., gofmt check). (2) testPolicy.allowedModifications is [] with modifyExisting 'needs_approval', while the contract's provides requires 'the existing conversations-column tests updated from Conversations to Topics and else unchanged' and the invariant requires 'go test -count=1 ./...' green. Existing tests assert Conversations and will fail once the heading becomes Topics: apps/desktop-mygo/internal/shell/chat_history_test.go:70,103,151,443; chat_topic_header_test.go:257,833; chat_topic_pin_test.go:337; topic_search_test.go:501,551. submit's checkCandidate rejects any modified test file not in allowedModifications, so the contract cannot be both met and submitted. Set modifyExisting: allowed and allowlist apps/desktop-mygo/internal/shell/*_test.go (or the exact files). (3) Minor factual point: the heading ui.Text(\"Conversations\").Style(conversationsTitle) has no existing element key and no explicit role (only the column has Key chat-topics); say whether the heading should get a key (e.g. chat-topics-title). (4) Count source: LobeHub currentTopicCount = currentTopicData(s)?.total (server total), which is the native chatTopicsTotal, not len(chatTopics) (50 loaded of a 60 total); specify chatTopicsTotal so the count matches LobeHub. Planner intervention required."
+          }
+        }
+      ],
+      "contractHash": "1a54a0f3c2887ac6937152515753f8bce747ffd47dfa8e86614fe0016ff63a74",
+      "currentAttempt": 1
     }
   ]
 }
