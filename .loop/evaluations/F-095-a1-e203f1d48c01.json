@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-095",
+  "attempt": 1,
+  "attemptId": "F-095-a1",
+  "round": 1,
+  "sha": "e203f1d48c016964294ed8946ef7a1a777647d94",
+  "base": "2f59d1613f75edc3922d6d4e3c953747d0fb9416",
+  "contractHash": "f98d5fa98353bada2bc5134a234b4be36c8e310dc332a637d582afb048e6a3b2",
+  "changedFiles": "M\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/browser.go\nM\tapps/desktop-mygo/internal/shell/browser_test.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_clear.go\nM\tapps/desktop-mygo/internal/shell/chat_plus.go\nM\tapps/desktop-mygo/internal/shell/chat_save.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs.go\nM\tapps/desktop-mygo/internal/shell/chat_topic_header.go\nM\tapps/desktop-mygo/internal/shell/chrome.go\nM\tapps/desktop-mygo/internal/shell/chrome_test.go\nM\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/shell_test.go\nM\tapps/desktop-mygo/internal/shell/sidebar.go",
+  "createdAt": "2027-01-01T16:22:54.092Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-095-a1-e203f1d48c01.log"
+}
