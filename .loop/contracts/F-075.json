@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "F-075",
+  "title": "Chat composer: LobeHub layout — model chip by Send, drop the placeholder context field",
+  "goal": "After this ships, the chat composer's action row matches LobeHub's: the current model is a chip next to Send that opens the model picker, and the empty Add context placeholder is gone, while every existing composer and model behaviour is unchanged.",
+  "goalRef": ".loop/spec.md",
+  "description": "LobeHub parity: the main chat input (src/routes/(main)/agent/features/Conversation/MainChatInput/index.tsx) keeps the model chip on the right next to Send (rightActions ['model', 'voiceMessage', 'contextWindow']), while the left bar carries the plus menu. In the native app (apps/desktop-mygo/internal/shell/chat_composer.go, chat_model.go, chat.go) move the Model control out of the chat header into the composer's action row: a model chip (text = the current model's catalog display name, or No model configured) placed to the left of Send/Stop with accessible name Model and key chat-model, opening the same model picker popover, disabled while a reply streams or the composer is disabled; its behaviour stays as today (F-065 per-agent override, F-073 per-conversation persistence via topic.updateTopicModel, busy/error states). Remove the placeholder Add context TokenField and the unused chatTokens signal with its resets (the LobeHub composer that replaces it is built in later composer features: plus menu, file upload, mentions, memory, knowledge, context window). Tests: the chip is shown with the model name and opens the picker, disabled states, the header has no Model control, no Add context text is present, existing chat and model tests updated and green.",
+  "base": "e6668dea1c89274d4070fbde89eb775e46a1002b",
+  "branch": "feature/F-075-a1",
+  "status": "draft",
+  "paths": ["apps/desktop-mygo"],
+  "provides": [
+    "The composer action row shall show the model chip (current model's display name, or No model configured; accessible name Model; key chat-model) directly before Send/Stop: clicking it opens the existing model picker; it is disabled while streaming or while the composer is disabled; model picking behaviour (per-agent override, per-conversation updateTopicModel, busy and failure states) is unchanged; the chat header no longer shows a Model control.",
+    "The placeholder Add context TokenField and the unused chatTokens signal and its resets shall be removed; the composer otherwise stays as today (Message textarea, Enter to send, Send/Stop).",
+    "Tests shall cover the chip's label and accessible name, opening the picker, the disabled states, the absence of the header model control and of the Add context text; existing chat and model tests stay green."
+  ],
+  "invariants": [
+    "Sending, streaming, stop/retry, translation, branching, pin and load-more, persistence and history behaviour are unchanged.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -q 'chat-model' apps/desktop-mygo/internal/shell/chat_composer.go",
+      "bash -c '! grep -q \"Add context\" apps/desktop-mygo/internal/shell/chat_composer.go'"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go",
+      "apps/desktop-mygo/internal/session/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "the LobeHub composer actions yet to build: plus menu, file upload, mention, memory, knowledge, search, tools, params, context window ring, voice buttons",
+    "changes to the model picker or catalog",
+    "server, web app and Electron app changes"
+  ]
+}

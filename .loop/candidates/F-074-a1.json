@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "feature": "F-074",
+  "attempt": 1,
+  "attemptId": "F-074-a1",
+  "base": "0b7930c5a3ad8f074b7902f511307567a0bf2f09",
+  "head": "e6668dea1c89274d4070fbde89eb775e46a1002b",
+  "branch": "feature/F-074-a1",
+  "contractHash": "7a6567d6f25fc5ba72efb9f6394c5b14789e56052c8deb7003bed29198856ab3",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/chat/translate.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/translate.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_tool_calls.go",
+    "apps/desktop-mygo/internal/shell/chat_translate.go",
+    "apps/desktop-mygo/internal/shell/chat_translate_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/chat/translate.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/translate.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tool_calls.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_translate.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_translate_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T01:35:36.327Z"
+}

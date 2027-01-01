@@ -4887,13 +4887,65 @@
       "id": "F-074",
       "title": "Chat: translate an assistant message",
       "description": "Translate action on assistant messages: POST /api/v1/chat/translate via the generated REST client (text, to en, chat model/provider), shows the translated text under the message, toggles to hide it, error line on failure; sessiontest stand-in route and tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-074.json",
       "branch": "feature/F-074-a1",
       "origin": {
         "stampedAt": "2027-01-01T01:25:08.502Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-074-a1",
+          "number": 1,
+          "base": "0b7930c5a3ad8f074b7902f511307567a0bf2f09",
+          "branch": "feature/F-074-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-074-a1",
+          "contractHash": "7a6567d6f25fc5ba72efb9f6394c5b14789e56052c8deb7003bed29198856ab3",
+          "state": "landed",
+          "createdAt": "2027-01-01T01:25:10.395Z",
+          "implementTaskId": "task_nsn1PYbTWVjH",
+          "implementTaskIdentifier": "T-281",
+          "head": "e6668dea1c89274d4070fbde89eb775e46a1002b",
+          "candidate": ".loop/candidates/F-074-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_KDmCBN64KT22",
+              "taskIdentifier": "T-284",
+              "sha": "e6668dea1c89274d4070fbde89eb775e46a1002b",
+              "at": "2027-01-01T01:35:41.775Z"
+            }
+          ],
+          "evaluatorTaskId": "task_KDmCBN64KT22",
+          "evaluatorTaskIdentifier": "T-284",
+          "verificationRound": 1,
+          "mergeSha": "e6668dea1c89274d4070fbde89eb775e46a1002b",
+          "receipt": ".loop/evaluations/F-074-a1-e6668dea1c89.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-074 a1: PASS at e6668dea1c89274d4070fbde89eb775e46a1002b. Translate action on assistant messages calls POST /api/v1/chat/translate with the message text, to=en and the open chat's model/provider (401 refresh+retry), shows the translation block under the message, Hide translation hides it, failure line + retry, busy/no-text disabled, translations clear on topic switch/chat close; message itself unchanged; exercised on the real built app in a headless desk\n\n# F-074 evaluation notes — candidate e6668dea1c89274d4070fbde89eb775e46a1002b\n\n## Verdict: pass\n\n## How the real product was exercised\n\n- Built the candidate app unmodified from the detached attempt worktree at the exact SHA:\n  `GOPROXY=off go build -o /tmp/f074-eval/lobehub-desktop ./cmd/lobehub-desktop` (ok).\n- Ran it in a private headless niri desk `f074eval` (1600x1000, own Wayland/bus/AT-SPI), isolated\n  XDG dirs/HOME under `/tmp/f074-eval`, a private gnome-keyring Secret Service on the desk bus,\n  `MYGO_AUTOMATION=/tmp/f074-eval/mygo.sock`, `LOBEHUB_DESKTOP_AUTH_URL_FILE` set, driven with\n  `/tmp/mygo-automation` (snapshot/press/fill/screenshot).\n- Server: an evaluator-owned stand-in built from the candidate's own `internal/session/sessiontest`\n  package (copied to /tmp as package main, plus an HTTP control wrapper), listening on\n  127.0.0.1:18074. Seeded workspace `Acme`, agent `Researcher` (openai/gpt-4o, system role),\n  topics `t-saved` \"Planning the launch\" (user \"First saved question\" / assistant \"First saved\n  answer\") and `t-other` \"Other notes\" (user \"Other question\" / assistant \"Other answer\"),\n  chat stream \"Streamed reply answer.\", default translated text \"Translated reply answer.\".\n- Signed in through the app's Settings -> Server URL `http://127.0.0.1:18074` -> Sign in\n  (real OIDC handoff/token flow against the stub; tokens stored in the private keyring);\n  workspace \"Acme\" appeared.\n\n## Observed product checks (all passed)\n\n1. **Translate action on assistant messages only.** In the saved conversation \"Planning the\n   launch\": user row `First saved question` shows Copy, Branch; assistant row `First saved\n   answer` shows Copy, Branch, `Translate` (`key=chat-translate-2`), enabled. In a new chat:\n   user row has Copy/Branch/Edit/Delete (no Translate); assistant reply has Copy/Branch/\n   Translate(`chat-translate-8`)/Regenerate/Delete. Snapshot: snap-04-topic.txt, snap-11-newchat-reply.txt.\n\n2. **Request shape and English target.** Clicking Translate on \"First saved answer\" sent\n   `POST /api/v1/chat/translate` with `Authorization: Bearer access-1` and body\n   `{\"model\":\"gpt-4o\",\"provider\":\"openai\",\"text\":\"First saved answer\",\"to\":\"en\"}`.\n   In the new chat with the topic pinned to DeepSeek V4 Pro (picked via the Model picker),\n   the reply's Translate sent `{\"model\":\"deepseek-v4-pro\",\"provider\":\"deepseek\",\"text\":\"Streamed\n   reply answer.\",\"to\":\"en\"}` (no `from` field) — the open chat's current model/provider.\n   Snapshotted from the stand-in's /__state.\n\n3. **Translation shown under the message, message unchanged, action toggles.**\n   After success the assistant row showed `Translation` label + translated text in a bordered\n   block under the message (`key=chat-translation-2`), the action became\n   `Hide translation` (`key=chat-translate-2`), and the message text stayed\n   \"First saved answer\". Screenshot shot-01-translated.png shows the boxed \"Translation\" block\n   below the action bar (small muted label + 13px text), body unchanged. Clicking\n   `Hide translation` removed the block and restored `Translate` with no new request\n   (shot-02-hidden.png; request count stayed 1). Clicking Translate again re-showed the\n   translation from memory with no second request (count stayed 1).\n\n4. **Busy disabling.** With the stand-in holding the translate response, clicking Translate\n   set the button to `Translate … disabled` (`key=chat-translate-12 disabled`) and the\n   in-flight `Hide translation` buttons also disabled; a second press/click on the disabled\n   button added no request (count stayed 7). Releasing showed the translation block and an\n   enabled `Hide translation` (shot-05-busy-released.png).\n\n5. **Empty-text message disabled.** With the chat stream held before any delta, the empty\n   assistant reply row rendered `Copy Translate Regenerate Delete` with\n   `Translate … disabled` (`key=chat-translate-14 disabled`); after releasing the stream the\n   reply text appeared and the button was enabled.\n\n6. **Failure line and retry.** With the stand-in answering 500 + message \"the translation\n   service is down\", clicking Translate showed a red message-level line\n   `Could not translate the message: HTTP 500 Internal Server Error: internal_error: the\n   translation service is down` (`key=chat-translation-error-4`) under the message; text\n   \"Other answer\" stayed, action stayed `Translate` (shot-03-failed.png). After clearing the\n   failure, clicking Translate again retried, the error line disappeared, and the translation\n   block \"Translated other answer\" appeared (shot-04-retried.png; requests 2 -> 3).\n\n7. **401 refresh + retry.** With the stand-in requiring Bearer `access-2`, clicking Translate\n   produced: request 1 `Bearer access-1` -> 401; one `POST /oidc/token` with\n   `grant_type=refresh_token&refresh_token=refresh-1`; request 2 `Bearer access-2` -> success;\n   translation block shown. TokenForms = [authorization_code, refresh_token].\n\n8. **Clearing on another topic / chat close.** Translation shown in \"Planning the launch\";\n   selecting \"Other notes\" loaded its messages with no translation block; returning to\n   \"Planning the launch\" re-loaded fresh messages showing `Translate` again (not\n   `Hide translation`, no block). Closing the chat (Back to agents) and reopening Researcher\n   and the topic also showed no translation and an enabled `Translate`.\n\n9. **No server persistence / message unchanged.** The translate flow made no tRPC writes\n   (only the earlier topic.createTopic/message.createMessage from sending); after re-selecting\n   a topic the server messages were unchanged and no translation returned.\n\n10. **Existing actions/streaming unchanged.** Streaming via `/webapi/chat/openai` (gpt-4o) and\n    `/webapi/chat/deepseek` (deepseek-v4-pro) worked; Copy/Branch/Edit/Delete on user rows and\n    Copy/Branch/Regenerate/Delete on assistant rows remain; Regenerate moved to the newest\n    reply as before.\n\n## Contract/health checks not re-run by me (per instructions)\n\n- Acceptance commands (`go build`, `go vet`, `go test -count=1 ./...`, gofmt, two greps) are\n  re-run by `agent-loop verdict` in a fresh detached worktree at this SHA.\n- `git diff --name-only base..candidate`: only the 8 files under `apps/desktop-mygo`\n  (`internal/chat/translate.go`, `internal/session/sessiontest/{sessiontest,translate}.go`,\n  `internal/shell/{chat,chat_tool_calls,chat_translate,chat_translate_test,shell}.go`); no\n  go.mod/go.sum, no generated contract, catalog, parity ledger, server, web or Electron change.\n- The candidate's new `chat_translate_test.go` covers the contract's list (assistant-only\n  action, request shape, show/hide, busy, no-text disabled, failure+retry, 401 refresh,\n  open-chat model, clear on topic switch/chat close); I did not use it as the spec.\n\n## Limitations\n\n- The real cloud test account on https://chat.veryshiny.net could not be signed in to from this\n  evaluator run (credentials are not readable here, as recorded in the F-050 evaluation notes),\n  so the translate endpoint was exercised against the candidate's own `sessiontest` stand-in\n  (the contract's declared server shape), not the production server. Everything else — the\n  unmodified candidate app binary, UI, auth/token flows, HTTP requests and app state — is the\n  real product.\n- macOS/Windows not exercised (Linux-only verification per spec).\n\n## Teardown\n\n- App PID killed by exact PID; fakeserver PID killed by exact PID; private keyring daemon\n  killed by its exact PID (host keyring pid 1611 and the user's Electron LobeHub untouched);\n  `niri-computer-use desk stop f074eval` -> desk list empty; no /tmp/f074-eval processes left.\n Landed as e6668dea1c89274d4070fbde89eb775e46a1002b.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "7a6567d6f25fc5ba72efb9f6394c5b14789e56052c8deb7003bed29198856ab3",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-075",
+      "title": "Chat composer: LobeHub layout — model chip by Send, drop the placeholder context field",
+      "description": "LobeHub parity (MainChatInput: rightActions model next to Send): move the model control from the chat header into the composer action row as a chip before Send; remove the placeholder Add context TokenField and its unused chatTokens signal. Tests updated; model behaviour unchanged.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-075.json",
+      "branch": "feature/F-075-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T01:46:26.621Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
