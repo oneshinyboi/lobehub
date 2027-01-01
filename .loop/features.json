@@ -6073,8 +6073,8 @@
       "id": "F-099",
       "title": "Chat topic header: overview menu and right working panel",
       "description": "The chat view's topic header ⋯ menu (Overview, Share, …) and the right working panel from LobeHub (audit A-001 #10/#117); split from F-090.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-099.json",
       "branch": "feature/F-099-a1",
@@ -6082,7 +6082,44 @@
         "stampedAt": "2027-01-01T09:46:43.487Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-099-a1",
+          "number": 1,
+          "base": "07c46303d4d2584c661de08e1605c749b16a98ea",
+          "branch": "feature/F-099-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-099-a1",
+          "contractHash": "813066ce179e31e8514bd7b18a8c7de1b538a3e7ecebf8dc0abb4ab57c5927b1",
+          "state": "landed",
+          "createdAt": "2027-01-01T10:36:31.142Z",
+          "implementTaskId": "task_u4WBBiepfM0i",
+          "implementTaskIdentifier": "T-385",
+          "head": "aa3750358ca1519abeeab0d958b8be560a9cc823",
+          "candidate": ".loop/candidates/F-099-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_TlOVF0r9LCXB",
+              "taskIdentifier": "T-386",
+              "sha": "aa3750358ca1519abeeab0d958b8be560a9cc823",
+              "at": "2027-01-01T10:56:16.672Z"
+            }
+          ],
+          "evaluatorTaskId": "task_TlOVF0r9LCXB",
+          "evaluatorTaskIdentifier": "T-386",
+          "verificationRound": 1,
+          "mergeSha": "aa3750358ca1519abeeab0d958b8be560a9cc823",
+          "receipt": ".loop/evaluations/F-099-a1-aa3750358ca1.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-099 a1: PASS at aa3750358ca1519abeeab0d958b8be560a9cc823. Goal achieved and contract criteria verified live on the MyGo app: ⋯ topic menu with info (title/author/updated) and working Pin/Unpin, Rename, Copy topic ID (+toast), Delete confirm; Overview/Working panel toggles open the 340px right Overview panel with 'Ready to work' empty state and close control; rest of chat intact. Parity nuances recorded in notes (contract's 'topic title' vs LobeHub source 'Topic info'/no header in this fork; 'Add to home favorites' absent; panel overflows at 960px min width).\n\n# F-099 evaluation notes — candidate aa3750358ca1519abeeab0d958b8be560a9cc823\n\n## Harness\n- Candidate worktree `.loop/worktrees/F-099-a1` (clean, HEAD aa3750358c): built with\n  `go build -o /tmp/f099eval-bin/lobehub-desktop ./cmd/lobehub-desktop` (GOPROXY=off).\n- Seeded stub server built from the candidate's `internal/session/sessiontest` (including the new\n  `Topic.UpdatedAt`): workspace Acme; user \"Miao Miao\"; agents Researcher (gpt-4o/openai),\n  NoWindow; topics t-1 \"Deep dive\" updatedAt 2026-05-27T00:15:00Z and t-2 \"Pinned chat\"\n  (favorite) updatedAt 2026-06-01T12:30:00Z; messages on both; the stub's tRPC request log was\n  exposed at http://127.0.0.1:48396/debug/trpc.\n- Private headless niri desks: `f099a1` (1920x1080 → niri gave the app a 960-wide tile) and\n  `f099b1` (2560x1440 → 1256-wide tile, close to the app's 1280 default). Isolated HOME/XDG,\n  private gnome-keyring on the desk dbus, `MYGO_AUTOMATION=/tmp/f099eval/automation.sock`,\n  `LOBEHUB_DESKTOP_AUTH_URL_FILE`; signed in through the app's own OIDC flow (Settings → server\n  URL → Sign in). Driven with `mygo-automation` (a11y snapshot / press / fill / pointer).\n- Reference: LobeHub Desktop 2.3.11-fork.19 (Electron 44.5.1) in the same 2560 desk, isolated\n  profile copy (`/tmp/uiparity2/ref-profile`, `LOBE_IPC_ID=f099eval-ref`, CDP 9460), navigated to\n  the Loop Planner topic; the user's own LobeHub instance was never touched. One app copy alive at\n  a time. All desks/apps/seed server stopped; `niri-computer-use desk list` → [] afterwards.\n- Screenshots: `/tmp/f099eval/shots/` — native `01-menu-open.png` (960), `03-menu-open.png` (1256),\n  `04-copy-toast.png`, `10-panel-open.png`; reference `ref-01-agents.png`,\n  `ref-02-overview-open.png`, `ref-03-menu-open.png`. Geometry/labels were read from the\n  accessibility tree (bounds/roles/names) and the reference DOM.\n\n## Exercised live on the candidate (what was observed)\n1. New chat (Researcher, no topic): header shows \"Overview\" (key=chat-overview-toggle) and\n   \"Working panel\" (key=chat-working-panel-toggle) at the right end of the header row; no ⋯\n   button (no conversation yet). Hovering each shows a tooltip with its name.\n2. Open saved conversation \"Deep dive\": h1 \"Deep dive\"; ⋯ button \"More actions\"\n   (key=chat-topic-menu, haspopup=menu) immediately right of the title; Overview and Working\n   panel at the right (1256 window: ⋯ x=384, Overview x=1176, Working panel x=1210).\n3. Click ⋯: dropdown (key=chat-topic-menu-panel, 265 wide, anchored under the button):\n   - bold line \"Deep dive\" (topic title)\n   - \"Miao Miao Updated at 05/26/2026, 07:15 PM\" (author from /api/v1/users/me; local-zone\n     timestamp matching LobeHub's toLocaleString en-US format)\n   - items in order: Pin, Smart rename, Rename, Copy topic ID, Delete; 4 separators\n   - none of Share / Copy working directory / Open in a new window / Report bug / Full width\n4. Copy topic ID: menu closes, status toast \"Topic ID copied\" shows, `wl-paste` on the desk reads\n   `t-1`.\n5. Pin: POST /trpc/lambda/topic.updateTopic, Bearer access-1, {id:\"t-1\", value:{favorite:true}},\n   then topic.getTopics reload; the conversations row's toggle flips to Unpin and the reopened\n   menu's first item reads \"Unpin\". Unpin sends favorite:false and the item reads \"Pin\" again.\n6. Rename: menu closes, the existing inline rename field opens focused (\"Conversation title\" =\n   \"Deep dive\"); filling \"Deep dive renamed\" + Enter sends topic.updateTopic\n   {id:\"t-1\", value:{title:\"Deep dive renamed\"}}; heading, tab, conversations row and the menu's\n   info line all follow the new title.\n7. Smart rename: opens the same inline rename field on the conversation (native has no system\n   agent to generate a title; documented in the code).\n8. Delete: menu closes, the existing delete confirmation appears on the conversation row\n   (Confirm/Cancel); nothing is sent until Confirm; Cancel keeps the topic; Confirm sends\n   topic.removeTopic {id:\"t-1\"}; the chat returns to a new conversation (heading Researcher, tab\n   closed, topic gone from the list, ⋯ gone, Overview/Working panel remain).\n9. Working panel at 1256: Overview toggle → region \"Overview\" (key=chat-working-panel, role\n   region) at x=892..1232 (340 wide, right of Messages), h2 \"Overview\", texts \"Ready to work\"\n   and \"Workspace activity and outputs will appear here as the agent works.\", close button\n   \"Close panel\" at x=1197 (inside the window). The Messages list shrinks 712→356; the Overview\n   toggle becomes checked; the Working panel button hides while the panel is open.\n10. Close panel → panel gone, Messages back to 712, Overview unchecked, Working panel returns.\n    Working panel button → opens the same Overview panel; Overview toggle → closes it again.\n11. Existing chat surfaces observed unchanged: tab strip, Conversations column + per-row\n    Pin/Rename/Delete, Search topics, Messages list with both messages, composer + Add + Clear +\n    Model + Send.\n\n## Issues observed (not contract criteria)\n- Narrow window: in a 960-wide window (the app's own MinWidth; also what a 1920x1080 niri desk or\n  a half-screen tile gives), opening the working panel lays it out at x=763..1103 — 143 px past\n  the window edge. The Overview toggle ends at x=1081..1103 and \"Close panel\" at x=1068..1090\n  (both off-screen), the empty-state texts are clipped, and Messages is squeezed to 227 px; the\n  panel cannot be closed at that width. At the 1280 default (1256 tile) it fits exactly as the\n  contract describes. Suggest a follow-up (adaptive / hide-when-it-does-not-fit, like LobeHub's\n  overviewFits) — not a contract criterion here.\n\n## Reference comparison (LobeHub Desktop 2.3.11-fork.19, 1256 window, same desk)\n- Header right: Share (out of scope), Overview, Working panel; ⋯ icon button next to the title.\n- Reference ⋯ menu items actually shown: Pin, Add to home favorites, Smart rename, Rename, Copy\n  working directory, Open in a new window, Copy topic ID, Full width, Delete — and NO info\n  header: useMenu builds the header only when `authorInfo?.fullName` exists, and this repo's\n  `src/business/client/hooks/useAuthorInfo.ts` returns `undefined` (`(_userId) => undefined`).\n- Source detail: LobeHub's useMenu passes `title={t('info.title', { ns: 'topic' })}` = \"Topic\n  info\" (its own useMenu.test.tsx asserts `topic:info.title`), not the topic's title. The\n  contract's description/provides calls that line \"the open topic's title\"; the candidate shows\n  the topic's title, following the contract's provides literally. So the native menu has an info\n  header the fork's reference never renders, whose first line the reference source would render\n  as \"Topic info\".\n- \"Add to home favorites\" (common.favorite.add) is in the reference menu and not in the native\n  menu. The contract's provides does not list it (the description mentions `favorite`; the\n  omission sentence covers only workspace/working-directory/desktop-window/document-history\n  items). The native app has no topic-favorites store/Home Favorites list, so it would be its\n  own feature.\n- Working panel in the reference: clicking Overview opened its Overview card (role=complementary,\n  340 wide, x=891..1231) with the working-directory Overview (branch, changes, device, …)\n  because the real topic has a working directory; the native shows the contract's empty state\n  (\"Ready to work\" + description) as specified for no workspace data.\n- Smart rename in LobeHub runs a client-side LLM title summary (autoRenameTopicTitle →\n  summaryTopicTitle → aiChatService.generateJSON); the native opens the rename editor instead.\n  The contract only names the item.\n\n## Verdict\nGoal achieved and contract criteria hold on the real product (verified at the default 1280/1256\nwidth); invariants hold (all changes under apps/desktop-mygo; no existing test modified or\ndeleted; the shared sessiontest helper only gained `Topic.UpdatedAt`). Parity nuances above are\nrecorded for the planner; none make the contracted outcome fail.\n\nLimitations: pixel-level visual review was done from the saved screenshots plus a11y bounds and\nreference DOM rather than viewing images; send/stream/stop/retry were not re-exercised live (the\ngo test suite rerun by agent-loop verdict covers them); the reference ran with the existing audit\nprofile copy (same account), not a fresh login.\n Landed as aa3750358ca1519abeeab0d958b8be560a9cc823.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "813066ce179e31e8514bd7b18a8c7de1b538a3e7ecebf8dc0abb4ab57c5927b1",
+      "currentAttempt": 1
     }
   ]
 }

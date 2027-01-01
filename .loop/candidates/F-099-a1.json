@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "feature": "F-099",
+  "attempt": 1,
+  "attemptId": "F-099-a1",
+  "base": "07c46303d4d2584c661de08e1605c749b16a98ea",
+  "head": "aa3750358ca1519abeeab0d958b8be560a9cc823",
+  "branch": "feature/F-099-a1",
+  "contractHash": "813066ce179e31e8514bd7b18a8c7de1b538a3e7ecebf8dc0abb4ab57c5927b1",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/topics.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs.go",
+    "apps/desktop-mygo/internal/shell/chat_topic_header.go",
+    "apps/desktop-mygo/internal/shell/chat_topic_header_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/topics.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_topic_header.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_topic_header_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T10:56:10.690Z"
+}
