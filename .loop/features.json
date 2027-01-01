@@ -5402,6 +5402,21 @@
       ],
       "contractHash": "3d3a60bc424f410db57b60d42e1540a068d3dc6b8ea64da5e17f31e66cfedf97",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-083",
+      "title": "Chat composer: input history — ArrowUp recalls previously sent messages",
+      "description": "LobeHub parity (useChatInputHistory + inputHistoryStorage + InputHistoryPopup): ArrowUp in an empty composer opens a popup of prompts sent before in this agent; ArrowUp/ArrowDown browse, Enter/Tab recall, Escape closes; history.json beside drafts.json, per agent, deduped, cap 50.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-083.json",
+      "branch": "feature/F-083-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T05:06:26.579Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

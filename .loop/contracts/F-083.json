@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "F-083",
+  "title": "Chat composer: input history — ArrowUp recalls previously sent messages",
+  "goal": "After this ships, a chat user can press ArrowUp in an empty composer to browse the prompts they sent before in this agent and put one back in the composer, as LobeHub's chat input does, while typing, sending and drafts stay unchanged.",
+  "goalRef": ".loop/spec.md",
+  "description": "LobeHub parity: src/features/ChatInput/hooks/useChatInputHistory.ts, inputHistoryStorage.ts and InputEditor/InputHistoryPopup.tsx. The shell records each sent prompt into a per-agent input history kept in history.json beside drafts.json (same user data dir; 0600; JSON object agentId -> entries newest first, each {text, sentAt}; same trimmed text moved to the front not duplicated; at most 50 per agent). With the composer empty and the agent's history non-empty, ArrowUp opens the chat-history-popup above the composer listing entries newest first as rows chat-history-0..n-1 labelled by the entry text (0 active first). While open: ArrowUp next older (clamped), ArrowDown next newer (from row 0 closes, composer stays empty), Enter or Tab recalls the active entry into the composer and closes, Escape closes, any other key closes and then acts normally. Clicking a row recalls it. With text in the composer or no history ArrowUp does nothing special (the field keeps its cursor-up).",
+  "base": "469e6fce5c17503bb45669d93b4b25675df7906c",
+  "branch": "feature/F-083-a1",
+  "status": "draft",
+  "paths": ["apps/desktop-mygo"],
+  "provides": [
+    "When a message is sent from the composer (chatSend — Send button or Enter), the system shall record its trimmed text at the front of the open agent's input history in history.json beside drafts.json in the app's user data directory (0600; JSON object keyed by agent id with entries newest first, each {text, sentAt}); the same trimmed text already in that agent's history is moved to the front instead of duplicated, and at most 50 entries are kept per agent (the oldest dropped).",
+    "When the composer is empty (its text is whitespace only) and the open agent's history is non-empty, pressing ArrowUp with no modifier shall open the input-history popup (key chat-history-popup) above the composer, listing that agent's entries newest first as rows keyed chat-history-0, chat-history-1, … (0 = most recent), each row labelled by the entry's text; the most recent row is active at first.",
+    "While the popup is open: ArrowUp shall move the active row to the next older entry (staying on the last at the end); ArrowDown shall move it to the next newer entry and from the most recent row close the popup leaving the composer empty; Enter or Tab shall put the active entry's text into the composer, close the popup and keep focus in the field so it can be edited and sent; Escape shall close the popup; clicking a row shall recall that entry the same way; any other key shall close the popup and then act on the composer as usual.",
+    "When the composer has non-whitespace text, or the open agent has no history, ArrowUp shall not open the popup — the field keeps its normal cursor-up behaviour.",
+    "The input history shall persist across app restarts (loaded with the app's user data like drafts), be scoped per agent (the popup lists only the open agent's entries; another agent's entries never appear), and be recorded regardless of the selected conversation (per agent, not per topic).",
+    "Tests shall cover: recording on send (front order, dedupe, cap 50), history.json load/save, ArrowUp opens on an empty composer, ArrowUp/ArrowDown navigation (incl. clamped end and ArrowDown-from-0 closing), Enter and Tab recall, Escape and other-key closing, ArrowUp with text and with no history doing nothing special, per-agent scope; existing composer, draft and chat tests stay green."
+  ],
+  "invariants": [
+    "Composer typing, draft saving ([Draft] hint), Send/Enter sending, Clear, uploads, the model chip, the context-window indicator and streaming/Stop behave unchanged.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green; no skipped tests; files <= 1200 lines."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'chat-history-popup' apps/desktop-mygo/internal/shell"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "LobeHub's ghost inline preview of the highlighted entry and its rich-input (json) entries — plain-text entries only",
+    "changing the drafts store or draft keys",
+    "slash commands, @ mentions, formatting toolbar (Typo), voice buttons",
+    "server, web app and Electron app changes"
+  ]
+}
