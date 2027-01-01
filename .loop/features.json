@@ -7246,8 +7246,8 @@
       "id": "F-108",
       "title": "Sidebar: Chats row label becomes Home",
       "description": "UI parity audit A-001 #20 copy: the sidebar Home row is labelled Home (LobeHub tab.home), not Chats",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-108.json",
       "branch": "feature/F-108-a1",
@@ -7255,7 +7255,44 @@
         "stampedAt": "2027-01-01T21:35:18.767Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-108-a1",
+          "number": 1,
+          "base": "ff25d5fcfca030183afa215a2e64d4597f1dec47",
+          "branch": "feature/F-108-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-108-a1",
+          "contractHash": "8c056a43d2dcc45f6f187aa191a065684d990deac82c6aff3a9000b492559cc5",
+          "state": "landed",
+          "createdAt": "2027-01-01T21:35:21.439Z",
+          "implementTaskId": "task_bl2XvhhbYMQ2",
+          "implementTaskIdentifier": "T-437",
+          "head": "956454757538ade044e042b910fc785929696bc0",
+          "candidate": ".loop/candidates/F-108-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_egBGfX1a8Dxz",
+              "taskIdentifier": "T-438",
+              "sha": "956454757538ade044e042b910fc785929696bc0",
+              "at": "2027-01-01T21:42:44.602Z"
+            }
+          ],
+          "evaluatorTaskId": "task_egBGfX1a8Dxz",
+          "evaluatorTaskIdentifier": "T-438",
+          "verificationRound": 1,
+          "mergeSha": "956454757538ade044e042b910fc785929696bc0",
+          "receipt": ".loop/evaluations/F-108-a1-956454757538.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-108 a1: PASS at 956454757538ade044e042b910fc785929696bc0. Sidebar's first row reads Home (house icon, id chats) in the built native app; Home surface and the rest of the shell are pixel-identical to base except the label; docs/tests updated consistently.\n\nF-108 evaluation notes (candidate 956454757538ade044e042b910fc785929696bc0, base ff25d5fcfca030183afa215a2e64d4597f1dec47)\n\nWhat I exercised (real product, not just tests):\n- Built the candidate tree in a detached worktree (go build ./cmd/lobehub-desktop) and ran the native MyGo app inside a fresh headless desk (f108), driven through MYGO_AUTOMATION/mygo-automation; isolated XDG_CONFIG_HOME/XDG_CACHE_HOME, signed out (desk has no secret service).\n- Candidate snapshot: Sections tree = treeItem \"Home\" (checked) / \"Agents\" / \"Library\" / \"Settings\". The Home surface has heading \"Good afternoon.\" (home-greeting), Prompt field \"Ask, create, or start a task\" (home-prompt, multiline, focused), disabled Send, \"Start with an idea\", \"Choose a starting point or write your own request.\", and the three starters (Summarize something / Make a plan / Research a topic). Screenshot /tmp/f108-candidate-home.png shows the house icon + \"Home\" on the sidebar's first row.\n- Clicked Agents, Library, docs-sidebar Home, shell Home, Settings, and back to Home. Library still shows the Docs sidebar (Home / Drive / Knowledge bases / Works) and its Home heading works; Settings shows the signed-out Sign in panel as before. The shell sidebar first row stays \"Home\" throughout.\n- Ran the base binary (built from main @ ff25d5f) in the same desk sequentially (candidate stopped first) and captured the same three views. Base's first row reads \"Chats\", everything else identical.\n- Pixel-diffed base vs candidate screenshots (same 960x1009 window): all three views (Home, Library, Settings) differ only in the bounding box (42,87)-(80,98) — the first sidebar label's glyphs (258 pixels on Home). Everything else is bit-identical.\n- Verified LobeHub reference by source: packages/locales/src/default/common.ts:636 'tab.home': 'Home'; src/hooks/useNavLayout.ts home item uses HomeIcon + t('tab.home'); src/features/HomeSidebar/Header/headerItems.ts ROW_ORDER = ['home','search'] (Home is the first row under the workspace header). I did not launch the Electron reference window.\n\nContract / diff review:\n- Only functional non-test change: apps/desktop-mygo/internal/shell/shell.go Sections[0] = {ID: \"chats\", Label: \"Home\", Icon: homeIcon} (id and icon unchanged); home.go comment updates; README updated to the Home label (and \"(id chats)\").\n- Tests updated from \"Chats\" to \"Home\" expectations; added docsTreeItem/clickDocsRow/clickShellRow helpers to disambiguate the shell sidebar's new Home row from the Docs sidebar's existing Home tree item (the Docs sidebar Home row is unchanged and still works); new TestSectionsHomeLabel asserts ID \"chats\", Label \"Home\", home icon, sidebar row named Home, Home surface.\n- No test function removed, no Skip/Only, no deleted files; git status of candidate clean; all changes under apps/desktop-mygo (server/web/Electron untouched). No capital \"Chats\" remains in apps/desktop-mygo non-generated sources.\n- Acceptance commands were not run by me; agent-loop verdict reruns go build ./..., go vet ./..., go test -count=1 ./..., gofmt check.\n\nCleanup: candidate and base app copies stopped (PIDs checked gone), desk f108 stopped (desk list empty), evaluation worktree removed. The user's running LobeHub Electron app (port 9333, /home/diamond/AppImages/... started 05:05) was never touched.\n\nLimitations: the Electron reference app was not launched in the desk; its sidebar label was confirmed from the LobeHub source named in the goal reference. Headless UI tests were not run directly (acceptance rerun belongs to the verdict command).\n Landed as 956454757538ade044e042b910fc785929696bc0.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "8c056a43d2dcc45f6f187aa191a065684d990deac82c6aff3a9000b492559cc5",
+      "currentAttempt": 1
     }
   ]
 }
