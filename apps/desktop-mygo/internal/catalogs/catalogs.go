@@ -37,6 +37,9 @@ type ModelCard struct {
 	Type        string `json:"type"`
 	Description string `json:"description"`
 	Enabled     bool   `json:"enabled"`
+	// ContextWindowTokens is the model's context window in tokens as the
+	// model-bank card states it; 0 when the card states none.
+	ContextWindowTokens int `json:"contextWindowTokens"`
 	// Raw is the complete card JSON as generated from model-bank.
 	Raw json.RawMessage `json:"-"`
 }

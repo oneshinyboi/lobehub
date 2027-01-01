@@ -71,15 +71,18 @@ type ModelReasoning struct {
 // null. Reasoning sends the server's ModelReasoning object
 // ({"content":"...","duration":...}); when it is nil, ReasoningText, when
 // non-nil, sends a plain JSON string in the reasoning field instead (the
-// legacy shape). Files are the ids of the uploaded files the message
-// carries; message.getMessages answers with them as the message's fileList,
-// one ChatFileItem per id whose name FileName derives from the id.
+// legacy shape). Usage, when non-nil, is the ModelUsage object the message's
+// usage field carries ({"totalTokens": ...}); a nil Usage sends no usage.
+// Files are the ids of the uploaded files the message carries;
+// message.getMessages answers with them as the message's fileList, one
+// ChatFileItem per id whose name FileName derives from the id.
 type Message struct {
 	Id            string
 	Role          string
 	Content       *string
 	Reasoning     *ModelReasoning
 	ReasoningText *string
+	Usage         map[string]any
 	Files         []string
 }
 
@@ -680,6 +683,9 @@ func (s *Server) serveMessages(w http.ResponseWriter, topicId string) {
 			"reasoning": reasoning,
 			"createdAt": stamp,
 			"updatedAt": stamp,
+		}
+		if message.Usage != nil {
+			item["usage"] = message.Usage
 		}
 		if len(message.Files) > 0 {
 			fileList := make([]map[string]any, 0, len(message.Files))

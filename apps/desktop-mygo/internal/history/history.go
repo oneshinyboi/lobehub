@@ -124,6 +124,9 @@ type Message struct {
 	// Reasoning is the reasoning the model streamed beside the message,
 	// when the server stored one; empty when the message has none.
 	Reasoning string
+	// Usage is the token usage the server recorded for the message, from
+	// its usage field; nil when the message has none.
+	Usage *Usage
 	// Files are the attachments the message carries, in the order
 	// message.getMessages sent them in its fileList; empty when the
 	// message has none.
@@ -131,6 +134,18 @@ type Message struct {
 	// CreatedAt is when the message was created; the zero time when the
 	// server sent none.
 	CreatedAt time.Time
+}
+
+// Usage is the token usage message.getMessages sends in a message's usage
+// field (a ModelUsage object): the reply's total, input and output token
+// counts. A field the server sent no number for is nil.
+type Usage struct {
+	// TotalTokens is the message's total token count.
+	TotalTokens *float64
+	// TotalInputTokens is the prompt's token count.
+	TotalInputTokens *float64
+	// TotalOutputTokens is the reply's output token count.
+	TotalOutputTokens *float64
 }
 
 // State is what the shell shows of the open agent's history.
@@ -792,7 +807,7 @@ type fileRow struct {
 }
 
 // parseMessages decodes the superjson-decoded result of message.getMessages:
-// an array of messages with id, role, content, reasoning, createdAt and
+// an array of messages with id, role, content, reasoning, usage, createdAt and
 // fileList (its attachments, read into Message.Files in order). Only user and
 // assistant messages are kept, in server order; a message without a fileList
 // gets an empty list.
@@ -810,6 +825,7 @@ func parseMessages(value any) ([]Message, error) {
 		Role      string          `json:"role"`
 		Content   json.RawMessage `json:"content"`
 		Reasoning json.RawMessage `json:"reasoning"`
+		Usage     json.RawMessage `json:"usage"`
 		FileList  []fileRow       `json:"fileList"`
 		CreatedAt *time.Time      `json:"createdAt"`
 	}
@@ -831,6 +847,7 @@ func parseMessages(value any) ([]Message, error) {
 		if len(item.Reasoning) > 0 {
 			message.Reasoning = parseReasoning(item.Reasoning)
 		}
+		message.Usage = parseUsage(item.Usage)
 		for _, row := range item.FileList {
 			message.Files = append(message.Files, File{Id: row.Id, Name: row.Name})
 		}
@@ -840,6 +857,43 @@ func parseMessages(value any) ([]Message, error) {
 		messages = append(messages, message)
 	}
 	return messages, nil
+}
+
+// parseUsage reads the usage field of a message.getMessages row: a
+// ModelUsage object whose totalTokens, totalInputTokens and
+// totalOutputTokens are numbers. A missing, null or non-numeric field is
+// left nil; a usage that is null, not an object or carries none of these
+// numbers yields nil.
+func parseUsage(raw json.RawMessage) *Usage {
+	if len(raw) == 0 {
+		return nil
+	}
+	var object map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &object); err != nil || object == nil {
+		return nil
+	}
+	usage := &Usage{
+		TotalTokens:       parseUsageNumber(object["totalTokens"]),
+		TotalInputTokens:  parseUsageNumber(object["totalInputTokens"]),
+		TotalOutputTokens: parseUsageNumber(object["totalOutputTokens"]),
+	}
+	if usage.TotalTokens == nil && usage.TotalInputTokens == nil && usage.TotalOutputTokens == nil {
+		return nil
+	}
+	return usage
+}
+
+// parseUsageNumber reads one numeric field of a usage object; nil when the
+// field is absent, null or not a number.
+func parseUsageNumber(raw json.RawMessage) *float64 {
+	if len(raw) == 0 {
+		return nil
+	}
+	var n *float64
+	if err := json.Unmarshal(raw, &n); err != nil {
+		return nil
+	}
+	return n
 }
 
 // parseReasoning reads the reasoning field of a message.getMessages row: the

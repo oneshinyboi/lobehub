@@ -204,7 +204,8 @@ type chatMessage struct {
 	toolCallsNow *chatToolCallsNow
 	// stats is the token usage and speed the server reported for the reply;
 	// its muted line shows under the actions once the reply is done. A
-	// history message keeps none.
+	// history message keeps none of its own line but carries the usage its
+	// saved row recorded, which the context-window indicator reads.
 	stats *ui.Signal[chat.Stats]
 	// statsNow holds the latest stats snapshot the stream reported, shared
 	// with the streaming goroutine so Stop keeps what arrived before it.
@@ -496,7 +497,7 @@ func (sh *Shell) setHistoryMessages(messages []history.Message) {
 			reasoning:    ui.NewSignal(m.Reasoning),
 			thinkingOpen: ui.NewSignal(false),
 			done:         ui.NewSignal(true),
-			stats:        ui.NewSignal(chat.Stats{}),
+			stats:        ui.NewSignal(statsFromHistory(m)),
 			translation:  newChatTranslation(),
 		})
 	}
@@ -1132,6 +1133,12 @@ func (sh *Shell) startChatReply(prior []chat.Message, userText string, newUser b
 			},
 			func(stats chat.Stats) {
 				reply.statsNow.set(stats)
+				c.Post(func() {
+					if seq != sh.chatSeq {
+						return
+					}
+					reply.stats.Set(stats)
+				})
 			},
 			func(calls []chat.ToolCall) {
 				reply.toolCallsNow.set(calls)
