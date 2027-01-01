@@ -35,20 +35,24 @@ type Section struct {
 	Label string
 	// Placeholder is the placeholder text of the section's content area.
 	Placeholder string
+	// Icon is the LobeHub icon the sidebar row shows before its label.
+	Icon *ui.SVG
 }
 
-// Sections are the shell's sections, in sidebar order.
+// Sections are the shell's sections, in sidebar order, each with LobeHub's
+// icon: Home for Chats, Bot for Agents, FilePen for Pages, LibraryBig for
+// Library, Globe for Browser and Settings for Settings.
 var Sections = []Section{
-	{ID: "chats", Label: "Chats", Placeholder: "Chats placeholder"},
-	{ID: "agents", Label: "Agents", Placeholder: "Agents placeholder"},
-	{ID: "pages", Label: "Pages", Placeholder: "Pages placeholder"},
-	{ID: "library", Label: "Library", Placeholder: "Library placeholder"},
-	{ID: "browser", Label: "Browser", Placeholder: "Browser placeholder"},
-	{ID: "settings", Label: "Settings", Placeholder: "Settings placeholder"},
+	{ID: "chats", Label: "Chats", Placeholder: "Chats placeholder", Icon: homeIcon},
+	{ID: "agents", Label: "Agents", Placeholder: "Agents placeholder", Icon: botIcon},
+	{ID: "pages", Label: "Pages", Placeholder: "Pages placeholder", Icon: pageIcon},
+	{ID: "library", Label: "Library", Placeholder: "Library placeholder", Icon: libraryIcon},
+	{ID: "browser", Label: "Browser", Placeholder: "Browser placeholder", Icon: globeIcon},
+	{ID: "settings", Label: "Settings", Placeholder: "Settings placeholder", Icon: settingsIcon},
 }
 
-// sidebarWidth is the width of the sidebar in DIPs.
-const sidebarWidth = 240
+// SidebarWidth is the width of the sidebar in DIPs.
+const SidebarWidth = 240
 
 var (
 	// layout is the body under the title bar: the sidebar and the content
@@ -61,7 +65,11 @@ var (
 		s.Background(s.Palette.Background),
 	)
 	sidebar = s.Of(
-		s.Width(sidebarWidth),
+		s.Width(SidebarWidth),
+		s.Direction(s.Vertical),
+		s.Padding(0),
+		s.Gap(0),
+		s.Overflow(s.Visible),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(s.Palette.Border),
 	)
@@ -112,6 +120,17 @@ type Shell struct {
 	agentList     *ui.Signal[[]agents.Agent]
 	sessionStatus *ui.Signal[session.Status]
 	sessionError  *ui.Signal[string]
+
+	// workspaceMenuOpen and helpMenuOpen are whether the sidebar's workspace
+	// menu and the footer's account menu show. sidebarFavorites is the ids of
+	// the agents the user starred (the Favorites group) and sidebarRecents
+	// the ids of the agents whose chat was opened most recently, newest first
+	// (the Recents group); both are kept in memory for the signed-in session,
+	// cleared when signing out.
+	workspaceMenuOpen *ui.Signal[bool]
+	helpMenuOpen      *ui.Signal[bool]
+	sidebarFavorites  *ui.Signal[[]string]
+	sidebarRecents    *ui.Signal[[]string]
 
 	// chatSvc sends messages for the open chat; nil leaves no chat.
 	chatSvc *chat.Service
@@ -326,6 +345,7 @@ type Shell struct {
 func New() *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID)}
 	sh.initChrome()
+	sh.initSidebar()
 	return sh
 }
 
@@ -372,17 +392,14 @@ func (sh *Shell) View() {
 		sh.titleBarView()
 		ui.Row().Style(layout).Children(func() {
 			ui.Sidebar(sh.selected, func() {
-				ui.Text(Brand).Style(brand)
-				if sh.sess != nil {
-					ui.Show(func() bool {
-						return sh.workspaceName.Get() != "" && sh.phase.Get() == auth.SignedIn
-					}, func() {
-						ui.Text(func() string { return sh.workspaceName.Get() }).Style(workspaceText).Key("workspace")
-					})
-				}
-				for _, sec := range Sections {
-					ui.SidebarItem(sec.ID, nil, sec.Label)
-				}
+				sh.sidebarHeader()
+				ui.Column().Style(sidebarScroll).Children(func() {
+					for _, sec := range Sections {
+						ui.SidebarItem(sec.ID, sec.Icon, sec.Label)
+					}
+					sh.sidebarGroups()
+				})
+				sh.sidebarFooter()
 			}).Label("Sections").Style(sidebar)
 			ui.Column().Style(content).Children(func() {
 				ui.Row().Style(headerRow).Children(func() {

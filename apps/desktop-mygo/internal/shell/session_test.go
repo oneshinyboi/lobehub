@@ -200,10 +200,18 @@ func TestShellAgentsReadyInServerOrder(t *testing.T) {
 	})
 
 	// Server order, not sorted by title or Id; the agent without a title
-	// shows its Id.
+	// shows its Id. The Agents section's rows are the content's texts, right
+	// of the sidebar; the sidebar lists the same agents in its Agents group.
 	want := []string{"Writer", "Researcher", "agt-c"}
-	if got := shown(f.tt.Texts(), want); !slices.Equal(got, want) {
+	if got := shown(contentTexts(f.tt), want); !slices.Equal(got, want) {
 		t.Errorf("agent rows %q, want %q in server order; texts %q", got, want, f.tt.Texts())
+	}
+	var sidebarRows []string
+	for _, title := range want {
+		sidebarRows = append(sidebarRows, sidebarAgentRow(t, f.tt, title).Name)
+	}
+	if !slices.Equal(sidebarRows, want) {
+		t.Errorf("sidebar agent rows %q, want %q in server order", sidebarRows, want)
 	}
 	for _, unwanted := range []string{"Loading agents…", "No agents yet", "Agents placeholder"} {
 		if f.tt.HasExactText(unwanted) {
@@ -258,10 +266,13 @@ func TestShellAgentsEmpty(t *testing.T) {
 		t.Errorf("Retry shown for the empty state; texts %q", f.tt.Texts())
 	}
 	// Nothing stands where a workspace name would: the title bar's brand,
-	// controls and zoom level, then the sections and the empty state.
+	// controls and zoom level, the sidebar (its header, the sections, the
+	// Agents group's empty state and the footer) and the empty state.
 	want := []string{
 		"LobeHub", "Back", "Forward", "Reload", "Zoom out", "100%", "Zoom in",
-		"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Browser", "Settings", "Agents", "No agents yet",
+		"Sections", Brand, "Chats", "Agents", "Pages", "Library", "Browser", "Settings",
+		"Agents", "No agents yet", "Help", "Settings",
+		"Agents", "No agents yet",
 	}
 	if got := f.tt.Texts(); !slices.Equal(got, want) {
 		t.Errorf("texts %q, want %q (no workspace name in the sidebar)", got, want)

@@ -10,12 +10,6 @@ import (
 )
 
 var (
-	workspaceText = s.Of(
-		s.Padding(0, 8, 12, 8),
-		s.FontSize(13),
-		s.TextColor(s.Palette.TextMuted),
-		s.SingleLine(true),
-	)
 	agentsList = s.Of(
 		s.Gap(8),
 		s.Align(s.Stretch),

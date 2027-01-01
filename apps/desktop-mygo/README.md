@@ -89,6 +89,47 @@ the agents in server order (their Title, falling back to their Id),
 and the error message with a **Retry** button (which reloads both requests)
 when loading failed. Signing out clears the workspace name and the agents.
 
+## Sidebar
+
+The sidebar follows LobeHub's layout: a workspace header at the top, the
+section list under it, the Favorites / Agents / Recents area below the
+sections, and a footer at the bottom. The header and the footer do not scroll
+with the section list.
+
+The **header** shows the workspace (its avatar tile and the name from
+`/api/v1/workspaces`) with a **Workspace menu** button; the menu offers
+**Settings**, which shows the Settings section, and **Sign out**, which signs
+out. Without a workspace (signed out) the header shows the brand `LobeHub`.
+
+Every section row shows its Lucide icon before its label — Home for Chats,
+Bot for Agents, FilePen for Pages, LibraryBig for Library, Globe for Browser
+and Settings for Settings — and the selected section stays highlighted;
+clicking a row switches to that section.
+
+Under the sections, while signed in, the **Favorites / Agents / Recents** area
+lists the workspace's agents from the loaded agent list:
+
+- **Favorites** lists the agents the user starred (the star toggle at each
+  agent row's end); like LobeHub, the group is hidden while nothing is
+  starred. Its rows open the agent's chat.
+- **Agents** lists every loaded agent in server order, a skeleton while the
+  list loads and "No agents yet" for an empty list. A row opens the agent's
+  chat (switching to the Agents section); its star adds the agent to or
+  removes it from Favorites.
+- **Recents** lists the agents whose chat was opened most recently, newest
+  first (at most 10); like LobeHub, the group is hidden while empty.
+
+Choosing an agent in any of the groups opens its chat as the Agents section's
+list does, and the area follows the workspace and agents load (Reload or
+Retry reloads the rows; signing out clears the starred and recent agents).
+
+The **footer** at the bottom of the sidebar carries the **Help** (`?`) and
+**Settings** (gear) entries. Help opens the account menu — **Settings** and
+**Sign out** while signed in, **Sign in** while signed out — and Settings
+shows the Settings section; the Settings section's own Sign out keeps working.
+Being outside the scrolling section list, the footer stays reachable without
+scrolling it.
+
 ## Chat
 
 Clicking an agent in the **Agents** list opens a new in-memory conversation

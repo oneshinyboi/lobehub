@@ -48,6 +48,7 @@ var (
 func NewWithAuth(svc *auth.Service) *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID), authSvc: svc}
 	sh.initChrome()
+	sh.initSidebar()
 	sh.initChat(svc)
 	if svc != nil {
 		st := svc.State()
@@ -81,13 +82,15 @@ func (sh *Shell) applyAuth(st auth.State) {
 		sh.serverInput.Set(st.ServerURL)
 	}
 	// Signing out clears the open chat, every agent's model override, the
-	// chats' composer uploads (in memory only) and every agent's tabs: no
-	// chat or tab while signed out.
+	// chats' composer uploads (in memory only), every agent's tabs and the
+	// sidebar's starred and recent agents: no chat, tab or group while signed
+	// out.
 	if st.Phase != auth.SignedIn {
 		sh.clearChatModelChoices()
 		sh.closeChat()
 		sh.clearChatTabs()
 		sh.resetChatUploads()
+		sh.resetSidebarState()
 	}
 }
 

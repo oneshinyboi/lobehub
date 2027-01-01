@@ -340,6 +340,7 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatAgent = chat.FromAgent(a)
 	sh.chatAgentId = a.Id
 	sh.chatAgentTitle = session.AgentTitle(a)
+	sh.recordRecent(a.Id)
 	sh.chatTitle.Set(sh.chatAgentTitle)
 	sh.chatMessages.Set(nil)
 	sh.chatHistoryMsgs = nil

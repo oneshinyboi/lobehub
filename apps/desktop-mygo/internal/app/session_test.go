@@ -12,6 +12,7 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/auth"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/shell"
 )
 
 // TestAppLoadsWorkspaceAndAgents checks that the app created by NewWith
@@ -63,8 +64,10 @@ func TestAppLoadsWorkspaceAndAgents(t *testing.T) {
 		return tt.HasExactText("Researcher") && tt.HasExactText("agt-b")
 	})
 
-	// The agents in server order, the first workspace's name in the sidebar.
-	got := shown(tt.Texts(), []string{"Researcher", "agt-b"})
+	// The agents in server order, the first workspace's name in the sidebar:
+	// the Agents section's rows are the content's texts, right of the
+	// sidebar, which lists the agents in its own Agents group too.
+	got := shown(contentTexts(tt), []string{"Researcher", "agt-b"})
 	if !slices.Equal(got, []string{"Researcher", "agt-b"}) {
 		t.Errorf("agent rows %q, want Researcher then agt-b; texts %q", got, tt.Texts())
 	}
@@ -134,6 +137,18 @@ func shown(texts, want []string) []string {
 	for _, text := range texts {
 		if wanted[text] {
 			out = append(out, text)
+		}
+	}
+	return out
+}
+
+// contentTexts returns the texts of the window's content area — right of the
+// sidebar — in tree order.
+func contentTexts(tt *ui.Tester) []string {
+	var out []string
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleText && a.Bounds.X >= shell.SidebarWidth {
+			out = append(out, a.Name)
 		}
 	}
 	return out
