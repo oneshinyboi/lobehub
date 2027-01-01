@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "feature": "F-077",
+  "attempt": 1,
+  "attemptId": "F-077-a1",
+  "round": 1,
+  "sha": "1d5f752dbd868a7ea04f1a78b9033e65d9502159",
+  "base": "b3aa4be3fd4dcba6a2556ad5215019f2be1c5830",
+  "contractHash": "9cf9cbef65ab4b8311de3aaf1ae6b5acfe8524e0e694e78a187ae1396a5f29eb",
+  "changedFiles": "M\tapps/desktop-mygo/internal/history/history.go\nA\tapps/desktop-mygo/internal/history/search.go\nA\tapps/desktop-mygo/internal/session/sessiontest/search.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/session/sessiontest/topics.go\nA\tapps/desktop-mygo/internal/session/sessiontest/trpc.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nA\tapps/desktop-mygo/internal/shell/topic_search_test.go\nM\tapps/desktop-mygo/internal/shell/topics.go",
+  "createdAt": "2027-01-01T02:54:57.497Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'topic.searchTopics' apps/desktop-mygo/internal/shell",
+      "exit": 0
+    },
+    {
+      "command": "grep -q 'chat-topics-search' apps/desktop-mygo/internal/shell/topics.go",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-077-a1-1d5f752dbd86.log"
+}

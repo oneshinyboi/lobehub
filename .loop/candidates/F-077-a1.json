@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "feature": "F-077",
+  "attempt": 1,
+  "attemptId": "F-077-a1",
+  "base": "b3aa4be3fd4dcba6a2556ad5215019f2be1c5830",
+  "head": "1d5f752dbd868a7ea04f1a78b9033e65d9502159",
+  "branch": "feature/F-077-a1",
+  "contractHash": "9cf9cbef65ab4b8311de3aaf1ae6b5acfe8524e0e694e78a187ae1396a5f29eb",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/history/search.go",
+    "apps/desktop-mygo/internal/session/sessiontest/search.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/topics.go",
+    "apps/desktop-mygo/internal/session/sessiontest/trpc.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/topic_search_test.go",
+    "apps/desktop-mygo/internal/shell/topics.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/search.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/search.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/topics.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/trpc.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/topic_search_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/topics.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T02:47:20.673Z"
+}

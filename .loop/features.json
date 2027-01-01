@@ -5043,13 +5043,65 @@
       "id": "F-077",
       "title": "Chat history: search conversations from the Conversations column",
       "description": "LobeHub topic search (src/features/AgentSidebar/Topic/TopicSearchBar, useSidebarTopicSearch, TopicService.searchTopics, SearchResult): a SearchBar (placeholder 'Search topics...', t('topic.searchPlaceholder')) above the topics runs topic.searchTopics.query {agentId, groupId?, keywords, onlyMine?} on Enter; while searching a skeleton shows; results drop trigger:'channel' topics; empty shows 'No search results found.'; clearing leaves search mode. App: search field above the Conversations column (key chat-topics-search, placeholder 'Search topics...'), Enter calls topic.searchTopics {agentId, keywords} through the tRPC client (Bearer + 401 refresh/retry), rows use the normal topic row (title, [Draft], Pin/Rename/Delete, click selects), Show more hidden while searching, channel-trigger results dropped, loading line, error line + Retry, empty text, clear returns to the topic.getTopics list; resets on chat close/open and agent switch; sessiontest stub answers topic.searchTopics.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-077.json",
       "branch": "feature/F-077-a1",
       "origin": {
         "stampedAt": "2027-01-01T02:31:40.087Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-077-a1",
+          "number": 1,
+          "base": "b3aa4be3fd4dcba6a2556ad5215019f2be1c5830",
+          "branch": "feature/F-077-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-077-a1",
+          "contractHash": "9cf9cbef65ab4b8311de3aaf1ae6b5acfe8524e0e694e78a187ae1396a5f29eb",
+          "state": "landed",
+          "createdAt": "2027-01-01T02:31:53.799Z",
+          "implementTaskId": "task_CYeQ7NhYtHwX",
+          "implementTaskIdentifier": "T-295",
+          "head": "1d5f752dbd868a7ea04f1a78b9033e65d9502159",
+          "candidate": ".loop/candidates/F-077-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_ZVstNMTchxqr",
+              "taskIdentifier": "T-298",
+              "sha": "1d5f752dbd868a7ea04f1a78b9033e65d9502159",
+              "at": "2027-01-01T02:47:26.091Z"
+            }
+          ],
+          "evaluatorTaskId": "task_ZVstNMTchxqr",
+          "evaluatorTaskIdentifier": "T-298",
+          "verificationRound": 1,
+          "mergeSha": "1d5f752dbd868a7ea04f1a78b9033e65d9502159",
+          "receipt": ".loop/evaluations/F-077-a1-1d5f752dbd86.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-077 a1: PASS at 1d5f752dbd868a7ea04f1a78b9033e65d9502159. Conversations column search field calls topic.searchTopics on Enter, shows matches with channel rows dropped, error/Retry/empty/loading states, and returns to the normal list when cleared or reset on close/switch; verified on the built app in a headless desk\n\n# F-077 evaluation notes — candidate 1d5f752dbd868a7ea04f1a78b9033e65d9502159\n\n## Verdict: pass\n\n## How the real product was exercised\n\n- Fresh detached worktree `.loop/worktrees/eval-F-077-1` at the exact candidate SHA (clean), diff\n  from base b3aa4be3 = 10 files, all under `apps/desktop-mygo` (`internal/history/{history.go,search.go}`,\n  `internal/session/sessiontest/{search.go,sessiontest.go,topics.go,trpc.go}`,\n  `internal/shell/{chat.go,shell.go,topics.go,topic_search_test.go}`). No deletions, no `t.Skip` in\n  changed tests, all changed files <= 1200 lines (largest sessiontest.go 1101, chat.go 1147).\n- Built the candidate app unmodified: `GOPROXY=off go build -o /tmp/f077-eval/lobehub-desktop\n  ./cmd/lobehub-desktop`; built `mygo-automation` from the same MyGo version.\n- Ran it in a private headless niri desk `f077` (1920x1080), isolated HOME/XDG dirs under\n  `/tmp/f077-eval`, a private gnome-keyring Secret Service on the desk bus, `MYGO_AUTOMATION` socket,\n  `LOBEHUB_DESKTOP_AUTH_URL_FILE`; driven with `mygo-automation` snapshot/press/fill/key/wait/screenshot.\n- Server: evaluator-owned stand-in built from the candidate's own `sessiontest` package (copied to\n  /tmp as package main) on 127.0.0.1:18077: workspace \"Acme\", agents \"Researcher\" (agt-1) and\n  \"Writer\" (agt-2); agt-1 topics: t-1 \"First chat\", t-2 \"Second chat\", t-3 \"Weekly chat sync\"\n  (trigger cron), t-4 \"Channel dispatch chat\" (trigger channel), t-5..t-57 \"Notes 05\"..\"Notes 57\"\n  (57 total so getTopics pageSize 50 shows \"Show more\"); agt-2: t-w1 \"Writer chat\"; messages seeded.\n- Signed in through the real Settings -> Sign in OIDC handoff/token flow (tokens in private keyring,\n  never in files); config.json in `$XDG_CONFIG_HOME/LobeHub` pointed at the stand-in.\n- Evidence files: `/tmp/f077-eval/snap-*.txt`, `/tmp/f077-eval/act-*.txt`, `/tmp/f077-eval/server.log`,\n  `/tmp/f077-eval/shot-search-results.png`.\n\n## Observed product checks (all passed)\n\n1. **Search field above the rows in the ready state.** Opening Researcher's chat: column shows\n   heading \"Conversations\", then `[textField] \"Search topics\" placeholder=\"Search topics...\"\n   key=chat-topics-search search` (accessible label, placeholder, search role) above the rows;\n   rows are the topic.getTopics list (\"First chat\", \"Second chat\", ... \"Notes 05\"..; 50 loaded,\n   \"Show more\" key=chat-topics-more present/offscreen). (snap-04, full snapshot)\n2. **Typing does not search yet.** `fill` of \"chat\" changed only the field (value=\"chat\") and showed\n   the Clear button; no topic.searchTopics request reached the server (state: only topic.getTopics\n   {agentId:\"agt-1\", current:0, pageSize:50}). (act-04, server state)\n3. **Enter searches through the server's topic search.** `key Enter` sent\n   `GET /trpc/lambda/topic.searchTopics?input={\"json\":{\"agentId\":\"agt-1\",\"keywords\":\"chat\"}}` with\n   `Authorization: Bearer access-1`; server recorded last search {agt-1, \"chat\"}. Rows were replaced\n   by results: \"First chat\", \"Second chat\", \"Weekly chat sync\" rendered as normal conversation rows\n   (title, Pin/Rename/Delete, clicking selects); \"Show more\" disappeared while results showed.\n   Pressing result row \"Second chat\" selected it (heading \"Second chat\", message.getMessages loaded\n   \"Second question\"/\"Second answer\"). (act-05, snap-05, act-13, server.log)\n4. **Channel-trigger results dropped; other triggers stay.** \"Channel dispatch chat\" (trigger\n   channel, matching \"chat\") never appeared in results, while \"Weekly chat sync\" (trigger cron) did.\n   Searching \"dispatch\" (only the channel topic matches) showed `No search results found.`\n   key=chat-topics-search-empty instead of rows. (snap-05, snap-06)\n5. **Loading line while in flight.** Holding topic.searchTopics on the server: column showed\n   \"Loading conversations…\" key=chat-topics-loading with the field still holding \"chat\"; after\n   release the 3 rows appeared. (snap-15, snap-16)\n6. **Failure + Retry.** With the stand-in answering HTTP 500 topic.searchTopics: error line\n   `Could not search conversations: trpc error INTERNAL_SERVER_ERROR (HTTP 500) topic.searchTopics:\n   search blew up` key=chat-topics-search-error and button \"Retry\" key=chat-topics-search-retry; field\n   text stayed \"chat\". Retry repeated the same keyword (server log: another {agt-1,\"chat\"}); after\n   clearing the failure Retry showed the 3 result rows with the field still \"chat\". (snap-07/08, act-08/09)\n7. **Empty trimmed text + Enter leaves search mode.** After a search, filling \"   \" and Enter\n   emptied the field and returned the normal 50-row list + Show more. (snap-11)\n8. **Different keyword replaces rows.** \"chat\" (3 rows) -> \"Weekly\" (only \"Weekly chat sync\");\n   server saw {keywords:\"Weekly\"}. (snap-09)\n9. **Clear control returns the normal list.** Pressing Clear emptied the field and restored the\n   topic.getTopics list: 50 rows including \"Channel dispatch chat\" and \"Notes 05\".. plus \"Show more\".\n   (snap-10, act-11)\n10. **Search result rows keep the list's rendering.** With a composer draft in \"First chat\",\n    result row showed `[Draft]` + title + Pin/Rename/Delete. Rename from the result row (editor\n    \"Conversation title\", Enter) sent topic.updateTopic {id:\"t-1\", value:{title:\"First chat\n    renamed\"}} and the row/heading updated; Pin sent topic.updateTopic {id:\"t-1\",\n    value:{favorite:true}} and the row showed \"Unpin\"; Delete showed Confirm/Cancel and Cancel\n    restored the row. Clearing the search then listed \"First chat renamed\" pinned first, with\n    `[Draft]` and Unpin. (snap-19..22)\n11. **Reset on chat close / agent switch / sign out.** Back to agents then reopening Researcher\n    showed an empty field and the normal 50-row list (search \"chat\" results dropped); switching to\n    Writer showed an empty field with Writer's list; after Sign out + Sign in, reopening Researcher\n    again showed empty field and normal list. (snap-13, snap-14, snap-24)\n12. **401 refresh + retry on search.** Requiring Bearer access-2 for topic.searchTopics: search\n    first went out with Bearer access-1 (401), the token endpoint received a refresh_token grant,\n    and the retry went out with Bearer access-2 and showed \"First chat\". (act-14, server state)\n13. **Zero search unchanged.** Without a search the column is the existing list with its rows,\n    Pin/Rename/Delete and Show more; the only addition is the search field above the rows.\n\n## Limitations\n\n- Exercised against an evaluator-owned stand-in built from the candidate's own unchanged\n  `sessiontest` protocol (OIDC handoff/token, REST workspace/agents, tRPC topics/search/messages),\n  not the live chat.veryshiny.net account; the real binary, real OIDC flow, keyring, HTTP client\n  and native UI were exercised.\n- Acceptance commands (go build/vet/test/gofmt, two greps) left to `agent-loop verdict`; not rerun here.\n- macOS/Windows not exercised (Linux-only verification per spec).\n\n## Teardown\n\n- App PID, fakeserver PID and private keyring daemon killed by exact PID; `niri-computer-use desk\n  stop f077` -> `desk list` `[]`; no /tmp/f077-eval app/server processes left; host gnome-keyring\n  (pid 1611) and the user's Electron LobeHub (pid 1777533) untouched and alive.\n Landed as 1d5f752dbd868a7ea04f1a78b9033e65d9502159.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "9cf9cbef65ab4b8311de3aaf1ae6b5acfe8524e0e694e78a187ae1396a5f29eb",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-078",
+      "title": "Chat: clear the current conversation's messages with confirmation",
+      "description": "LobeHub Clear action (src/features/ChatInput/ActionBar/Clear): Eraser action titled 'Clear current conversation messages'; click opens confirmModal with that title, body 'You are about to clear the current conversation messages. Once cleared, they cannot be retrieved. Please confirm your action.', okText OK (danger) / cancelText Cancel; on OK clearMessage(): message.removeMessagesByAssistant {agentId, topicId?}, if a topic is open topic.removeTopic {topicId}, refresh topic.getTopics, replace messages with [], switch back to the default (new) chat and clear the upload list. App: Clear button in the composer action row (key chat-clear, eraser icon, name 'Clear current conversation messages'), confirm dialog with the LobeHub strings (keys chat-clear-confirm / chat-clear-cancel), tRPC message.removeMessagesByAssistant {agentId, topicId} (+ topic.removeTopic when a saved topic is open), reload topic.getTopics, empty the message view and return to a new chat, drop that conversation's draft, error line chat-clear-error keeps the view unchanged; sessiontest stub extended.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-078.json",
+      "branch": "feature/F-078-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T02:56:34.396Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
