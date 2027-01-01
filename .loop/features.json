@@ -6667,6 +6667,21 @@
       ],
       "contractHash": "813066ce179e31e8514bd7b18a8c7de1b538a3e7ecebf8dc0abb4ab57c5927b1",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-100",
+      "title": "Tab strip: agent avatar, context menu, pinned tabs and reopen closed",
+      "description": "UI parity audit A-001 #7 (tab-bar content and interaction gaps), slice 2",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-100.json",
+      "branch": "feature/F-100-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T17:55:02.999Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

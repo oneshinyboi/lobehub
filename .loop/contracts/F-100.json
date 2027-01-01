@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "F-100",
+  "title": "Tab strip: agent avatar, context menu, pinned tabs and reopen closed",
+  "goal": "After this ships, a chat tab leads with the agent's avatar and a right-click menu lets you pin or unpin it, close it, close the other tabs or the tabs to one side, and reopen the last closed tab — and pinned tabs join a fixed run at the head of the strip that bulk closes never touch — while everything the strip does today stays as it is.",
+  "goalRef": "UI parity audit A-001 #7 (tab-bar content and interaction gaps) — LobeHub src/features/Electron/titlebar/TabBar/{TabItem.tsx,TabMetaIcon.tsx,tabContextMenu.ts,tabLayout.ts,styles.ts}, src/store/electron/actions/tabPages.ts, packages/locales/src/default/electron.ts (tab.*)",
+  "description": "UI parity audit A-001 #7, slice 2 (slice 1 was F-097: lone-tab rule, middle-click close, hotkeys, 40 DIP squeeze + overflow). LobeHub source: TabItem.tsx renders a 16 px leading TabMetaIcon (the agent avatar for an agent page) and a ContextMenuTrigger built from tabContextMenu.ts (buildTabContextMenuItems: Pin/Unpin, Close tab, Close other tabs, Close tabs to the left/right, Reopen closed tab, with enable rules; a lone tab has no close group); tabLayout.ts lays a pinned run of 32 DIP pills and a pinned divider ahead of the flow tabs, and allocates flow widths from stripWidth minus the pinned run and the new-tab button; tabPages.ts owns pinTab/unpinTab (order), closeOtherTabs/closeLeftTabs/closeRightTabs (#closeExcept keeps pinned tabs), reopenClosedTab (closedTabBuckets, 20-group limit) and closed tabs are recorded by #rememberClosed. The File > Reopen Closed Tab accelerator is CmdOrCtrl+Shift+T (apps/desktop/src/main/menus/impls/linux.ts). Remote parts: tab icons for non-agent routes, drag reorder, hover preview, split view, running/unread dots and the window-level tab model are follow-ups.",
+  "base": "b9f0ead0ae7a91a89540a04df9d43636139f9863",
+  "branch": "feature/F-100-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "Every chat tab leads with the open agent's circular avatar (16 DIP: the avatar fill and initial the chat header and Agents cards already draw) before its title, as LobeHub's TabItem shows its TabMetaIcon. The tab tiers follow LobeHub's resolveTabTier: at the icon tier (a tab narrower than 58 DIP) the avatar is centred and the title and close control give way; at the narrow tier (58-96 DIP) the title shows without a close control; from 96 DIP (compact/full) the title and the close control both show (the close control stays gated on the lone-tab rule).",
+    "Right-clicking a tab opens LobeHub's tab context menu (tabContextMenu.ts) with LobeHub's electron tab.* labels: Pin tab (Unpin tab while pinned), then while the strip has more than one tab Close tab, Close other tabs, Close tabs to the left, Close tabs to the right, and Reopen closed tab. Entries enable or disable by what they would reach, as buildTabContextMenuItems computes: Close other tabs is disabled when no unpinned tab other than the target would close (total - pinned - (pinned ? 0 : 1) <= 0), Close tabs to the left when no unpinned tab stands to the left (index - pinnedCount <= 0), Close tabs to the right when no unpinned tab stands to the right (total - max(index+1, pinnedCount) <= 0), Reopen closed tab while the open agent has no closed tab. A lone tab's menu is Pin/Unpin tab and Reopen closed tab only — no close group.",
+    "Pin tab moves the tab to the end of the pinned run at the head of the strip; Unpin tab moves it to the first slot after the pinned run. The strip order is the tab order: hotkeys (Ctrl+1-9, Ctrl+Tab/Ctrl+Shift+Tab), the overflow list, the close-neighbour fallback and the context menu's own indexing all follow it. Pinned state lives with the agent's tab state, as the tabs themselves do.",
+    "A pinned tab is a fixed 32 DIP pill (LobeHub's PINNED_TAB_WIDTH: 16 avatar + 8 inset each side) showing only the avatar — no title, no close control — and a separator marks the end of the pinned run while any tab is pinned (LobeHub's pinnedDivider: 1 DIP wide, 18 DIP high, the border colour, standing 6 DIP clear of the pinned run and the flow tabs). Pinned tabs never shrink and never hide behind the overflow control: the flow tabs are laid out with the existing allocateChatTabWidths arithmetic over usableWidth = stripWidth - pinnedWidth - NEW_TAB_BUTTON_WIDTH, where pinnedWidth is pinnedCount*(32+2) + 13 while pinned tabs exist and 0 otherwise; the active flow tab is held at 150 DIP, and while the active tab is pinned none is held (LobeHub's flowIds.indexOf(activeId) = -1); the overflow count and the overflow list cover the unpinned tabs only.",
+    "Bulk closes (Close other tabs, Close tabs to the left, Close tabs to the right) close unpinned tabs only — pinned tabs always survive a bulk close — and when the active tab was among the closed the target tab becomes active, otherwise the active tab stays as it is. Close tab, the tab's close control and middle-click behave as today, including the close-neighbour fallback over the strip order.",
+    "Reopen closed tab: every close records the tabs it closed (id, title, pinned, which of them was active, its place in the strip) as one group on the open agent's closed stack — newest last, up to 20 groups kept, the oldest dropped — whether the close came from the close control, middle-click, Close tab or a bulk close; closes caused by deleting or clearing a topic are not recorded. Reopen closed tab restores the newest group at its old places with the pinned state kept, reuses a tab that is already open again instead of duplicating it, and makes the closed group's active tab (or the last restored when none was active) the active tab and the shown chat; a reopened New chat tab comes back as the New chat tab with fresh state. Ctrl+Shift+T (ui.Cmd+Shift+T: Cmd+Shift+T on macOS, LobeHub's File > Reopen Closed Tab accelerator) also reopens the newest group.",
+    "ui.Tester tests cover: the leading avatar and the tier rules (icon under 58 DIP, narrow without close control, close control from 96 DIP), the context menu's entries, labels and enable rules for a lone tab, several tabs, pinned tabs and a non-empty closed stack, pin/unpin order and the pinned-run geometry (32 DIP pills, separator, flow widths from the reduced usable width, overflow counting flow tabs only), bulk closes sparing pinned tabs and choosing the new active tab, the 20-group closed-stack limit, reopen restoring order/pins and activating the right tab, and Ctrl+Shift+T; existing chat-tab tests stay green."
+  ],
+  "invariants": [
+    "Everything else behaves as today: chat tabs (open/switch/close/fallback, per-agent restore, new-chat tab, lone-tab rule, middle-click, hotkeys, 40 DIP squeeze and overflow control and its menu), composer and its menus, chat rendering/streaming, topic header and working panel, settings, Docs surface, browser tab, model picker.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "drag reorder (pointer drag, Alt+Shift+Arrow move), hover tab preview, split view, running/unread dots",
+    "moving the tab strip into the titlebar, window-level tabs across routes (Home/Agents/Library/Settings as tabs) and the new-tab destination (LobeHub's + opens a Home tab)",
+    "tab icons for non-agent routes",
+    "the Search/Tasks/Marketplace/Scheduled screens (F-096)",
+    "server, web app and Electron app changes"
+  ]
+}
