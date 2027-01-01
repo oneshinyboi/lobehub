@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-102",
+  "attempt": 1,
+  "attemptId": "F-102-a1",
+  "round": 2,
+  "sha": "1afac45b39381c5348022a33451dd8fb94c34552",
+  "base": "2edac5720dcb74b58ff3bb0d51cc198ed0c1edea",
+  "contractHash": "2d6020022236759f8aefde9e46f6a17c69fb0e9ac46e2fc3a487dd8f08295426",
+  "changedFiles": "M\tapps/desktop-mygo/internal/shell/chat_composer.go\nA\tapps/desktop-mygo/internal/shell/chat_send.go\nA\tapps/desktop-mygo/internal/shell/chat_send_test.go",
+  "createdAt": "2027-01-01T19:47:19.884Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-102-a1-r2-1afac45b3938.log"
+}
