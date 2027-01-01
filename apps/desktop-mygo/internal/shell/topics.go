@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -15,6 +16,45 @@ var (
 		s.Direction(s.Horizontal),
 		s.Gap(2),
 		s.Align(s.Center),
+	)
+	// conversationsHeading is the conversations column's heading row: the
+	// "Topics" title and, beside it while the agent has conversations, its
+	// count, as LobeHub's Topic section shows topic:sidebar.title with the
+	// topic count next to it.
+	conversationsHeading = s.Of(
+		s.Direction(s.Horizontal),
+		s.Gap(4),
+		s.Align(s.Center),
+	)
+	// conversationsCount is the count beside the "Topics" heading: small and
+	// muted, as LobeHub's section count (topic:sidebar.title with
+	// fontSize 11, type secondary) shows it.
+	conversationsCount = s.Of(
+		s.FontSize(11),
+		s.TextColor(s.Palette.TextMuted),
+	)
+	// chatStartNewTopic is the conversations column's Start new topic entry:
+	// a full-width sidebar row above the heading and search field whose
+	// MessageSquarePlus glyph and title come from LobeHub's NavItem for
+	// topic:actions.addNewTopic, with the row's hover and disabled look.
+	chatStartNewTopic = s.Of(
+		s.Direction(s.Horizontal),
+		s.Gap(8),
+		s.Align(s.Center),
+		s.Justify(s.Start),
+		s.Width(s.Fill),
+		s.Padding(6, 8),
+		s.Radius(8),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Disabled(s.Cursor(s.CursorDefault)),
+	)
+	// chatStartNewTopicLabel is the Start new topic entry's title.
+	chatStartNewTopicLabel = s.Of(
+		s.FontSize(14),
+		s.TextColor(s.Palette.Text),
+		s.Grow(1),
+		s.SingleLine(true),
 	)
 	// topicSmallButton is the compact style of the Confirm and Cancel
 	// buttons of a row's delete confirmation.
@@ -50,16 +90,30 @@ var pinIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" wi
 // action while the conversation is pinned.
 var pinOffIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89"/><path d="m2 2 20 20"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"/></svg>`))
 
+// messageSquarePlusIcon is Lucide's message-square-plus icon, the glyph of
+// the conversations column's Start new topic entry (LobeHub's NavItem icon
+// for topic:actions.addNewTopic).
+var messageSquarePlusIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M12 8v6"/><path d="M9 11h6"/></svg>`))
+
 // conversationsColumnView is the conversations column of the open chat: the
-// heading, the search field above the rows, the loading, empty and error
-// states, or the agent's topics in server order, each with its Pin, Rename
-// and Delete actions, the Show more button under the loaded rows while the
-// agent has more conversations than are loaded, and the error line of a
-// failed conversation action. While a search shows, its rows take the place
-// of the list (topicSearchResultsView).
+// Start new topic entry, the "Topics" heading with the agent's topic count
+// beside it while the count is greater than zero, the search field above the
+// rows, the loading, empty and error states, or the agent's topics in server
+// order, each with its Pin, Rename and Delete actions, the Show more button
+// under the loaded rows while the agent has more conversations than are
+// loaded, and the error line of a failed conversation action. While a search
+// shows, its rows take the place of the list (topicSearchResultsView).
 func (sh *Shell) conversationsColumnView() {
 	ui.Column().Style(conversationsColumn).Key("chat-topics").Children(func() {
-		ui.Text("Conversations").Style(conversationsTitle)
+		sh.startNewTopicEntry()
+		ui.Row().Style(conversationsHeading).Children(func() {
+			ui.Text("Topics").Key("chat-topics-title").Style(conversationsTitle)
+			ui.Show(func() bool { return sh.chatTopicsTotal != nil && sh.chatTopicsTotal.Get() > 0 }, func() {
+				ui.Text(func() string { return strconv.Itoa(sh.chatTopicsTotal.Get()) }).
+					Key("chat-topics-count").
+					Style(conversationsCount)
+			})
+		})
 		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Ready }, func() {
 			sh.topicSearchField()
 		})
@@ -80,6 +134,27 @@ func (sh *Shell) conversationsColumnView() {
 			ui.Text(func() string { return sh.chatTopicsError.Get() }).Key("chat-topics-error").Style(alertText)
 			ui.Button("Retry").Key("chat-topics-retry").OnClick(sh.retryTopics)
 		})
+	})
+}
+
+// startNewTopicEntry is the conversations column's Start new topic entry at
+// the top of the column: LobeHub's NavItem for topic:actions.addNewTopic,
+// its MessageSquarePlus glyph beside the title. It opens the open agent's
+// new chat — the same result as the chat's New chat control and the tab
+// strip's + (the New chat tab is added when absent and made active, the
+// new-chat view shows) — and is disabled while the composer is disabled (a
+// selected conversation's messages loading, or after their load failed), as
+// the other chat controls are.
+func (sh *Shell) startNewTopicEntry() {
+	btn := ui.ButtonBase().
+		Key("chat-start-new-topic").
+		Label("Start new topic").
+		Style(chatStartNewTopic).
+		Disabled(func() bool { return sh.chatComposerDisabled() }).
+		OnClick(sh.newChat)
+	btn.Children(func() {
+		ui.Icon(messageSquarePlusIcon).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
+		ui.Text("Start new topic").Style(chatStartNewTopicLabel)
 	})
 }
 

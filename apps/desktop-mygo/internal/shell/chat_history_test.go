@@ -67,8 +67,8 @@ func TestShellChatConversationsLoadingAndReady(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 
-	if !f.tt.HasExactText("Conversations") {
-		t.Errorf("Conversations heading missing; texts %q", f.tt.Texts())
+	if !f.tt.HasExactText("Topics") {
+		t.Errorf("Topics heading missing; texts %q", f.tt.Texts())
 	}
 	if !f.tt.HasExactText("Loading conversations…") {
 		t.Errorf("Loading conversations… missing while loading; texts %q", f.tt.Texts())
@@ -100,16 +100,16 @@ func TestShellChatConversationsLoadingAndReady(t *testing.T) {
 	}
 
 	// The conversations column sits left of the message list.
-	convBox, ok := f.tt.Find("Conversations")
+	convBox, ok := f.tt.Find("Topics")
 	if !ok {
-		t.Fatalf("no box for Conversations; texts %q", f.tt.Texts())
+		t.Fatalf("no box for Topics; texts %q", f.tt.Texts())
 	}
 	list, ok := f.tt.AccessByRole(ui.RoleList, "Messages")
 	if !ok {
 		t.Fatalf("Messages list missing; access %+v", f.tt.AccessAll())
 	}
 	if convBox.X >= list.Bounds.X {
-		t.Errorf("Conversations at x=%v is not left of the message list at x=%v", convBox.X, list.Bounds.X)
+		t.Errorf("Topics at x=%v is not left of the message list at x=%v", convBox.X, list.Bounds.X)
 	}
 
 	reqs := trpcRequestsFor(f.stub, "topic.getTopics")
@@ -148,8 +148,8 @@ func TestShellChatConversationsEmpty(t *testing.T) {
 	eventually(t, f.tt, "the empty conversations state", func() bool {
 		return f.tt.HasExactText("No conversations yet")
 	})
-	if !f.tt.HasExactText("Conversations") {
-		t.Errorf("Conversations heading missing; texts %q", f.tt.Texts())
+	if !f.tt.HasExactText("Topics") {
+		t.Errorf("Topics heading missing; texts %q", f.tt.Texts())
 	}
 	for _, unwanted := range []string{"Loading conversations…", "Untitled"} {
 		if f.tt.HasExactText(unwanted) {
@@ -440,7 +440,7 @@ func TestShellChatHistorySignOutClears(t *testing.T) {
 	for _, unwanted := range []string{
 		"First chat",
 		"Saved answer",
-		"Conversations",
+		"Topics",
 	} {
 		if f.tt.HasText(unwanted) {
 			t.Errorf("%q shown after Sign out; texts %q", unwanted, f.tt.Texts())

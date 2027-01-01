@@ -254,7 +254,7 @@ func TestShellChatTopicHeaderControls(t *testing.T) {
 		t.Fatalf("click Back to agents: %v", err)
 	}
 	eventually(t, f.tt, "the agents list", func() bool {
-		return !f.tt.HasExactText("Conversations") && f.tt.HasExactText("Researcher")
+		return !f.tt.HasExactText("Topics") && f.tt.HasExactText("Researcher")
 	})
 	for _, name := range []string{"More actions", "Overview", "Working panel"} {
 		if _, ok := f.tt.AccessByRole(ui.RoleButton, name); ok {
@@ -830,7 +830,7 @@ func TestShellChatWorkingPanelButtonOpensPanel(t *testing.T) {
 		t.Fatalf("click Back to agents: %v", err)
 	}
 	eventually(t, f.tt, "the agents list", func() bool {
-		return !f.tt.HasExactText("Conversations") && f.tt.HasExactText("Researcher")
+		return !f.tt.HasExactText("Topics") && f.tt.HasExactText("Researcher")
 	})
 	openSavedTopic(t, f)
 	if _, ok := f.tt.AccessByRole(ui.RoleRegion, "Overview"); ok {

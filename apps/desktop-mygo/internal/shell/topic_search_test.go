@@ -498,7 +498,7 @@ func TestShellTopicSearchResetsOnChatCloseAndAgentSwitch(t *testing.T) {
 		t.Fatalf("click Back to agents: %v", err)
 	}
 	eventually(t, f.tt, "the agents list", func() bool {
-		return !f.tt.HasExactText("Conversations") && f.tt.HasExactText("Researcher")
+		return !f.tt.HasExactText("Topics") && f.tt.HasExactText("Researcher")
 	})
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the conversations after reopening", func() bool {
@@ -548,7 +548,7 @@ func TestShellTopicSearchResetsOnChatCloseAndAgentSwitch(t *testing.T) {
 		t.Fatalf("click Back to agents with a search in flight: %v", err)
 	}
 	eventually(t, f.tt, "the agents list with a search in flight", func() bool {
-		return !f.tt.HasExactText("Conversations") && f.tt.HasExactText("Researcher")
+		return !f.tt.HasExactText("Topics") && f.tt.HasExactText("Researcher")
 	})
 	f.stub.ReleaseSearchTopics()
 	openChat(t, f, "Researcher")
