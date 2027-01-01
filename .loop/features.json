@@ -7241,6 +7241,21 @@
       ],
       "contractHash": "0d735e104caf586329a0b10e591749bf08318ac64c2ebc6d7b741597e4d73b00",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-108",
+      "title": "Sidebar: Chats row label becomes Home",
+      "description": "UI parity audit A-001 #20 copy: the sidebar Home row is labelled Home (LobeHub tab.home), not Chats",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-108.json",
+      "branch": "feature/F-108-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T21:35:18.767Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

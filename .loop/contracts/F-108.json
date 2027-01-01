@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "F-108",
+  "title": "Sidebar: Chats row label becomes Home",
+  "goal": "After this ships, the sidebar's first row reads Home — as LobeHub's does — while the Home surface and everything else in the shell stay as they are.",
+  "goalRef": "UI parity audit A-001 #20 (copy/terminology: 'Chats' vs 'Home'). LobeHub: packages/locales/src/default/common.ts 'tab.home': 'Home', src/hooks/useNavLayout.ts topNavItems (home tab, HomeIcon); native internal/shell/shell.go Sections {ID: chats, Label: 'Chats', Icon: homeIcon}.",
+  "description": "The native sidebar labels its first section 'Chats'; LobeHub labels the Home row 'Home' (tab.home with the home icon). Rename the label only; the section id, icon, surface and all behaviour stay as today.",
+  "base": "eaa7a5186f368d4b5f771b2e33a8184bc33991e3",
+  "branch": "feature/F-108-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The sidebar's first section row is labelled 'Home' (LobeHub's tab.home) instead of 'Chats', keeping the home icon, the section id and everything the row does: selecting it shows the Home surface (greeting, prompt, starters) as today.",
+    "No other label, placeholder or copy changes; the Home surface, Agents directory, Library/Docs, Settings and chat views are untouched.",
+    "ui.Tester tests that asserted the 'Chats' sidebar row are updated to 'Home'; the suite stays green with no other expectation changes."
+  ],
+  "invariants": [
+    "Everything else behaves as today: Home surface, chat (tabs, composer, messages, working panel fit, context ring, topic header, Topics heading), Agents directory (cards, skeleton, empty states), Library/Docs surface, Settings, model picker.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "LobeHub's other sidebar nav entries (Search, Tasks and goals, Projects, Generation, Marketplace, Memory) and the Agents/Settings rows",
+    "any other copy change",
+    "server, web app and Electron app changes"
+  ]
+}
