@@ -40,6 +40,29 @@ const (
 	// DIP button and its 2 DIP inset, beside the title's own).
 	chatTabPadding   = 8
 	chatTabCloseRoom = 22
+	// chatTabAvatarSize is LobeHub's TAB_ICON_SIZE: the 16 DIP avatar that
+	// leads every tab and is the whole face of a pinned pill.
+	chatTabAvatarSize = 16
+	// chatTabPinnedWidth is LobeHub's PINNED_TAB_WIDTH: the 16 DIP avatar
+	// with an 8 DIP inset either side.
+	chatTabPinnedWidth = chatTabAvatarSize + 8*2
+	// chatTabPinnedDividerMargin is LobeHub's PINNED_DIVIDER_MARGIN: the
+	// 6 DIP the pinned divider stands clear of the pinned run and the flow
+	// tabs, either side of its 1 DIP line (PINNED_DIVIDER_WIDTH = 13).
+	chatTabPinnedDividerMargin = 6
+	chatTabPinnedDividerWidth  = chatTabPinnedDividerMargin*2 + 1
+	// chatTabAvatarInset is LobeHub's TAB_INLINE_INSET: where the avatar
+	// leads the tab while a title shares it with it.
+	chatTabAvatarInset = 8
+	// chatTabTitleGap is the room between the avatar and the title.
+	chatTabTitleGap = 6
+	// chatTabEndPadding is the tab's padding at its end while no close
+	// control shows (LobeHub's tab end padding).
+	chatTabEndPadding = 6
+	// chatTabClosedGroupLimit is LobeHub's CLOSED_TAB_GROUPS_LIMIT: how
+	// many closed tabs' groups the open agent's closed stack keeps, the
+	// oldest dropped past it.
+	chatTabClosedGroupLimit = 20
 )
 
 var (
@@ -68,19 +91,75 @@ var (
 		s.Overflow(s.Clip),
 		s.Radius(8),
 	)
-	// chatTabItem is the tab itself, the strip's RoleTab: the tab's title
-	// text in the room its close button leaves, as wide as the slot allots
-	// it, in the muted text and MyGo's selected look (the accent) while it
-	// is the active tab.
+	// chatTabItem is the tab itself, the strip's RoleTab: the agent's
+	// avatar leading the tab's title text, the title in the room its close
+	// button leaves, as wide as the slot allots it, in the muted text and
+	// MyGo's selected look (the accent) while it is the active tab. The
+	// item at LobeHub's compact and full tiers shows avatar, title and
+	// close control together.
 	chatTabItem = s.Of(
 		s.Direction(s.Horizontal),
-		s.Gap(2),
+		s.Gap(chatTabTitleGap),
 		s.Align(s.Center),
 		s.Padding(2, chatTabCloseRoom, 2, chatTabPadding),
 		s.Radius(8),
 		s.Cursor(s.CursorPointer),
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.TextColor(s.Palette.Text), s.Background(s.Palette.SurfaceHover)),
+	)
+	// chatTabNarrowItem is the tab at LobeHub's narrow tier: the avatar and
+	// the title with no room kept for a close control, the title running to
+	// the tab's end padding.
+	chatTabNarrowItem = s.Of(
+		chatTabItem,
+		s.Padding(2, chatTabEndPadding, 2, chatTabAvatarInset),
+	)
+	// chatTabIconItem is the tab at LobeHub's icon tier — a pinned pill
+	// among them: the avatar alone, centred in the box, its title and the
+	// close control given way.
+	chatTabIconItem = s.Of(
+		chatTabItem,
+		s.Justify(s.Center),
+		s.Padding(0),
+	)
+	// chatTabPinnedItem is a pinned tab's pill look: the icon-tier box on
+	// LobeHub's tabPinned surface, so the pill reads apart from a flow tab
+	// squeezed to the same width. The active tab's accent still shows.
+	chatTabPinnedItem = s.Of(
+		chatTabIconItem,
+		s.Background(s.Palette.SurfaceHover),
+	)
+	// chatTabAvatar is a tab's leading avatar: LobeHub's 16 DIP TabMetaIcon
+	// circle, the agent's first letter on the colour its chat header and
+	// Agents card avatar wear.
+	chatTabAvatar = s.Of(
+		s.Width(chatTabAvatarSize),
+		s.Height(chatTabAvatarSize),
+		s.NoShrink(true),
+		s.Radius(chatTabAvatarSize/2),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+	)
+	// chatTabAvatarInitial is the avatar's first letter, white on the
+	// agent's colour.
+	chatTabAvatarInitial = s.Of(
+		s.FontSize(9),
+		s.FontWeight(s.Semibold),
+		s.TextColor(s.Hex("#ffffff")),
+	)
+	// chatTabPinnedDivider is the line between the pinned run and the flow
+	// tabs while any tab is pinned: LobeHub's pinnedDivider, 1 DIP wide and
+	// 18 DIP high in the border colour, standing 6 DIP clear of the pinned
+	// run and the flow tabs once the strip's 2 DIP gap is counted (6 on
+	// the pinned side, 4 plus the gap on the flow side).
+	chatTabPinnedDivider = s.Of(
+		s.Width(1),
+		s.Height(18),
+		s.NoShrink(true),
+		s.AlignSelf(s.Center),
+		s.Background(s.Palette.Border),
+		s.MarginLeft(chatTabPinnedDividerMargin),
+		s.MarginRight(chatTabPinnedDividerMargin-chatTabGap),
 	)
 	// chatTabTitle is a tab's title text: one line, given the room beside
 	// the close button and cut short with an ellipsis where the tab is
@@ -166,10 +245,25 @@ var xIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" widt
 
 // chatTab is one open conversation of an agent in the tab strip: its id —
 // the conversation's topic id, or chatTabNewID for the unsaved new chat —
-// and the title the tab shows.
+// the title the tab shows and whether it is pinned, as LobeHub's TabItem
+// holds pinned on the tab itself.
 type chatTab struct {
-	id    string
-	title string
+	id     string
+	title  string
+	pinned bool
+}
+
+// chatClosedTab is one tab as it stood when a close took it — LobeHub's
+// ClosedTab: its id, the title it showed, whether it was pinned, whether it
+// was the active tab, and its place in the strip. A close records the tabs
+// it closed as one group on the open agent's closed stack so Reopen closed
+// tab can put them back where they stood.
+type chatClosedTab struct {
+	id        string
+	title     string
+	pinned    bool
+	wasActive bool
+	index     int
 }
 
 // chatNewState is the unsaved new chat's in-memory view kept while its
@@ -183,13 +277,16 @@ type chatNewState struct {
 }
 
 // agentTabState is one agent's tabs: the conversations opened in its tab
-// strip, in the order they were opened, which of them is active ("" when
-// the agent's new-chat view shows with no tab active) and the unsaved new
-// chat's view state.
+// strip, in the order they were opened with the pinned run at the head,
+// which of them is active ("" when the agent's new-chat view shows with no
+// tab active), the unsaved new chat's view state and the closed stack —
+// the groups of tabs closed this session, newest last, at most
+// chatTabClosedGroupLimit groups.
 type agentTabState struct {
 	tabs    []chatTab
 	active  string
 	newChat chatNewState
+	closed  [][]chatClosedTab
 }
 
 // initChatTabs sets up the chat tab state: the visible signals and, per
@@ -264,12 +361,16 @@ func (sh *Shell) chatTabLayout() chatTabStrip {
 }
 
 // chatTabsView is the browser-style tab strip above the chat view: one tab
-// per open conversation of the open agent, in the order they were opened —
-// the conversation's title over a close button while the agent has more
-// than one tab — the active tab shown as selected, then the + button (New
-// tab) that opens a new chat in a new tab and, when the strip cannot show
-// every tab at LobeHub's 40 DIP minimum, the overflow control that reaches
-// the tabs behind it.
+// per open conversation of the open agent — the agent's avatar leading its
+// title while the tab is wide enough — the pinned run of 32 DIP pills at
+// the head of the strip with the separator after it while any tab is
+// pinned, then the flow tabs each with a close button while the agent has
+// more than one tab and the tab is wide enough to show it (LobeHub's
+// isTabClosable and resolveTabTier), the active tab shown as selected, then
+// the + button (New tab) that opens a new chat in a new tab and, when the
+// flow tabs cannot all fit at LobeHub's 40 DIP minimum, the overflow
+// control that reaches the flow tabs behind it. Pinned tabs never shrink
+// and never hide behind the overflow control.
 //
 // The strip measures its own width (Element.Size) and lays its tabs out
 // across it; the width is known after the first frame, so the first frame
@@ -278,6 +379,12 @@ func (sh *Shell) chatTabsView() {
 	strip := ui.Row().Style(chatTabsRow).Key("chat-tabs").Role(ui.RoleTabList).Label("Chat tabs")
 	sh.chatTabsSize = strip.Size()
 	strip.Children(func() {
+		ui.For(func() []chatTabPlacement { return sh.chatTabLayout().pinned },
+			func(p chatTabPlacement) string { return p.tab.id },
+			func(p chatTabPlacement) { sh.chatTabRow(p) })
+		ui.Show(func() bool { return sh.chatTabLayout().showDivider }, func() {
+			ui.Box().Key("chat-tab-pinned-divider").Role(ui.RoleSeparator).Style(chatTabPinnedDivider)
+		})
 		ui.For(func() []chatTabPlacement { return sh.chatTabLayout().visible },
 			func(p chatTabPlacement) string { return p.tab.id },
 			func(p chatTabPlacement) { sh.chatTabRow(p) })
@@ -295,35 +402,77 @@ func (sh *Shell) chatTabsView() {
 }
 
 // chatTabRow is one tab of the strip: the strip's RoleTab named by the
-// conversation's title — its title text, with its close button at its end
-// while the agent has more than one tab (LobeHub's isTabClosable).
-// Clicking the tab switches the chat view to its conversation and makes it
-// the active tab; clicking the close button closes it, and a middle-click
-// on the tab does the same.
+// conversation's title, the agent's avatar leading the title while the tab
+// is wider than LobeHub's icon tier — the avatar alone, centred, below 58
+// DIP — with its close button at its end from the compact tier (96 DIP)
+// while the agent has more than one tab (LobeHub's isTabClosable). A pinned
+// tab is the 32 DIP pill: icon tier, so only the avatar. Clicking the tab
+// switches the chat view to its conversation and makes it the active tab;
+// clicking the close button closes it, a middle-click on the tab does the
+// same, and a right-click opens the tab context menu.
 func (sh *Shell) chatTabRow(p chatTabPlacement) {
 	t := p.tab
+	tier := resolveChatTabTier(p.width)
 	slot := ui.ZStack().Style(chatTabSlot, s.Width(p.width)).Key("chat-tab-" + t.id)
+	slot.ContextMenu(func(m *ui.Menu) { sh.chatTabContextMenu(m, t.id) })
 	slot.Children(func() {
 		tab := ui.Row().
 			Role(ui.RoleTab).
 			Label(t.title).
-			Style(chatTabItem, s.JustifySelf(s.Stretch), s.AlignSelf(s.Stretch)).
+			Style(chatTabItemStyle(p), s.JustifySelf(s.Stretch), s.AlignSelf(s.Stretch)).
 			Selected(func() bool { return sh.chatTabActive.Get() == t.id })
 		tab.OnClick(func() { sh.activateTab(t.id) })
 		tab.OnPointer(func(ev ui.PointerEvent) { sh.middleClickTab(t.id, ev) })
 		tab.Children(func() {
-			ui.Text(t.title).Style(chatTabTitle)
+			sh.chatTabAvatar()
+			if tier != chatTabTierIcon {
+				ui.Text(t.title).Style(chatTabTitle)
+			}
 		})
-		closeBtn := ui.ButtonBase().
-			Key("chat-tab-close-"+t.id).
-			Label("Close "+t.title).
-			Style(chatTabClose, s.JustifySelf(s.End), s.AlignSelf(s.Center)).
-			Hidden(func() bool { return !sh.chatTabClosable(t.id) })
-		closeBtn.OnClick(func() { sh.closeTab(t.id) })
-		closeBtn.OnPointer(func(ev ui.PointerEvent) { sh.middleClickTab(t.id, ev) })
-		closeBtn.Children(func() {
-			ui.Icon(xIcon).Style(s.Width(12), s.Height(12))
-		})
+		if tier == chatTabTierCompact || tier == chatTabTierFull {
+			closeBtn := ui.ButtonBase().
+				Key("chat-tab-close-"+t.id).
+				Label("Close "+t.title).
+				Style(chatTabClose, s.JustifySelf(s.End), s.AlignSelf(s.Center)).
+				Hidden(func() bool { return !sh.chatTabClosable(t.id) })
+			closeBtn.OnClick(func() { sh.closeTab(t.id) })
+			closeBtn.OnPointer(func(ev ui.PointerEvent) { sh.middleClickTab(t.id, ev) })
+			closeBtn.Children(func() {
+				ui.Icon(xIcon).Style(s.Width(12), s.Height(12))
+			})
+		}
+	})
+}
+
+// chatTabItemStyle is the tab's look: the pinned pill on its tabPinned
+// surface, else its tier — LobeHub's icon tier is the avatar alone
+// centred; the narrow tier gives the title the room the close control
+// would take; the compact and full tiers show the close control's room too.
+func chatTabItemStyle(p chatTabPlacement) s.Attr {
+	if p.tab.pinned {
+		return chatTabPinnedItem
+	}
+	switch resolveChatTabTier(p.width) {
+	case chatTabTierIcon:
+		return chatTabIconItem
+	case chatTabTierNarrow:
+		return chatTabNarrowItem
+	default:
+		return chatTabItem
+	}
+}
+
+// chatTabAvatar is a tab's leading avatar: the open agent's circular
+// 16 DIP avatar, the first letter on the colour its chat header and Agents
+// card avatar wear. Assistive technology skips it: the tab is named by its
+// title.
+func (sh *Shell) chatTabAvatar() {
+	title := sh.chatAgentTitle
+	fill := agentAvatarFill(sh.chatAgentInfo, agentCardTitle(sh.chatAgentInfo))
+	box := ui.Box().Style(s.Of(chatTabAvatar, s.Background(fill)))
+	box.AccessHidden(true)
+	box.Children(func() {
+		ui.Text(avatarInitial(title)).Style(chatTabAvatarInitial)
 	})
 }
 
@@ -446,7 +595,9 @@ func (sh *Shell) chatTabOverflowItems() {
 // LobeHub's desktopTabScope does: Cmd/Ctrl+1–8 jump to that tab of the open
 // agent's, Cmd/Ctrl+9 to its last tab as browsers do, Ctrl+Tab cycles to the
 // next tab and Ctrl+Shift+Tab to the previous, both wrapping around at the
-// ends. They last as long as the chat view that makes the strip.
+// ends, and Ctrl+Shift+T (Cmd+Shift+T on macOS — LobeHub's File > Reopen
+// Closed Tab accelerator) reopens the newest closed group. They last as
+// long as the chat view that makes the strip.
 func (sh *Shell) registerChatTabShortcuts() {
 	for digit, key := range []ui.Key{
 		ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9,
@@ -456,6 +607,7 @@ func (sh *Shell) registerChatTabShortcuts() {
 	}
 	ui.Shortcut(ui.Ctrl, ui.KeyTab, func() { sh.cycleChatTab(1) })
 	ui.Shortcut(ui.Ctrl|ui.Shift, ui.KeyTab, func() { sh.cycleChatTab(-1) })
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyT, sh.reopenClosedTab)
 }
 
 // selectChatTabDigit switches to the tab LobeHub's desktopTabScope selects
@@ -690,7 +842,8 @@ func (sh *Shell) restoreNewChatSnapshot(agentId string) {
 // conversation. A lone tab is not closable (LobeHub's isTabClosable), so
 // closing the agent's only tab does nothing; the agent's new-chat view with
 // no tabs is where it started, before any tab opened. A closed New chat
-// tab's kept state goes with it.
+// tab's kept state goes with it. The close is recorded as a closed group on
+// the agent's closed stack so Reopen closed tab can bring it back.
 func (sh *Shell) closeTab(id string) {
 	if sh.chatOpen == nil || !sh.chatOpen.Peek() || sh.chatAgentId == "" || sh.chatTabs == nil {
 		return
@@ -700,6 +853,7 @@ func (sh *Shell) closeTab(id string) {
 	if at < 0 || len(st.tabs) <= 1 {
 		return
 	}
+	st.rememberClosed([]int{at})
 	wasActive := st.active == id
 	if id == chatTabNewID {
 		st.newChat = chatNewState{}
@@ -783,7 +937,7 @@ func (sh *Shell) claimChatTab(id, userText string) {
 	st := sh.tabState(sh.chatAgentId)
 	title := history.TopicTitle(history.TitleFromText(userText))
 	if at := tabIndex(st, chatTabNewID); at >= 0 && st.active == chatTabNewID {
-		st.tabs[at] = chatTab{id: id, title: title}
+		st.tabs[at] = chatTab{id: id, title: title, pinned: st.tabs[at].pinned}
 		st.newChat = chatNewState{}
 		st.active = id
 		// The New chat tab took the created conversation's id: the history's

@@ -519,7 +519,7 @@ func TestShellChatTabsPerAgent(t *testing.T) {
 		t.Errorf("agents with tabs after Sign out = %d, want 0", len(f.sh.chatTabsByAgent))
 	}
 	if got := f.sh.chatTabs.Peek(); len(got) != 0 {
-		t.Errorf("tabs after Sign out = %q, want none", got)
+		t.Errorf("tabs after Sign out = %+v, want none", got)
 	}
 	if err := f.tt.Click("Agents"); err != nil {
 		t.Fatalf("click Agents after Sign out: %v", err)

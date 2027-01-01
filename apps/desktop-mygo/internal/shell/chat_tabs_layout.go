@@ -5,6 +5,52 @@ import (
 	"slices"
 )
 
+// chatTabTier is how much of a tab its width leaves room for, as LobeHub's
+// resolveTabTier resolves it: below chatTabNarrowTierMin only the avatar
+// fits and stands centred; from there the title shows beside it; from
+// chatTabCompactTierMin the close control joins the title; from
+// chatTabFullTierMin the tab is at its full width.
+type chatTabTier int
+
+const (
+	// chatTabTierIcon is a tab narrower than 58 DIP: the avatar alone,
+	// centred, its title and close control given way.
+	chatTabTierIcon chatTabTier = iota
+	// chatTabTierNarrow is a tab 58 to 96 DIP wide: the avatar and the
+	// title, with no close control.
+	chatTabTierNarrow
+	// chatTabTierCompact is a tab 96 to 130 DIP wide: the avatar, the
+	// title and the close control.
+	chatTabTierCompact
+	// chatTabTierFull is a tab 130 DIP wide or wider: the avatar, the
+	// title and the close control.
+	chatTabTierFull
+)
+
+// LobeHub's resolveTabTier thresholds, in DIPs: the narrow tier begins at
+// 58, the compact tier at 96 and the full tier at 130.
+const (
+	chatTabNarrowTierMin  = 58
+	chatTabCompactTierMin = 96
+	chatTabFullTierMin    = 130
+)
+
+// resolveChatTabTier returns the tier of a tab width DIPs wide, as
+// LobeHub's resolveTabTier does: full from 130 DIPs, compact from 96,
+// narrow from 58 and icon below that.
+func resolveChatTabTier(width float32) chatTabTier {
+	switch {
+	case width >= chatTabFullTierMin:
+		return chatTabTierFull
+	case width >= chatTabCompactTierMin:
+		return chatTabTierCompact
+	case width >= chatTabNarrowTierMin:
+		return chatTabTierNarrow
+	default:
+		return chatTabTierIcon
+	}
+}
+
 // chatTabPlacement is one tab the strip shows, with the width LobeHub's
 // tab layout gives it across the strip's measured width.
 type chatTabPlacement struct {
@@ -13,11 +59,16 @@ type chatTabPlacement struct {
 }
 
 // chatTabStrip is the strip's allocation for the open agent's tabs: the
-// tabs that show, each with its width, in strip order, and the tabs hidden
-// behind the overflow control, also in strip order.
+// pinned run at the head — each tab a fixed chatTabPinnedWidth pill — the
+// separator that marks its end while any tab is pinned, the flow
+// (unpinned) tabs that show, each with its width, in strip order, and the
+// flow tabs hidden behind the overflow control, also in strip order.
+// Pinned tabs never shrink and are never hidden.
 type chatTabStrip struct {
-	visible []chatTabPlacement
-	hidden  []chatTab
+	pinned      []chatTabPlacement
+	showDivider bool
+	visible     []chatTabPlacement
+	hidden      []chatTab
 }
 
 // chatTabAttempt is one try at laying a number of tabs out within a budget:
@@ -106,7 +157,9 @@ func attemptChatTabs(visibleCount int, budget float32, count, activeIndex int) c
 // from 200 DIPs toward 40) they all show, else the overflow control's 34
 // DIPs come off the strip and the tabs are tried a few fewer at a time
 // until the ones that show fit, the rest reported hidden — never fewer than
-// one tab shown, the active one.
+// one tab shown, the active one. activeIndex below 0 holds no tab at the
+// active floor, as when the active tab is pinned and so not among the tabs
+// being laid out.
 func allocateChatTabWidths(activeIndex, count int, usableWidth float32) ([]int, []float32, int) {
 	if count <= 0 {
 		return nil, nil, 0
@@ -128,30 +181,48 @@ func allocateChatTabWidths(activeIndex, count int, usableWidth float32) ([]int, 
 }
 
 // layoutChatTabs lays tabs out across the strip width stripWidth, the
-// width the strip measured, as LobeHub's layoutStrip does: every tab
-// visible with its width while they fit, else the tabs that fit with the
-// rest behind the overflow control.
+// width the strip measured, as LobeHub's layoutStrip does: the pinned tabs
+// form a fixed run of chatTabPinnedWidth pills at the head of the strip
+// that never shrinks and never goes behind the overflow control, with
+// chatTabPinnedDividerWidth more DIPs for the separator after them while
+// any tab is pinned; the flow tabs are laid out over what the strip leaves
+// — stripWidth minus the pinned run and the New tab button — with the
+// active tab held at 150 DIPs only while it is one of the flow tabs, and
+// the tabs that do not fit behind the overflow control.
 func layoutChatTabs(tabs []chatTab, activeID string, stripWidth float32) chatTabStrip {
 	if len(tabs) == 0 || stripWidth <= 0 {
 		return chatTabStrip{}
 	}
-	activeIndex := -1
+	var pinned []chatTabPlacement
+	var flow []chatTab
 	for i := range tabs {
-		if tabs[i].id == activeID {
+		if tabs[i].pinned {
+			pinned = append(pinned, chatTabPlacement{tab: tabs[i], width: chatTabPinnedWidth})
+			continue
+		}
+		flow = append(flow, tabs[i])
+	}
+	pinnedWidth := float32(0)
+	if len(pinned) > 0 {
+		pinnedWidth = float32(len(pinned)*(chatTabPinnedWidth+chatTabGap)) + chatTabPinnedDividerWidth
+	}
+	activeIndex := -1
+	for i := range flow {
+		if flow[i].id == activeID {
 			activeIndex = i
 			break
 		}
 	}
-	indices, widths, _ := allocateChatTabWidths(activeIndex, len(tabs), stripWidth-chatTabNewButtonWidth)
+	indices, widths, _ := allocateChatTabWidths(activeIndex, len(flow), stripWidth-pinnedWidth-chatTabNewButtonWidth)
 	visible := make([]chatTabPlacement, 0, len(indices))
 	for i, at := range indices {
-		visible = append(visible, chatTabPlacement{tab: tabs[at], width: widths[i]})
+		visible = append(visible, chatTabPlacement{tab: flow[at], width: widths[i]})
 	}
 	var hidden []chatTab
-	for i := range tabs {
+	for i := range flow {
 		if !slices.Contains(indices, i) {
-			hidden = append(hidden, tabs[i])
+			hidden = append(hidden, flow[i])
 		}
 	}
-	return chatTabStrip{visible: visible, hidden: hidden}
+	return chatTabStrip{pinned: pinned, showDivider: len(pinned) > 0, visible: visible, hidden: hidden}
 }
