@@ -22,8 +22,9 @@ Resolve titles with `listDocuments` (`titleContains`) and read with `readDocumen
 - the in-flight contract `.loop/contracts/F-0xx.json` (+ `.md`)
 - newest `.loop/audits/A-0NN.md`
 - `.loop/design/ui-parity-workflow.md` — goal above contract (decision 034): the reference (LobeHub), map-first (`.loop/maps/F-0xx.md`), copies side by side, known parity gaps
-- `.loop/decisions/034-goal-above-contract.md`
+- `.loop/decisions/034-goal-above-contract.md`, `.loop/decisions/035-direct-edits.md`
 - `.loop/maps/` — reference maps the workers write (F-0xx.md)
+- `.loop/direct-edits.md` — log of direct edits (non-behavioural only, decision 035)
 - `.loop/decisions/`, `.loop/design/`
 
 ## 3. Commands

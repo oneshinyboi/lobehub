@@ -266,6 +266,22 @@ validation, persistence, loading/error paths), read LobeHub's source (src/featur
 apps/desktop/src/…, node_modules/@lobehub/ui) and judge the native behaviour against the code as
 well. For every gap say whether you compared screens or read source.
 
+## Direct edits (no loop) — decision 035
+
+The planner may commit directly, without a contract, implementer or evaluator, only the
+non-behavioural class:
+- documentation of the current state: `apps/desktop-mygo/README.md` and other docs describing what
+  the code already does; `.loop/**` records;
+- comments;
+- generated output — run the generator the change's input requires;
+- formatting-only / lockfile churn from a landed change, tests green.
+
+Never direct, however small: anything a user can see or the app does — the native UI and its copy,
+behaviour, shipped config, dependencies, behaviour tests. Size is never the boundary; several
+quick edits that together change behaviour are one feature.
+Record every direct edit (sha + one line) in `.loop/direct-edits.md` the same turn, and name it in
+the reply. A doc never substitutes for a fix.
+
 ## Product audits (agent-loop-kit 94b3a75)
 
 For a product pass (UI parity sweep, flow check after several landings) use the kit's audit flow, not a
