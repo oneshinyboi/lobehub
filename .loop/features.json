@@ -4991,13 +4991,65 @@
       "id": "F-076",
       "title": "Chat composer: keep a draft per conversation, [Draft] hint on conversation rows",
       "description": "LobeHub keeps the composer's unsent text per conversation (src/features/ChatInput/draftStorage.ts, hooks/useChatInputDraft.ts: drafts keyed by the conversation, debounced save, swapped when the conversation changes, removed when emptied or sent, MAX_DRAFTS 50; the topic list shows a red [Draft] prefix from useHasDraft in AgentSidebar/Topic/List/Item). Native app: one draft per conversation (the agent's new chat and each saved topic), saved on switch, restored on return, cleared on send or empty text, drafts.json in the user-data directory next to config.json, red [Draft] hint before the title of conversation rows holding a draft.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-076.json",
       "branch": "feature/F-076-a1",
       "origin": {
         "stampedAt": "2027-01-01T02:09:31.297Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-076-a1",
+          "number": 1,
+          "base": "f1e681f4417c17497eaa4b7edeb294da21f43cac",
+          "branch": "feature/F-076-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-076-a1",
+          "contractHash": "ed2a77f96a621bace4affeb54815409c4193657ceb59be7d65b7fffabea42204",
+          "state": "landed",
+          "createdAt": "2027-01-01T02:09:57.405Z",
+          "implementTaskId": "task_cT1jybv4Q8ZD",
+          "implementTaskIdentifier": "T-291",
+          "head": "ae23b46f45ed7da100f3b1b6cbc2e747c9ccab05",
+          "candidate": ".loop/candidates/F-076-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_pv6Vm68PkPLK",
+              "taskIdentifier": "T-293",
+              "sha": "ae23b46f45ed7da100f3b1b6cbc2e747c9ccab05",
+              "at": "2027-01-01T02:20:54.188Z"
+            }
+          ],
+          "evaluatorTaskId": "task_pv6Vm68PkPLK",
+          "evaluatorTaskIdentifier": "T-293",
+          "verificationRound": 1,
+          "mergeSha": "ae23b46f45ed7da100f3b1b6cbc2e747c9ccab05",
+          "receipt": ".loop/evaluations/F-076-a1-ae23b46f45ed.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-076 a1: PASS at ae23b46f45ed7da100f3b1b6cbc2e747c9ccab05. Per-conversation composer drafts with red [Draft] hints, drafts.json persistence (0600, 50 cap) — all goal behaviours exercised on the real app in a headless desk; every check observed.\n\n# F-076 evaluation notes — candidate ae23b46f45ed7da100f3b1b6cbc2e747c9ccab05\n\n## Verdict: pass\n\n## How the real product was exercised\n\n- Candidate worktree `.loop/worktrees/F-076-a1` is clean at HEAD `ae23b46f45ed7da100f3b1b6cbc2e747c9ccab05`\n  (branch feature/F-076-a1); diff from Base `f1e681f4417c17497eaa4b7edeb294da21f43cac` is 8 files, all\n  under `apps/desktop-mygo` (`internal/auth/auth.go`, `internal/shell/{chat,chat_composer,shell,topics}.go`\n  modified; `internal/shell/{drafts.go,drafts_test.go}` added; `internal/shell/session_test.go` adapted).\n- Built the candidate app unmodified: `GOPROXY=off go build -o /tmp/f076-eval/lobehub-desktop ./cmd/lobehub-desktop`\n  and the automation CLI from the same MyGo version; ran it in a private headless niri desk `f076eval`\n  (1600x1000, own Wayland/bus/AT-SPI), isolated HOME/XDG dirs under `/tmp/f076-eval`, a private\n  gnome-keyring Secret Service on the desk bus, `MYGO_AUTOMATION=/tmp/f076-eval/mygo.sock`,\n  `LOBEHUB_DESKTOP_AUTH_URL_FILE` set; driven with `mygo-automation` snapshot/press/fill/type/screenshot.\n- Server: an evaluator-owned stand-in reusing the candidate's unchanged `internal/session/sessiontest`\n  package (copied to /tmp as package main), on 127.0.0.1:18076. Seeded workspace `Acme`; agents\n  `Researcher` (agt-1, openai/gpt-4o) and `Writer` (agt-2, openai/gpt-4o); topics for Researcher\n  `t-1` \"First chat\", `t-2` \"Second chat\"; for Writer `t-3` \"Third chat\"; messages for each;\n  chat stream \"Streamed reply answer.\".\n- Signed in through the real Settings -> Sign in OIDC handoff/token flow (tokens in private keyring),\n  signed in automatically after each restart. `config.json` in `$XDG_CONFIG_HOME/LobeHub` carried\n  `{\"serverUrl\":\"http://127.0.0.1:18076\"}` so `drafts.json` was expected beside it.\n\n## Observed product checks (all passed)\n\n1. **Zero drafts renders as today.** Fresh signed-in Researcher new chat: conversations \"First chat\" /\n   \"Second chat\" with no `[Draft]` text anywhere; no `drafts.json` file exists yet. (snap-05, snap-06)\n\n2. **Typing stores a draft and shows the red [Draft] hint.** Typed in First chat composer -> the row\n   became `[Draft] First chat` in the Conversations column; screenshot shot-01 shows the hint in red\n   (`[Draft]` red, title black). `drafts.json` appeared in `$XDG_CONFIG_HOME/LobeHub` (same dir as\n   config.json), mode 0600 (`-rw-------`), JSON `{\"agent:agt-1:topic:t-1\":{\"text\":\"hello first\",...}}`.\n   (snap-07..09)\n\n3. **Switching conversations saves the one being left and restores the target's.**\n   - Selected \"Second chat\": composer went empty, Send disabled; \"First chat\" kept `[Draft]`;\n     \"Second chat\" had no hint. (snap-10)\n   - Typed \"draft for second\" in Second chat -> its row got its own `[Draft]`.\n   - Selected \"First chat\" again: composer showed \"hello first\" again, Send enabled. (snap-11, snap-12)\n   - Pressed \"New chat\": composer showed the earlier new-chat draft \"draft for new chat\";\n     both saved rows kept `[Draft]`. (snap-13)\n   - Back to agents -> reopened Researcher: new-chat draft restored, t-2 still `[Draft]`. (snap-17)\n\n4. **Per-agent separation.** Writer (agt-2) new chat composer was empty (not Researcher's\n   \"draft for new chat\"); its \"Third chat\" had no hint; typing \"writer new chat\" and \"writer draft\"\n   stored keys `agent:agt-2:new` / `agent:agt-2:topic:t-3` and showed `[Draft]` on Third chat only.\n   Returning to Researcher showed its own drafts, and after restart both agents' drafts were distinct.\n   (snap-15, snap-16, snap-19, snap-20)\n\n5. **Sending clears only that conversation's draft.** In First chat (draft \"hello first\") pressed Send:\n   message posted and reply streamed; composer emptied; \"First chat\" lost its `[Draft]` hint; draft\n   `agent:agt-1:topic:t-1` disappeared from `drafts.json`; the Second chat and new-chat drafts stayed.\n   Sending from the new chat created topic `t-new-1` with no `[Draft]` and removed `agent:agt-1:new`\n   while agt-2 drafts and `topic:t-2` stayed. (snap-14, snap-21)\n\n6. **Deleting the composer's text to empty removes the draft.** In Second chat (draft \"draft for second\")\n   `fill \"\"` -> `[Draft]` hint disappeared, `agent:agt-1:topic:t-2` left `drafts.json`, Send disabled.\n   Typing again re-created the hint and entry. (observed between snap-12 and snap-14, and again at step 9)\n\n7. **Row interactions keep today's states; clicking a row selects it.** Clicking a row that holds a\n   draft selected its conversation (heading/list loaded). Pressing Delete on \"Second chat\" showed\n   Confirm/Cancel with the `[Draft]` hint hidden; Cancel brought the hint back. Pressing Rename showed\n   only the `Conversation title` field \"Second chat\" (no hint); Escape restored the title row with\n   `[Draft]`. (snap and diff outputs at 21:27)\n\n8. **Editing a message fills the composer; the filled text becomes the conversation's draft.**\n   After sending the new-chat draft (topic t-new-1), pressing Edit on the sent user message put\n   \"draft for new chat\" into the composer, the t-new-1 row immediately gained `[Draft]`, and\n   `drafts.json` gained `agent:agt-1:topic:t-new-1`. (snap-22)\n\n9. **Drafts survive an app restart.** Killed the app by exact PID, relaunched on the same profile\n   (same keyring/config): signed in from stored tokens; Researcher's new chat restored\n   \"draft for new chat\"; \"Second chat\" row showed `[Draft]` and opening it restored \"keep me\";\n   Writer's new chat restored \"writer new chat\" and Third chat restored \"writer draft\" with its\n   `[Draft]` hint. `drafts.json` kept all four entries, mode 0600. (snap-18..20)\n\n10. **Keyboard typing (not just fill).** Focusing the Message field and sending real key events with\n    `type \"typed via keys\"` in Second chat saved `agent:agt-1:topic:t-2` and showed `[Draft]`\n    (OnChange fires on normal typing too). shot-02 shows `[Draft] First chat`, `[Draft] Second chat`\n    red in the list with \"typed via keys\" in the composer.\n\n11. **50-draft cap.** Seeded `drafts.json` with 60 entries (updatedAt ascending), started the app:\n    the file was rewritten (mode 0600) with exactly 50 entries, cap-00..cap-09 (oldest) dropped,\n    cap-10..cap-59 kept. Adding a new draft in the app then evicted the current oldest (cap-10)\n    and wrote 50 entries including it. (verified 21:28)\n\n12. **Write failure keeps in-memory draft and does not crash.** With the profile dir chmod 555,\n    typing \"no write draft\" in First chat still showed the `[Draft]` hint and the composer text,\n    `drafts.json` stayed unchanged (50 cap entries, no t-1), the app stayed alive (same PID).\n    After restoring chmod 755 and editing the text again, the in-memory set was written out\n    (t-1 present, 50 entries, mode 0600). (verified 21:29)\n\n## Scope / invariants\n\n- `git diff --name-status f1e681f441..ae23b46f45`: 8 files, all under `apps/desktop-mygo`; no\n  deletions; no `t.Skip`/skip in changed tests; `session_test.go` change is a fixture split\n  (`newSessionFixtureIn` on a shared dir) adding the restart case, not a weakened assertion.\n- Line counts of changed files all <= 1200 (largest chat.go 1139, drafts_test.go 770).\n- Acceptance commands (go build/vet/test/gofmt, two greps) left to `agent-loop verdict` — not rerun here.\n- No bypass seen: real product binary, real OIDC/HTTP/SSE, real drafts.json/keyring, no disabled\n  auth, no skipped tests.\n\n## Limitations\n\n- Exercised against an evaluator-owned stand-in built from the candidate's own unchanged\n  `sessiontest` protocol (OIDC handoff/token, REST, tRPC, SSE), not the live chat.veryshiny.net\n  account; the real binary, OIDC flow, keyring, HTTP client and native UI were exercised.\n- Deleting a conversation row (and its draft) was not exercised; the contract doesn't require it.\n- macOS/Windows not exercised (Linux-only verification per spec).\n\n## Teardown\n\n- App PID, fakeserver PID and private keyring daemon killed by exact PID; `niri-computer-use desk\n  stop f076eval` -> `desk list` `[]`; no `/tmp/f076-eval` processes left; user's Electron LobeHub\n  (pid 1777533) untouched and alive.\n Landed as ae23b46f45ed7da100f3b1b6cbc2e747c9ccab05.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "ed2a77f96a621bace4affeb54815409c4193657ceb59be7d65b7fffabea42204",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-077",
+      "title": "Chat history: search conversations from the Conversations column",
+      "description": "LobeHub topic search (src/features/AgentSidebar/Topic/TopicSearchBar, useSidebarTopicSearch, TopicService.searchTopics, SearchResult): a SearchBar (placeholder 'Search topics...', t('topic.searchPlaceholder')) above the topics runs topic.searchTopics.query {agentId, groupId?, keywords, onlyMine?} on Enter; while searching a skeleton shows; results drop trigger:'channel' topics; empty shows 'No search results found.'; clearing leaves search mode. App: search field above the Conversations column (key chat-topics-search, placeholder 'Search topics...'), Enter calls topic.searchTopics {agentId, keywords} through the tRPC client (Bearer + 401 refresh/retry), rows use the normal topic row (title, [Draft], Pin/Rename/Delete, click selects), Show more hidden while searching, channel-trigger results dropped, loading line, error line + Retry, empty text, clear returns to the topic.getTopics list; resets on chat close/open and agent switch; sessiontest stub answers topic.searchTopics.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-077.json",
+      "branch": "feature/F-077-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T02:31:40.087Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }
