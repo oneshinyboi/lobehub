@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-092",
+  "attempt": 1,
+  "attemptId": "F-092-a1",
+  "round": 2,
+  "sha": "3c4abb0d8f0e30c8a65532e8d966a33b869ba840",
+  "base": "8efbf02b29da69eea8e12cac047fd0a55e4fe8e2",
+  "contractHash": "6257c20a34bb6f32b51965e125b879a2ac05af8110301b477ea69b2370ebe76b",
+  "changedFiles": "M\tapps/desktop-mygo/internal/chat/chat.go\nA\tapps/desktop-mygo/internal/chat/request_test.go\nA\tapps/desktop-mygo/internal/history/effort_test.go\nM\tapps/desktop-mygo/internal/history/history.go\nM\tapps/desktop-mygo/internal/history/model.go\nA\tapps/desktop-mygo/internal/history/reasoning.go\nA\tapps/desktop-mygo/internal/session/sessiontest/effort.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/session/sessiontest/topics.go\nM\tapps/desktop-mygo/internal/session/sessiontest/trpc.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_continue_test.go\nM\tapps/desktop-mygo/internal/shell/chat_model.go\nA\tapps/desktop-mygo/internal/shell/chat_model_effort_write.go\nA\tapps/desktop-mygo/internal/shell/chat_model_panel_test.go\nA\tapps/desktop-mygo/internal/shell/chat_model_picker.go\nA\tapps/desktop-mygo/internal/shell/chat_model_reasoning.go\nM\tapps/desktop-mygo/internal/shell/chat_model_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_test.go\nM\tapps/desktop-mygo/internal/shell/chat_test.go\nM\tapps/desktop-mygo/internal/shell/chat_topic_model.go\nM\tapps/desktop-mygo/internal/shell/chat_topic_model_test.go\nA\tapps/desktop-mygo/internal/shell/provider_logos.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2027-01-01T13:46:44.945Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-092-a1-r2-3c4abb0d8f0e.log"
+}
