@@ -105,9 +105,7 @@ func TestShellChatFirstSendSavesConversation(t *testing.T) {
 		s.SetChatChunks("Saved reply.")
 	})
 	openChat(t, f, "Researcher")
-	if got := len(trpcRequestsFor(f.stub, "topic.getTopics")); got != 1 {
-		t.Fatalf("topic.getTopics requests after opening the chat = %d, want 1", got)
-	}
+	waitTopicRequests(t, f, 1)
 	sendChatMessage(t, f, first)
 
 	eventually(t, f.tt, "the reply and its saves", func() bool {
@@ -146,9 +144,7 @@ func TestShellChatFirstSendSavesConversation(t *testing.T) {
 		"model":    "gpt-4o",
 		"provider": "openai",
 	})
-	if got := len(trpcRequestsFor(f.stub, "topic.getTopics")); got != 2 {
-		t.Fatalf("topic.getTopics requests after the first send = %d, want 2 (the open load and the reload)", got)
-	}
+	waitTopicRequests(t, f, 2)
 
 	// The Conversations list reloaded and shows the new conversation under
 	// the title from the first message, with its row actions.
@@ -211,6 +207,7 @@ func TestShellChatLaterSendReusesTopic(t *testing.T) {
 	eventually(t, f.tt, "the first reply and its saves", func() bool {
 		return len(f.sh.chatMessages.Peek()) == 2 && !f.sh.chatStreaming.Peek() && len(saveCalls(f.stub)) == 3
 	})
+	waitTopicRequests(t, f, 2)
 
 	f.stub.SetChatChunks("Second reply")
 	sendChatMessage(t, f, "Second message")
@@ -510,6 +507,7 @@ func TestShellChatFailedTopicCreationSavesNothingAndNextSendRetries(t *testing.T
 		s.FailCreateTopic(500, "the topic store is down")
 	})
 	openChat(t, f, "Researcher")
+	waitTopicRequests(t, f, 1)
 	sendChatMessage(t, f, "Hello")
 
 	eventually(t, f.tt, "the reply and the save error line", func() bool {

@@ -2,6 +2,7 @@ package shell
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -22,6 +23,17 @@ func trpcRequestsFor(stub *sessiontest.Server, procedure string) []sessiontest.T
 		}
 	}
 	return out
+}
+
+// waitTopicRequests waits until the stub has recorded want topic.getTopics
+// requests: opening a chat and the reloads a save or a clear triggers send
+// the request from a background goroutine, so a count sampled the minute a
+// UI state holds can still be one short.
+func waitTopicRequests(t *testing.T, f *sessionFixture, want int) {
+	t.Helper()
+	eventually(t, f.tt, fmt.Sprintf("%d topic.getTopics requests", want), func() bool {
+		return len(trpcRequestsFor(f.stub, "topic.getTopics")) == want
+	})
 }
 
 // trpcInput decodes a recorded tRPC request's superjson input payload.

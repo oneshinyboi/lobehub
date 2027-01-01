@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/chat"
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
@@ -526,6 +527,14 @@ func TestShellChatRetryDisabledWhileStreamingAndAbsentInHistory(t *testing.T) {
 
 	// Selecting the saved conversation opens its history with the composer
 	// ready: the old error line and Retry are gone and Retry sends nothing.
+	// The failed send saved its user message into a new conversation and
+	// reloaded the list; wait for that reload so the saved conversation's row
+	// is back before clicking it.
+	eventually(t, f.tt, "the conversations reloaded after the failed send", func() bool {
+		st := f.sh.hist.State()
+		return st.TopicsStatus == history.Ready && len(st.Topics) == 2 &&
+			f.tt.HasExactText("First chat") && f.tt.HasExactText("Hello")
+	})
 	if err := f.tt.Click("First chat"); err != nil {
 		t.Fatalf("click First chat: %v", err)
 	}
