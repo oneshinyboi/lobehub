@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-092",
+  "title": "Model picker parity: provider rail, grouped models, reasoning-effort slider",
+  "goal": "After this ships, the model picker matches LobeHub's — a provider rail, grouped models with icons and a reasoning-effort slider — while picking a model affects the chat as today.",
+  "goalRef": "",
+  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
+  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "branch": "feature/F-092-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

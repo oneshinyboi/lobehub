@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "feature": "F-085",
+  "attempt": 1,
+  "attemptId": "F-085-a1",
+  "round": 2,
+  "sha": "0ce31b115320b7bec26e954d71bb88979780a347",
+  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "contractHash": "65ed8d78e401930c06bccc701731e6af306816ba45cec92c2160baccda7976ce",
+  "changedFiles": "M\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_clear.go\nM\tapps/desktop-mygo/internal/shell/chat_save.go\nA\tapps/desktop-mygo/internal/shell/chat_tabs.go\nA\tapps/desktop-mygo/internal/shell/chat_tabs_test.go\nM\tapps/desktop-mygo/internal/shell/chat_upload_test.go\nM\tapps/desktop-mygo/internal/shell/drafts_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/topic_search_test.go\nM\tapps/desktop-mygo/internal/shell/topics.go",
+  "createdAt": "2027-01-01T06:43:03.025Z",
+  "result": "fail",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 1
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    },
+    {
+      "command": "grep -rq 'chat-tabs' apps/desktop-mygo/internal/shell",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-085-a1-r2-0ce31b115320.log"
+}

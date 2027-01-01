@@ -243,3 +243,16 @@ Screenshots show the look but not the interactions: when a behaviour cannot be s
 validation, persistence, loading/error paths), read LobeHub's source (src/features/…, src/routes/…,
 apps/desktop/src/…, node_modules/@lobehub/ui) and judge the native behaviour against the code as
 well. For every gap say whether you compared screens or read source.
+
+## Product audits (agent-loop-kit 94b3a75)
+
+For a product pass (UI parity sweep, flow check after several landings) use the kit's audit flow, not a
+hand-made `lh task create`:
+
+- `agent-loop audit start "<title>" --question "..."` (or `--question-file <file>`, optional `--base <sha>`)
+  starts a fresh Loop Evaluator with no contract and no candidate SHA; recorded in `.loop/audits.json`
+  (`A-001`, …), autoContinue on. Re-running with the same title+base reuses the audit.
+- The evaluator ends with `agent-loop audit report A-001 --summary "..." [--notes <file>] --task <taskId>`
+  — records the report, saves notes to `.loop/audits/A-001.md`, completes the task and wakes the planner.
+- `agent-loop audit list` lists audits and reports.
+- T-342 (UI parity audit) predates the command and stands as a plain task.

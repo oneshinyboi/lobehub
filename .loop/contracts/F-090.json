@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-090",
+  "title": "Chat view parity: avatars, timestamps, reply stats, reasoning header, topic menu, working panel",
+  "goal": "After this ships, the chat view matches LobeHub's — message avatars and timestamps, reply stats, the reasoning header, the topic menu and the right working panel — while sending and reading messages behaves as today.",
+  "goalRef": "",
+  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
+  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "branch": "feature/F-090-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

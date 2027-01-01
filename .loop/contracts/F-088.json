@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-088",
+  "title": "Home (Chats) surface: the real home screen instead of a placeholder",
+  "goal": "After this ships, the Chats/Home section shows LobeHub's home screen instead of a placeholder — welcome, composer entry and recent chats — while the existing chat stays unchanged.",
+  "goalRef": "",
+  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
+  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "branch": "feature/F-088-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

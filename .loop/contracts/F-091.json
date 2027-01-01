@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-091",
+  "title": "Composer parity: full Plus menu items, control bar, contextual placeholder",
+  "goal": "After this ships, the composer matches LobeHub's — the complete Add menu (Attachments/Tools/Skills/Vault/Formatting/Advanced parameters), the control bar and the contextual placeholder — while the current composer features stay.",
+  "goalRef": "",
+  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
+  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "branch": "feature/F-091-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

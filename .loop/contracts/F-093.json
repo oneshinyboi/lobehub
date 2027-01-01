@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-093",
+  "title": "Settings and sign-in parity with LobeHub",
+  "goal": "After this ships, the Settings and sign-in screens match LobeHub's — sections sidebar, account block, server URL and the sign-in flow's copy and layout — while sign-in keeps working as today.",
+  "goalRef": "",
+  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
+  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "branch": "feature/F-093-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}

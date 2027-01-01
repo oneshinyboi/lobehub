@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "F-087",
+  "title": "Sidebar parity: workspace header, section list with icons, Favorites/Agents/Recents, footer",
+  "goal": "After this ships, the left sidebar matches LobeHub's — workspace header, the full section list with icons, Favorites/Agents/Recents, footer controls — while the sections themselves behave as today.",
+  "goalRef": "",
+  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
+  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "branch": "feature/F-087-a1",
+  "status": "draft",
+  "paths": [],
+  "provides": [],
+  "invariants": [],
+  "acceptance": {
+    "commands": [],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "needs_approval",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": []
+  },
+  "outOfScope": []
+}
