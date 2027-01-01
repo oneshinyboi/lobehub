@@ -46,10 +46,10 @@ func openSavedTopic(t *testing.T, f *sessionFixture) {
 }
 
 // TestShellChatTopicComposerDisabledWhileLoading checks that selecting a
-// saved conversation shows the normal composer (Message, Context, Send and
-// the header's Model control) disabled while its messages load, with no
-// read-only note and with New chat available; once the messages arrive the
-// composer is enabled.
+// saved conversation shows the normal composer (Message, the model chip and
+// Send) disabled while its messages load, with no placeholder Add context
+// field and no read-only note, and with New chat available; once the
+// messages arrive the composer is enabled.
 func TestShellChatTopicComposerDisabledWhileLoading(t *testing.T) {
 	f := savedTopicFixture(t, func(s *sessiontest.Server) {
 		s.HoldMessages()
@@ -71,11 +71,14 @@ func TestShellChatTopicComposerDisabledWhileLoading(t *testing.T) {
 	if f.tt.HasText("start a new chat to write") {
 		t.Errorf("a read-only note shown while the topic loads; texts %q", f.tt.Texts())
 	}
-	if context, ok := f.tt.AccessByRole(ui.RoleTextField, "Context"); !ok || !context.Disabled {
-		t.Errorf("Context token field while loading = %+v (present %v), want present and disabled", context, ok)
+	if f.tt.HasText("Add context") {
+		t.Errorf("Add context text shown while loading; texts %q", f.tt.Texts())
+	}
+	if field, ok := f.tt.AccessByRole(ui.RoleTextField, "Context"); ok {
+		t.Errorf("Context token field shown while loading: %+v; want it removed", field)
 	}
 	if btn, ok := f.tt.AccessByRole(ui.RoleButton, "Model"); !ok || !btn.Disabled {
-		t.Errorf("Model control while loading = %+v (present %v), want present and disabled", btn, ok)
+		t.Errorf("Model chip while loading = %+v (present %v), want present and disabled", btn, ok)
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New chat"); !ok {
 		t.Errorf("New chat button missing while loading; texts %q", f.tt.Texts())
@@ -112,7 +115,7 @@ func TestShellChatTopicComposerDisabledWhileLoading(t *testing.T) {
 		t.Errorf("Loading messages… still shown after the load; texts %q", f.tt.Texts())
 	}
 	if btn, ok := f.tt.AccessByRole(ui.RoleButton, "Model"); !ok || btn.Disabled {
-		t.Errorf("Model control after the load = %+v (present %v), want present and enabled", btn, ok)
+		t.Errorf("Model chip after the load = %+v (present %v), want present and enabled", btn, ok)
 	}
 	if send, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); !ok || !send.Disabled {
 		t.Errorf("Send after the load = %+v (present %v), want present and disabled (empty text)", send, ok)
@@ -151,7 +154,7 @@ func TestShellChatTopicLoadFailureKeepsComposerDisabled(t *testing.T) {
 		t.Errorf("Send after a failed load = %+v (present %v), want present and disabled", send, ok)
 	}
 	if btn, ok := f.tt.AccessByRole(ui.RoleButton, "Model"); !ok || !btn.Disabled {
-		t.Errorf("Model control after a failed load = %+v (present %v), want present and disabled", btn, ok)
+		t.Errorf("Model chip after a failed load = %+v (present %v), want present and disabled", btn, ok)
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New chat"); !ok {
 		t.Errorf("New chat button missing after a failed load; texts %q", f.tt.Texts())

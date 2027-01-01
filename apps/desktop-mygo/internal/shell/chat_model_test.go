@@ -11,7 +11,7 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
-// modelButton returns the header's Model control: the button named "Model",
+// modelButton returns the composer's Model chip: the button named "Model",
 // present in a new chat and in a selected saved conversation.
 func modelButton(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 	t.Helper()
@@ -22,7 +22,7 @@ func modelButton(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 	return btn
 }
 
-// modelButtonLabel returns the visible label of the header's Model control:
+// modelButtonLabel returns the visible label of the composer's Model chip:
 // the text the button shows after its "Model" label.
 func modelButtonLabel(t *testing.T, tt *ui.Tester) string {
 	t.Helper()
@@ -34,6 +34,56 @@ func modelButtonLabel(t *testing.T, tt *ui.Tester) string {
 	}
 	t.Fatalf("Model button label missing; texts %q", texts)
 	return ""
+}
+
+// TestShellChatModelChipIsInComposerNotHeader checks the model control is the
+// composer's chip, in its action row directly before Send, and that the chat
+// header has no Model control.
+func TestShellChatModelChipIsInComposerNotHeader(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+	})
+	openChat(t, f, "Researcher")
+	btn := modelButton(t, f.tt)
+
+	// The header no longer carries a Model control: the one button named
+	// Model is the composer chip, below the header row of the title.
+	heading := headingBounds(t, f.tt, "Researcher")
+	if btn.Bounds.Center().Y <= heading.Y+heading.H {
+		t.Errorf("Model control at %v sits in the header row of the heading %v; want the composer chip", btn.Bounds, heading)
+	}
+	count := 0
+	for _, a := range f.tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == "Model" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Errorf("Model buttons = %d, want 1 (the composer chip only)", count)
+	}
+
+	// The chip sits in the composer action row, directly before Send: on
+	// Send's row, to its left, under the Message field and message list.
+	send, ok := f.tt.AccessByRole(ui.RoleButton, "Send")
+	if !ok {
+		t.Fatalf("Send button missing; texts %q", f.tt.Texts())
+	}
+	if dy := btn.Bounds.Center().Y - send.Bounds.Center().Y; dy < -4 || dy > 4 {
+		t.Errorf("Model chip center y=%.1f is not on Send's row center y=%.1f", btn.Bounds.Center().Y, send.Bounds.Center().Y)
+	}
+	if gap := send.Bounds.X - (btn.Bounds.X + btn.Bounds.W); gap < -0.5 || gap > 16 {
+		t.Errorf("Model chip right edge to Send left edge gap = %.1f, want the chip directly before Send", gap)
+	}
+	if msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); !ok || btn.Bounds.Y < msg.Bounds.Y+msg.Bounds.H {
+		t.Errorf("Model chip at y=%.1f is not under the Message field ending at y=%.1f (present %v)", btn.Bounds.Y, msg.Bounds.Y+msg.Bounds.H, ok)
+	}
+	if list, ok := f.tt.AccessByRole(ui.RoleList, "Messages"); ok && btn.Bounds.Y < list.Bounds.Y+list.Bounds.H {
+		t.Errorf("Model chip at y=%.1f is not under the message list ending at y=%.1f", btn.Bounds.Y, list.Bounds.Y+list.Bounds.H)
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
 }
 
 // modelRows returns the accessible info of the model picker's rows in order:
@@ -62,7 +112,7 @@ func rowNames(rows []ui.AccessInfo) []string {
 	return names
 }
 
-// openModelPicker clicks the header's Model control and checks the picker
+// openModelPicker clicks the composer's Model chip and checks the picker
 // popup opened with its focused search field.
 func openModelPicker(t *testing.T, tt *ui.Tester) {
 	t.Helper()
@@ -89,10 +139,10 @@ func pickModel(t *testing.T, tt *ui.Tester, query, name string) {
 	}
 }
 
-// TestShellChatModelControlLabelStates checks the header's Model control in
+// TestShellChatModelControlLabelStates checks the composer's Model chip in
 // each label state: the agent's model shown by its catalog DisplayName, its
 // Model ID when the catalog has no card for it, and "No model configured"
-// as the control's label when the agent has none.
+// as the chip's label when the agent has none.
 func TestShellChatModelControlLabelStates(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -124,22 +174,13 @@ func TestShellChatModelControlLabelStates(t *testing.T) {
 			openChat(t, f, "Researcher")
 			btn := modelButton(t, f.tt)
 			if btn.Disabled {
-				t.Errorf("Model control disabled in a new chat with no reply streaming: %+v", btn)
-			}
-			// The control sits in the header row with the chat's title,
-			// above the message list.
-			heading := headingBounds(t, f.tt, "Researcher")
-			if center := btn.Bounds.Center(); center.Y < heading.Y-8 || center.Y > heading.Y+heading.H+8 {
-				t.Errorf("Model control center y=%.1f is not in the header row of the heading %v", center.Y, heading)
-			}
-			if list, ok := f.tt.AccessByRole(ui.RoleList, "Messages"); ok && btn.Bounds.Y+btn.Bounds.H > list.Bounds.Y {
-				t.Errorf("Model control at y=%v is not above the message list at y=%v", btn.Bounds.Y, list.Bounds.Y)
+				t.Errorf("Model chip disabled in a new chat with no reply streaming: %+v", btn)
 			}
 			if got := modelButtonLabel(t, f.tt); got != tc.wantLabel {
-				t.Errorf("Model control label = %q, want %q; texts %q", got, tc.wantLabel, f.tt.Texts())
+				t.Errorf("Model chip label = %q, want %q; texts %q", got, tc.wantLabel, f.tt.Texts())
 			}
 			if tc.wantLabel == "No model configured" {
-				// The existing text is the control's label: it shows inside
+				// The existing text is the chip's label: it shows inside
 				// the Model button.
 				box, ok := f.tt.Find("No model configured")
 				if !ok {
@@ -714,8 +755,20 @@ func TestShellChatModelControlDisabledWhileStreaming(t *testing.T) {
 	eventually(t, f.tt, "the reply mid-stream", func() bool {
 		return f.sh.chatStreaming.Peek() && len(f.stub.ChatRequests()) == 1
 	})
-	if btn := modelButton(t, f.tt); !btn.Disabled {
+	btn := modelButton(t, f.tt)
+	if !btn.Disabled {
 		t.Errorf("Model control while streaming = %+v, want disabled", btn)
+	}
+	// While streaming Stop takes Send's place right after the chip.
+	stop, ok := f.tt.AccessByRole(ui.RoleButton, "Stop")
+	if !ok {
+		t.Fatalf("Stop button missing while streaming; texts %q", f.tt.Texts())
+	}
+	if dy := btn.Bounds.Center().Y - stop.Bounds.Center().Y; dy < -4 || dy > 4 {
+		t.Errorf("Model chip center y=%.1f is not on Stop's row center y=%.1f", btn.Bounds.Center().Y, stop.Bounds.Center().Y)
+	}
+	if gap := stop.Bounds.X - (btn.Bounds.X + btn.Bounds.W); gap < -0.5 || gap > 16 {
+		t.Errorf("Model chip right edge to Stop left edge gap = %.1f, want the chip directly before Stop", gap)
 	}
 	if err := f.tt.Click("Model"); err == nil {
 		f.tt.Frame()

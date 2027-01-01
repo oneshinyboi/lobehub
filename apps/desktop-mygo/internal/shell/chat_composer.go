@@ -39,11 +39,11 @@ func (sh *Shell) chatComposerDisabledPeek() bool {
 	return status == history.Loading || status == history.Error
 }
 
-// chatComposerView is the F-052 composer: a TextArea for the message, a
-// TokenField for context chips and Send (or Stop while a reply streams). It
-// shows under a new chat and under a selected conversation's loaded
-// messages; while those messages load or after their load failed the whole
-// composer is disabled.
+// chatComposerView is the composer: a TextArea for the message and an action
+// row with the current model's chip directly before Send (or Stop while a
+// reply streams). It shows under a new chat and under a selected
+// conversation's loaded messages; while those messages load or after their
+// load failed the whole composer is disabled.
 func (sh *Shell) chatComposerView() {
 	ui.OnCleanup(func() { sh.chatComposer = nil })
 	col := ui.Column().Style(chatField)
@@ -64,8 +64,8 @@ func (sh *Shell) chatComposerView() {
 		ta.AutoFocus()
 		sh.chatComposer = ta
 		ui.Row().Style(chatRow).Children(func() {
-			ui.TokenField(sh.chatTokens, []string(nil)).Placeholder("Add context").Label("Context").Style(s.Width(280))
 			ui.Spacer()
+			sh.chatModelChip()
 			ui.Show(func() bool { return sh.chatStreaming.Get() }, func() {
 				ui.PrimaryButton("Stop").Key("chat-stop").OnClick(sh.stopChatStream)
 			}, func() {
@@ -77,5 +77,26 @@ func (sh *Shell) chatComposerView() {
 					OnClick(sh.chatSend)
 			})
 		})
+	})
+}
+
+// chatModelChip is the composer's model chip: a button in the action row,
+// directly before Send/Stop, named "Model" and labelled with the current
+// model's catalog display name (or "No model configured"). It is disabled
+// while a reply streams, a model update is in flight or the composer is
+// disabled, and clicking it opens the model picker popover.
+func (sh *Shell) chatModelChip() {
+	btn := ui.Button(func() string { return sh.modelChipLabel() }).Key("chat-model")
+	btn.Label("Model")
+	btn.Style(modelChipButton)
+	btn.Disabled(func() bool {
+		return (sh.chatStreaming != nil && sh.chatStreaming.Get()) ||
+			(sh.chatModelBusy != nil && sh.chatModelBusy.Get()) ||
+			sh.chatComposerDisabled()
+	})
+	btn.OnClick(sh.toggleModelPicker)
+	ui.Popover(btn, sh.chatModelOpen, func(panel ui.Element) {
+		panel.Style(modelPickerPanel)
+		sh.modelPickerView()
 	})
 }

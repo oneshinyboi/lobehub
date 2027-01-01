@@ -72,8 +72,9 @@ func sentBodies(t *testing.T, stub *sessiontest.Server) []sentBody {
 
 // TestShellChatOpensFromAgent checks that clicking an agent in the Agents
 // list opens a chat for that agent: the header shows the agent's Title, the
-// message list is empty, and the composer is a multiline TextArea, a
-// TokenField and a Send button that starts disabled while the text is empty.
+// message list is empty, and the composer is a multiline TextArea, the model
+// chip and a Send button that starts disabled while the text is empty, with
+// no placeholder Add context field.
 func TestShellChatOpensFromAgent(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -94,12 +95,14 @@ func TestShellChatOpensFromAgent(t *testing.T) {
 	if msgField.Placeholder == "" {
 		t.Errorf("Message field has no placeholder")
 	}
-	contextField, ok := f.tt.AccessByRole(ui.RoleTextField, "Context")
-	if !ok {
-		t.Fatalf("Context token field missing; texts %q", f.tt.Texts())
+	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Context"); ok {
+		t.Errorf("Context token field shown; the placeholder Add context field is removed; texts %q", f.tt.Texts())
 	}
-	if contextField.Placeholder == "" {
-		t.Errorf("Context field has no placeholder")
+	if f.tt.HasText("Add context") {
+		t.Errorf("Add context text shown; texts %q", f.tt.Texts())
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Model"); !ok {
+		t.Errorf("Model chip missing in the composer; texts %q", f.tt.Texts())
 	}
 	send, ok := f.tt.AccessByRole(ui.RoleButton, "Send")
 	if !ok {
@@ -444,34 +447,37 @@ func TestShellChatNoModelConfigured(t *testing.T) {
 	}
 }
 
-// TestShellChatTokenField checks the composer's TokenField: Enter adds a
-// token chip and its Remove button takes the chip out again.
-func TestShellChatTokenField(t *testing.T) {
+// TestShellChatPlaceholderContextFieldRemoved checks that the placeholder
+// Add context TokenField is gone: no Add context text and no Context field
+// show in the composer, while the Message field, the model chip and Send
+// stay.
+func TestShellChatPlaceholderContextFieldRemoved(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
 		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
 	})
 	openChat(t, f, "Researcher")
 
-	if err := f.tt.Click("Context"); err != nil {
-		t.Fatalf("click Context token field: %v", err)
+	if f.tt.HasText("Add context") {
+		t.Errorf("Add context text shown; texts %q", f.tt.Texts())
 	}
-	f.tt.Type("@web")
-	f.tt.Key(0, ui.KeyEnter)
-	if !f.tt.HasExactText("@web") {
-		t.Fatalf("token chip @web not shown; texts %q", f.tt.Texts())
+	if f.tt.HasExactText("Context") {
+		t.Errorf("Context label shown; texts %q", f.tt.Texts())
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Remove @web"); !ok {
-		t.Errorf("Remove @web button missing; texts %q", f.tt.Texts())
+	if field, ok := f.tt.AccessByRole(ui.RoleTextField, "Context"); ok {
+		t.Errorf("Context token field shown: %+v; want it removed", field)
 	}
-	if err := f.tt.Click("Remove @web"); err != nil {
-		t.Fatalf("click Remove @web: %v", err)
+	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); !ok {
+		t.Errorf("Message field missing; the composer layout regressed; texts %q", f.tt.Texts())
 	}
-	if f.tt.HasExactText("@web") {
-		t.Errorf("token chip @web still shown after Remove; texts %q", f.tt.Texts())
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Model"); !ok {
+		t.Errorf("Model chip missing; texts %q", f.tt.Texts())
 	}
-	if tokens := f.sh.chatTokens.Peek(); len(tokens) != 0 {
-		t.Errorf("tokens = %q, want none after Remove", tokens)
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); !ok {
+		t.Errorf("Send button missing; texts %q", f.tt.Texts())
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 

@@ -266,7 +266,6 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTitle = ui.NewSignal("")
 	sh.chatMessages = ui.NewSignalFunc[[]*chatMessage](nil, nil)
 	sh.chatInput = ui.NewSignal("")
-	sh.chatTokens = ui.NewSignalFunc[[]string](nil, slices.Equal[[]string])
 	sh.chatError = ui.NewSignal("")
 	sh.chatFailed = nil
 	sh.chatStreaming = ui.NewSignal(false)
@@ -325,7 +324,6 @@ func (sh *Shell) openChat(a agents.Agent) {
 	sh.chatMessages.Set(nil)
 	sh.chatHistoryMsgs = nil
 	sh.chatInput.Set("")
-	sh.chatTokens.Set(nil)
 	sh.chatError.Set("")
 	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
@@ -363,7 +361,6 @@ func (sh *Shell) closeChat() {
 	sh.chatMessages.Set(nil)
 	sh.chatHistoryMsgs = nil
 	sh.chatInput.Set("")
-	sh.chatTokens.Set(nil)
 	sh.chatError.Set("")
 	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
@@ -432,7 +429,6 @@ func (sh *Shell) applyHistory(st history.State) {
 		sh.chatError.Set("")
 		sh.chatFailed = nil
 		sh.chatInput.Set("")
-		sh.chatTokens.Set(nil)
 		sh.resetChatSave()
 		sh.resetChatBranch()
 		sh.resetChatTranslation()
@@ -488,7 +484,6 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.chatError.Set("")
 	sh.chatFailed = nil
 	sh.chatInput.Set("")
-	sh.chatTokens.Set(nil)
 	sh.chatStreaming.Set(false)
 	sh.chatHistoryMsgs = nil
 	sh.chatMessages.Set(nil)
@@ -517,7 +512,6 @@ func (sh *Shell) newChat() {
 	sh.chatHistoryMsgs = nil
 	sh.chatMessages.Set(nil)
 	sh.chatInput.Set("")
-	sh.chatTokens.Set(nil)
 	sh.chatError.Set("")
 	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)

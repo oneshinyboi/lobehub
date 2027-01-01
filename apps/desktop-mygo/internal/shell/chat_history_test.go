@@ -204,8 +204,8 @@ func TestShellChatConversationsErrorRetry(t *testing.T) {
 // conversation: message.getMessages loads its messages into the message
 // list (user plain, assistant Markdown, server order), the header shows the
 // topic title ("Untitled" when empty), the normal composer (Message field,
-// Context, Send, Model control) shows enabled under them with New chat, and
-// New chat returns to the empty F-052 composer.
+// model chip, Send) shows enabled under them with New chat, and New chat
+// returns to the empty composer.
 func TestShellChatSelectTopicShowsMessagesWithComposer(t *testing.T) {
 	userText := "**plain user**"
 	assistantText := "Answer with **bold** text"
@@ -271,7 +271,8 @@ func TestShellChatSelectTopicShowsMessagesWithComposer(t *testing.T) {
 	}
 
 	// The normal composer shows under the loaded messages, enabled, with
-	// the Model control and New chat; the old note is gone.
+	// the model chip and New chat, and no placeholder Add context field;
+	// the old note is gone.
 	msg, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
 	if !ok {
 		t.Fatalf("Message composer missing in the selected conversation; texts %q", f.tt.Texts())
@@ -279,14 +280,17 @@ func TestShellChatSelectTopicShowsMessagesWithComposer(t *testing.T) {
 	if msg.Disabled {
 		t.Errorf("Message composer disabled after the messages loaded: %+v", msg)
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Context"); !ok {
-		t.Errorf("Context token field missing in the selected conversation; texts %q", f.tt.Texts())
+	if f.tt.HasText("Add context") {
+		t.Errorf("Add context text shown in the selected conversation; texts %q", f.tt.Texts())
+	}
+	if field, ok := f.tt.AccessByRole(ui.RoleTextField, "Context"); ok {
+		t.Errorf("Context token field shown in the selected conversation: %+v; want it removed", field)
 	}
 	if send, ok := f.tt.AccessByRole(ui.RoleButton, "Send"); !ok || !send.Disabled {
 		t.Errorf("Send in the selected conversation = %+v (present %v), want present and disabled (empty text)", send, ok)
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Model"); !ok {
-		t.Errorf("Model control missing in the selected conversation; texts %q", f.tt.Texts())
+		t.Errorf("Model chip missing in the selected conversation; texts %q", f.tt.Texts())
 	}
 	if f.tt.HasText("start a new chat to write") {
 		t.Errorf("read-only history note still shown in the selected conversation; texts %q", f.tt.Texts())

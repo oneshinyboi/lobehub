@@ -17,8 +17,8 @@ import (
 // that matches more shows the count caption instead.
 const modelPickerLimit = 50
 
-// noModelLabel is the Model control's label while neither the open agent
-// nor a pick names a Provider and a Model.
+// noModelLabel is the model chip's label while neither the open agent nor a
+// pick names a Provider and a Model.
 const noModelLabel = "No model configured"
 
 var (
@@ -27,7 +27,7 @@ var (
 		s.Gap(12),
 		s.Align(s.Center),
 	)
-	modelControlButton = s.Of(
+	modelChipButton = s.Of(
 		s.Padding(4, 10),
 		s.Radius(8),
 	)
@@ -251,45 +251,15 @@ func (sh *Shell) chatRequestAgent() chat.Agent {
 	return agent
 }
 
-// modelControlLabel is the Model control's label: the current model's
+// modelChipLabel is the composer model chip's label: the current model's
 // catalog display name (falling back to its id), or "No model configured"
 // while neither the agent nor an override names a provider and a model.
-func (sh *Shell) modelControlLabel() string {
+func (sh *Shell) modelChipLabel() string {
 	choice := sh.chatModel()
 	if !choice.configured() {
 		return noModelLabel
 	}
 	return modelDisplayName(choice)
-}
-
-// modelControlVisible reports whether the header shows the Model control:
-// in the Agents section with a chat open — a new chat or a selected saved
-// conversation, which sends with the same model override.
-func (sh *Shell) modelControlVisible() bool {
-	if sh.chatOpen == nil || sh.selected == nil {
-		return false
-	}
-	return sh.current().ID == "agents" && sh.chatOpen.Get()
-}
-
-// modelControl builds the header's Model control: a button named "Model"
-// labelled with the current model, disabled while a reply streams, a model
-// update is in flight or the composer is disabled, that opens the model
-// picker popup.
-func (sh *Shell) modelControl() {
-	btn := ui.Button(func() string { return sh.modelControlLabel() }).Key("chat-model")
-	btn.Label("Model")
-	btn.Style(modelControlButton)
-	btn.Disabled(func() bool {
-		return (sh.chatStreaming != nil && sh.chatStreaming.Get()) ||
-			(sh.chatModelBusy != nil && sh.chatModelBusy.Get()) ||
-			sh.chatComposerDisabled()
-	})
-	btn.OnClick(sh.toggleModelPicker)
-	ui.Popover(btn, sh.chatModelOpen, func(panel ui.Element) {
-		panel.Style(modelPickerPanel)
-		sh.modelPickerView()
-	})
 }
 
 // toggleModelPicker opens or closes the model picker: opening starts from an
@@ -319,12 +289,12 @@ func (sh *Shell) toggleModelPicker() {
 // clearing its search. In a saved conversation — a selected conversation,
 // or a new chat whose first send already created its topic — the choice is
 // written to that conversation with topic.updateTopicModel through the
-// history manager: the Model control is disabled while the request is in
+// history manager: the model chip is disabled while the request is in
 // flight, the choice applies to the chat and the conversation on success,
 // and a failure shows the chat's model error line and keeps the previous
 // model. In a new chat with no conversation yet the choice is the agent's
-// override for its new chats (F-065): the header shows it and the next send
-// and the topic its first send creates carry it.
+// override for its new chats (F-065): the composer chip shows it and the
+// next send and the topic its first send creates carry it.
 func (sh *Shell) pickModel(choice modelChoice) {
 	if !choice.configured() || sh.chatModelOverride == nil {
 		return

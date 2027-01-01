@@ -77,7 +77,7 @@ func (sh *Shell) applyTopicModel(st history.State) {
 
 // setTopicModel pins choice on the saved conversation topicId through the
 // history manager in the background: the chat's model error line clears and
-// the Model control is disabled while the request is in flight. On success
+// the model chip is disabled while the request is in flight. On success
 // the chat shows and sends with choice; on failure the model error line
 // shows the error and the conversation keeps its previous model.
 func (sh *Shell) setTopicModel(topicId string, choice modelChoice) {
@@ -97,8 +97,8 @@ func (sh *Shell) setTopicModel(topicId string, choice modelChoice) {
 	}()
 }
 
-// finishTopicModel ends a model update on the main thread: the Model
-// control is enabled again and, on success, the open conversation shows
+// finishTopicModel ends a model update on the main thread: the model chip
+// is enabled again and, on success, the open conversation shows
 // choice. A failure's message becomes the chat's model error line and the
 // conversation keeps its previous model. An answer for a chat or
 // conversation that changed meanwhile is dropped.

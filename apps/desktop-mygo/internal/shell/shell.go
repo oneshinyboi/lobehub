@@ -122,7 +122,6 @@ type Shell struct {
 	chatAgentTitle     string
 	chatMessages       *ui.Signal[[]*chatMessage]
 	chatInput          *ui.Signal[string]
-	chatTokens         *ui.Signal[[]string]
 	chatError          *ui.Signal[string]
 	chatFailed         *chatFailedAttempt
 	chatStreaming      *ui.Signal[bool]
@@ -199,8 +198,8 @@ type Shell struct {
 	// selected conversation's Model and Provider when both are set, or
 	// those of the topic a new chat's first send created, zero while it
 	// pins none. chatModelBusy is whether a topic.updateTopicModel request
-	// for the open conversation is in flight — the Model control is
-	// disabled while it is — and chatModelErr is the error line a failed
+	// for the open conversation is in flight — the model chip is disabled
+	// while it is — and chatModelErr is the error line a failed
 	// update shows in the chat; chatModelSeq drops an answer the chat or
 	// conversation changed under.
 	chatTopicModel *ui.Signal[modelChoice]
@@ -273,9 +272,6 @@ func (sh *Shell) View() {
 			ui.Row().Style(headerRow).Children(func() {
 				ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
 				ui.Spacer()
-				ui.Show(func() bool { return sh.modelControlVisible() }, func() {
-					sh.modelControl()
-				})
 			})
 			ui.Divider()
 			ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {
