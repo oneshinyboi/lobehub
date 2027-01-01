@@ -338,6 +338,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.initChatUpload()
 	sh.initChatTypoBar()
 	sh.initChatTabs()
+	sh.initChatTopicHeader()
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is
@@ -391,6 +392,7 @@ func (sh *Shell) openAgentChat(a agents.Agent) bool {
 	sh.chatTopicId.Set("")
 	sh.chatMessagesStatus.Set(history.Idle)
 	sh.chatMessagesErr.Set("")
+	sh.resetChatTopicHeader()
 	sh.resetTopicActions()
 	sh.resetTopicSearch()
 	sh.resetChatSave()
@@ -438,6 +440,8 @@ func (sh *Shell) closeChat() {
 		sh.chatMessagesStatus.Set(history.Idle)
 		sh.chatMessagesErr.Set("")
 	}
+	sh.resetChatTopicHeader()
+	sh.closeChatWorkingPanel()
 	sh.resetTopicActions()
 	sh.resetTopicSearch()
 	sh.resetChatSave()
@@ -576,6 +580,7 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
 	sh.resetChatClear()
+	sh.resetChatTopicHeader()
 	sh.chatSaveTopicId = t.Id
 	sh.restoreComposerDraft(sh.chatAgentId, t.Id)
 	sh.bindChatTopicModel(t)
@@ -752,6 +757,7 @@ func (sh *Shell) chatView() {
 				sh.chatComposerView()
 				sh.chatClearDialog()
 			})
+			sh.chatWorkingPanelView()
 		})
 	})
 }

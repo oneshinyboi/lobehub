@@ -59,15 +59,17 @@ type Agent struct {
 // Topic is a conversation topic.getTopics and topic.searchTopics answer
 // with; a nil Title sends null, Favorite marks it pinned to the top of the
 // list, Model and Provider are the model pinned on the conversation (null
-// when nil), and Trigger is what started it — "channel", "webhook" and the
-// like — null when empty.
+// when nil), Trigger is what started it — "channel", "webhook" and the
+// like — null when empty, and UpdatedAt is its updatedAt timestamp (an RFC
+// 3339 string; empty sends the stub's own stamp).
 type Topic struct {
-	Id       string
-	Title    *string
-	Favorite bool
-	Model    *string
-	Provider *string
-	Trigger  string
+	Id        string
+	Title     *string
+	Favorite  bool
+	Model     *string
+	Provider  *string
+	Trigger   string
+	UpdatedAt string
 }
 
 // ModelReasoning is the server's ModelReasoning object in a message's

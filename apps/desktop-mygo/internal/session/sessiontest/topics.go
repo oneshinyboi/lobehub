@@ -68,6 +68,10 @@ func topicJSON(topic Topic) map[string]any {
 	if topic.Trigger != "" {
 		trigger = topic.Trigger
 	}
+	updatedAt := stamp
+	if topic.UpdatedAt != "" {
+		updatedAt = topic.UpdatedAt
+	}
 	return map[string]any{
 		"id":        topic.Id,
 		"title":     title,
@@ -76,7 +80,7 @@ func topicJSON(topic Topic) map[string]any {
 		"provider":  strValue(topic.Provider),
 		"trigger":   trigger,
 		"createdAt": stamp,
-		"updatedAt": stamp,
+		"updatedAt": updatedAt,
 	}
 }
 

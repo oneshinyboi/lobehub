@@ -268,6 +268,13 @@ type Shell struct {
 	chatTopicSearchTopics *ui.Signal[[]history.Topic]
 	chatTopicSearchSeq    int
 
+	// chatTopicMenuOpen is whether the chat header's ⋯ topic menu shows — the
+	// open topic's information and its actions — and chatWorkingPanelOpen
+	// whether the right-hand working panel shows, which the header's Overview
+	// toggle and Working panel button open and close.
+	chatTopicMenuOpen    *ui.Signal[bool]
+	chatWorkingPanelOpen *ui.Signal[bool]
+
 	// chatComposer is the chat's Message field, under a new chat and under
 	// a selected saved conversation's messages: Edit gives it the focus.
 	chatComposer *ui.TextAreaElement
@@ -437,7 +444,9 @@ func (sh *Shell) View() {
 				}, func() {
 					ui.Row().Style(headerRow).Children(func() {
 						ui.Text(func() string { return sh.headerLabel() }).Role(ui.RoleHeading).Level(1).Style(header)
+						sh.chatTopicMenuButton()
 						ui.Spacer()
+						sh.chatWorkingPanelToggles()
 					})
 					ui.Divider()
 					ui.Show(func() bool { return sh.current().ID == "browser" && sh.browser != nil }, func() {

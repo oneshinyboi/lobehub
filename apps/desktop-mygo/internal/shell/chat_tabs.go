@@ -342,6 +342,7 @@ func (sh *Shell) showNewChatView(agentId string) {
 	sh.chatMessagesStatus.Set(history.Idle)
 	sh.chatMessagesErr.Set("")
 	sh.chatTitle.Set(sh.chatAgentTitle)
+	sh.resetChatTopicHeader()
 	sh.resetChatSave()
 	sh.resetChatBranch()
 	sh.resetChatTranslation()
