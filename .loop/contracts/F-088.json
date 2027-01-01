@@ -2,25 +2,45 @@
   "version": 1,
   "id": "F-088",
   "title": "Home (Chats) surface: the real home screen instead of a placeholder",
-  "goal": "After this ships, the Chats/Home section shows LobeHub's home screen instead of a placeholder — welcome, composer entry and recent chats — while the existing chat stays unchanged.",
+  "goal": "After this ships, the Chats section shows LobeHub's Home screen — a real home surface with the welcome heading and a prompt composer that sends into a chat — instead of the Chats placeholder text.",
   "goalRef": "",
-  "description": "UI parity audit (T-342) gap — see agent document 'UI parity audit — native app vs LobeHub'.",
-  "base": "dd5bc7c87c3205ffcdcbb84847430ef196b7128a",
+  "description": "UI parity audit A-001: Chats is a placeholder ('Chats placeholder'). Build LobeHub's Home surface in apps/desktop-mygo/internal/shell: the LobeHub home page (src/routes/(main)/home… and its Home/ChatHome components) with the greeting heading and the central prompt input; sending a prompt starts a chat with that prompt the way the chat composer does. Signed-in and signed-out states as LobeHub shows them. Keep the existing chat, tabs, sidebar and view-history behaviour.",
+  "base": "9309e3ce4f8710a7733acd2da6bbbb874180f2f8",
   "branch": "feature/F-088-a1",
   "status": "draft",
-  "paths": [],
-  "provides": [],
-  "invariants": [],
+  "paths": [
+    "apps/desktop-mygo"
+  ],
+  "provides": [
+    "The Chats section renders LobeHub's Home surface instead of the placeholder text: a welcome heading and the central prompt input (LobeHub's home page look and flow — heading, prompt field with send, suggested items as LobeHub shows them).",
+    "Typing a prompt into the home prompt input and sending it opens a chat with that prompt: the same flow the chat composer uses (create the topic, send the user message, stream the reply, save), landing in the chat view with the conversation open; signs out/signs in states follow LobeHub's home as before for auth.",
+    "Existing behaviour stays: sidebar sections switch as before, the chat, tabs, view history (Back/Forward records the home view) and reload work; ui.Tester tests cover the Home heading, the prompt input sending into a chat, and that the placeholder text is gone."
+  ],
+  "invariants": [
+    "All other sections (Agents, Pages, Library, Browser, Settings) and the chat/composer/tab behaviour unchanged; other screens unaffected.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts and catalogs untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
   "acceptance": {
-    "commands": [],
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
     "manual": []
   },
   "testPolicy": {
     "newTests": "allowed",
-    "modifyExisting": "needs_approval",
+    "modifyExisting": "allowed",
     "delete": "forbidden",
     "skipOrOnly": "forbidden",
-    "allowedModifications": []
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
   },
-  "outOfScope": []
+  "outOfScope": [
+    "other audit features F-089..F-098; server, web app and Electron app changes"
+  ]
 }
