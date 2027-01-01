@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-103",
+  "attempt": 1,
+  "attemptId": "F-103-a1",
+  "round": 1,
+  "sha": "345cdddefcedf32d63895f05d100c8aa970ca98c",
+  "base": "d1f292b4264da42625a637b07d6ffde2de41f27a",
+  "contractHash": "50c1ea223fea8240634f720097d821402b1ffba54147a46323913c9a09eb6fd0",
+  "changedFiles": "M\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_context_window.go\nM\tapps/desktop-mygo/internal/shell/chat_context_window_test.go\nM\tapps/desktop-mygo/internal/shell/chat_control_bar_test.go\nM\tapps/desktop-mygo/internal/shell/chat_topic_header.go\nA\tapps/desktop-mygo/internal/shell/chat_working_panel_fit_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go",
+  "createdAt": "2027-01-01T20:21:54.907Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-103-a1-345cdddefced.log"
+}
