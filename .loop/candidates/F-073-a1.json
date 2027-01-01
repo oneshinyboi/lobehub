@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "feature": "F-073",
+  "attempt": 1,
+  "attemptId": "F-073-a1",
+  "base": "6a698c00ac5bdfefe48168cc65d5432f286bc88e",
+  "head": "bb0ef080eb4c5a8f1c726228559ff836c86107cf",
+  "branch": "feature/F-073-a1",
+  "contractHash": "75b38f6f9285659fdb0a39f59c6b2a24886995989bb636a75219e0a49664d512",
+  "tree": "clean",
+  "changedFiles": [
+    "apps/desktop-mygo/internal/history/history.go",
+    "apps/desktop-mygo/internal/history/model.go",
+    "apps/desktop-mygo/internal/history/model_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/save.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/topicmodel.go",
+    "apps/desktop-mygo/internal/session/sessiontest/topics.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_continue_test.go",
+    "apps/desktop-mygo/internal/shell/chat_model.go",
+    "apps/desktop-mygo/internal/shell/chat_model_test.go",
+    "apps/desktop-mygo/internal/shell/chat_topic_model.go",
+    "apps/desktop-mygo/internal/shell/chat_topic_model_test.go",
+    "apps/desktop-mygo/internal/shell/shell.go"
+  ],
+  "changes": [
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/history/history.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/model.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/history/model_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/save.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/topicmodel.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/topics.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_continue_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_model.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_model_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_topic_model.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_topic_model_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T01:13:41.826Z"
+}

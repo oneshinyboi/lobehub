@@ -4835,13 +4835,65 @@
       "id": "F-073",
       "title": "Chat: remember the chosen model per conversation",
       "description": "Persist the model switch on a saved conversation through topic.updateTopicModel {id, model, provider}: history.Topic parses model/provider from topic.getTopics, SetTopicModel requests the update with 401 refresh+retry and updates the row; selecting a saved conversation uses its pinned model; picking a model there calls SetTopicModel (failure error line, nothing changes); new chats keep F-065 behaviour; sessiontest stub extended; tests.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-073.json",
       "branch": "feature/F-073-a1",
       "origin": {
         "stampedAt": "2027-01-01T01:02:28.261Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      },
+      "attempts": [
+        {
+          "id": "F-073-a1",
+          "number": 1,
+          "base": "6a698c00ac5bdfefe48168cc65d5432f286bc88e",
+          "branch": "feature/F-073-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-073-a1",
+          "contractHash": "75b38f6f9285659fdb0a39f59c6b2a24886995989bb636a75219e0a49664d512",
+          "state": "landed",
+          "createdAt": "2027-01-01T01:02:47.165Z",
+          "implementTaskId": "task_Ci0aMnzq0R1A",
+          "implementTaskIdentifier": "T-277",
+          "head": "bb0ef080eb4c5a8f1c726228559ff836c86107cf",
+          "candidate": ".loop/candidates/F-073-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_ix7CTJPzZZIq",
+              "taskIdentifier": "T-279",
+              "sha": "bb0ef080eb4c5a8f1c726228559ff836c86107cf",
+              "at": "2027-01-01T01:13:46.787Z"
+            }
+          ],
+          "evaluatorTaskId": "task_ix7CTJPzZZIq",
+          "evaluatorTaskIdentifier": "T-279",
+          "verificationRound": 1,
+          "mergeSha": "bb0ef080eb4c5a8f1c726228559ff836c86107cf",
+          "receipt": ".loop/evaluations/F-073-a1-bb0ef080eb4c.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-073 a1: PASS at bb0ef080eb4c5a8f1c726228559ff836c86107cf. Saved conversation model is stored via topic.updateTopicModel, shown on reopen and used for sends; new chat keeps the agent's model (product-checked in the native app).\n\n# F-073 product checks (candidate bb0ef080eb4c5a8f1c726228559ff836c86107cf)\n\nHarness: the candidate's own `/tmp/f073-evalapp` (built from the detached candidate worktree,\nwith only the OS credential store swapped for a JSON file because the headless desk has no\nkeyring, and `F073_CONFIG`/`F073_STORE` pointing at an isolated profile) launched inside the\nheadless niri desk `f073eval` with its own CDP/automation socket. The server was the repo's\n`sessiontest` stub on a loopback port, seeded with workspace `Acme`, agent `Researcher`\n(openai/gpt-4o), saved conversation `t-1` \"Pinned chat\" pinned to anthropic/claude-fable-5,\nand unpinned `t-2` \"Plain chat\"; chat replies streamed \"Fresh reply\".\n\nChecks exercised and observed:\n\n1. New chat uses the agent's model. Fresh app, open Agents -> Researcher: header Model control\n   reads \"GPT-4o\" (agent's openai/gpt-4o). Screenshot: shot-newchat.png. Also after a restart\n   with no override: GPT-4o (shot-new-after-restart.png, shot-new-final2.png).\n2. Saved conversation shows its pinned model. Select \"Pinned chat\": header reads\n   \"Claude Fable 5\" and its saved messages (Old question / Old answer) render. Screenshot:\n   shot-pinned.png.\n3. Picking a model in a saved conversation stores it on that conversation. Opened Model picker,\n   searched \"deepseek-v4-pro\", picked \"DeepSeek V4 Pro DeepSeek\": picker closed (no Search\n   models field), header read \"DeepSeek V4 Pro\" (shot-picked.png). Server observed exactly one\n   `topic.updateTopicModel` POST with input `{id:\"t-1\",model:\"deepseek-v4-pro\",provider:\"deepseek\"}`\n   and `Authorization: Bearer access-1`; server topic t-1 became\n   model=deepseek-v4-pro, provider=deepseek.\n4. Next send uses the picked model. Sent \"Next question\": POST `/webapi/chat/deepseek` with\n   body model=deepseek-v4-pro, provider=deepseek; both `message.createMessage` calls carried\n   topicId=t-1, model=deepseek-v4-pro, provider=deepseek. Reply \"Fresh reply\" rendered.\n5. New chat still uses the agent's model after that. Click New chat: header read \"GPT-4o\"\n   (shot-newchat2.png), no override picked in this new chat.\n6. Reopening shows the stored model. Selecting \"Pinned chat\" again read \"DeepSeek V4 Pro\"\n   (shot-reopen.png).\n7. Failure keeps the previous model and shows the chat error line. Armed\n   `FailUpdateTopicModel(500, \"the topic store is down\")`, picked \"Claude Fable 5\": header stayed\n   \"DeepSeek V4 Pro\" (shot-fail.png); the accessible text `chat-model-error` read\n   \"Could not update the model: trpc error INTERNAL_SERVER_ERROR (HTTP 500)\n   topic.updateTopicModel: the topic store is down\"; server t-1 remained deepseek-v4-pro.\n   Sending \"After failure\" still POSTed `/webapi/chat/deepseek` model=deepseek-v4-pro.\n8. Busy state disables the Model control while the update is in flight. Armed\n   `HoldUpdateTopicModel`, picked \"Claude Fable 5\": the Model button was disabled\n   (`@e15 [button] \"Model\" key=chat-model disabled`), picker closed, header kept \"DeepSeek V4 Pro\"\n   (shot-busy.png), no second update request, server row still old. After release the button\n   re-enabled, header read \"Claude Fable 5\" (shot-released.png) and server t-1 became\n   claude-fable-5/anthropic; the error line was gone.\n9. Persistence across app restart. Killed and relaunched the candidate app with the same\n   profile and server state; opened Agents -> Researcher -> Pinned chat: header read\n   \"Claude Fable 5\" (shot-restart-reopen.png) from `topic.getTopics` (server now returns\n   model/provider on rows). Sent \"After restart\": POST `/webapi/chat/anthropic` with\n   model=claude-fable-5, provider=anthropic; saved messages carried the same.\n10. New chat without a topic id keeps the in-memory override and sends it. In the restarted app\n    clicked New chat (GPT-4o, shot-new-after-restart.png), picked \"DeepSeek V4 Pro\": no new\n    `topic.updateTopicModel` request (count stayed 3), topics unchanged. Sent \"Hello new chat\":\n    `topic.createTopic {title:\"Hello new chat\", agentId:\"agt-1\", model:\"deepseek-v4-pro\",\n    provider:\"deepseek\"}`, POST `/webapi/chat/deepseek`, and the saved messages carried the same\n    model/provider; header stayed \"DeepSeek V4 Pro\".\n11. New chat that already has its created topic id: picked \"Claude Fable 5\" in that same chat;\n    observed `topic.updateTopicModel {id:\"t-new-1\", model:\"claude-fable-5\", provider:\"anthropic\"}`,\n    header read \"Claude Fable 5\" (shot-newtopic-pick.png), server topic t-new-1 updated.\n12. Fresh restart: selecting the unpinned \"Plain chat\" reads \"GPT-4o\" (agent model,\n    shot-plain.png); selecting the created \"Hello new chat\" reads \"Claude Fable 5\"\n    (shot-hello.png); New chat reads \"GPT-4o\" (shot-new-final2.png).\n\nNotes/limitations:\n- The OS credential store was replaced by a file-backed `auth.SecretStore` in the eval entry\n  binary only, so the headless desk did not need a keyring; window, shell, history, trpc client,\n  HTTP requests, and session code are the candidate's. The candidate's own binary (`cmd/lobehub-desktop`)\n  was also built from the candidate worktree.\n- The 401 refresh-and-retry criterion was not re-created manually in the UI; it is covered by\n  the candidate's history tests that the verdict's acceptance command reruns.\n- Acceptance commands were not run by the evaluator (the verdict command reruns them).\n Landed as bb0ef080eb4c5a8f1c726228559ff836c86107cf.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "75b38f6f9285659fdb0a39f59c6b2a24886995989bb636a75219e0a49664d512",
+      "currentAttempt": 1
+    },
+    {
+      "id": "F-074",
+      "title": "Chat: translate an assistant message",
+      "description": "Translate action on assistant messages: POST /api/v1/chat/translate via the generated REST client (text, to en, chat model/provider), shows the translated text under the message, toggles to hide it, error line on failure; sessiontest stand-in route and tests.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-074.json",
+      "branch": "feature/F-074-a1",
+      "origin": {
+        "stampedAt": "2027-01-01T01:25:08.502Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
       }

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "F-074",
+  "title": "Chat: translate an assistant message",
+  "goal": "After this ships, a user can translate an assistant message into English from its action bar, read the translation under the message, and hide it again, while the message itself is unchanged.",
+  "goalRef": ".loop/spec.md",
+  "description": "P1 message actions (translate). Server shape: POST /api/v1/chat/translate (operation chat.createTranslate, tag chat; generated in apps/desktop-mygo/internal/api/chat: ChatCreateTranslate with body {from?, model, provider, text, to} and response data.translatedText). Add a Translate action to the assistant message action bar (beside Copy/Regenerate/Branch; ButtonBase with accessible name Translate, key chat-translate-<message id>, disabled while the request is in flight or the message has no text): clicking calls the REST client with Text = the message's answer text, To = \"en\", and Model/Provider = the open chat's current model/provider (chatModelPeek) through the auth service's tokens with a 401 refresh+retry; on success the translation text shows under the message in a labelled block (key chat-translation-<id>, small text, separate from the message body), and the action becomes Hide translation (clicking hides the block); translations live in memory for the open chat and clear when the chat closes or another topic loads; failure shows a message-level error line (key chat-translation-error-<id>) with the server message and leaves the message as it was; clicking again after a failure retries. sessiontest: add a stand-in handler for POST /api/v1/chat/translate answering the REST envelope {success:true, data:{translatedText}} with fail and hold controls, following the existing chat stand-in conventions. Tests: ui.Tester shell tests for showing the action on assistant messages only, the request shape (text, to en, model, provider), translation shown and hidden, busy disabling, failure line, clearing on chat close; existing action bar tests stay green.",
+  "base": "bb0ef080eb4c5a8f1c726228559ff836c86107cf",
+  "branch": "feature/F-074-a1",
+  "status": "draft",
+  "paths": ["apps/desktop-mygo"],
+  "provides": [
+    "Each assistant message with text shall show a Translate action in its action bar (accessible name Translate, key chat-translate-<id>), disabled while a translation is in flight.",
+    "Clicking Translate shall call POST /api/v1/chat/translate through the generated REST client with text = the message's text, to = \"en\", and the open chat's current model and provider (Bearer, one 401 refresh + retry); on success the translated text shows under the message in a block (key chat-translation-<id>) and the action becomes Hide translation, which hides the block; translations clear when the chat closes or another topic's messages load.",
+    "A failed translation shall show a message-level error line (key chat-translation-error-<id>) with the server's message, leave the message unchanged, and let a later click retry.",
+    "The sessiontest stand-in shall serve POST /api/v1/chat/translate with the REST envelope {success, data:{translatedText}} plus fail and hold controls.",
+    "ui.Tester tests shall cover the action on assistant messages only, the request shape, show/hide toggle, busy disabling, failure line and retry, clearing on chat close; existing action bar tests stay green."
+  ],
+  "invariants": [
+    "The message text, its actions (Copy, Regenerate, Edit, Delete, Branch) and streaming behaviour stay unchanged; translations are not persisted to the server.",
+    "All changes stay under apps/desktop-mygo; server, web app, Electron app, generated contracts, catalogs and the parity ledger are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green; no new dependency that does not resolve offline (GOPROXY=off)."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "grep -rq 'ChatCreateTranslate' apps/desktop-mygo/internal",
+      "grep -rq 'chat-translation' apps/desktop-mygo/internal/shell"
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/session/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "persisting translations to the server or showing them after reload",
+    "choosing the target language from the UI (English now)",
+    "translating user messages, tool output or a whole conversation",
+    "text-to-speech",
+    "server, web app and Electron app changes"
+  ]
+}
