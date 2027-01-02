@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "F-115",
+  "title": "Chat view: hover message actions, long-message collapse, streaming status, floating New chat, tool/step rows",
+  "goal": "After this ships, the conversation view behaves like LobeHub's in how messages show their actions, collapse and stream, how tool steps render, and where the floating New chat sits — and everything the chat view does today still works.",
+  "goalRef": ".loop/audits/A-001.md (finding 10 remainders 5.8, 5.9, 5.11, 5.12) + decision 034 — the goal is the specification; the reference is LobeHub: its source and the running app. Map it yourself before building and before judging.",
+  "description": "Remaining A-001 chat-view items: tool/step rows, hover message actions, long-message collapse + streaming status row, floating New chat. The reference is LobeHub itself (src/features/Conversation/*) — map it and make the native chat view match, leaving the rest as it is.",
+  "base": "53f96867a165d2e9cdeccda7d6ddcb63a5cbfe01",
+  "branch": "feature/F-115-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo",
+    ".loop/maps"
+  ],
+  "invariants": [
+    "Every chat-view behaviour today keeps working: message rendering (markdown, reasoning, tool cards, attachments), streaming, stop/retry, edit/resend, delete, copy, regenerate, translate, branch, reply stats, drafts, tabs, working panel, composer.",
+    "All product changes stay under apps/desktop-mygo (plus the reference map in .loop/maps/); server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "composer items still open: running status row above the composer, rich editor @ mentions and slash commands, send while generating",
+    "tab-bar follow-ups: hover preview, split view, running/unread dots, tab persistence",
+    "settings tabs content, Docs sections, browser agent control, Search/Tasks/Marketplace/Scheduled screens",
+    "server, web app and Electron app changes"
+  ]
+}

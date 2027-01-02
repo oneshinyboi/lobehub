@@ -7924,6 +7924,21 @@
       ],
       "contractHash": "fadbbc8299c1ed20cc9a80ea67aabb2a66aebcc93b0e2af325c2430bc3450543",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-115",
+      "title": "Chat view: hover message actions, long-message collapse, streaming status, floating New chat, tool/step rows",
+      "description": "Remaining A-001 finding 10 items (chat view): tool/step rows, hover message actions, long-message collapse + streaming status row, floating New chat. Reference is LobeHub itself; map it (decision 034).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-115.json",
+      "branch": "feature/F-115-a1",
+      "origin": {
+        "stampedAt": "2027-01-02T06:31:57.946Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
