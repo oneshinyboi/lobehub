@@ -204,9 +204,7 @@ func TestSectionsHomeLabel(t *testing.T) {
 func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	tt := newTester(t)
 	// Clicking a sidebar row focuses the sidebar's tree.
-	if err := tt.Click("Home"); err != nil {
-		t.Fatalf("click Home: %v", err)
-	}
+	clickShellRow(t, tt, "Home")
 	tt.Frame()
 
 	// Down walks the four sections in sidebar order, each landing where a
@@ -226,9 +224,7 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	// Down from Library moves to the next row, not back to the top of the
 	// sidebar. (Returning to Home puts the focus in the Home prompt, as it
 	// does from a click: click the row again to focus the sidebar.)
-	if err := tt.Click("Home"); err != nil {
-		t.Fatalf("focus Home: %v", err)
-	}
+	clickShellRow(t, tt, "Home")
 	tt.Frame()
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
@@ -245,9 +241,7 @@ func TestShellSidebarKeyboardNavigation(t *testing.T) {
 	tt.Key(0, ui.KeyHome)
 	tt.Frame()
 	assertSection(t, tt, "Home")
-	if err := tt.Click("Home"); err != nil {
-		t.Fatalf("focus Home: %v", err)
-	}
+	clickShellRow(t, tt, "Home")
 	tt.Frame()
 	tt.Key(0, ui.KeyEnd)
 	tt.Frame()

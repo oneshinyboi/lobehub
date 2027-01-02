@@ -250,9 +250,9 @@ func TestShellChatDraftsSeparatePerAgent(t *testing.T) {
 	}
 	typeComposer(t, f, "writer third draft")
 
-	// Reopening Researcher restores its open tab — First chat, its
-	// conversation and draft — without Writer's draft; the New chat
-	// control brings back its new-chat draft.
+	// Reopening Researcher opens the agent's new chat with its new-chat
+	// draft — never Writer's draft; the saved conversations keep their own
+	// drafts.
 	if err := f.tt.Click("Back to agents"); err != nil {
 		t.Fatalf("click Back to agents: %v", err)
 	}
@@ -261,30 +261,29 @@ func TestShellChatDraftsSeparatePerAgent(t *testing.T) {
 		t.Fatalf("reopen Researcher: %v", err)
 	}
 	waitConversations(t, f, "First chat", "Second chat")
-	if got := composerValue(t, f); got != "researcher first draft" {
-		t.Errorf("Researcher's restored tab composer after reopening = %q, want %q", got, "researcher first draft")
+	if got := composerValue(t, f); got != "researcher new draft" {
+		t.Errorf("Researcher's new-chat composer after reopening = %q, want %q", got, "researcher new draft")
 	}
 	if n := draftHintCount(f.tt); n != 1 {
 		t.Errorf("Researcher's [Draft] hints after reopening = %d, want 1; texts %q", n, f.tt.Texts())
+	}
+	openConversation(t, f, "First chat")
+	if got := composerValue(t, f); got != "researcher first draft" {
+		t.Errorf("composer back in First chat = %q, want %q", got, "researcher first draft")
 	}
 	if err := f.tt.Click("New chat"); err != nil {
 		t.Fatalf("click New chat after reopening: %v", err)
 	}
 	f.tt.Frame()
 	if got := composerValue(t, f); got != "researcher new draft" {
-		t.Errorf("Researcher's new-chat composer after reopening = %q, want %q", got, "researcher new draft")
-	}
-	openConversation(t, f, "First chat")
-	if got := composerValue(t, f); got != "researcher first draft" {
-		t.Errorf("composer back in First chat = %q, want %q", got, "researcher first draft")
+		t.Errorf("Researcher's new-chat composer from New chat = %q, want %q", got, "researcher new draft")
 	}
 	openConversation(t, f, "Second chat")
 	if got := composerValue(t, f); got != "" {
 		t.Errorf("composer in Second chat = %q, want empty", got)
 	}
 
-	// Writer's restored tab is its saved conversation with its draft; its
-	// new chat is still empty.
+	// Writer's new chat is its own; its saved conversation keeps its draft.
 	if err := f.tt.Click("Back to agents"); err != nil {
 		t.Fatalf("click Back to agents: %v", err)
 	}
@@ -293,13 +292,6 @@ func TestShellChatDraftsSeparatePerAgent(t *testing.T) {
 		t.Fatalf("reopen Writer: %v", err)
 	}
 	eventually(t, f.tt, "Writer's conversations", func() bool { return f.tt.HasExactText("Third chat") })
-	if got := composerValue(t, f); got != "writer third draft" {
-		t.Errorf("Writer's restored tab composer after reopening = %q, want %q", got, "writer third draft")
-	}
-	if err := f.tt.Click("New chat"); err != nil {
-		t.Fatalf("click New chat after reopening: %v", err)
-	}
-	f.tt.Frame()
 	if got := composerValue(t, f); got != "" {
 		t.Errorf("Writer's new-chat composer after reopening = %q, want empty", got)
 	}

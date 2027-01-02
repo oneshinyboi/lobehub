@@ -641,7 +641,7 @@ func (sh *Shell) homeSend() {
 	if text == "" || !ok {
 		return
 	}
-	if !sh.openChatOnNewTab(a) {
+	if !sh.openAgentChat(a) {
 		return
 	}
 	sh.homeInput.Set("")

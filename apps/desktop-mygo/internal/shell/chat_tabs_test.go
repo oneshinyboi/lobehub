@@ -1,14 +1,12 @@
 package shell
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
@@ -38,6 +36,15 @@ func tabsFixture(t *testing.T, configure func(*sessiontest.Server)) *sessionFixt
 			configure(s)
 		}
 	})
+}
+
+// activeTabTopic returns the conversation id the active tab's route shows:
+// "" when the active tab is not an agent conversation.
+func activeTabTopic(sh *Shell) string {
+	if tab := sh.activeTab(); tab != nil && tab.route.section == "agents" {
+		return tab.route.topic
+	}
+	return ""
 }
 
 // chatTabs returns the tab strip's tabs, the RoleTab elements the window
@@ -79,8 +86,8 @@ func tabStrip(tt *ui.Tester) (ui.AccessInfo, bool) {
 }
 
 // clickConversationRow clicks the conversation row titled title in the
-// Conversations column — the column's own text left of the Messages list,
-// not the tab of the same name the strip shows nor a message of that text.
+// agent sidebar's Topics list — the row's own text, not the tab of the same
+// name the strip shows nor a message of that text.
 func clickConversationRow(t *testing.T, tt *ui.Tester, title string) {
 	t.Helper()
 	list, hasList := tt.AccessByRole(ui.RoleList, "Messages")
@@ -110,12 +117,69 @@ func waitSelectedTab(t *testing.T, f *sessionFixture, what, name string) {
 	eventually(t, f.tt, what, func() bool { return slices.Equal(selectedChatTabNames(f.tt), []string{name}) })
 }
 
-// TestShellChatTabsStripAfterOpeningAgent checks that opening an agent's
-// chat shows the browser-style tab strip in the window's title bar — a tab
-// list with its New tab button and no tabs yet — above the conversations and
-// message columns.
+// newHomeTab clicks the strip's New tab (+) button: a fresh Home tab is
+// appended at the end of the strip and made active.
+func newHomeTab(t *testing.T, f *sessionFixture) {
+	t.Helper()
+	if err := f.tt.Click("New tab"); err != nil {
+		t.Fatalf("click New tab: %v", err)
+	}
+	f.tt.Frame()
+}
+
+// clickAgentCard clicks the agent card titled title in the Agents directory.
+func clickAgentCard(t *testing.T, tt *ui.Tester, title string) {
+	t.Helper()
+	card, ok := tt.AccessByRole(ui.RoleButton, title)
+	if !ok {
+		t.Fatalf("no agent card titled %q; texts %q", title, tt.Texts())
+	}
+	tt.ClickAt(card.Bounds.Center())
+	tt.Frame()
+}
+
+// openAgentInNewTab opens a fresh Home tab (the strip's +) and navigates it
+// to the agent titled agent's new chat through the Agents directory.
+func openAgentInNewTab(t *testing.T, f *sessionFixture, agent string) {
+	t.Helper()
+	newHomeTab(t, f)
+	clickShellRow(t, f.tt, "Agents")
+	f.tt.Frame()
+	eventually(t, f.tt, "the agents directory", func() bool { return f.tt.HasExactText(agent) })
+	clickAgentCard(t, f.tt, agent)
+}
+
+// openFirstTopic opens the agent's chat from the Agents directory and then
+// the conversation titled title in that tab.
+func openFirstTopic(t *testing.T, f *sessionFixture, agent, title string) {
+	t.Helper()
+	openChat(t, f, agent)
+	waitConversations(t, f, title)
+	clickConversationRow(t, f.tt, title)
+	f.tt.Frame()
+}
+
+// openTopicInNewTab opens a fresh Home tab (the strip's +) and navigates it
+// to the conversation titled title of the agent titled agent.
+func openTopicInNewTab(t *testing.T, f *sessionFixture, agent, title string) {
+	t.Helper()
+	openAgentInNewTab(t, f, agent)
+	waitConversations(t, f, title)
+	clickConversationRow(t, f.tt, title)
+	f.tt.Frame()
+}
+
+// TestShellChatTabsStripAfterOpeningAgent checks that the window's tab strip
+// sits in the title bar on every screen: a window opens on one Home tab; a
+// screen the user opens — an agent's new chat here — is the active tab's
+// route, titled by the route's meta (the agent's name), with the New tab
+// button after the tabs, all in the title bar above the message list.
 func TestShellChatTabsStripAfterOpeningAgent(t *testing.T) {
 	f := tabsFixture(t, nil)
+	// At boot the window holds one Home tab, shown in the title bar.
+	waitTabs(t, f, "the Home tab at start", "Home")
+	waitSelectedTab(t, f, "the Home tab active at start", "Home")
+
 	openChat(t, f, "Researcher")
 	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
 
@@ -126,9 +190,10 @@ func TestShellChatTabsStripAfterOpeningAgent(t *testing.T) {
 	if strip.Bounds.W <= 0 || strip.Bounds.H <= 0 {
 		t.Errorf("tab strip has no box: %+v", strip.Bounds)
 	}
-	if got := chatTabNames(f.tt); len(got) != 0 {
-		t.Errorf("tabs before any conversation opens = %q, want none", got)
-	}
+	// Opening the agent navigated the active tab to the agent's new-chat
+	// route, titled by the agent's name.
+	waitTabs(t, f, "the agent's new-chat tab", "Researcher")
+	waitSelectedTab(t, f, "the agent's new-chat tab active", "Researcher")
 	add, ok := f.tt.AccessByRole(ui.RoleButton, "New tab")
 	if !ok {
 		t.Fatalf("New tab button missing; texts %q", f.tt.Texts())
@@ -149,69 +214,70 @@ func TestShellChatTabsStripAfterOpeningAgent(t *testing.T) {
 }
 
 // TestShellChatTabsOpenConversationsAndSwitch checks that opening a
-// conversation from the Conversations column opens its tab at the end of
-// the strip and activates it, that opening an already open conversation
-// activates its existing tab without adding another, and that clicking a
-// tab switches the chat view to its conversation and makes it active.
+// conversation from the list navigates the active tab to its route — the
+// tab's title becomes "<conversation> · <agent>" — rather than adding a tab,
+// and that a new tab from + opens Home while the strip keeps the previous
+// tab, whose conversation comes back when its tab is clicked.
 func TestShellChatTabsOpenConversationsAndSwitch(t *testing.T) {
 	f := tabsFixture(t, nil)
 	openChat(t, f, "Researcher")
 	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
 
 	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat")
+	waitTabs(t, f, "Alpha chat's route in the active tab", "Alpha chat · Researcher")
+	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat · Researcher")
 	eventually(t, f.tt, "Alpha chat's messages in its tab", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
-	if got := f.sh.chatTabActive.Peek(); got != "t-1" {
-		t.Errorf("active tab id = %q, want t-1", got)
+	if got := activeTabTopic(f.sh); got != "t-1" {
+		t.Errorf("active tab conversation = %q, want t-1", got)
 	}
 
-	// A second conversation appends its tab after the first and activates it.
+	// Another conversation from the list replaces the active tab's route
+	// (one tab, as LobeHub navigates the active tab's router).
 	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "tabs in the order opened", "Alpha chat", "Beta chat")
-	waitSelectedTab(t, f, "Beta chat active", "Beta chat")
+	waitTabs(t, f, "Beta chat in the same tab", "Beta chat · Researcher")
+	waitSelectedTab(t, f, "Beta chat active", "Beta chat · Researcher")
 	eventually(t, f.tt, "Beta chat's messages", func() bool {
 		return f.tt.HasText("Beta answer") && !f.tt.HasText("Alpha answer")
 	})
-	if got := f.sh.chatTabActive.Peek(); got != "t-2" {
-		t.Errorf("active tab id = %q, want t-2", got)
+	if got := activeTabTopic(f.sh); got != "t-2" {
+		t.Errorf("active tab conversation = %q, want t-2", got)
 	}
 
-	// Clicking the first tab switches the chat view to its conversation and
-	// makes it the active tab.
-	if err := f.tt.Click("Alpha chat"); err != nil {
-		t.Fatalf("click Alpha chat tab: %v", err)
+	// New tab (+) opens a fresh Home tab after it and activates it: the
+	// window shows Home and the conversation's tab stays in the strip.
+	if err := f.tt.Click("New tab"); err != nil {
+		t.Fatalf("click New tab: %v", err)
 	}
-	waitSelectedTab(t, f, "Alpha chat active again", "Alpha chat")
-	eventually(t, f.tt, "Alpha chat's messages after the switch", func() bool {
+	waitTabs(t, f, "a Home tab after the conversation", "Beta chat · Researcher", "Home")
+	waitSelectedTab(t, f, "the new Home tab active", "Home")
+	eventually(t, f.tt, "the Home surface", func() bool {
+		_, ok := f.tt.AccessByRole(ui.RoleTextField, "Prompt")
+		return ok && len(headings(f.tt)) == 1
+	})
+
+	// Clicking the conversation's tab brings its route back.
+	if err := f.tt.Click("Beta chat · Researcher"); err != nil {
+		t.Fatalf("click Beta chat tab: %v", err)
+	}
+	waitSelectedTab(t, f, "Beta chat active again", "Beta chat · Researcher")
+	eventually(t, f.tt, "Beta chat's messages after the switch", func() bool {
 		hs := headings(f.tt)
-		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+		return len(hs) == 1 && hs[0] == "Beta chat" && f.tt.HasText("Beta answer")
 	})
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat"}) {
-		t.Errorf("tabs after switching = %q, want [Alpha chat Beta chat] (no duplicate, same order)", got)
-	}
-
-	// Opening a conversation that is already open from the Conversations
-	// column activates its existing tab instead of adding another.
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitSelectedTab(t, f, "Beta chat's existing tab activated", "Beta chat")
-	eventually(t, f.tt, "Beta chat's messages after re-opening", func() bool {
-		return f.tt.HasText("Beta answer")
-	})
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat"}) {
-		t.Errorf("tabs after re-opening Beta chat = %q, want [Alpha chat Beta chat]", got)
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat · Researcher", "Home"}) {
+		t.Errorf("tabs after switching = %q, want the conversation then Home", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
-// TestShellChatTabsKeepDraftAndModel checks that each tab's conversation
-// comes back with its own composer draft and model when its tab is
-// activated again.
+// TestShellChatTabsKeepDraftAndModel checks that each tab keeps its own
+// route — a conversation with its own composer draft and model when its tab
+// is activated again.
 func TestShellChatTabsKeepDraftAndModel(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -240,7 +306,10 @@ func TestShellChatTabsKeepDraftAndModel(t *testing.T) {
 		t.Fatalf("model label in Pinned chat = %q, want Claude Fable 5 High", got)
 	}
 
-	clickConversationRow(t, f.tt, "Plain chat")
+	// A second tab on Plain chat.
+	openTopicInNewTab(t, f, "Researcher", "Plain chat")
+	waitTabs(t, f, "Pinned chat and Plain chat tabs", "Pinned chat · Researcher", "Plain chat · Researcher")
+	waitSelectedTab(t, f, "Plain chat tab active", "Plain chat · Researcher")
 	eventually(t, f.tt, "the plain conversation's messages", func() bool {
 		return f.tt.HasText("Plain answer")
 	})
@@ -253,18 +322,18 @@ func TestShellChatTabsKeepDraftAndModel(t *testing.T) {
 	typeComposer(t, f, "plain draft")
 
 	// Back to the first tab: its messages, draft and pinned model show again.
-	if err := f.tt.Click("Pinned chat"); err != nil {
+	if err := f.tt.Click("Pinned chat · Researcher"); err != nil {
 		t.Fatalf("click Pinned chat tab: %v", err)
 	}
-	waitSelectedTab(t, f, "Pinned chat active", "Pinned chat")
+	waitSelectedTab(t, f, "Pinned chat active", "Pinned chat · Researcher")
 	eventually(t, f.tt, "Pinned chat's own draft and model", func() bool {
 		return f.tt.HasText("Pinned answer") && composerValue(t, f) == "pinned draft" &&
 			modelButtonLabel(t, f.tt) == "Claude Fable 5 High"
 	})
-	if err := f.tt.Click("Plain chat"); err != nil {
+	if err := f.tt.Click("Plain chat · Researcher"); err != nil {
 		t.Fatalf("click Plain chat tab: %v", err)
 	}
-	waitSelectedTab(t, f, "Plain chat active", "Plain chat")
+	waitSelectedTab(t, f, "Plain chat active", "Plain chat · Researcher")
 	eventually(t, f.tt, "Plain chat's own draft and model", func() bool {
 		return f.tt.HasText("Plain answer") && composerValue(t, f) == "plain draft" &&
 			modelButtonLabel(t, f.tt) == "GPT-4o"
@@ -274,11 +343,11 @@ func TestShellChatTabsKeepDraftAndModel(t *testing.T) {
 	}
 }
 
-// TestShellChatTabsNewChatButton checks the tab strip's + button (New tab):
-// it opens the unsaved new chat in a New chat tab and activates it with the
-// agent's new-chat draft in the composer, pressing it again keeps the one
-// New chat tab, the existing New chat control returns to that tab, and the
-// new chat keeps its draft across switches.
+// TestShellChatTabsNewChatButton checks the strip's + button (New tab): it
+// opens a fresh Home tab at the end of the strip and activates it — even
+// when the window already has a Home tab — the window shows Home, and the
+// chat's New chat control / Start new topic navigates the active tab to the
+// open agent's new-chat route with its draft.
 func TestShellChatTabsNewChatButton(t *testing.T) {
 	f := tabsFixture(t, nil)
 	openChat(t, f, "Researcher")
@@ -287,50 +356,61 @@ func TestShellChatTabsNewChatButton(t *testing.T) {
 	if err := f.tt.Click("New tab"); err != nil {
 		t.Fatalf("click New tab: %v", err)
 	}
-	waitTabs(t, f, "the New chat tab", "New chat")
-	waitSelectedTab(t, f, "the New chat tab active", "New chat")
-	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Researcher" {
-		t.Errorf("headings after New tab = %q, want [Researcher] (the agent's new chat)", hs)
-	}
-	if f.sh.chatTopicId.Peek() != "" || f.sh.chatSaveTopicId != "" {
-		t.Errorf("conversation after New tab = topic %q save %q, want a new chat",
-			f.sh.chatTopicId.Peek(), f.sh.chatSaveTopicId)
-	}
-	typeComposer(t, f, "new chat draft")
-	if got := composerValue(t, f); got != "new chat draft" {
-		t.Errorf("composer in the new chat = %q, want %q", got, "new chat draft")
+	waitTabs(t, f, "the Home tab after Researcher's new chat", "Researcher", "Home")
+	waitSelectedTab(t, f, "the Home tab active", "Home")
+	eventually(t, f.tt, "the Home surface", func() bool {
+		_, ok := f.tt.AccessByRole(ui.RoleTextField, "Prompt")
+		return ok
+	})
+	if f.sh.chatOpen.Peek() {
+		t.Errorf("chat still open on the Home tab")
 	}
 
-	// Pressing the + button again keeps the one New chat tab.
+	// Pressing + again adds another fresh Home tab (LobeHub's addNewTab
+	// always creates a new tab, even for the same route).
 	if err := f.tt.Click("New tab"); err != nil {
 		t.Fatalf("click New tab again: %v", err)
 	}
-	f.tt.Frame()
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"New chat"}) {
-		t.Errorf("tabs after a second New tab = %q, want [New chat] (no duplicate)", got)
+	waitTabs(t, f, "a second Home tab", "Researcher", "Home", "Home")
+	waitSelectedTab(t, f, "the newest Home tab active", "Home")
+
+	// Back on the agent's new-chat tab: the New chat control is the same
+	// route — the tab stays and no extra tab appears.
+	if err := f.tt.Click("Researcher"); err != nil {
+		t.Fatalf("click Researcher tab: %v", err)
 	}
-	if got := composerValue(t, f); got != "new chat draft" {
-		t.Errorf("composer after a second New tab = %q, want %q kept", got, "new chat draft")
+	waitSelectedTab(t, f, "Researcher's new-chat tab active", "Researcher")
+	eventually(t, f.tt, "the agent's new-chat view", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Researcher"
+	})
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Researcher", "Home", "Home"}) {
+		t.Errorf("tabs = %q, want Researcher and two Home tabs", got)
 	}
 
-	// Opening a saved conversation adds its tab after the New chat tab; the
-	// New chat control returns to the New chat tab with its draft.
+	// The new chat holds its own draft; starting a new topic from a saved
+	// conversation navigates the active tab back to the agent's new-chat
+	// route with that draft.
+	typeComposer(t, f, "new chat draft")
 	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab after New chat", "New chat", "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat")
+	waitTabs(t, f, "Alpha chat's route in the tab", "Alpha chat · Researcher", "Home", "Home")
+	if got := composerValue(t, f); got != "" {
+		t.Errorf("composer in Alpha chat = %q, want empty", got)
+	}
+	clickConversationRow(t, f.tt, "Beta chat")
+	waitTabs(t, f, "Beta chat's route in the tab", "Beta chat · Researcher", "Home", "Home")
+	eventually(t, f.tt, "Beta chat's messages", func() bool { return f.tt.HasText("Beta answer") })
 	if err := f.tt.Click("New chat"); err != nil {
 		t.Fatalf("click New chat: %v", err)
 	}
-	waitSelectedTab(t, f, "New chat tab active from the New chat control", "New chat")
-	f.tt.Frame()
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"New chat", "Alpha chat"}) {
-		t.Errorf("tabs after New chat = %q, want [New chat Alpha chat] (no duplicate)", got)
-	}
-	if got := composerValue(t, f); got != "new chat draft" {
-		t.Errorf("composer back in the new chat = %q, want %q", got, "new chat draft")
-	}
-	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Researcher" {
-		t.Errorf("headings back in the new chat = %q, want [Researcher]", hs)
+	waitTabs(t, f, "the tab back on the agent's new chat", "Researcher", "Home", "Home")
+	waitSelectedTab(t, f, "the new-chat tab active", "Researcher")
+	eventually(t, f.tt, "the agent's new-chat view with its draft", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Researcher" && composerValue(t, f) == "new chat draft"
+	})
+	if got := f.sh.chatTopicId.Peek(); got != "" {
+		t.Errorf("conversation after New chat = topic %q, want a new chat", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -344,97 +424,82 @@ func TestShellChatTabsNewChatButton(t *testing.T) {
 // (LobeHub's isTabClosable) and offers no close control at all.
 func TestShellChatTabsCloseButtons(t *testing.T) {
 	f := tabsFixture(t, nil)
-	openChat(t, f, "Researcher")
-	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
-
-	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
-	clickConversationRow(t, f.tt, "Gamma chat")
-	waitTabs(t, f, "Gamma chat's tab", "Alpha chat", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat")
-	eventually(t, f.tt, "Gamma chat's messages", func() bool { return f.tt.HasText("Gamma answer") })
+	// Three tabs: Alpha chat, Beta chat and a Home tab, the Home tab active.
+	openFirstTopic(t, f, "Researcher", "Alpha chat")
+	waitTabs(t, f, "Alpha chat in the only tab", "Alpha chat · Researcher")
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
+	waitTabs(t, f, "Alpha and Beta chat tabs", "Alpha chat · Researcher", "Beta chat · Researcher")
+	waitSelectedTab(t, f, "Beta chat active", "Beta chat · Researcher")
+	eventually(t, f.tt, "Beta chat's messages", func() bool { return f.tt.HasText("Beta answer") })
+	newHomeTab(t, f)
+	waitTabs(t, f, "Home after the conversations", "Alpha chat · Researcher", "Beta chat · Researcher", "Home")
+	waitSelectedTab(t, f, "the Home tab active", "Home")
 
 	// Closing an inactive tab leaves the active tab and its view as they are.
-	if err := f.tt.Click("Close Alpha chat"); err != nil {
+	if err := f.tt.Click("Close Alpha chat · Researcher"); err != nil {
 		t.Fatalf("click Close Alpha chat: %v", err)
 	}
-	waitTabs(t, f, "Alpha chat closed", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat stays active", "Gamma chat")
-	if !f.tt.HasText("Gamma answer") {
-		t.Errorf("Gamma chat's messages lost when closing the inactive Alpha chat; texts %q", f.tt.Texts())
-	}
+	waitTabs(t, f, "Alpha chat closed", "Beta chat · Researcher", "Home")
+	waitSelectedTab(t, f, "the Home tab stays active", "Home")
 
 	// Closing the active tab makes the next tab to its right active.
-	if err := f.tt.Click("Beta chat"); err != nil {
-		t.Fatalf("click Beta chat tab: %v", err)
+	if err := f.tt.Click("Close Home"); err != nil {
+		t.Fatalf("click Close Home: %v", err)
 	}
-	waitSelectedTab(t, f, "Beta chat active", "Beta chat")
-	eventually(t, f.tt, "Beta chat's messages", func() bool { return f.tt.HasText("Beta answer") })
-	if err := f.tt.Click("Close Beta chat"); err != nil {
-		t.Fatalf("click Close Beta chat: %v", err)
-	}
-	waitTabs(t, f, "Beta chat closed", "Gamma chat")
-	waitSelectedTab(t, f, "the tab to the right (Gamma chat) active", "Gamma chat")
-	eventually(t, f.tt, "Gamma chat's messages after its neighbour closed", func() bool {
+	waitTabs(t, f, "Home closed", "Beta chat · Researcher")
+	waitSelectedTab(t, f, "Beta chat active after its right neighbour closed", "Beta chat · Researcher")
+	eventually(t, f.tt, "Beta chat's messages", func() bool {
 		hs := headings(f.tt)
-		return len(hs) == 1 && hs[0] == "Gamma chat" && f.tt.HasText("Gamma answer")
+		return len(hs) == 1 && hs[0] == "Beta chat" && f.tt.HasText("Beta answer")
 	})
 
 	// Closing the last active tab falls to the tab to the left.
-	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat tab after closing the others", "Gamma chat", "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat")
-	if err := f.tt.Click("Close Alpha chat"); err != nil {
-		t.Fatalf("click Close Alpha chat (last): %v", err)
+	openTopicInNewTab(t, f, "Researcher", "Gamma chat")
+	waitTabs(t, f, "Gamma chat after Beta chat", "Beta chat · Researcher", "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat · Researcher")
+	if err := f.tt.Click("Close Gamma chat · Researcher"); err != nil {
+		t.Fatalf("click Close Gamma chat: %v", err)
 	}
-	waitTabs(t, f, "Alpha chat closed from the end", "Gamma chat")
-	waitSelectedTab(t, f, "the tab to the left (Gamma chat) active", "Gamma chat")
-	eventually(t, f.tt, "Gamma chat's messages after the last tab closed", func() bool {
-		return f.tt.HasText("Gamma answer")
+	waitTabs(t, f, "Gamma chat closed from the end", "Beta chat · Researcher")
+	waitSelectedTab(t, f, "the tab to the left (Beta chat) active", "Beta chat · Researcher")
+	eventually(t, f.tt, "Beta chat's messages after the last tab closed", func() bool {
+		return f.tt.HasText("Beta answer")
 	})
 
 	// A lone tab is not closable (LobeHub's isTabClosable): the strip
-	// offers no close control for Gamma chat and keeps it, the + button
+	// offers no close control for Beta chat and keeps it, the + button
 	// still there for another tab.
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Close Gamma chat"); ok {
-		t.Errorf("Close control offered for the lone tab Gamma chat; texts %q", f.tt.Texts())
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Close Beta chat · Researcher"); ok {
+		t.Errorf("Close control offered for the lone tab Beta chat · Researcher; texts %q", f.tt.Texts())
 	}
-	if err := f.tt.Click("Close Gamma chat"); err == nil {
-		t.Errorf("clicked a close control for the lone tab Gamma chat")
+	if err := f.tt.Click("Close Beta chat · Researcher"); err == nil {
+		t.Errorf("clicked a close control for the lone tab Beta chat · Researcher")
 	}
 	f.tt.Frame()
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Gamma chat"}) {
-		t.Errorf("tabs with Gamma chat alone = %q, want [Gamma chat] (a lone tab cannot be closed)", got)
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat · Researcher"}) {
+		t.Errorf("tabs with Beta chat alone = %q, want [Beta chat · Researcher] (a lone tab cannot be closed)", got)
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New tab"); !ok {
 		t.Errorf("New tab button missing with a lone tab; texts %q", f.tt.Texts())
 	}
 
-	// Closing the New chat tab falls to its neighbour and its draft goes.
-	if err := f.tt.Click("New tab"); err != nil {
-		t.Fatalf("click New tab: %v", err)
+	// A new tab then closing it returns to the lone Beta chat tab.
+	newHomeTab(t, f)
+	waitTabs(t, f, "Home beside Beta chat", "Beta chat · Researcher", "Home")
+	if err := f.tt.Click("Close Home"); err != nil {
+		t.Fatalf("click Close Home: %v", err)
 	}
-	waitTabs(t, f, "the New chat tab beside Gamma chat", "Gamma chat", "New chat")
-	waitSelectedTab(t, f, "the New chat tab active", "New chat")
-	typeComposer(t, f, "new chat draft")
-	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat beside the New chat tab", "Gamma chat", "New chat", "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat")
-	if err := f.tt.Click("Close New chat"); err != nil {
-		t.Fatalf("click Close New chat: %v", err)
-	}
-	waitTabs(t, f, "New chat closed", "Gamma chat", "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat stays active", "Alpha chat")
+	waitTabs(t, f, "Home closed, Beta chat left alone", "Beta chat · Researcher")
+	waitSelectedTab(t, f, "Beta chat active again", "Beta chat · Researcher")
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
-// TestShellChatTabsPerAgent checks that tabs belong to their agent: another
-// agent starts with no tabs, switching back restores the previous agent's
-// tabs with its active tab, and signing out clears all tabs.
+// TestShellChatTabsPerAgent checks that the window's tabs are global across
+// agents and routes: a tab holds an agent's conversation in one and another
+// agent's in the next, switching between them shows each agent's chat, and
+// signing out resets the window to one tab on the screen shown.
 func TestShellChatTabsPerAgent(t *testing.T) {
 	f := newSignInFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -458,56 +523,43 @@ func TestShellChatTabsPerAgent(t *testing.T) {
 		t.Fatalf("click Sign in: %v", err)
 	}
 	eventually(t, f.tt, "signed in", func() bool { return f.tt.HasText("Signed in to " + f.stub.URL()) })
-	if err := f.tt.Click("Agents"); err != nil {
-		t.Fatalf("click Agents: %v", err)
-	}
+	clickShellRow(t, f.tt, "Agents")
 	eventually(t, f.tt, "the agents", func() bool { return f.tt.HasExactText("Researcher") })
-	if err := f.tt.Click("Researcher"); err != nil {
-		t.Fatalf("click Researcher: %v", err)
-	}
+	clickAgentCard(t, f.tt, "Researcher")
 	waitConversations(t, f, "Alpha chat", "Beta chat")
 
 	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
-	waitSelectedTab(t, f, "Beta chat active", "Beta chat")
+	waitTabs(t, f, "Alpha chat's tab", "Alpha chat · Researcher")
+	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat · Researcher")
 
-	// Another agent's chat shows its own tabs — none to start.
-	if err := f.tt.Click("Back to agents"); err != nil {
-		t.Fatalf("click Back to agents: %v", err)
-	}
-	eventually(t, f.tt, "the agents list", func() bool { return f.tt.HasExactText("Writer") })
-	if err := f.tt.Click("Writer"); err != nil {
-		t.Fatalf("click Writer: %v", err)
-	}
-	eventually(t, f.tt, "Writer's conversations", func() bool { return f.tt.HasExactText("Delta chat") })
-	if got := chatTabNames(f.tt); len(got) != 0 {
-		t.Errorf("Writer's tabs at start = %q, want none", got)
-	}
-	clickConversationRow(t, f.tt, "Delta chat")
-	waitTabs(t, f, "Delta chat's tab", "Delta chat")
-	waitSelectedTab(t, f, "Delta chat active", "Delta chat")
-
-	// Switching back restores Researcher's tabs with its active tab.
-	if err := f.tt.Click("Back to agents"); err != nil {
-		t.Fatalf("click Back to agents again: %v", err)
-	}
-	eventually(t, f.tt, "the agents list again", func() bool { return f.tt.HasExactText("Researcher") })
-	if err := f.tt.Click("Researcher"); err != nil {
-		t.Fatalf("click Researcher again: %v", err)
-	}
-	waitTabs(t, f, "Researcher's tabs restored", "Alpha chat", "Beta chat")
-	waitSelectedTab(t, f, "Researcher's active tab restored", "Beta chat")
-	eventually(t, f.tt, "Beta chat's messages after the restore", func() bool {
+	// A second tab opens Writer's conversation beside it: the strip holds
+	// both agents' conversations at once.
+	openTopicInNewTab(t, f, "Writer", "Delta chat")
+	waitTabs(t, f, "Alpha chat and Delta chat tabs", "Alpha chat · Researcher", "Delta chat · Writer")
+	waitSelectedTab(t, f, "Delta chat active", "Delta chat · Writer")
+	eventually(t, f.tt, "Delta chat's messages", func() bool {
 		hs := headings(f.tt)
-		return len(hs) == 1 && hs[0] == "Beta chat" && f.tt.HasText("Beta answer")
+		return len(hs) == 1 && hs[0] == "Delta chat" && f.tt.HasText("Delta answer")
 	})
 
-	// Signing out clears all tabs.
-	if err := f.tt.Click("Settings"); err != nil {
-		t.Fatalf("click Settings: %v", err)
+	// Switching back to the first tab shows Researcher's conversation.
+	if err := f.tt.Click("Alpha chat · Researcher"); err != nil {
+		t.Fatalf("click Alpha chat tab: %v", err)
 	}
+	waitSelectedTab(t, f, "Alpha chat active again", "Alpha chat · Researcher")
+	eventually(t, f.tt, "Alpha chat's messages after the switch", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	})
+
+	// Signing out resets the window to one tab on the Settings screen.
+	if err := f.tt.Click("Settings"); err != nil {
+		t.Fatalf("click the agent sidebar footer Settings: %v", err)
+	}
+	eventually(t, f.tt, "the settings surface", func() bool {
+		_, ok := f.tt.AccessByRole(ui.RoleButton, "Sign out")
+		return ok
+	})
 	if err := f.tt.Click("Sign out"); err != nil {
 		t.Fatalf("click Sign out: %v", err)
 	}
@@ -515,21 +567,11 @@ func TestShellChatTabsPerAgent(t *testing.T) {
 		_, ok := f.tt.Find("Sign in")
 		return ok && !f.tt.HasText("Signed in to ")
 	})
-	if len(f.sh.chatTabsByAgent) != 0 {
-		t.Errorf("agents with tabs after Sign out = %d, want 0", len(f.sh.chatTabsByAgent))
+	if got := f.sh.chatTabs.Peek(); len(got) != 1 || got[0].route.section != "settings" {
+		t.Errorf("tabs after Sign out = %+v, want the one Settings tab", got)
 	}
-	if got := f.sh.chatTabs.Peek(); len(got) != 0 {
-		t.Errorf("tabs after Sign out = %+v, want none", got)
-	}
-	if err := f.tt.Click("Agents"); err != nil {
-		t.Fatalf("click Agents after Sign out: %v", err)
-	}
-	f.tt.Frame()
-	if got := chatTabNames(f.tt); len(got) != 0 {
-		t.Errorf("tabs shown after Sign out = %q, want none", got)
-	}
-	if f.tt.HasText("Alpha chat") || f.tt.HasText("Beta chat") || f.tt.HasText("Delta chat") {
-		t.Errorf("a conversation's title shown after Sign out; texts %q", f.tt.Texts())
+	if got := chatTabNames(f.tt); len(got) != 1 {
+		t.Errorf("tabs shown after Sign out = %q, want one tab", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -537,9 +579,9 @@ func TestShellChatTabsPerAgent(t *testing.T) {
 }
 
 // TestShellChatTabsFirstSendBecomesTopicTab checks that a conversation
-// started in the new chat gets its tab when the first send creates its
-// topic — the New chat tab taking the new topic's id and title — and that a
-// conversation started from the tab-less new-chat view opens its tab.
+// started in the new chat takes the active tab's route and title when the
+// first send creates its topic, and that the new-chat route in another tab
+// does the same.
 func TestShellChatTabsFirstSendBecomesTopicTab(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -550,40 +592,42 @@ func TestShellChatTabsFirstSendBecomesTopicTab(t *testing.T) {
 	eventually(t, f.tt, "the empty conversations", func() bool {
 		return hasEmptyTopicsRow(f.tt)
 	})
+	waitTabs(t, f, "the agent's new-chat tab", "Researcher")
 
-	// A send from the tab-less new-chat view opens the created
-	// conversation's tab.
+	// A send from the new-chat route turns it into the created
+	// conversation's route and title.
 	sendChatMessage(t, f, "Fresh question")
 	eventually(t, f.tt, "the fresh conversation's reply and save", func() bool {
 		return !f.sh.chatStreaming.Peek() && f.sh.chatSaveTopicId == "t-new-1" &&
 			len(f.sh.chatMessages.Peek()) == 2 && len(trpcRequestsFor(f.stub, "topic.createTopic")) == 1
 	})
-	waitTabs(t, f, "the created conversation's tab", "Fresh question")
-	waitSelectedTab(t, f, "the created conversation's tab active", "Fresh question")
-	if got := f.sh.chatTabActive.Peek(); got != "t-new-1" {
-		t.Errorf("active tab id after the first send = %q, want t-new-1", got)
+	waitTabs(t, f, "the created conversation's tab", "Fresh question · Researcher")
+	waitSelectedTab(t, f, "the created conversation's tab active", "Fresh question · Researcher")
+	if got := activeTabTopic(f.sh); got != "t-new-1" {
+		t.Errorf("active tab conversation after the first send = %q, want t-new-1", got)
 	}
 
-	// A send from the New chat tab turns that tab into the created
-	// conversation's tab: its id and title follow the created topic.
+	// A second conversation from a fresh Home tab: + opens Home, the agent
+	// is opened again and the first send creates the second conversation.
 	f.stub.SetChatChunks("Second reply")
-	if err := f.tt.Click("New tab"); err != nil {
-		t.Fatalf("click New tab: %v", err)
-	}
-	waitTabs(t, f, "the New chat tab beside the first conversation", "Fresh question", "New chat")
-	waitSelectedTab(t, f, "the New chat tab active", "New chat")
+	newHomeTab(t, f)
+	waitTabs(t, f, "the Home tab beside the first conversation", "Fresh question · Researcher", "Home")
+	waitSelectedTab(t, f, "the Home tab active", "Home")
+	clickShellRow(t, f.tt, "Agents")
+	eventually(t, f.tt, "the agents directory", func() bool { return f.tt.HasExactText("Researcher") })
+	clickAgentCard(t, f.tt, "Researcher")
+	eventually(t, f.tt, "the agent's conversations", func() bool { return f.tt.HasExactText("Fresh question") })
+	waitTabs(t, f, "the new chat in the second tab", "Fresh question · Researcher", "Researcher")
+	waitSelectedTab(t, f, "the second tab on the agent's new chat", "Researcher")
 	sendChatMessage(t, f, "Second question")
 	eventually(t, f.tt, "the second conversation's reply and save", func() bool {
 		return !f.sh.chatStreaming.Peek() && f.sh.chatSaveTopicId == "t-new-2" &&
 			len(f.sh.chatMessages.Peek()) == 2 && len(trpcRequestsFor(f.stub, "topic.createTopic")) == 2
 	})
-	waitTabs(t, f, "the New chat tab renamed to the created conversation", "Fresh question", "Second question")
-	waitSelectedTab(t, f, "the created conversation's tab active", "Second question")
-	if got := f.sh.chatTabActive.Peek(); got != "t-new-2" {
-		t.Errorf("active tab id after the second send = %q, want t-new-2", got)
-	}
-	if got := f.sh.chatTabs.Peek(); len(got) != 2 || got[0].id != "t-new-1" || got[1].id != "t-new-2" {
-		t.Errorf("tabs after the sends = %+v, want t-new-1 then t-new-2", got)
+	waitTabs(t, f, "the second tab renamed to the created conversation", "Fresh question · Researcher", "Second question · Researcher")
+	waitSelectedTab(t, f, "the created conversation's tab active", "Second question · Researcher")
+	if got := activeTabTopic(f.sh); got != "t-new-2" {
+		t.Errorf("active tab conversation after the second send = %q, want t-new-2", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -636,28 +680,28 @@ func TestShellChatTabsLoneTabIsNotClosable(t *testing.T) {
 	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
 
 	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat")
+	waitTabs(t, f, "Alpha chat's lone tab", "Alpha chat · Researcher")
+	waitSelectedTab(t, f, "Alpha chat active", "Alpha chat · Researcher")
 	eventually(t, f.tt, "Alpha chat's messages", func() bool { return f.tt.HasText("Alpha answer") })
 
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat"); ok {
-		t.Errorf("Close control offered for the lone tab Alpha chat; texts %q", f.tt.Texts())
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat · Researcher"); ok {
+		t.Errorf("Close control offered for the lone tab Alpha chat · Researcher; texts %q", f.tt.Texts())
 	}
 
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat's tab beside Alpha chat", "Alpha chat", "Beta chat")
+	newHomeTab(t, f)
+	waitTabs(t, f, "a Home tab beside Alpha chat", "Alpha chat · Researcher", "Home")
 	eventually(t, f.tt, "both tabs' close controls", func() bool {
-		_, alpha := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat")
-		_, beta := f.tt.AccessByRole(ui.RoleButton, "Close Beta chat")
-		return alpha && beta
+		_, alpha := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat · Researcher")
+		_, home := f.tt.AccessByRole(ui.RoleButton, "Close Home")
+		return alpha && home
 	})
-	if err := f.tt.Click("Close Beta chat"); err != nil {
-		t.Fatalf("click Close Beta chat: %v", err)
+	if err := f.tt.Click("Close Home"); err != nil {
+		t.Fatalf("click Close Home: %v", err)
 	}
-	waitTabs(t, f, "Beta chat closed", "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active after the close", "Alpha chat")
+	waitTabs(t, f, "Home closed", "Alpha chat · Researcher")
+	waitSelectedTab(t, f, "Alpha chat active after the close", "Alpha chat · Researcher")
 	eventually(t, f.tt, "the lone tab's close control gone again", func() bool {
-		_, ok := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat")
+		_, ok := f.tt.AccessByRole(ui.RoleButton, "Close Alpha chat · Researcher")
 		return !ok
 	})
 	if u := f.tt.Untracked(); len(u) > 0 {
@@ -667,73 +711,63 @@ func TestShellChatTabsLoneTabIsNotClosable(t *testing.T) {
 
 // TestShellChatTabsMiddleClickCloses checks that middle-clicking a tab
 // closes it as its close control does (LobeHub's TabItem handleAuxClick):
-// an inactive tab closes leaving the active tab and its conversation as
-// they are, the active tab closes onto its neighbour, and the lone-tab
-// rule holds for a middle-click as it does for the close control.
+// an inactive tab closes leaving the active tab and its screen as they are,
+// the active tab closes onto its neighbour, and the lone-tab rule holds for
+// a middle-click as it does for the close control.
 func TestShellChatTabsMiddleClickCloses(t *testing.T) {
 	f := tabsFixture(t, nil)
-	openChat(t, f, "Researcher")
-	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
-	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
-	clickConversationRow(t, f.tt, "Gamma chat")
-	waitTabs(t, f, "Gamma chat's tab", "Alpha chat", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat")
-	eventually(t, f.tt, "Gamma chat's messages", func() bool { return f.tt.HasText("Gamma answer") })
+	openFirstTopic(t, f, "Researcher", "Alpha chat")
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
+	waitTabs(t, f, "Alpha and Beta chat tabs", "Alpha chat · Researcher", "Beta chat · Researcher")
+	newHomeTab(t, f)
+	waitTabs(t, f, "Home after the conversations", "Alpha chat · Researcher", "Beta chat · Researcher", "Home")
+	waitSelectedTab(t, f, "Home tab active", "Home")
 
-	// An inactive tab: it closes, the active tab and its messages stay.
-	middleClickTab(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat closed by the middle click", "Alpha chat", "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat stays active", "Gamma chat")
-	if !f.tt.HasText("Gamma answer") {
-		t.Errorf("Gamma chat's messages lost when middle-clicking the inactive Beta chat; texts %q", f.tt.Texts())
-	}
+	// An inactive tab: it closes, the active tab and its screen stay.
+	middleClickTab(t, f.tt, "Beta chat · Researcher")
+	waitTabs(t, f, "Beta chat closed by the middle click", "Alpha chat · Researcher", "Home")
+	waitSelectedTab(t, f, "Home stays active", "Home")
 
 	// The active tab: it closes and the tab to its left takes over.
-	middleClickTab(t, f.tt, "Gamma chat")
-	waitTabs(t, f, "Gamma chat closed by the middle click", "Alpha chat")
-	waitSelectedTab(t, f, "the tab to the left (Alpha chat) active", "Alpha chat")
+	middleClickTab(t, f.tt, "Home")
+	waitTabs(t, f, "Home closed by the middle click", "Alpha chat · Researcher")
+	waitSelectedTab(t, f, "the tab to the left (Alpha chat) active", "Alpha chat · Researcher")
 	eventually(t, f.tt, "Alpha chat's messages after the middle-click close", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
 
 	// The lone tab: a middle click closes nothing.
-	middleClickTab(t, f.tt, "Alpha chat")
+	middleClickTab(t, f.tt, "Alpha chat · Researcher")
 	f.tt.Frame()
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat"}) {
-		t.Errorf("tabs after middle-clicking the lone tab = %q, want [Alpha chat]", got)
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat · Researcher"}) {
+		t.Errorf("tabs after middle-clicking the lone tab = %q, want [Alpha chat · Researcher]", got)
 	}
-	waitSelectedTab(t, f, "Alpha chat still active", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat still active", "Alpha chat · Researcher")
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
 // TestShellChatTabsKeyboardShortcuts checks LobeHub's desktopTabScope
-// shortcuts in the tab strip: Cmd/Ctrl+1–8 switch to that tab of the open
-// agent's when it has one, Cmd/Ctrl+9 to its last tab as in browsers (a
-// digit past the tabs changes nothing), Ctrl+Tab cycles to the next tab
+// shortcuts in the tab strip: Cmd/Ctrl+1–8 switch to that tab of the
+// window's tabs when it has one, Cmd/Ctrl+9 to its last tab as in browsers
+// (a digit past the tabs changes nothing), Ctrl+Tab cycles to the next tab
 // and Ctrl+Shift+Tab to the previous, both wrapping around at the ends —
-// each switching the chat view to that tab's conversation.
+// each switching the window to that tab's route.
 func TestShellChatTabsKeyboardShortcuts(t *testing.T) {
 	f := tabsFixture(t, nil)
-	openChat(t, f, "Researcher")
-	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
-	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
-	clickConversationRow(t, f.tt, "Gamma chat")
-	waitTabs(t, f, "Gamma chat's tab", "Alpha chat", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat")
+	openFirstTopic(t, f, "Researcher", "Alpha chat")
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
+	openTopicInNewTab(t, f, "Researcher", "Gamma chat")
+	waitTabs(t, f, "Alpha, Beta and Gamma chat tabs",
+		"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat · Researcher")
 	eventually(t, f.tt, "Gamma chat's messages", func() bool { return f.tt.HasText("Gamma answer") })
 
 	// Cmd/Ctrl+1 switches to the first tab and shows its conversation.
 	f.tt.Key(ui.Cmd, ui.Key1)
-	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1", "Alpha chat · Researcher")
 	eventually(t, f.tt, "Alpha chat's messages on Cmd/Ctrl+1", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
@@ -741,36 +775,36 @@ func TestShellChatTabsKeyboardShortcuts(t *testing.T) {
 
 	// Cmd/Ctrl+2 to the second, Cmd/Ctrl+3 to the third.
 	f.tt.Key(ui.Cmd, ui.Key2)
-	waitSelectedTab(t, f, "Beta chat active on Cmd/Ctrl+2", "Beta chat")
+	waitSelectedTab(t, f, "Beta chat active on Cmd/Ctrl+2", "Beta chat · Researcher")
 	f.tt.Key(ui.Cmd, ui.Key3)
-	waitSelectedTab(t, f, "Gamma chat active on Cmd/Ctrl+3", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat active on Cmd/Ctrl+3", "Gamma chat · Researcher")
 
-	// A digit past the agent's tabs changes nothing.
+	// A digit past the window's tabs changes nothing.
 	f.tt.Key(ui.Cmd, ui.Key4)
 	f.tt.Frame()
-	waitSelectedTab(t, f, "Gamma chat still active on Cmd/Ctrl+4", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat still active on Cmd/Ctrl+4", "Gamma chat · Researcher")
 
 	// Cmd/Ctrl+9 switches to the last tab, as in browsers.
 	f.tt.Key(ui.Cmd, ui.Key1)
-	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1 again", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1 again", "Alpha chat · Researcher")
 	f.tt.Key(ui.Cmd, ui.Key9)
-	waitSelectedTab(t, f, "the last tab (Gamma chat) active on Cmd/Ctrl+9", "Gamma chat")
+	waitSelectedTab(t, f, "the last tab (Gamma chat) active on Cmd/Ctrl+9", "Gamma chat · Researcher")
 
 	// Ctrl+Tab cycles to the next tab, wrapping from the last to the first.
 	f.tt.Key(ui.Ctrl, ui.KeyTab)
-	waitSelectedTab(t, f, "Alpha chat active on Ctrl+Tab from the last tab", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active on Ctrl+Tab from the last tab", "Alpha chat · Researcher")
 	eventually(t, f.tt, "Alpha chat's messages after Ctrl+Tab wrapped", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
 	f.tt.Key(ui.Ctrl, ui.KeyTab)
-	waitSelectedTab(t, f, "Beta chat active on Ctrl+Tab", "Beta chat")
+	waitSelectedTab(t, f, "Beta chat active on Ctrl+Tab", "Beta chat · Researcher")
 
 	// Ctrl+Shift+Tab cycles back, wrapping from the first to the last.
 	f.tt.Key(ui.Ctrl|ui.Shift, ui.KeyTab)
-	waitSelectedTab(t, f, "Alpha chat active on Ctrl+Shift+Tab", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active on Ctrl+Shift+Tab", "Alpha chat · Researcher")
 	f.tt.Key(ui.Ctrl|ui.Shift, ui.KeyTab)
-	waitSelectedTab(t, f, "the last tab (Gamma chat) active on Ctrl+Shift+Tab from the first", "Gamma chat")
+	waitSelectedTab(t, f, "the last tab (Gamma chat) active on Ctrl+Shift+Tab from the first", "Gamma chat · Researcher")
 	eventually(t, f.tt, "Gamma chat's messages after Ctrl+Shift+Tab wrapped", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Gamma chat" && f.tt.HasText("Gamma answer")
@@ -780,31 +814,22 @@ func TestShellChatTabsKeyboardShortcuts(t *testing.T) {
 	// desktopTabScope enables them on form tags.
 	typeComposer(t, f, "typing")
 	f.tt.Key(ui.Ctrl|ui.Shift, ui.KeyTab)
-	waitSelectedTab(t, f, "Beta chat active on Ctrl+Shift+Tab from the composer", "Beta chat")
+	waitSelectedTab(t, f, "Beta chat active on Ctrl+Shift+Tab from the composer", "Beta chat · Researcher")
 	f.tt.Key(ui.Cmd, ui.Key3)
-	waitSelectedTab(t, f, "Gamma chat active on Cmd/Ctrl+3 from the composer", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat active on Cmd/Ctrl+3 from the composer", "Gamma chat · Researcher")
 	if got := composerValue(t, f); got != "typing" {
 		t.Errorf("composer after the shortcut switches = %q, want %q", got, "typing")
 	}
 
-	// The shortcuts belong to the chat view: back at the Agents list they
-	// are gone, and returning to the agent's chat binds them again.
+	// The hotspots are the window's: back at the Agents directory they
+	// still switch tabs.
 	if err := f.tt.Click("Back to agents"); err != nil {
 		t.Fatalf("click Back to agents: %v", err)
 	}
 	f.tt.Frame()
 	f.tt.Key(ui.Cmd, ui.Key1)
-	f.tt.Frame()
-	if got := f.sh.chatTabActive.Peek(); got != "" {
-		t.Errorf("active tab while the Agents list shows = %q, want none (the shortcuts go with the chat view)", got)
-	}
-	if err := f.tt.Click("Researcher"); err != nil {
-		t.Fatalf("click Researcher: %v", err)
-	}
-	waitTabs(t, f, "Researcher's tabs restored", "Alpha chat", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat active after returning to the chat", "Gamma chat")
-	f.tt.Key(ui.Cmd, ui.Key1)
-	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1 after returning", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active on Cmd/Ctrl+1 from the Agents list", "Alpha chat · Researcher")
+	eventually(t, f.tt, "Alpha chat's messages from the shortcut", func() bool { return f.tt.HasText("Alpha answer") })
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
@@ -819,24 +844,11 @@ func TestShellChatTabsKeyboardShortcuts(t *testing.T) {
 // the strip brings them all back out.
 func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 	const count = 16
-	topics := make([]sessiontest.Topic, 0, count)
-	for i := 1; i <= count; i++ {
-		topics = append(topics, sessiontest.Topic{Id: fmt.Sprintf("t-%02d", i), Title: strptr(fmt.Sprintf("Topic %02d", i))})
-	}
-	f := newSessionFixture(t, func(s *sessiontest.Server) {
-		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
-		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", "You are helpful."))
-		s.SetTopics("agt-1", topics...)
-	})
-	openChat(t, f, "Researcher")
-	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("Topic 01") })
-	for i := 1; i <= count; i++ {
-		f.sh.selectTopic(history.Topic{Id: fmt.Sprintf("t-%02d", i), Title: fmt.Sprintf("Topic %02d", i)})
-		f.tt.Frame()
-	}
+	f := avatarTabsFixture(t, count)
+	openTopicTabs(t, f, count)
 	all := make([]string, 0, count)
 	for i := 1; i <= count; i++ {
-		all = append(all, fmt.Sprintf("Topic %02d", i))
+		all = append(all, topicTabName(i))
 	}
 
 	// In the default 1280 DIP window all 16 tabs fit, squeezed far below
@@ -880,8 +892,8 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 	if len(visible) != 12 {
 		t.Errorf("visible tabs at 960 DIPs = %q, want 12 of the 16", visible)
 	}
-	if len(visible) == 0 || visible[len(visible)-1] != "Topic 16" {
-		t.Errorf("visible tabs at 960 DIPs = %q, want the active last tab (Topic 16) shown", visible)
+	if len(visible) == 0 || visible[len(visible)-1] != topicTabName(count) {
+		t.Errorf("visible tabs at 960 DIPs = %q, want the active last tab shown", visible)
 	}
 	shown := map[string]bool{}
 	for _, name := range visible {
@@ -903,8 +915,9 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 			hidden = append(hidden, name)
 		}
 	}
-	if want := []string{"Topic 12", "Topic 13", "Topic 14", "Topic 15"}; !slices.Equal(hidden, want) {
-		t.Errorf("tabs hidden behind the overflow control = %q, want %q", hidden, want)
+	wantHidden := []string{topicTabName(12), topicTabName(13), topicTabName(14), topicTabName(15)}
+	if !slices.Equal(hidden, wantHidden) {
+		t.Errorf("tabs hidden behind the overflow control = %q, want %q", hidden, wantHidden)
 	}
 	ov, _ := overflowControl(f.tt)
 	if ov.Bounds.X < strip.Bounds.X || ov.Bounds.X+ov.Bounds.W > strip.Bounds.X+strip.Bounds.W+0.5 {
@@ -924,22 +937,22 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 			menu = append(menu, a.Name)
 		}
 	}
-	if want := []string{"Topic 12", "Topic 13", "Topic 14", "Topic 15"}; !slices.Equal(menu, want) {
-		t.Errorf("overflow menu items = %q, want the hidden tabs %q", menu, want)
+	if !slices.Equal(menu, wantHidden) {
+		t.Errorf("overflow menu items = %q, want the hidden tabs %q", menu, wantHidden)
 	}
-	item, ok := f.tt.AccessByRole(ui.RoleMenuItem, "Topic 13")
+	item, ok := f.tt.AccessByRole(ui.RoleMenuItem, topicTabName(13))
 	if !ok {
 		t.Fatalf("overflow menu lacks the hidden Topic 13; texts %q", f.tt.Texts())
 	}
 	f.tt.ClickAt(item.Bounds.Center())
 	eventually(t, f.tt, "Topic 13 active from the overflow menu", func() bool {
-		return f.sh.chatTabActive.Peek() == "t-13"
+		return activeTabTopic(f.sh) == "t-13"
 	})
-	waitSelectedTab(t, f, "Topic 13's tab selected and shown", "Topic 13")
-	if visible := chatTabNames(f.tt); !slices.Contains(visible, "Topic 13") {
+	waitSelectedTab(t, f, "Topic 13's tab selected and shown", topicTabName(13))
+	if visible := chatTabNames(f.tt); !slices.Contains(visible, topicTabName(13)) {
 		t.Errorf("tabs after picking hidden Topic 13 = %q, want Topic 13 shown", visible)
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleMenuItem, "Topic 13"); ok {
+	if _, ok := f.tt.AccessByRole(ui.RoleMenuItem, topicTabName(13)); ok {
 		t.Errorf("overflow menu still open after picking Topic 13")
 	}
 
@@ -947,7 +960,7 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 	f.tt.Resize(1280, 800)
 	eventually(t, f.tt, "every tab back in the strip", func() bool { return slices.Equal(chatTabNames(f.tt), all) })
 	if ov, ok := overflowControl(f.tt); ok {
-		t.Errorf("overflow control %q still shown with the strip wide enough for every tab", ov.Name)
+		t.Errorf("overflow control %q still shown after widening; texts %q", ov.Name, f.tt.Texts())
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

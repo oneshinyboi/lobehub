@@ -8,7 +8,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
@@ -38,14 +37,24 @@ func avatarTabsFixture(t *testing.T, count int) *sessionFixture {
 	})
 }
 
-// openTopicTabs opens the agent's chat and then opens its first count
-// conversations as tabs in order, leaving the last active.
+// topicTabName returns the title the tab of Topic NN (of Researcher) shows:
+// the conversation's title and the agent's name, as LobeHub composes them.
+func topicTabName(i int) string {
+	return fmt.Sprintf("Topic %02d · Researcher", i)
+}
+
+// openTopicTabs opens the agent's chat on its first conversation and then
+// opens each further conversation in a fresh tab from the strip's + button,
+// leaving the last active.
 func openTopicTabs(t *testing.T, f *sessionFixture, count int) {
 	t.Helper()
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("Topic 01") })
 	for i := 1; i <= count; i++ {
-		f.sh.selectTopic(history.Topic{Id: fmt.Sprintf("t-%02d", i), Title: fmt.Sprintf("Topic %02d", i)})
+		if i > 1 {
+			f.sh.newTab()
+		}
+		f.sh.applyRoute(viewState{section: "agents", agent: "agt-1", topic: fmt.Sprintf("t-%02d", i)})
 		f.tt.Frame()
 	}
 }
@@ -197,7 +206,7 @@ func TestShellChatTabTierCompactAndNarrow(t *testing.T) {
 	cb := tabBounds(compact.tt)
 	for name, r := range cb {
 		switch name {
-		case "Topic 08":
+		case topicTabName(8):
 			if r.W != chatTabActiveMinWidth {
 				t.Errorf("active tab %q width = %v, want the %d DIP active hold", name, r.W, chatTabActiveMinWidth)
 			}
@@ -215,7 +224,7 @@ func TestShellChatTabTierCompactAndNarrow(t *testing.T) {
 			}
 		}
 	}
-	if _, ok := compact.tt.AccessByRole(ui.RoleButton, "Close Topic 08"); !ok {
+	if _, ok := compact.tt.AccessByRole(ui.RoleButton, "Close "+topicTabName(8)); !ok {
 		t.Errorf("active compact-width-hold tab Topic 08 has no close control; texts %q", compact.tt.Texts())
 	}
 
@@ -225,7 +234,7 @@ func TestShellChatTabTierCompactAndNarrow(t *testing.T) {
 	nb := tabBounds(narrow.tt)
 	img := narrow.tt.Image()
 	for name, r := range nb {
-		if name == "Topic 12" {
+		if name == topicTabName(12) {
 			if r.W != chatTabActiveMinWidth {
 				t.Errorf("active tab %q width = %v, want the %d DIP active hold", name, r.W, chatTabActiveMinWidth)
 			}
@@ -247,7 +256,7 @@ func TestShellChatTabTierCompactAndNarrow(t *testing.T) {
 			t.Errorf("narrow tab %q ink ends x=%d, want the title after the avatar", name, last)
 		}
 	}
-	if _, ok := narrow.tt.AccessByRole(ui.RoleButton, "Close Topic 12"); !ok {
+	if _, ok := narrow.tt.AccessByRole(ui.RoleButton, "Close "+topicTabName(12)); !ok {
 		t.Errorf("the active 150 DIP tab Topic 12 has no close control; texts %q", narrow.tt.Texts())
 	}
 	if u := compact.tt.Untracked(); len(u) > 0 {
@@ -269,11 +278,11 @@ func TestShellChatTabTierIcon(t *testing.T) {
 	img := f.tt.Image()
 	bounds := tabBounds(f.tt)
 	for name, r := range bounds {
-		if name == "Topic 16" {
+		if name == topicTabName(16) {
 			if r.W != chatTabActiveMinWidth {
 				t.Errorf("active tab %q width = %v, want the %d DIP active hold", name, r.W, chatTabActiveMinWidth)
 			}
-			if _, ok := f.tt.AccessByRole(ui.RoleButton, "Close Topic 16"); !ok {
+			if _, ok := f.tt.AccessByRole(ui.RoleButton, "Close "+topicTabName(16)); !ok {
 				t.Errorf("active full-tier tab Topic 16 has no close control; texts %q", f.tt.Texts())
 			}
 			first, last, _ := tabInkColumns(img, r)

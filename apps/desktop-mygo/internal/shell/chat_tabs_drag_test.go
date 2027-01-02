@@ -12,8 +12,12 @@ import (
 // order the agent's tab state keeps.
 func tabOrder(f *sessionFixture) string {
 	out := ""
-	for _, t := range tabStateOf(f).tabs {
-		out += t.id
+	for _, t := range tabStateOf(f).winTabs {
+		key := t.route.topic
+		if key == "" {
+			key = t.route.section
+		}
+		out += key
 		if t.pinned {
 			out += "*"
 		}
@@ -154,12 +158,12 @@ func openThreeTabs(t *testing.T) *sessionFixture {
 	openChat(t, f, "Researcher")
 	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
 	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
-	clickConversationRow(t, f.tt, "Gamma chat")
-	waitTabs(t, f, "Gamma chat's tab", "Alpha chat", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat")
+	waitTabs(t, f, "Alpha chat's tab", "Alpha chat · Researcher")
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
+	waitTabs(t, f, "Alpha and Beta chat tabs", "Alpha chat · Researcher", "Beta chat · Researcher")
+	openTopicInNewTab(t, f, "Researcher", "Gamma chat")
+	waitTabs(t, f, "Alpha, Beta and Gamma chat tabs", "Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat · Researcher")
 	eventually(t, f.tt, "Gamma chat's messages", func() bool { return f.tt.HasText("Gamma answer") })
 	return f
 }
@@ -172,56 +176,56 @@ func openThreeTabs(t *testing.T) *sessionFixture {
 // new order.
 func TestShellChatTabDragReorders(t *testing.T) {
 	f := openThreeTabs(t)
-	pressTab(t, f.tt, "Alpha chat")
+	pressTab(t, f.tt, "Alpha chat · Researcher")
 	// A press alone changes nothing yet: no preview, no reorder.
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat", "Gamma chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Fatalf("tabs after the press = %q, want no reorder before the drag starts", got)
 	}
 
 	// One slot to the right: the strip previews Beta Alpha Gamma, the tab
 	// state still in the old order.
-	f.tt.MoveTo(tabCentre(t, f.tt, "Beta chat"))
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat", "Alpha chat", "Gamma chat"}) {
+	f.tt.MoveTo(tabCentre(t, f.tt, "Beta chat · Researcher"))
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat · Researcher", "Alpha chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Fatalf("tabs after dragging one slot = %q, want the preview Beta Alpha Gamma", got)
 	}
 	if got := tabOrder(f); got != "t-1 t-2 t-3 " {
 		t.Errorf("tab state while previewing = %q, want the order the drag started with t-1 t-2 t-3", got)
 	}
-	wantPreviewLayout(t, f, []string{"Beta chat", "Alpha chat", "Gamma chat"})
+	wantPreviewLayout(t, f, []string{"Beta chat · Researcher", "Alpha chat · Researcher", "Gamma chat · Researcher"})
 
 	// Across several slots: the preview follows the pointer to the end.
-	to := tabCentre(t, f.tt, "Gamma chat")
+	to := tabCentre(t, f.tt, "Gamma chat · Researcher")
 	f.tt.MoveTo(to)
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat", "Gamma chat", "Alpha chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat · Researcher", "Gamma chat · Researcher", "Alpha chat · Researcher"}) {
 		t.Fatalf("tabs after dragging across the strip = %q, want Beta Gamma Alpha", got)
 	}
-	wantPreviewLayout(t, f, []string{"Beta chat", "Gamma chat", "Alpha chat"})
+	wantPreviewLayout(t, f, []string{"Beta chat · Researcher", "Gamma chat · Researcher", "Alpha chat · Researcher"})
 
 	f.tt.ReleaseButton(to, 0)
 	wantTabOrder(t, f, "the dropped order committed", "t-2 t-3 t-1 ")
-	waitSelectedTab(t, f, "the active tab unchanged by the drop", "Gamma chat")
+	waitSelectedTab(t, f, "the active tab unchanged by the drop", "Gamma chat · Researcher")
 	if got := f.sh.chatTopicId.Peek(); got != "t-3" {
 		t.Errorf("chat view topic after the drop = %q, want t-3 (the same conversation)", got)
 	}
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat", "Gamma chat", "Alpha chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat · Researcher", "Gamma chat · Researcher", "Alpha chat · Researcher"}) {
 		t.Errorf("tabs after the drop = %q, want Beta Gamma Alpha", got)
 	}
 	// The strip's own layout over the new order is the strip the drop left.
-	wantPreviewLayout(t, f, []string{"Beta chat", "Gamma chat", "Alpha chat"})
+	wantPreviewLayout(t, f, []string{"Beta chat · Researcher", "Gamma chat · Researcher", "Alpha chat · Researcher"})
 
 	// The hotkeys follow the new order: Cmd/Ctrl+1 is now Beta, 2 Gamma, 3
 	// Alpha, and Ctrl+Tab cycles in the new order.
 	f.tt.Key(ui.Cmd, ui.Key1)
-	waitSelectedTab(t, f, "Beta chat first on Cmd/Ctrl+1", "Beta chat")
+	waitSelectedTab(t, f, "Beta chat first on Cmd/Ctrl+1", "Beta chat · Researcher")
 	f.tt.Key(ui.Cmd, ui.Key3)
-	waitSelectedTab(t, f, "Alpha chat third on Cmd/Ctrl+3", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat third on Cmd/Ctrl+3", "Alpha chat · Researcher")
 	f.tt.Key(ui.Ctrl, ui.KeyTab)
-	waitSelectedTab(t, f, "Ctrl+Tab wraps to Beta chat from the last tab", "Beta chat")
+	waitSelectedTab(t, f, "Ctrl+Tab wraps to Beta chat from the last tab", "Beta chat · Researcher")
 
 	// The context menu's enable counts follow the new order: the moved
 	// tab is the last, so Close tabs to the left reaches the two before it
 	// and Close tabs to the right reaches none.
-	_, enabled := openTabMenu(t, f, "Alpha chat")
+	_, enabled := openTabMenu(t, f, "Alpha chat · Researcher")
 	if !enabled[chatTabCloseLeftLabel] || enabled[chatTabCloseRightLabel] {
 		t.Errorf("context menu of the moved last tab: Close tabs to the left enabled=%v, Close tabs to the right enabled=%v, want left reachable and right not",
 			enabled[chatTabCloseLeftLabel], enabled[chatTabCloseRightLabel])
@@ -229,10 +233,10 @@ func TestShellChatTabDragReorders(t *testing.T) {
 	f.tt.CloseMenu()
 
 	// The moved tab is the same tab: its title and its conversation.
-	if err := f.tt.Click("Alpha chat"); err != nil {
+	if err := f.tt.Click("Alpha chat · Researcher"); err != nil {
 		t.Fatalf("click Alpha chat: %v", err)
 	}
-	waitSelectedTab(t, f, "Alpha chat active again", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active again", "Alpha chat · Researcher")
 	eventually(t, f.tt, "Alpha chat's messages", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
@@ -240,14 +244,14 @@ func TestShellChatTabDragReorders(t *testing.T) {
 
 	// The closed stack follows the new order too: closing the moved tab and
 	// reopening it puts it back where the drop left it, the last slot.
-	if err := f.tt.Click("Close Alpha chat"); err != nil {
+	if err := f.tt.Click("Close Alpha chat · Researcher"); err != nil {
 		t.Fatalf("click Close Alpha chat: %v", err)
 	}
-	waitTabs(t, f, "Alpha chat closed", "Beta chat", "Gamma chat")
+	waitTabs(t, f, "Alpha chat closed", "Beta chat · Researcher", "Gamma chat · Researcher")
 	f.tt.Key(ui.Cmd|ui.Shift, ui.KeyT)
 	wantTabOrder(t, f, "Alpha chat reopened at the place its drop gave it", "t-2 t-3 t-1 ")
-	waitTabs(t, f, "Alpha chat back at the end of the strip", "Beta chat", "Gamma chat", "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active after the reopen", "Alpha chat")
+	waitTabs(t, f, "Alpha chat back at the end of the strip", "Beta chat · Researcher", "Gamma chat · Researcher", "Alpha chat · Researcher")
+	waitSelectedTab(t, f, "Alpha chat active after the reopen", "Alpha chat · Researcher")
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
@@ -258,7 +262,7 @@ func TestShellChatTabDragReorders(t *testing.T) {
 // dragged tab leaving the order and going back at the candidate's slot in
 // the run the candidate puts it.
 func previewTabs(f *sessionFixture) []chatTab {
-	state := tabStateOf(f).tabs
+	state := tabStateOf(f).winTabs
 	drop := f.sh.chatTabDrop.Peek()
 	if drop.id == "" {
 		return state
@@ -337,21 +341,21 @@ func wantPreviewLayout(t *testing.T, f *sessionFixture, names []string) {
 // shown conversation left as they were.
 func TestShellChatTabDragAcrossPinnedRun(t *testing.T) {
 	f := openThreeTabs(t)
-	chooseTabMenu(t, f, "Beta chat", "Pin tab")
+	chooseTabMenu(t, f, "Beta chat · Researcher", "Pin tab")
 	wantTabOrder(t, f, "Beta chat pinned to the head", "t-2* t-1 t-3 ")
-	waitTabs(t, f, "Beta chat pinned at the head", "Beta chat", "Alpha chat", "Gamma chat")
+	waitTabs(t, f, "Beta chat pinned at the head", "Beta chat · Researcher", "Alpha chat · Researcher", "Gamma chat · Researcher")
 
 	// Drag the flow Alpha chat onto the pinned pill: the preview is the
 	// pinned run of two 32 DIP pills with Alpha chat first.
-	at := tabCentre(t, f.tt, "Alpha chat")
+	at := tabCentre(t, f.tt, "Alpha chat · Researcher")
 	f.tt.PressButton(at, 0, 1)
-	to := tabCentre(t, f.tt, "Beta chat")
+	to := tabCentre(t, f.tt, "Beta chat · Researcher")
 	f.tt.MoveTo(to)
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat", "Gamma chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Fatalf("preview over the pinned pill = %q, want Alpha chat in the pinned run", got)
 	}
-	wantPreviewLayout(t, f, []string{"Alpha chat", "Beta chat", "Gamma chat"})
-	if r := tabBounds(f.tt)["Alpha chat"]; r.W != chatTabPinnedWidth {
+	wantPreviewLayout(t, f, []string{"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"})
+	if r := tabBounds(f.tt)["Alpha chat · Researcher"]; r.W != chatTabPinnedWidth {
 		t.Errorf("previewed pinned tab width = %.0f, want the %d DIP pill", r.W, chatTabPinnedWidth)
 	}
 	if got := tabOrder(f); got != "t-2* t-1 t-3 " {
@@ -359,8 +363,8 @@ func TestShellChatTabDragAcrossPinnedRun(t *testing.T) {
 	}
 	f.tt.ReleaseButton(to, 0)
 	wantTabOrder(t, f, "Alpha chat dropped pinned at the head", "t-1* t-2* t-3 ")
-	waitTabs(t, f, "two pinned pills ahead of Gamma chat", "Alpha chat", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "the active tab unchanged by the pinned drop", "Gamma chat")
+	waitTabs(t, f, "two pinned pills ahead of Gamma chat", "Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "the active tab unchanged by the pinned drop", "Gamma chat · Researcher")
 	if got := f.sh.chatTopicId.Peek(); got != "t-3" {
 		t.Errorf("chat view topic after the pinned drop = %q, want t-3", got)
 	}
@@ -377,42 +381,42 @@ func TestShellChatTabDragAcrossPinnedRun(t *testing.T) {
 	}
 
 	// A pill dragged over the other pill reorders the pinned run.
-	at = tabCentre(t, f.tt, "Beta chat")
+	at = tabCentre(t, f.tt, "Beta chat · Researcher")
 	f.tt.PressButton(at, 0, 1)
-	to = tabCentre(t, f.tt, "Alpha chat")
+	to = tabCentre(t, f.tt, "Alpha chat · Researcher")
 	f.tt.MoveTo(to)
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat", "Alpha chat", "Gamma chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat · Researcher", "Alpha chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Fatalf("preview of a pill dragged over the other pill = %q, want Beta chat leading", got)
 	}
-	wantPreviewLayout(t, f, []string{"Beta chat", "Alpha chat", "Gamma chat"})
+	wantPreviewLayout(t, f, []string{"Beta chat · Researcher", "Alpha chat · Researcher", "Gamma chat · Researcher"})
 	f.tt.ReleaseButton(to, 0)
 	wantTabOrder(t, f, "Beta chat dropped at the head of the pinned run, still pinned", "t-2* t-1* t-3 ")
-	waitSelectedTab(t, f, "the active tab unchanged by the pinned reorder", "Gamma chat")
+	waitSelectedTab(t, f, "the active tab unchanged by the pinned reorder", "Gamma chat · Researcher")
 
 	// Drag the pinned Alpha chat back onto the flow run: it previews as a
 	// flow tab and drops unpinned after the pinned pill.
 	strip, _ = tabStrip(f.tt)
-	at = tabCentre(t, f.tt, "Alpha chat")
+	at = tabCentre(t, f.tt, "Alpha chat · Researcher")
 	f.tt.PressButton(at, 0, 1)
 	to = ui.Point{X: strip.Bounds.X + strip.Bounds.W - 30, Y: at.Y}
 	f.tt.MoveTo(to)
 	preview := chatTabNames(f.tt)
-	if len(preview) != 3 || preview[0] != "Beta chat" || preview[2] != "Alpha chat" {
+	if len(preview) != 3 || preview[0] != "Beta chat · Researcher" || preview[2] != "Alpha chat · Researcher" {
 		t.Fatalf("preview of a pinned tab dragged onto the flow run = %q, want Beta chat leading and Alpha chat in the flow run", preview)
 	}
-	if r := tabBounds(f.tt)["Alpha chat"]; r.W == chatTabPinnedWidth {
+	if r := tabBounds(f.tt)["Alpha chat · Researcher"]; r.W == chatTabPinnedWidth {
 		t.Errorf("previewed flow tab width = %.0f, want a flow width", r.W)
 	}
-	if got := tabBounds(f.tt)["Gamma chat"]; got.W != chatTabFlowWidth(t, f, []string{"Beta chat", "Gamma chat", "Alpha chat"}, "Gamma chat") {
+	if got := tabBounds(f.tt)["Gamma chat · Researcher"]; got.W != chatTabFlowWidth(t, f, []string{"Beta chat · Researcher", "Gamma chat · Researcher", "Alpha chat · Researcher"}, "Gamma chat · Researcher") {
 		t.Errorf("flow tab Gamma chat width while previewing = %.0f, want the layout's flow width", got.W)
 	}
 	f.tt.ReleaseButton(to, 0)
 	wantTabOrder(t, f, "Alpha chat dropped unpinned into the flow run", "t-2* t-3 t-1 ")
-	waitSelectedTab(t, f, "the active tab unchanged by the unpinned drop", "Gamma chat")
-	if got := tabBounds(f.tt)["Beta chat"]; got.W != chatTabPinnedWidth {
+	waitSelectedTab(t, f, "the active tab unchanged by the unpinned drop", "Gamma chat · Researcher")
+	if got := tabBounds(f.tt)["Beta chat · Researcher"]; got.W != chatTabPinnedWidth {
 		t.Errorf("remaining pinned tab width = %.0f, want the %d DIP pill", got.W, chatTabPinnedWidth)
 	}
-	if got := tabBounds(f.tt)["Alpha chat"]; got.W == chatTabPinnedWidth {
+	if got := tabBounds(f.tt)["Alpha chat · Researcher"]; got.W == chatTabPinnedWidth {
 		t.Errorf("unpinned Alpha chat width = %.0f, want a flow width", got.W)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
@@ -456,23 +460,23 @@ func chatTabFlowWidth(t *testing.T, f *sessionFixture, titles []string, title st
 // all and activates nothing.
 func TestShellChatTabDragThreshold(t *testing.T) {
 	f := openThreeTabs(t)
-	at := tabCentre(t, f.tt, "Alpha chat")
+	at := tabCentre(t, f.tt, "Alpha chat · Researcher")
 	f.tt.PressButton(at, 0, 1)
 	f.tt.MoveTo(ui.Point{X: at.X + chatTabDragThreshold - 1, Y: at.Y})
 	if f.sh.chatTabDrag == nil || f.sh.chatTabDrag.engaged {
 		t.Errorf("drag after %d DIP = %+v, want a press that has not engaged", chatTabDragThreshold-1, f.sh.chatTabDrag)
 	}
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat", "Gamma chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Errorf("tabs during a press under the threshold = %q, want unchanged", got)
 	}
 	f.tt.ReleaseButton(ui.Point{X: at.X + chatTabDragThreshold - 1, Y: at.Y}, 0)
-	waitSelectedTab(t, f, "the press under the threshold stayed a click on Alpha chat", "Alpha chat")
+	waitSelectedTab(t, f, "the press under the threshold stayed a click on Alpha chat", "Alpha chat · Researcher")
 	if got := tabOrder(f); got != "t-1 t-2 t-3 " {
 		t.Errorf("tab order after a click under the threshold = %q, want unchanged", got)
 	}
 
 	// Exactly the threshold engages the drag.
-	at = tabCentre(t, f.tt, "Gamma chat")
+	at = tabCentre(t, f.tt, "Gamma chat · Researcher")
 	f.tt.PressButton(at, 0, 1)
 	f.tt.MoveTo(ui.Point{X: at.X + chatTabDragThreshold, Y: at.Y})
 	if d := f.sh.chatTabDrag; d == nil || !d.engaged {
@@ -486,19 +490,19 @@ func TestShellChatTabDragThreshold(t *testing.T) {
 
 	// Ctrl+press starts no drag — however far it moves — and activates
 	// nothing.
-	at = tabCentre(t, f.tt, "Beta chat")
+	at = tabCentre(t, f.tt, "Beta chat · Researcher")
 	f.tt.HoldModifiers(ui.Ctrl)
 	f.tt.PressButton(at, 0, 1)
-	f.tt.MoveTo(tabCentre(t, f.tt, "Gamma chat"))
+	f.tt.MoveTo(tabCentre(t, f.tt, "Gamma chat · Researcher"))
 	if f.sh.chatTabDrag != nil {
 		t.Errorf("Ctrl+press began a drag: %+v", f.sh.chatTabDrag)
 	}
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat", "Gamma chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Errorf("tabs during a Ctrl+drag = %q, want unchanged", got)
 	}
-	f.tt.ReleaseButton(tabCentre(t, f.tt, "Gamma chat"), 0)
+	f.tt.ReleaseButton(tabCentre(t, f.tt, "Gamma chat · Researcher"), 0)
 	f.tt.HoldModifiers(0)
-	waitSelectedTab(t, f, "the active tab unchanged by a Ctrl+press", "Alpha chat")
+	waitSelectedTab(t, f, "the active tab unchanged by a Ctrl+press", "Alpha chat · Researcher")
 	if got := tabOrder(f); got != "t-1 t-2 t-3 " {
 		t.Errorf("tab order after a Ctrl+press = %q, want unchanged", got)
 	}
@@ -513,39 +517,39 @@ func TestShellChatTabDragThreshold(t *testing.T) {
 // cancelled) does the same — the release commits nothing either way.
 func TestShellChatTabDragEscapeAndBlurCancel(t *testing.T) {
 	f := openThreeTabs(t)
-	at := tabCentre(t, f.tt, "Alpha chat")
+	at := tabCentre(t, f.tt, "Alpha chat · Researcher")
 	f.tt.PressButton(at, 0, 1)
-	to := tabCentre(t, f.tt, "Gamma chat")
+	to := tabCentre(t, f.tt, "Gamma chat · Researcher")
 	f.tt.MoveTo(to)
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat", "Gamma chat", "Alpha chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat · Researcher", "Gamma chat · Researcher", "Alpha chat · Researcher"}) {
 		t.Fatalf("preview before Escape = %q, want Beta Gamma Alpha", got)
 	}
 	f.tt.Key(0, ui.KeyEscape)
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat", "Gamma chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Errorf("tabs after Escape = %q, want the order the drag started with", got)
 	}
 	// The pointer still held, the drag no longer follows it.
-	back := tabCentre(t, f.tt, "Beta chat")
+	back := tabCentre(t, f.tt, "Beta chat · Researcher")
 	f.tt.MoveTo(back)
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat", "Gamma chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Errorf("tabs after moving past a canceled drag = %q, want no preview", got)
 	}
 	f.tt.ReleaseButton(back, 0)
 	if got := tabOrder(f); got != "t-1 t-2 t-3 " {
 		t.Errorf("tab order after releasing a canceled drag = %q, want unchanged", got)
 	}
-	waitSelectedTab(t, f, "the active tab unchanged by a canceled drag", "Gamma chat")
+	waitSelectedTab(t, f, "the active tab unchanged by a canceled drag", "Gamma chat · Researcher")
 
 	// The window losing the keyboard cancels the drag too.
-	at = tabCentre(t, f.tt, "Alpha chat")
+	at = tabCentre(t, f.tt, "Alpha chat · Researcher")
 	f.tt.PressButton(at, 0, 1)
-	to = tabCentre(t, f.tt, "Gamma chat")
+	to = tabCentre(t, f.tt, "Gamma chat · Researcher")
 	f.tt.MoveTo(to)
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat", "Gamma chat", "Alpha chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Beta chat · Researcher", "Gamma chat · Researcher", "Alpha chat · Researcher"}) {
 		t.Fatalf("preview before the blur = %q, want Beta Gamma Alpha", got)
 	}
 	f.tt.SetFocused(false)
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat", "Beta chat", "Gamma chat"}) {
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"}) {
 		t.Errorf("tabs after the window lost the keyboard = %q, want the order the drag started with", got)
 	}
 	if f.sh.chatTabDrag != nil {
@@ -580,55 +584,55 @@ func focusChatTab(t *testing.T, tt *ui.Tester, name string) {
 // boundary or past either end of the strip.
 func TestShellChatTabKeyboardMove(t *testing.T) {
 	f := openThreeTabs(t)
-	focusChatTab(t, f.tt, "Beta chat")
-	waitSelectedTab(t, f, "Beta chat active after the click", "Beta chat")
+	focusChatTab(t, f.tt, "Beta chat · Researcher")
+	waitSelectedTab(t, f, "Beta chat active after the click", "Beta chat · Researcher")
 	f.tt.Key(ui.Alt|ui.Shift, ui.KeyLeft)
 	wantTabOrder(t, f, "Alt+Shift+ArrowLeft moves Beta chat one slot left", "t-2 t-1 t-3 ")
-	waitTabs(t, f, "Beta chat ahead of Alpha chat", "Beta chat", "Alpha chat", "Gamma chat")
-	waitSelectedTab(t, f, "the active tab unchanged by the keyboard move", "Beta chat")
+	waitTabs(t, f, "Beta chat ahead of Alpha chat", "Beta chat · Researcher", "Alpha chat · Researcher", "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "the active tab unchanged by the keyboard move", "Beta chat · Researcher")
 	f.tt.Key(ui.Alt|ui.Shift, ui.KeyRight)
 	wantTabOrder(t, f, "Alt+Shift+ArrowRight moves Beta chat one slot right", "t-1 t-2 t-3 ")
-	waitTabs(t, f, "Beta chat back behind Alpha chat", "Alpha chat", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "the active tab unchanged by the second keyboard move", "Beta chat")
+	waitTabs(t, f, "Beta chat back behind Alpha chat", "Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "the active tab unchanged by the second keyboard move", "Beta chat · Researcher")
 	if got := f.sh.chatTopicId.Peek(); got != "t-2" {
 		t.Errorf("chat view topic after the keyboard moves = %q, want t-2 (the same conversation)", got)
 	}
 
 	// At the start of the strip nothing moves further left.
-	focusChatTab(t, f.tt, "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active after the click", "Alpha chat")
+	focusChatTab(t, f.tt, "Alpha chat · Researcher")
+	waitSelectedTab(t, f, "Alpha chat active after the click", "Alpha chat · Researcher")
 	f.tt.Key(ui.Alt|ui.Shift, ui.KeyLeft)
 	if got := tabOrder(f); got != "t-1 t-2 t-3 " {
 		t.Errorf("tab order after ArrowLeft on the first tab = %q, want unchanged", got)
 	}
 	// At the end nothing moves right.
-	focusChatTab(t, f.tt, "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat active after the click", "Gamma chat")
+	focusChatTab(t, f.tt, "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "Gamma chat active after the click", "Gamma chat · Researcher")
 	f.tt.Key(ui.Alt|ui.Shift, ui.KeyRight)
 	if got := tabOrder(f); got != "t-1 t-2 t-3 " {
 		t.Errorf("tab order after ArrowRight on the last tab = %q, want unchanged", got)
 	}
 
 	// Pinned tabs move within the pinned run and keep their pin.
-	chooseTabMenu(t, f, "Alpha chat", "Pin tab")
-	chooseTabMenu(t, f, "Beta chat", "Pin tab")
+	chooseTabMenu(t, f, "Alpha chat · Researcher", "Pin tab")
+	chooseTabMenu(t, f, "Beta chat · Researcher", "Pin tab")
 	wantTabOrder(t, f, "Alpha chat and Beta chat pinned ahead of Gamma chat", "t-1* t-2* t-3 ")
-	focusChatTab(t, f.tt, "Beta chat")
-	waitSelectedTab(t, f, "Beta chat active after the click on its pill", "Beta chat")
+	focusChatTab(t, f.tt, "Beta chat · Researcher")
+	waitSelectedTab(t, f, "Beta chat active after the click on its pill", "Beta chat · Researcher")
 	f.tt.Key(ui.Alt|ui.Shift, ui.KeyLeft)
 	wantTabOrder(t, f, "Beta chat moved ahead of the other pill, still pinned", "t-2* t-1* t-3 ")
-	waitTabs(t, f, "Beta chat ahead of Alpha chat", "Beta chat", "Alpha chat", "Gamma chat")
-	waitSelectedTab(t, f, "the active tab unchanged by the pinned move", "Beta chat")
+	waitTabs(t, f, "Beta chat ahead of Alpha chat", "Beta chat · Researcher", "Alpha chat · Researcher", "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "the active tab unchanged by the pinned move", "Beta chat · Researcher")
 	// ArrowRight on the last pill would reach the flow run: nothing moves.
-	focusChatTab(t, f.tt, "Alpha chat")
-	waitSelectedTab(t, f, "Alpha chat active after the click on its pill", "Alpha chat")
+	focusChatTab(t, f.tt, "Alpha chat · Researcher")
+	waitSelectedTab(t, f, "Alpha chat active after the click on its pill", "Alpha chat · Researcher")
 	f.tt.Key(ui.Alt|ui.Shift, ui.KeyRight)
 	if got := tabOrder(f); got != "t-2* t-1* t-3 " {
 		t.Errorf("tab order after ArrowRight on the last pill = %q, want nothing moved across the pinned boundary", got)
 	}
 	// ArrowLeft on the first flow tab would reach the pinned run: nothing.
-	focusChatTab(t, f.tt, "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat active after the click", "Gamma chat")
+	focusChatTab(t, f.tt, "Gamma chat · Researcher")
+	waitSelectedTab(t, f, "Gamma chat active after the click", "Gamma chat · Researcher")
 	f.tt.Key(ui.Alt|ui.Shift, ui.KeyLeft)
 	if got := tabOrder(f); got != "t-2* t-1* t-3 " {
 		t.Errorf("tab order after ArrowLeft on the first flow tab = %q, want nothing moved across the pinned boundary", got)
@@ -638,7 +642,7 @@ func TestShellChatTabKeyboardMove(t *testing.T) {
 	if got := tabOrder(f); got != "t-2* t-1* t-3 " {
 		t.Errorf("tab order after Alt+ArrowLeft alone = %q, want unchanged", got)
 	}
-	if got := tabBounds(f.tt)["Beta chat"].W; got != chatTabPinnedWidth {
+	if got := tabBounds(f.tt)["Beta chat · Researcher"].W; got != chatTabPinnedWidth {
 		t.Errorf("moved pinned tab width = %.0f, want the %d DIP pill kept", got, chatTabPinnedWidth)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
@@ -661,7 +665,7 @@ func TestShellChatTabDragOverflow(t *testing.T) {
 	})
 	strip, _ := tabStrip(f.tt)
 	before := chatTabNames(f.tt)
-	layout := layoutChatTabs(tabStateOf(f).tabs, f.sh.chatTabActive.Peek(), strip.Bounds.W)
+	layout := layoutChatTabs(tabStateOf(f).winTabs, f.sh.chatTabActive.Peek(), strip.Bounds.W)
 	if len(layout.hidden) == 0 {
 		t.Fatalf("no tabs hidden at 960 DIPs; the scenario does not exercise the overflow")
 	}
@@ -697,7 +701,7 @@ func TestShellChatTabDragOverflow(t *testing.T) {
 	if !slices.Equal(after, preview) {
 		t.Errorf("visible tabs after the drop = %q, want the previewed %q", after, preview)
 	}
-	state := tabStateOf(f).tabs
+	state := tabStateOf(f).winTabs
 	order := make([]string, 0, len(state))
 	for _, tb := range state {
 		order = append(order, tb.title)

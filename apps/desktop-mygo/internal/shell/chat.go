@@ -302,6 +302,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatTopicsError = ui.NewSignal("")
 	sh.chatTopicsTotal = ui.NewSignal(0)
 	sh.chatTopicId = ui.NewSignal("")
+	sh.chatRouteTopic = ui.NewSignal("")
 	sh.chatConversation = ui.NewSignal("")
 	sh.chatMessagesStatus = ui.NewSignal(history.Idle)
 	sh.chatMessagesErr = ui.NewSignal("")
@@ -341,7 +342,6 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.initChatClear()
 	sh.initChatUpload()
 	sh.initChatTypoBar()
-	sh.initChatTabs()
 	sh.initChatTopicHeader()
 	sh.initChatPlusMenu()
 	sh.initChatVault()
@@ -359,28 +359,27 @@ func (sh *Shell) headerLabel() string {
 	return sec.Label
 }
 
-// openChat opens the agent a's chat: the agent's conversations load from the
-// server for the conversations list, the message list starts empty with the
-// F-052 composer holding the agent's new-chat draft, and the header names
-// the agent's Title.
+// openChat opens the agent a's chat on his new-chat route: the agent's
+// conversations load from the server for the list, the message list starts
+// empty with the F-052 composer holding the agent's new-chat draft, the
+// header names the agent's Title, and the active tab's route follows the
+// open chat (agents, a.Id, "") through the view watch — as opening an agent
+// navigates to /agent/:aid in LobeHub.
 func (sh *Shell) openChat(a agents.Agent) {
-	if !sh.openAgentChat(a) {
-		return
-	}
-	sh.restoreAgentTabs(a.Id)
+	sh.openAgentChat(a)
 }
 
-// openAgentChat opens the agent a's chat — its state reset, its conversations
-// loading and the composer holding its new-chat draft — without showing any
-// of its open tabs: openChat restores those onto it, while the Home prompt
-// opens the Agent's New chat tab over them instead. It reports whether the
-// shell has a chat to open.
+// openAgentChat opens the agent a's chat on its new-chat route — its state
+// reset, its conversations loading and the composer holding its new-chat
+// draft; the active tab's route follows the open chat through the view
+// watch. It reports whether the shell has a chat to open.
 func (sh *Shell) openAgentChat(a agents.Agent) bool {
 	if sh.chatSvc == nil || sh.chatOpen == nil {
 		return false
 	}
 	sh.closeAgentSwitch()
 	sh.storeComposerDraft()
+	sh.saveActiveNewChatState()
 	sh.cancelChatStream()
 	sh.chatAgent = chat.FromAgent(a)
 	sh.chatAgentId = a.Id
@@ -429,7 +428,7 @@ func (sh *Shell) closeChat() {
 	}
 	sh.closeAgentSwitch()
 	sh.storeComposerDraft()
-	sh.leaveChatTabs()
+	sh.saveActiveNewChatState()
 	sh.cancelChatStream()
 	sh.chatAgent = chat.Agent{}
 	sh.chatAgentId = ""
@@ -454,7 +453,6 @@ func (sh *Shell) closeChat() {
 		sh.chatMessagesErr.Set("")
 	}
 	sh.resetChatTopicHeader()
-	sh.closeChatWorkingPanel()
 	sh.resetTopicActions()
 	sh.resetTopicSearch()
 	sh.resetChatSave()
@@ -494,10 +492,12 @@ func (sh *Shell) applyHistory(st history.State) {
 		prevTopicId = sh.chatTopicId.Peek()
 	}
 	sh.chatTopics.Set(st.Topics)
+	for _, t := range st.Topics {
+		sh.rememberTopicTitle(t.Id, t.Title)
+	}
 	sh.chatTopicsStatus.Set(st.TopicsStatus)
 	sh.chatTopicsError.Set(st.TopicsError)
 	sh.chatTopicsTotal.Set(st.TopicsTotal)
-	sh.syncChatTabTitles(st.Topics)
 	sh.chatTopicId.Set(st.SelectedTopicId)
 	sh.chatMessagesStatus.Set(st.MessagesStatus)
 	sh.chatMessagesErr.Set(st.MessagesError)
@@ -532,6 +532,7 @@ func (sh *Shell) applyHistory(st history.State) {
 	if !sameHistoryMessages(st.Messages, sh.chatHistoryMsgs) {
 		sh.setHistoryMessages(st.Messages)
 	}
+	sh.syncTabTitles()
 	sh.syncChatConversation()
 }
 
@@ -580,14 +581,17 @@ func (sh *Shell) selectTopic(t history.Topic) {
 		return
 	}
 	sh.storeComposerDraft()
+	sh.saveActiveNewChatState()
 	sh.cancelChatStream()
-	sh.openTopicTab(t)
 	sh.chatError.Set("")
 	sh.chatFailed = nil
 	sh.chatStreaming.Set(false)
 	sh.chatHistoryMsgs = nil
 	sh.chatMessages.Set(nil)
 	sh.chatTopicId.Set(t.Id)
+	if strings.TrimSpace(t.Title) != "" {
+		sh.rememberTopicTitle(t.Id, t.Title)
+	}
 	sh.chatTitle.Set(history.TopicLabel(t))
 	sh.chatMessagesStatus.Set(history.Loading)
 	sh.chatMessagesErr.Set("")
@@ -603,12 +607,19 @@ func (sh *Shell) selectTopic(t history.Topic) {
 	sh.syncChatConversation()
 }
 
-// newChat returns to a new conversation in the open agent's New chat tab:
-// the F-052 composer holds the agent's new-chat draft and the message list
-// is empty, keeping the agent's loaded conversations. It is the same state
-// the tab strip's + button opens.
+// newChat navigates the active tab to the open agent's new-chat route (as
+// LobeHub's Start new topic / New chat control navigates to /agent/:aid):
+// the F-052 composer holds the agent's new-chat draft, the message list is
+// empty and the agent's loaded conversations stay. The active tab's route,
+// and so the strip's active tab, follows the view watch.
 func (sh *Shell) newChat() {
-	sh.openNewChatTab()
+	if sh.chatOpen == nil || !sh.chatOpen.Peek() || sh.chatAgentId == "" {
+		return
+	}
+	if sh.chatOpenTopicIdPeek() == "" {
+		return
+	}
+	sh.showNewChatView(sh.chatAgentId)
 }
 
 // retryTopics reloads the open agent's conversations: the Retry button after
@@ -727,7 +738,7 @@ func (sh *Shell) retryChatSend() {
 // their load failed) and, for a selected conversation, the New chat control.
 // The agent's conversations are not a column of their own here: the nav panel
 // is the agent's sidebar (agentSidebarView), which lists the agent's topics.
-// The agent's tab strip is not drawn here: it lives in the window's title bar
+// The tab strip is not drawn here: it lives in the window's title bar
 // (titleBarView), above the conversation header the content column draws over
 // this view.
 func (sh *Shell) chatView() {

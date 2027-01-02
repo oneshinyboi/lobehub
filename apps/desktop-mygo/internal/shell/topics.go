@@ -427,6 +427,18 @@ func (sh *Shell) chatOpenTopicId() string {
 	return sh.chatSaveTopicId
 }
 
+// chatOpenTopicIdPeek is chatOpenTopicId without following any signal: for
+// the tab route, the titles and the handlers that work out which
+// conversation the open chat shows.
+func (sh *Shell) chatOpenTopicIdPeek() string {
+	if sh.chatTopicId != nil {
+		if id := sh.chatTopicId.Peek(); id != "" {
+			return id
+		}
+	}
+	return sh.chatSaveTopicId
+}
+
 // topicRow is one conversation of the Topics list, as LobeHub's NavItem
 // shows it: the 28 DIP leading icon slot (an ordinary topic draws no glyph),
 // the red [Draft] hint while the topic holds an unsent draft and the title;

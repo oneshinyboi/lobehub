@@ -818,7 +818,9 @@ func TestShellChatWorkingPanelButtonOpensPanel(t *testing.T) {
 		t.Errorf("Working panel button missing after the panel closed; texts %q", f.tt.Texts())
 	}
 
-	// Closing the chat leaves the panel closed when a chat opens again.
+	// The working panel is a window-level choice, as LobeHub's
+	// showRightPanel is: leaving the chat and opening it again keeps the
+	// panel as it was left.
 	if err := f.tt.Click("Overview"); err != nil {
 		t.Fatalf("click Overview: %v", err)
 	}
@@ -833,8 +835,8 @@ func TestShellChatWorkingPanelButtonOpensPanel(t *testing.T) {
 		return !f.tt.HasExactText("Topics") && f.tt.HasExactText("Researcher")
 	})
 	openSavedTopic(t, f)
-	if _, ok := f.tt.AccessByRole(ui.RoleRegion, "Overview"); ok {
-		t.Errorf("working panel reopened with the chat after it was closed; texts %q", f.tt.Texts())
+	if _, ok := f.tt.AccessByRole(ui.RoleRegion, "Overview"); !ok {
+		t.Errorf("working panel closed with the chat; the window's panel stays open; texts %q", f.tt.Texts())
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

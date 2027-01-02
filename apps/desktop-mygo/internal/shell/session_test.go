@@ -280,7 +280,7 @@ func TestShellAgentsEmpty(t *testing.T) {
 	// Agents group's empty state and the footer) and the directory's heading,
 	// search field and empty state.
 	want := []string{
-		"LobeHub", "Back", "Forward", "Reload", "Zoom out", "100%", "Zoom in",
+		"LobeHub", "Chat tabs", "Agents", "New tab", "Back", "Forward", "Reload", "Zoom out", "100%", "Zoom in",
 		"Sections", Brand, "Home", "Agents", "Library", "Settings",
 		"Agents", "No agents yet", "Help", "Settings",
 		"Agents", "Search agents", "No agents yet",

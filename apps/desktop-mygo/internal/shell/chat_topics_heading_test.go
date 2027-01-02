@@ -167,12 +167,11 @@ func TestShellChatTopicsCountHiddenAtZero(t *testing.T) {
 	}
 }
 
-// TestShellChatStartNewTopicEntry checks the conversations column's Start
-// new topic entry: a button labelled "Start new topic" at the top of the
-// column, above the "Topics" heading and the search field. Clicking it opens
-// the open agent's new chat — the New chat tab is added when absent and made
-// active, the new-chat view shows — the same result as the chat's New chat
-// control and the tab strip's +.
+// TestShellChatStartNewTopicEntry checks the agent sidebar's Start new topic
+// entry: a button labelled "Start new topic" above the "Topics" heading and
+// the search field. Clicking it navigates the active tab to the open agent's
+// new-chat route and shows the new-chat view — the same result as the chat's
+// New chat control.
 func TestShellChatStartNewTopicEntry(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openChat(t, f, "Researcher")
@@ -202,19 +201,19 @@ func TestShellChatStartNewTopicEntry(t *testing.T) {
 			entry.Bounds.Y, field.Bounds.Y)
 	}
 
-	// Opening a saved conversation activates its tab; Start new topic then
-	// adds the New chat tab, activates it and shows the new-chat view.
+	// Opening a saved conversation shows it in the active tab; Start new
+	// topic navigates that tab to the agent's new-chat route.
 	clickConversationRow(t, f.tt, "First chat")
-	waitTabs(t, f, "First chat's tab", "First chat")
-	waitSelectedTab(t, f, "First chat active", "First chat")
+	waitTabs(t, f, "First chat's tab", "First chat · Researcher")
+	waitSelectedTab(t, f, "First chat active", "First chat · Researcher")
 	eventually(t, f.tt, "First chat's messages", func() bool {
 		return f.tt.HasText("Old answer")
 	})
 	if err := f.tt.Click("Start new topic"); err != nil {
 		t.Fatalf("click Start new topic: %v", err)
 	}
-	waitTabs(t, f, "the New chat tab added after First chat", "First chat", "New chat")
-	waitSelectedTab(t, f, "the New chat tab active", "New chat")
+	waitTabs(t, f, "the tab on the agent's new chat after Start new topic", "Researcher")
+	waitSelectedTab(t, f, "the new-chat tab active", "Researcher")
 	if got := f.sh.chatTopicId.Peek(); got != "" {
 		t.Errorf("chatTopicId after Start new topic = %q, want empty (new chat)", got)
 	}
@@ -230,7 +229,7 @@ func TestShellChatStartNewTopicEntry(t *testing.T) {
 	})
 
 	// The entry stays on the new chat, enabled, and pressing it again keeps
-	// the one New chat tab.
+	// the tab on the agent's new-chat route.
 	entry, ok = f.tt.AccessByRole(ui.RoleButton, "Start new topic")
 	if !ok || entry.Disabled {
 		t.Errorf("Start new topic after opening the new chat = %+v (present %v), want present and enabled", entry, ok)
@@ -239,8 +238,8 @@ func TestShellChatStartNewTopicEntry(t *testing.T) {
 		t.Fatalf("click Start new topic again: %v", err)
 	}
 	f.tt.Frame()
-	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"First chat", "New chat"}) {
-		t.Errorf("tabs after a second Start new topic = %q, want [First chat New chat]", got)
+	if got := chatTabNames(f.tt); !slices.Equal(got, []string{"Researcher"}) {
+		t.Errorf("tabs after a second Start new topic = %q, want [Researcher]", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -268,8 +267,8 @@ func TestShellChatStartNewTopicDisabledWhileLoading(t *testing.T) {
 		t.Fatalf("click Start new topic while loading: %v", err)
 	}
 	f.tt.Frame()
-	if got := selectedChatTabNames(f.tt); !slices.Equal(got, []string{"First chat"}) {
-		t.Errorf("selected tabs after clicking a disabled Start new topic = %q, want [First chat]", got)
+	if got := selectedChatTabNames(f.tt); !slices.Equal(got, []string{"First chat · Researcher"}) {
+		t.Errorf("selected tabs after clicking a disabled Start new topic = %q, want [First chat · Researcher]", got)
 	}
 	if got := f.sh.chatTopicId.Peek(); got != "t-1" {
 		t.Errorf("chatTopicId after clicking a disabled Start new topic = %q, want t-1", got)
@@ -286,8 +285,8 @@ func TestShellChatStartNewTopicDisabledWhileLoading(t *testing.T) {
 	if err := f.tt.Click("Start new topic"); err != nil {
 		t.Fatalf("click Start new topic after loading: %v", err)
 	}
-	waitTabs(t, f, "the New chat tab added after loading", "First chat", "New chat")
-	waitSelectedTab(t, f, "the New chat tab active after loading", "New chat")
+	waitTabs(t, f, "the tab on the agent's new chat after loading", "Researcher")
+	waitSelectedTab(t, f, "the new-chat tab active after loading", "Researcher")
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
@@ -312,8 +311,8 @@ func TestShellChatStartNewTopicDisabledOnLoadError(t *testing.T) {
 		t.Fatalf("click Start new topic after load failure: %v", err)
 	}
 	f.tt.Frame()
-	if got := selectedChatTabNames(f.tt); !slices.Equal(got, []string{"First chat"}) {
-		t.Errorf("selected tabs after clicking a disabled Start new topic = %q, want [First chat]", got)
+	if got := selectedChatTabNames(f.tt); !slices.Equal(got, []string{"First chat · Researcher"}) {
+		t.Errorf("selected tabs after clicking a disabled Start new topic = %q, want [First chat · Researcher]", got)
 	}
 	if got := f.sh.chatTopicId.Peek(); got != "t-1" {
 		t.Errorf("chatTopicId after clicking a disabled Start new topic = %q, want t-1", got)

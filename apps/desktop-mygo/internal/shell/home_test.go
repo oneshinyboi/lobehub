@@ -282,7 +282,7 @@ func TestShellHomeSendStartsChat(t *testing.T) {
 
 	eventually(t, f.tt, "the chat the Home prompt opened", func() bool {
 		return f.sh.chatOpen.Peek() && f.sh.chatAgentId == "agt-1" &&
-			f.sh.chatTabActive.Peek() == "t-new-1" &&
+			activeTabTopic(f.sh) == "t-new-1" &&
 			f.tt.HasText("Here is the answer.") && !f.sh.chatStreaming.Peek()
 	})
 
@@ -301,8 +301,8 @@ func TestShellHomeSendStartsChat(t *testing.T) {
 	if f.sh.homeInput.Peek() != "" {
 		t.Errorf("Home prompt after send = %q, want empty", f.sh.homeInput.Peek())
 	}
-	if hs := chatTabNames(f.tt); !slices.Equal(hs, []string{"Plan my week"}) {
-		t.Errorf("chat tabs after the Home send = %q, want the conversation tab titled from the prompt", hs)
+	if hs := chatTabNames(f.tt); !slices.Equal(hs, []string{"Plan my week · Researcher"}) {
+		t.Errorf("chat tabs after the Home send = %q, want the conversation tab titled from the prompt and the agent", hs)
 	}
 
 	// The request carried the prompt after the agent's SystemRole.
@@ -360,8 +360,8 @@ func TestShellHomeSendStartsChat(t *testing.T) {
 		_, ok := f.tt.AccessByRole(ui.RoleButton, "Home agent")
 		return ok
 	})
-	if got := f.sh.WindowTitle(); got != Brand {
-		t.Errorf("window title on Home after Back = %q, want %q", got, Brand)
+	if got := f.sh.WindowTitle(); got != "Home · "+Brand {
+		t.Errorf("window title on Home after Back = %q, want %q", got, "Home · "+Brand)
 	}
 	clickChromeButton(t, f.tt, "Forward")
 	eventually(t, f.tt, "the conversation after Forward", func() bool {
@@ -493,7 +493,7 @@ func TestShellHomeSendFreshAfterSavedTopic(t *testing.T) {
 	if f.tt.HasText("Old answer") {
 		t.Errorf("the saved conversation's message shown in the fresh chat; texts %q", f.tt.Texts())
 	}
-	if got := f.sh.chatTabActive.Peek(); got != "t-new-1" {
+	if got := activeTabTopic(f.sh); got != "t-new-1" {
 		t.Errorf("active chat tab after the Home send = %q, want the created conversation t-new-1", got)
 	}
 	inputs := createMessageInputs(t, f.stub)

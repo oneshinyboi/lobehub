@@ -43,6 +43,7 @@ func (sh *Shell) applySession(st session.State) {
 	sh.agentList.Set(st.Agents)
 	sh.sessionStatus.Set(st.Status)
 	sh.sessionError.Set(st.Error)
+	sh.syncTabTitles()
 	// The view history's chat entries can be shown while their agent is in
 	// the list: the title bar's Back and Forward follow the agents loaded.
 	sh.syncChrome()

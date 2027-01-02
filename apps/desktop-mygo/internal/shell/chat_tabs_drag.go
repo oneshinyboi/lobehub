@@ -194,24 +194,23 @@ func (sh *Shell) moveChatTabDrag(ev ui.PointerEvent) {
 
 // updateChatTabDrop works out the candidate drop the drag shows with the
 // pointer at clientX, as LobeHub's useTabDrag update does: the candidate
-// resolveChatTabDropTarget returns over the agent's tab order with the
+// resolveChatTabDropTarget returns over the window's tab order with the
 // dragged tab in the run its last candidate put it, previewed at the slot
 // the tab takes there. A pointer over a candidate the preview already
 // shows changes nothing; a dragged tab that has left the strip gives the
 // drag up.
 func (sh *Shell) updateChatTabDrop(clientX float32) {
 	d := sh.chatTabDrag
-	if d == nil || sh.chatTabDrop == nil || sh.chatAgentId == "" {
+	if d == nil || sh.chatTabDrop == nil {
 		return
 	}
-	st := sh.tabState(sh.chatAgentId)
-	own := tabIndex(st, d.id)
+	own := sh.tabIndexByID(d.id)
 	if own < 0 {
 		sh.finishChatTabDrag(false)
 		return
 	}
-	tabs := make([]chatTab, len(st.tabs))
-	copy(tabs, st.tabs)
+	tabs := make([]chatTab, len(sh.winTabs))
+	copy(tabs, sh.winTabs)
 	pinned := tabs[own].pinned
 	if d.hasDrop {
 		pinned = d.drop.pinned
@@ -225,7 +224,7 @@ func (sh *Shell) updateChatTabDrop(clientX float32) {
 	if sh.chatTabsSize != nil {
 		stripWidth = sh.chatTabsSize.Peek().Width
 	}
-	target := resolveChatTabDropTarget(st.active, d.id, d.grabFraction, clientX-sh.chatTabOriginX(), stripWidth, tabs)
+	target := resolveChatTabDropTarget(sh.winTabActive, d.id, d.grabFraction, clientX-sh.chatTabOriginX(), stripWidth, tabs)
 	toIndex, at := -1, false
 	for i := range target {
 		if target[i].id == d.id {
@@ -338,22 +337,21 @@ func (sh *Shell) chatTabKey(id string, k ui.KeyEvent) bool {
 // neighbour is in the other run (the pinned boundary) nothing moves — and
 // the move goes through moveChatTab, which keeps the tab's pinned state.
 func (sh *Shell) moveChatTabBy(id string, delta int) {
-	if sh.chatTabs == nil || sh.chatAgentId == "" {
+	if sh.chatTabs == nil {
 		return
 	}
-	st := sh.tabState(sh.chatAgentId)
-	index := tabIndex(st, id)
+	index := sh.tabIndexByID(id)
 	if index < 0 {
 		return
 	}
 	next := index + delta
-	if next < 0 || next >= len(st.tabs) {
+	if next < 0 || next >= len(sh.winTabs) {
 		return
 	}
-	if st.tabs[next].pinned != st.tabs[index].pinned {
+	if sh.winTabs[next].pinned != sh.winTabs[index].pinned {
 		return
 	}
-	sh.moveChatTab(id, next, st.tabs[next].pinned)
+	sh.moveChatTab(id, next, sh.winTabs[next].pinned)
 }
 
 // moveChatTab moves the tab id to toIndex in the strip and into the run
@@ -366,17 +364,16 @@ func (sh *Shell) moveChatTabBy(id string, delta int) {
 // not change, and a move that lands the tab where it already stands
 // changes nothing.
 func (sh *Shell) moveChatTab(id string, toIndex int, pinned bool) {
-	if sh.chatTabs == nil || sh.chatAgentId == "" {
+	if sh.chatTabs == nil {
 		return
 	}
-	st := sh.tabState(sh.chatAgentId)
-	index := tabIndex(st, id)
+	index := sh.tabIndexByID(id)
 	if index < 0 {
 		return
 	}
-	rest := make([]chatTab, 0, len(st.tabs)-1)
-	rest = append(rest, st.tabs[:index]...)
-	rest = append(rest, st.tabs[index+1:]...)
+	rest := make([]chatTab, 0, len(sh.winTabs)-1)
+	rest = append(rest, sh.winTabs[:index]...)
+	rest = append(rest, sh.winTabs[index+1:]...)
 	pinnedCount := 0
 	for i := range rest {
 		if rest[i].pinned {
@@ -389,15 +386,15 @@ func (sh *Shell) moveChatTab(id string, toIndex int, pinned bool) {
 	} else {
 		position = min(max(toIndex, pinnedCount), len(rest))
 	}
-	if position == index && st.tabs[index].pinned == pinned {
+	if position == index && sh.winTabs[index].pinned == pinned {
 		return
 	}
-	moved := st.tabs[index]
+	moved := sh.winTabs[index]
 	moved.pinned = pinned
-	next := make([]chatTab, 0, len(st.tabs))
+	next := make([]chatTab, 0, len(sh.winTabs))
 	next = append(next, rest[:position]...)
 	next = append(next, moved)
 	next = append(next, rest[position:]...)
-	st.tabs = next
-	sh.publishTabs(sh.chatAgentId)
+	sh.winTabs = next
+	sh.publishTabs()
 }

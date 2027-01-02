@@ -583,9 +583,7 @@ func TestShellDocsSectionHistory(t *testing.T) {
 	// Choosing the shell sidebar's Library row while the Docs surface is on
 	// the Docs home lands on the Knowledge bases gallery; Back returns to
 	// the Docs home.
-	if err := f.tt.Click("Library"); err != nil {
-		t.Fatalf("click Library: %v", err)
-	}
+	clickShellRow(t, f.tt, "Library")
 	f.tt.Frame()
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != docsLibraryTitle {
 		t.Fatalf("Library: headings %q, want [Knowledge bases]", hs)
@@ -600,9 +598,7 @@ func TestShellDocsSectionHistory(t *testing.T) {
 
 	// A Docs place other than the landing survives Back and Forward across
 	// another section: Library > Works > Home > Back returns to Works.
-	if err := f.tt.Click("Library"); err != nil {
-		t.Fatalf("click Library: %v", err)
-	}
+	clickShellRow(t, f.tt, "Library")
 	f.tt.Frame()
 	if err := f.tt.Click("Works"); err != nil {
 		t.Fatalf("click Works: %v", err)

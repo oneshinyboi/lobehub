@@ -274,6 +274,7 @@ func (sh *Shell) chatConversationKey() string {
 // Browser tab. A draft that gained its topic on the first send leaves its
 // browser state behind with the draft, so the next new chat starts empty.
 func (sh *Shell) syncChatConversation() {
+	sh.syncChatRouteTopic()
 	if sh.chatConversation == nil {
 		return
 	}
@@ -292,6 +293,23 @@ func (sh *Shell) syncChatConversation() {
 	}
 	sh.chatConversation.Set(next)
 	sh.ensureWorkingBrowser()
+}
+
+// syncChatRouteTopic follows the open conversation into the route signal:
+// chatRouteTopic is the conversation the open chat shows — the selected
+// topic, or the topic a new chat's first send created — and "" for a new
+// chat, so the view watch keeps an agent tab's route on that conversation.
+func (sh *Shell) syncChatRouteTopic() {
+	if sh.chatRouteTopic == nil {
+		return
+	}
+	topic := ""
+	if sh.chatOpen != nil && sh.chatOpen.Peek() {
+		topic = sh.chatOpenTopicIdPeek()
+	}
+	if sh.chatRouteTopic.Peek() != topic {
+		sh.chatRouteTopic.Set(topic)
+	}
 }
 
 // ensureBrowserPage returns the window's one browser page, making it first

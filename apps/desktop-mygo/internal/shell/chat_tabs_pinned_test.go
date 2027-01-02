@@ -43,76 +43,66 @@ func wantFlowWidths(stripWidth float32, pinnedCount, flowCount, activeFlow int) 
 // it.
 func TestShellChatTabPinUnpinOrder(t *testing.T) {
 	f := tabsFixture(t, nil)
-	openChat(t, f, "Researcher")
-	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("Alpha chat") })
-	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
-	clickConversationRow(t, f.tt, "Gamma chat")
-	waitTabs(t, f, "Gamma chat's tab", "Alpha chat", "Beta chat", "Gamma chat")
-	waitSelectedTab(t, f, "Gamma chat active", "Gamma chat")
+	openFirstTopic(t, f, "Researcher", "Alpha chat")
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
+	openTopicInNewTab(t, f, "Researcher", "Gamma chat")
+	const alpha, beta, gamma = "Alpha chat · Researcher", "Beta chat · Researcher", "Gamma chat · Researcher"
+	waitTabs(t, f, "Alpha, Beta and Gamma chat tabs", alpha, beta, gamma)
+	waitSelectedTab(t, f, "Gamma chat active", gamma)
 
 	// Pin Beta: it moves to the head of the strip, the pinned run's first
 	// slot.
-	chooseTabMenu(t, f, "Beta chat", "Pin tab")
-	waitTabs(t, f, "Beta chat pinned to the head", "Beta chat", "Alpha chat", "Gamma chat")
+	chooseTabMenu(t, f, beta, "Pin tab")
+	waitTabs(t, f, "Beta chat pinned to the head", beta, alpha, gamma)
 	// Pin Gamma: it goes to the end of the pinned run, ahead of the flow
 	// tabs.
-	chooseTabMenu(t, f, "Gamma chat", "Pin tab")
-	waitTabs(t, f, "Gamma chat at the end of the pinned run", "Beta chat", "Gamma chat", "Alpha chat")
+	chooseTabMenu(t, f, gamma, "Pin tab")
+	waitTabs(t, f, "Gamma chat at the end of the pinned run", beta, gamma, alpha)
 
 	// The hotkeys follow the strip order: Cmd/Ctrl+1 is Beta, 2 Gamma, 3
 	// Alpha, and 9 the last tab.
 	f.tt.Key(ui.Cmd, ui.Key1)
-	waitSelectedTab(t, f, "Beta chat first tab on Cmd/Ctrl+1", "Beta chat")
+	waitSelectedTab(t, f, "Beta chat first tab on Cmd/Ctrl+1", beta)
 	f.tt.Key(ui.Cmd, ui.Key2)
-	waitSelectedTab(t, f, "Gamma chat second tab on Cmd/Ctrl+2", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat second tab on Cmd/Ctrl+2", gamma)
 	f.tt.Key(ui.Cmd, ui.Key3)
-	waitSelectedTab(t, f, "Alpha chat third tab on Cmd/Ctrl+3", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat third tab on Cmd/Ctrl+3", alpha)
 	f.tt.Key(ui.Cmd, ui.Key9)
-	waitSelectedTab(t, f, "Alpha chat last tab on Cmd/Ctrl+9", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat last tab on Cmd/Ctrl+9", alpha)
 	// Ctrl+Tab wraps from the last tab back to the first, the pinned Beta.
 	f.tt.Key(ui.Ctrl, ui.KeyTab)
-	waitSelectedTab(t, f, "Beta chat first tab on Ctrl+Tab wrap", "Beta chat")
+	waitSelectedTab(t, f, "Beta chat first tab on Ctrl+Tab wrap", beta)
 
 	// Unpin Beta: it moves to the first slot after the pinned run — after
 	// Gamma, before Alpha.
-	chooseTabMenu(t, f, "Beta chat", "Unpin tab")
-	waitTabs(t, f, "Beta chat first after the pinned run", "Gamma chat", "Beta chat", "Alpha chat")
+	chooseTabMenu(t, f, beta, "Unpin tab")
+	waitTabs(t, f, "Beta chat first after the pinned run", gamma, beta, alpha)
 	f.tt.Key(ui.Cmd, ui.Key1)
-	waitSelectedTab(t, f, "Gamma chat first tab on Cmd/Ctrl+1", "Gamma chat")
+	waitSelectedTab(t, f, "Gamma chat first tab on Cmd/Ctrl+1", gamma)
 	f.tt.Key(ui.Cmd, ui.Key2)
-	waitSelectedTab(t, f, "Beta chat second tab on Cmd/Ctrl+2", "Beta chat")
+	waitSelectedTab(t, f, "Beta chat second tab on Cmd/Ctrl+2", beta)
 
-	// The pinned state lives with the agent's tab state: leaving the chat
-	// for another agent and coming back restores the order with Gamma's
-	// pinned pill still at the head.
-	if err := f.tt.Click("Back to agents"); err != nil {
-		t.Fatalf("click Back to agents: %v", err)
+	// The pinned state lives with the tab across tab switches: Gamma's
+	// pinned pill is still at the head after visiting another tab.
+	f.tt.Key(ui.Cmd, ui.Key1)
+	waitSelectedTab(t, f, "Gamma chat active again", gamma)
+	if r := tabBounds(f.tt)[gamma]; r.W != chatTabPinnedWidth {
+		t.Errorf("pinned Gamma chat width = %v, want %d DIP", r.W, chatTabPinnedWidth)
 	}
-	eventually(t, f.tt, "the agents list", func() bool { return f.tt.HasExactText("Writer") })
-	if err := f.tt.Click("Researcher"); err != nil {
-		t.Fatalf("click Researcher: %v", err)
-	}
-	waitTabs(t, f, "Researcher's tabs restored", "Gamma chat", "Beta chat", "Alpha chat")
-	if r := tabBounds(f.tt)["Gamma chat"]; r.W != chatTabPinnedWidth {
-		t.Errorf("restored pinned Gamma chat width = %v, want %d DIP", r.W, chatTabPinnedWidth)
-	}
-	if r := tabBounds(f.tt)["Beta chat"]; r.W == chatTabPinnedWidth {
-		t.Errorf("restored unpinned Beta chat width = %v, want a flow width", r.W)
+	if r := tabBounds(f.tt)[beta]; r.W == chatTabPinnedWidth {
+		t.Errorf("unpinned Beta chat width = %v, want a flow width", r.W)
 	}
 
 	// The close-neighbour fallback follows the strip order: with Beta
 	// chat active, its close leaves the tab to its right, Alpha chat.
 	f.tt.Key(ui.Cmd, ui.Key2)
-	waitSelectedTab(t, f, "Beta chat active before its close", "Beta chat")
+	waitSelectedTab(t, f, "Beta chat active before its close", beta)
 	eventually(t, f.tt, "Beta chat's messages", func() bool { return f.tt.HasText("Beta answer") })
-	if err := f.tt.Click("Close Beta chat"); err != nil {
+	if err := f.tt.Click("Close " + beta); err != nil {
 		t.Fatalf("click Close Beta chat: %v", err)
 	}
-	waitTabs(t, f, "Beta chat closed", "Gamma chat", "Alpha chat")
-	waitSelectedTab(t, f, "the tab to Beta chat's right (Alpha chat) active", "Alpha chat")
+	waitTabs(t, f, "Beta chat closed", gamma, alpha)
+	waitSelectedTab(t, f, "the tab to Beta chat's right (Alpha chat) active", alpha)
 	eventually(t, f.tt, "Alpha chat's messages after the close", func() bool {
 		return f.tt.HasText("Alpha answer")
 	})
@@ -133,17 +123,17 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 	f := avatarTabsFixture(t, 18)
 	openTopicTabs(t, f, 18)
 	eventually(t, f.tt, "the 18 tabs", func() bool { return len(chatTabs(f.tt)) == 18 })
-	waitSelectedTab(t, f, "Topic 18 active", "Topic 18")
+	waitSelectedTab(t, f, "Topic 18 active", topicTabName(18))
 
 	// Pin Topic 02 and Topic 05: the pinned run leads the strip in that
 	// order, the flow tabs follow.
-	chooseTabMenu(t, f, "Topic 02", "Pin tab")
-	chooseTabMenu(t, f, "Topic 05", "Pin tab")
+	chooseTabMenu(t, f, topicTabName(2), "Pin tab")
+	chooseTabMenu(t, f, topicTabName(5), "Pin tab")
 	wantOrder := []string{
-		"Topic 02", "Topic 05",
-		"Topic 01", "Topic 03", "Topic 04", "Topic 06", "Topic 07",
-		"Topic 08", "Topic 09", "Topic 10", "Topic 11", "Topic 12",
-		"Topic 13", "Topic 14", "Topic 15", "Topic 16", "Topic 17", "Topic 18",
+		topicTabName(2), topicTabName(5),
+		topicTabName(1), topicTabName(3), topicTabName(4), topicTabName(6), topicTabName(7),
+		topicTabName(8), topicTabName(9), topicTabName(10), topicTabName(11), topicTabName(12),
+		topicTabName(13), topicTabName(14), topicTabName(15), topicTabName(16), topicTabName(17), topicTabName(18),
 	}
 	eventually(t, f.tt, "the pinned run at the head", func() bool {
 		got := chatTabNames(f.tt)
@@ -167,7 +157,7 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 
 	// The pinned pills: 32 DIP wide, 34 DIP apart from the strip's start,
 	// the avatar alone and centred in each.
-	for i, name := range []string{"Topic 02", "Topic 05"} {
+	for i, name := range []string{topicTabName(2), topicTabName(5)} {
 		r := bounds[name]
 		if r.W != chatTabPinnedWidth {
 			t.Errorf("pinned tab %q width = %v, want the fixed %d DIP pill", name, r.W, chatTabPinnedWidth)
@@ -208,7 +198,7 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 	if want := strip.Bounds.X + wantPinnedEnd + chatTabPinnedDividerMargin; div.X != want {
 		t.Errorf("pinned divider at x=%v, want x=%v (6 DIP after the pinned run's end)", div.X, want)
 	}
-	if want := bounds["Topic 02"].Y + 4; div.Y != want {
+	if want := bounds[topicTabName(2)].Y + 4; div.Y != want {
 		t.Errorf("pinned divider top at y=%v, want y=%v (LobeHub's 4 DIP inset in the 26 DIP strip)", div.Y, want)
 	}
 
@@ -231,13 +221,13 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 		}
 		x += r.W + chatTabGap
 	}
-	if got := bounds["Topic 18"].W; got != chatTabActiveMinWidth {
+	if got := bounds[topicTabName(18)].W; got != chatTabActiveMinWidth {
 		t.Errorf("active flow tab Topic 18 width = %v, want the %d DIP active hold", got, chatTabActiveMinWidth)
 	}
 
 	// The pinned pills carry LobeHub's tabPinned surface, so an inactive
 	// pill reads apart from a flow tab squeezed to the same icon width.
-	pill := bounds["Topic 02"]
+	pill := bounds[topicTabName(2)]
 	flowTab := bounds[flow[0]]
 	pillFace := img.RGBAAt(int(pill.X)+3, int(pill.Y+pill.H/2))
 	flowFace := img.RGBAAt(int(flowTab.X)+3, int(flowTab.Y+flowTab.H/2))
@@ -250,7 +240,7 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 	// flowIds.indexOf(activeId) = -1), all near the same share, and the
 	// active pill takes the accent look.
 	f.tt.Key(ui.Cmd, ui.Key1)
-	waitSelectedTab(t, f, "the pinned Topic 02 active on Cmd/Ctrl+1", "Topic 02")
+	waitSelectedTab(t, f, "the pinned Topic 02 active on Cmd/Ctrl+1", topicTabName(2))
 	activeImg := f.tt.Image()
 	activePill := activeImg.RGBAAt(int(pill.X)+3, int(pill.Y+pill.H/2))
 	if !saturated(activePill) {
@@ -285,7 +275,7 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 	})
 	strip, _ = tabStrip(f.tt)
 	bounds = tabBounds(f.tt)
-	for i, name := range []string{"Topic 02", "Topic 05"} {
+	for i, name := range []string{topicTabName(2), topicTabName(5)} {
 		r := bounds[name]
 		if r.W != chatTabPinnedWidth {
 			t.Errorf("pinned tab %q width after the squeeze = %v, want the fixed %d DIP pill", name, r.W, chatTabPinnedWidth)
@@ -312,7 +302,7 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 	if len(visible) != 2+len(squeezed) {
 		t.Errorf("visible tabs after the squeeze = %q, want the 2 pinned pills and %d flow tabs", visible, len(squeezed))
 	}
-	if len(visible) < 2 || visible[0] != "Topic 02" || visible[1] != "Topic 05" {
+	if len(visible) < 2 || visible[0] != topicTabName(2) || visible[1] != topicTabName(5) {
 		t.Errorf("visible tabs after the squeeze = %q, want the pinned run first", visible)
 	}
 	flowVisible := map[string]bool{}
@@ -352,7 +342,7 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 		}
 	}
 	for _, name := range menu {
-		if name == "Topic 02" || name == "Topic 05" {
+		if name == topicTabName(2) || name == topicTabName(5) {
 			t.Errorf("overflow menu lists the pinned tab %q", name)
 		}
 	}
@@ -365,20 +355,18 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 // between the pinned run and the flow tabs only while any tab is pinned.
 func TestShellChatTabPinnedDividerOnlyWhilePinned(t *testing.T) {
 	f := tabsFixture(t, nil)
-	openChat(t, f, "Researcher")
-	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("Alpha chat") })
-	clickConversationRow(t, f.tt, "Alpha chat")
-	waitTabs(t, f, "Alpha chat's tab", "Alpha chat")
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitTabs(t, f, "Beta chat's tab", "Alpha chat", "Beta chat")
+	openFirstTopic(t, f, "Researcher", "Alpha chat")
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
+	const alpha, beta = "Alpha chat · Researcher", "Beta chat · Researcher"
+	waitTabs(t, f, "Alpha and Beta chat tabs", alpha, beta)
 	if _, ok := pinnedDivider(f.tt); ok {
 		t.Errorf("pinned divider shown with no pinned tab")
 	}
-	chooseTabMenu(t, f, "Alpha chat", "Pin tab")
+	chooseTabMenu(t, f, alpha, "Pin tab")
 	if _, ok := pinnedDivider(f.tt); !ok {
 		t.Errorf("pinned divider missing with a pinned tab")
 	}
-	chooseTabMenu(t, f, "Alpha chat", "Unpin tab")
+	chooseTabMenu(t, f, alpha, "Unpin tab")
 	if _, ok := pinnedDivider(f.tt); ok {
 		t.Errorf("pinned divider still shown with no pinned tab")
 	}
@@ -387,10 +375,10 @@ func TestShellChatTabPinnedDividerOnlyWhilePinned(t *testing.T) {
 	}
 }
 
-// TestShellChatTabPinnedNewChatKeepsPin checks that a pinned New chat tab
-// keeps its pinned state when the first send turns it into the created
-// conversation's tab: the pinned state lives with the tab, as the tab
-// itself does.
+// TestShellChatTabPinnedNewChatKeepsPin checks that a pinned tab on an
+// agent's new-chat route keeps its pinned state when the first send turns
+// its route into the created conversation's route: the pinned state lives
+// with the tab, as the tab itself does.
 func TestShellChatTabPinnedNewChatKeepsPin(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -401,22 +389,19 @@ func TestShellChatTabPinnedNewChatKeepsPin(t *testing.T) {
 	eventually(t, f.tt, "the empty conversations", func() bool {
 		return hasEmptyTopicsRow(f.tt)
 	})
-	if err := f.tt.Click("New tab"); err != nil {
-		t.Fatalf("click New tab: %v", err)
-	}
-	waitTabs(t, f, "the New chat tab", "New chat")
-	chooseTabMenu(t, f, "New chat", "Pin tab")
-	if r := tabBounds(f.tt)["New chat"]; r.W != chatTabPinnedWidth {
-		t.Fatalf("pinned New chat tab width = %v, want %d DIP", r.W, chatTabPinnedWidth)
+	waitTabs(t, f, "the agent's new-chat tab", "Researcher")
+	chooseTabMenu(t, f, "Researcher", "Pin tab")
+	if r := tabBounds(f.tt)["Researcher"]; r.W != chatTabPinnedWidth {
+		t.Fatalf("pinned new-chat tab width = %v, want %d DIP", r.W, chatTabPinnedWidth)
 	}
 	sendChatMessage(t, f, "Fresh question")
 	eventually(t, f.tt, "the created conversation's reply and save", func() bool {
 		return !f.sh.chatStreaming.Peek() && f.sh.chatSaveTopicId == "t-new-1"
 	})
-	waitTabs(t, f, "the New chat tab turned into the created conversation's tab", "Fresh question")
-	waitSelectedTab(t, f, "the created conversation's tab active", "Fresh question")
-	if r := tabBounds(f.tt)["Fresh question"]; r.W != chatTabPinnedWidth {
-		t.Errorf("tab width after the New chat tab claimed a topic = %v, want its %d DIP pinned pill kept", r.W, chatTabPinnedWidth)
+	waitTabs(t, f, "the new-chat tab turned into the created conversation's tab", "Fresh question · Researcher")
+	waitSelectedTab(t, f, "the created conversation's tab active", "Fresh question · Researcher")
+	if r := tabBounds(f.tt)["Fresh question · Researcher"]; r.W != chatTabPinnedWidth {
+		t.Errorf("tab width after the new-chat route claimed a topic = %v, want its %d DIP pinned pill kept", r.W, chatTabPinnedWidth)
 	}
 	if got := f.sh.chatTabs.Peek(); len(got) != 1 || !got[0].pinned {
 		t.Errorf("tabs after the claim = %+v, want the one pinned tab", got)

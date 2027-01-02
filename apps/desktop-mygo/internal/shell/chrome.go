@@ -83,20 +83,17 @@ var (
 
 // titleBarView is the window's title bar: a 38 DIP row across the top of
 // the window, above the sidebar and the content, with the brand LobeHub at
-// the left and the controls at the right — the app's view history's Back
-// and Forward, Reload, and the zoom controls — as LobeHub's Electron title
-// bar carries them. While an agent's chat is open its tab strip fills the
-// room between the brand and the controls, as LobeHub's TabBar fills the
-// TitleBar between its navigation controls and the window controls; the
-// conversation header sits below it in the content column.
+// the left, the window's tab strip filling the room between the brand and
+// the controls — as LobeHub's TabBar fills its TitleBar — and the controls
+// at the right: the app's view history's Back and Forward, Reload, and the
+// zoom controls, as LobeHub's Electron title bar carries its own. The strip
+// shows on every screen, as LobeHub's TabBar does: a window always holds
+// at least one tab. The conversation header sits below the title bar in the
+// content column.
 func (sh *Shell) titleBarView() {
 	ui.Row().Style(titleBarStyle).Key("chrome-bar").Role(ui.RoleBanner).Children(func() {
 		ui.Text(Brand).Style(titleBarBrandStyle)
-		ui.Show(sh.chatTabsShown, func() {
-			sh.chatTabsView()
-		}, func() {
-			ui.Spacer()
-		})
+		sh.chatTabsView()
 		sh.chromeIconButton("chrome-back", "Back", arrowLeftIcon,
 			func() bool { return !sh.canGoBack() }, sh.goBack)
 		sh.chromeIconButton("chrome-forward", "Forward", arrowRightIcon,
@@ -240,16 +237,13 @@ func (sh *Shell) reloadChat() {
 }
 
 // documentTitle returns the window title for the shell's state, as
-// LobeHub's useDesktopDocumentTitle writes it: "<tab title> · LobeHub" when
-// the chat view has an active conversation tab with a title (a
-// conversation's title or "New chat"), and the bare brand LobeHub otherwise.
-// It reads the signals it follows, so the binding running it updates when
-// the active tab or its title changes.
+// LobeHub's useDesktopDocumentTitle writes it: "<active tab title> · LobeHub"
+// for the active tab's route, whatever screen it shows, and the bare brand
+// LobeHub when the title is empty or is the brand itself. It reads the
+// signals it follows, so the binding running it updates when the active tab
+// or its title changes.
 func (sh *Shell) documentTitle() string {
-	if sh.selected == nil || sh.selected.Get() != "agents" {
-		return Brand
-	}
-	if sh.chatOpen == nil || !sh.chatOpen.Get() || sh.chatTabs == nil || sh.chatTabActive == nil {
+	if sh.chatTabs == nil || sh.chatTabActive == nil {
 		return Brand
 	}
 	active := sh.chatTabActive.Get()

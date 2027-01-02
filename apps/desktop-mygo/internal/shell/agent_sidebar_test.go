@@ -343,14 +343,19 @@ func TestShellAgentSidebarBackGoesToOrigin(t *testing.T) {
 		t.Errorf("selected section after Back from a chat opened in Settings = %q, want settings", got)
 	}
 
-	// Opened from the Agents directory, then switched to Writer: Back goes
-	// to Researcher (the agent entered before this one), and from there to
-	// the Agents directory.
-	if err := f.tt.Click("Agents"); err != nil {
-		t.Fatalf("click Agents: %v", err)
-	}
+	// The Agents section row goes to the Agents directory (the chat route
+	// was left for Settings); opening Writer there, then switching to
+	// Researcher from the agent switch: Back goes to Writer (the agent
+	// entered before this one), and from there to the Agents directory.
+	clickShellRow(t, f.tt, "Agents")
 	f.tt.Frame()
-	eventually(t, f.tt, "Writer's chat again from the Agents section", func() bool {
+	eventually(t, f.tt, "the Agents directory from the sidebar", func() bool {
+		return f.sh.chatOpen != nil && !f.sh.chatOpen.Peek() && f.tt.HasExactText("Writer")
+	})
+	if err := f.tt.Click("Writer"); err != nil {
+		t.Fatalf("click Writer: %v", err)
+	}
+	eventually(t, f.tt, "Writer's chat from the Agents directory", func() bool {
 		return f.sh.chatOpen.Peek() && f.sh.chatAgentId == "agt-2"
 	})
 	if err := f.tt.Click("Back to agents"); err != nil {
@@ -883,7 +888,7 @@ func TestShellAgentSidebarEmptyState(t *testing.T) {
 	}
 	f.tt.Frame()
 	eventually(t, f.tt, "the agent's new chat tab", func() bool {
-		return slices.Equal(selectedChatTabNames(f.tt), []string{"New chat"})
+		return slices.Equal(selectedChatTabNames(f.tt), []string{"Researcher"})
 	})
 	if got := f.sh.chatTopicId.Peek(); got != "" {
 		t.Errorf("chatTopicId after the empty-state row = %q, want empty (new chat)", got)

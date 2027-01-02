@@ -673,12 +673,11 @@ func (sh *Shell) agentSidebarNavView() {
 
 // startNewTopicEntry is the navigation list's Start new topic row, as
 // LobeHub's Nav shows topic:actions.addNewTopic under the agent header: its
-// MessageSquarePlus glyph beside the title. It opens the open agent's new
-// chat — the same result as the chat's New chat control and the tab strip's +
-// (the New chat tab is added when absent and made active, the new-chat view
-// shows) — and is disabled while the composer is disabled (a selected
-// conversation's messages loading, or after their load failed), as the other
-// chat controls are.
+// MessageSquarePlus glyph beside the title. It navigates the active tab to
+// the open agent's new-chat route — the same result as the chat's New chat
+// control — and is disabled while the composer is disabled (a selected
+// conversation's messages loading, or after a load failed), as the other chat
+// controls are.
 func (sh *Shell) startNewTopicEntry() {
 	btn := ui.ButtonBase().
 		Key("chat-start-new-topic").

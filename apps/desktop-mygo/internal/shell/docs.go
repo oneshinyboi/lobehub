@@ -391,6 +391,7 @@ func (sh *Shell) startDocsLoad() {
 			sh.docsLoaded = true
 			sh.docsStatus.Set(history.Ready)
 			sh.docsError.Set("")
+			sh.syncTabTitles()
 			sh.maybeLoadDocs()
 		})
 	}()
@@ -425,6 +426,7 @@ func (sh *Shell) startDocsSharedLoad() {
 			sh.docsSharedDocs.Set(docs)
 			sh.docsSharedStatus.Set(history.Ready)
 			sh.docsSharedErr.Set("")
+			sh.syncTabTitles()
 		})
 	}()
 }
@@ -556,6 +558,31 @@ func findKnowledgeBase(list []knowledgebases.KnowledgeBaseListItem, id string) (
 		}
 	}
 	return knowledgebases.KnowledgeBaseListItem{}, false
+}
+
+// docsDocumentByIDPeek is docsDocumentByID without following any signal:
+// for a tab's title, computed outside bindings.
+func (sh *Shell) docsDocumentByIDPeek(id string) (documents.DocumentSummary, bool) {
+	if sh.docsMyDocs != nil {
+		if doc, ok := findDocument(sh.docsMyDocs.Peek(), id); ok {
+			return doc, true
+		}
+	}
+	if sh.docsSharedDocs != nil {
+		if doc, ok := findDocument(sh.docsSharedDocs.Peek(), id); ok {
+			return doc, true
+		}
+	}
+	return documents.DocumentSummary{}, false
+}
+
+// docsBaseByIDPeek is docsBaseByID without following any signal: for a
+// tab's title, computed outside bindings.
+func (sh *Shell) docsBaseByIDPeek(id string) (knowledgebases.KnowledgeBaseListItem, bool) {
+	if sh.docsBases == nil {
+		return knowledgebases.KnowledgeBaseListItem{}, false
+	}
+	return findKnowledgeBase(sh.docsBases.Peek(), id)
 }
 
 // docsDocumentByID returns the loaded document (in My docs or Shared docs)

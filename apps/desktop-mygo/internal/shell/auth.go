@@ -55,6 +55,7 @@ func NewWithAuth(svc *auth.Service) *Shell {
 	sh.initSettings()
 	sh.initDocs()
 	sh.initChat(svc)
+	sh.initChatTabs()
 	if svc != nil {
 		st := svc.State()
 		sh.phase = ui.NewSignal(st.Phase)
@@ -111,6 +112,7 @@ func (sh *Shell) applyAuth(st auth.State) {
 	if st.Phase != auth.SignedIn {
 		sh.clearChatModelChoices()
 		sh.closeChat()
+		sh.closeChatWorkingPanel()
 		sh.resetBrowsers()
 		sh.clearChatTabs()
 		sh.resetChatUploads()

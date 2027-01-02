@@ -152,20 +152,29 @@ func TestShellTitleBarRow(t *testing.T) {
 	}
 }
 
-// TestShellTitleBarCarriesChatTabs checks the chat tab strip sits in the
-// window's title bar, above the conversation header, as LobeHub's TabBar sits
-// in its TitleBar with the conversation header below it in the conversation
-// route: the strip and its New tab button lie inside the title bar while an
-// agent's chat is open, the strip stands above the conversation header (the
-// heading and its topic menu and working panel controls, which lie below the
-// title bar), a tab clicked in the title bar still switches the conversation,
-// and leaving the chat view takes the strip out of the title bar.
+// TestShellTitleBarCarriesChatTabs checks the window's tab strip sits in
+// the window's title bar on every screen, as LobeHub's TabBar sits in its
+// TitleBar: the strip and its New tab button lie inside the title bar on
+// Home, on the Agents directory and over a conversation, the strip stands
+// above the conversation header (the heading and its topic menu and working
+// panel controls, which lie below the title bar), a tab clicked in the
+// title bar switches the window to that tab's route, and the strip stays
+// there when the chat view is left.
 func TestShellTitleBarCarriesChatTabs(t *testing.T) {
 	f := tabsFixture(t, nil)
+	// At boot the Home tab shows in the title bar.
+	bar := titleBarBounds(t, f.tt)
+	if strip, ok := tabStrip(f.tt); !ok {
+		t.Fatalf("tab strip missing on Home; texts %q", f.tt.Texts())
+	} else if !inBox(bar, strip.Bounds) {
+		t.Errorf("tab strip %+v on Home is not inside the title bar %+v", strip.Bounds, bar)
+	}
+	waitTabs(t, f, "the Home tab at start", "Home")
+
 	openChat(t, f, "Researcher")
 	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
 
-	bar := titleBarBounds(t, f.tt)
+	bar = titleBarBounds(t, f.tt)
 	strip, ok := tabStrip(f.tt)
 	if !ok {
 		t.Fatalf("tab strip missing in the open chat; texts %q", f.tt.Texts())
@@ -190,15 +199,17 @@ func TestShellTitleBarCarriesChatTabs(t *testing.T) {
 		t.Errorf("New tab button %+v is not inside the title bar %+v", add.Bounds, bar)
 	}
 
-	// Opening a conversation adds its tab to the title-bar strip above the
+	// Opening a conversation puts its route in the active tab, titled by the
+	// conversation and the agent, in the title-bar strip above the
 	// conversation header: the heading, the topic menu button and the
 	// working panel controls all lie below the title bar.
 	clickConversationRow(t, f.tt, "Alpha chat")
+	const alpha = "Alpha chat · Researcher"
 	eventually(t, f.tt, "Alpha chat's messages in its tab", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
-	tab, ok := tabBounds(f.tt)["Alpha chat"]
+	tab, ok := tabBounds(f.tt)[alpha]
 	if !ok {
 		t.Fatalf("no tab titled Alpha chat; tabs %q", chatTabNames(f.tt))
 	}
@@ -227,53 +238,49 @@ func TestShellTitleBarCarriesChatTabs(t *testing.T) {
 		}
 	}
 
-	// A tab clicked in the title bar switches the conversation as before.
-	clickConversationRow(t, f.tt, "Beta chat")
-	waitSelectedTab(t, f, "Beta chat active", "Beta chat")
-	if err := f.tt.Click("Alpha chat"); err != nil {
+	// A second tab on Beta chat; a tab clicked in the title bar switches the
+	// window to its route.
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
+	const beta = "Beta chat · Researcher"
+	waitTabs(t, f, "Alpha and Beta chat tabs in the title bar", alpha, beta)
+	waitSelectedTab(t, f, "Beta chat active", beta)
+	if err := f.tt.Click(alpha); err != nil {
 		t.Fatalf("click Alpha chat tab: %v", err)
 	}
-	waitSelectedTab(t, f, "Alpha chat active from its title bar tab", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active from its title bar tab", alpha)
 	eventually(t, f.tt, "Alpha chat's messages after the switch", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
 
-	// Leaving the chat view hides the strip from the title bar, as it did
-	// before; the agent route's sidebar is the agent's own sidebar, whose
-	// Back button returns to where the agent was opened from — here the
-	// Agents directory, closing the chat. Opening the agent again restores
-	// the strip with its tabs.
+	// Leaving the chat view for the Agents directory keeps the strip in the
+	// title bar: the active tab takes the directory's route and title.
 	clickAgentSidebarBack(t, f.tt)
 	eventually(t, f.tt, "the Agents directory after Back", func() bool {
 		return f.sh.chatOpen != nil && !f.sh.chatOpen.Peek() && f.tt.HasExactText("Researcher")
 	})
-	if _, ok := tabStrip(f.tt); ok {
-		t.Errorf("tab strip shown in the title bar on the Agents directory")
+	waitTabs(t, f, "the active tab on the Agents directory", "Agents", beta)
+	waitSelectedTab(t, f, "the Agents tab active", "Agents")
+	if strip, ok := tabStrip(f.tt); !ok || !inBox(titleBarBounds(t, f.tt), strip.Bounds) {
+		t.Errorf("tab strip missing from the title bar on the Agents directory; texts %q", f.tt.Texts())
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New tab"); ok {
-		t.Errorf("New tab button shown in the title bar on the Agents directory")
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New tab"); !ok {
+		t.Errorf("New tab button missing on the Agents directory; texts %q", f.tt.Texts())
 	}
-	if err := f.tt.Click("Researcher"); err != nil {
-		t.Fatalf("click Researcher: %v", err)
-	}
-	f.tt.Frame()
-	eventually(t, f.tt, "the title-bar strip back on the chat view", func() bool {
-		_, ok := tabStrip(f.tt)
-		return ok && slices.Equal(chatTabNames(f.tt), []string{"Alpha chat", "Beta chat"})
-	})
 
-	// Closing the chat takes the strip out of the title bar again.
+	// The Beta chat tab still shows its conversation, and closing the chat
+	// ("Back to agents") keeps the strip with the directory's route in it.
+	if err := f.tt.Click(beta); err != nil {
+		t.Fatalf("click Beta chat tab: %v", err)
+	}
+	eventually(t, f.tt, "Beta chat's messages", func() bool { return f.tt.HasText("Beta answer") })
 	if err := f.tt.Click("Back to agents"); err != nil {
 		t.Fatalf("click Back to agents: %v", err)
 	}
 	f.tt.Frame()
-	eventually(t, f.tt, "the agents list", func() bool { return f.tt.HasExactText("Researcher") })
-	if _, ok := tabStrip(f.tt); ok {
-		t.Errorf("tab strip shown in the title bar after closing the chat")
-	}
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New tab"); ok {
-		t.Errorf("New tab button shown in the title bar after closing the chat")
+	waitTabs(t, f, "the Beta tab turned over to the Agents directory", "Agents", "Agents")
+	if _, ok := tabStrip(f.tt); !ok {
+		t.Errorf("tab strip missing from the title bar after closing the chat")
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -347,63 +354,60 @@ func TestShellChromeHistory(t *testing.T) {
 	}
 }
 
-// TestShellChromeChatHistory checks the view history across a chat:
-// entering an agent, opening conversations and selecting tabs are recorded
-// as views, and Back and Forward walk through them again.
+// TestShellChromeChatHistory checks the view history across a chat: each
+// tab keeps its own history of the views it has shown — entering an agent,
+// opening a conversation and opening a new tab are views of the tab they
+// happen in — and Back and Forward walk the active tab's history again.
 func TestShellChromeChatHistory(t *testing.T) {
 	f := tabsFixture(t, nil)
 	openChat(t, f, "Researcher")
 	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
 
-	// Entering an agent is a view: the chat open on that agent.
+	// Entering an agent is a view: the chat open on that agent's new chat.
 	if f.sh.chatAgentId != "agt-1" {
 		t.Fatalf("open agent = %q, want agt-1", f.sh.chatAgentId)
 	}
-	// Selecting a conversation opens its tab and shows its messages.
+	// Selecting a conversation navigates the active tab to its route.
 	clickConversationRow(t, f.tt, "Alpha chat")
+	const alpha = "Alpha chat · Researcher"
 	eventually(t, f.tt, "Alpha chat's messages", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
-	// Opening the New chat tab is a view of its own.
+	waitTabs(t, f, "Alpha chat's route in the tab", alpha)
+
+	// A fresh Home tab from + has its own history; switching back to the
+	// conversation's tab shows its route again.
 	if err := f.tt.Click("New tab"); err != nil {
 		t.Fatalf("click New tab: %v", err)
 	}
-	f.tt.Frame()
-	waitSelectedTab(t, f, "New chat active", "New chat")
-	// Selecting a saved tab is a view change again.
-	if err := f.tt.Click("Alpha chat"); err != nil {
+	waitTabs(t, f, "a Home tab beside the conversation", alpha, "Home")
+	waitSelectedTab(t, f, "the Home tab active", "Home")
+	if err := f.tt.Click(alpha); err != nil {
 		t.Fatalf("click Alpha chat tab: %v", err)
 	}
-	f.tt.Frame()
-	waitSelectedTab(t, f, "Alpha chat active again", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active again", alpha)
+	eventually(t, f.tt, "Alpha chat's messages back", func() bool { return f.tt.HasText("Alpha answer") })
 
-	// Back walks the views: the New chat tab, then the Alpha chat tab, then
-	// the agent's chat with no active tab, then the Agents list, then Home.
+	// Back walks the active tab's views: the agent's new chat, then the
+	// Agents list, then Home.
 	clickChromeButton(t, f.tt, "Back")
-	waitSelectedTab(t, f, "New chat after Back", "New chat")
-	clickChromeButton(t, f.tt, "Back")
-	waitSelectedTab(t, f, "Alpha chat after Back", "Alpha chat")
-	eventually(t, f.tt, "Alpha chat's messages after Back", func() bool {
-		hs := headings(f.tt)
-		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	waitTabs(t, f, "the agent's new chat after Back", "Researcher", "Home")
+	waitSelectedTab(t, f, "the new-chat tab active after Back", "Researcher")
+	eventually(t, f.tt, "the agent's new chat after Back", func() bool {
+		return f.sh.chatOpen.Peek() && f.sh.chatAgentId == "agt-1" && activeTabTopic(f.sh) == ""
 	})
-	clickChromeButton(t, f.tt, "Back")
-	eventually(t, f.tt, "the agent's chat with no active tab after Back", func() bool {
-		return f.sh.chatTabActive.Peek() == "" && len(selectedChatTabNames(f.tt)) == 0
-	})
-	if !f.tt.HasExactText("New tab") {
-		t.Errorf("the chat strip is gone after Back to the agent's chat; texts %q", f.tt.Texts())
-	}
 	clickChromeButton(t, f.tt, "Back")
 	eventually(t, f.tt, "the Agents list after Back", func() bool {
 		return !f.sh.chatOpen.Peek() && f.tt.HasExactText("Researcher")
 	})
+	waitTabs(t, f, "the Agents directory in the tab", "Agents", "Home")
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Agents" {
 		t.Errorf("headings after Back to the Agents list = %q, want [Agents]", hs)
 	}
 	clickChromeButton(t, f.tt, "Back")
-	assertSection(t, f.tt, "Home")
+	waitTabs(t, f, "Home in the tab after the last Back", "Home", "Home")
+	waitSelectedTab(t, f, "the first Home tab active", "Home")
 	if !chromeButton(t, f.tt, "Back").Disabled {
 		t.Errorf("Back enabled at the first view, want it disabled")
 	}
@@ -419,37 +423,17 @@ func TestShellChromeChatHistory(t *testing.T) {
 	})
 	clickChromeButton(t, f.tt, "Forward")
 	eventually(t, f.tt, "the Alpha chat view after Forward", func() bool {
-		return f.sh.chatTabActive.Peek() == "t-1" && f.tt.HasText("Alpha answer")
+		return activeTabTopic(f.sh) == "t-1" && f.tt.HasText("Alpha answer")
 	})
-	clickChromeButton(t, f.tt, "Forward")
-	waitSelectedTab(t, f, "New chat after Forward", "New chat")
-	clickChromeButton(t, f.tt, "Forward")
-	waitSelectedTab(t, f, "Alpha chat after Forward", "Alpha chat")
 	if !chromeButton(t, f.tt, "Forward").Disabled {
 		t.Errorf("Forward enabled at the newest view, want it disabled")
-	}
-
-	// A new navigation after going back discards the views ahead: the
-	// agent sidebar's footer Settings entry (the agent route's sidebar is
-	// the agent sidebar) leaves the chat for the Settings section.
-	clickChromeButton(t, f.tt, "Back")
-	waitSelectedTab(t, f, "New chat after Back again", "New chat")
-	if err := f.tt.Click("Settings"); err != nil {
-		t.Fatalf("click the footer's Settings: %v", err)
-	}
-	f.tt.Frame()
-	if got := f.sh.selected.Peek(); got != "settings" {
-		t.Errorf("selected section after the footer's Settings = %q, want settings", got)
-	}
-	if !chromeButton(t, f.tt, "Forward").Disabled {
-		t.Errorf("Forward enabled after navigating to Settings from a view behind")
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
-// trpcCount returns how many lambda tRPC requests the stub recorded for
+// trpcCount returns// trpcCount returns how many lambda tRPC requests the stub recorded for
 // procedure.
 func trpcCount(stub *sessiontest.Server, procedure string) int {
 	return len(trpcRequestsFor(stub, procedure))
@@ -684,121 +668,112 @@ func TestShellChromeZoom(t *testing.T) {
 	}
 }
 
-// TestShellChromeWindowTitle checks the window's title: bare LobeHub when
-// no chat tab is active — at start, in a section other than the chat, in a
-// chat with no active tab — and "<tab title> · LobeHub" while a chat tab is
-// active: a conversation's title or New chat. It follows the active tab, a
-// rename and leaving the chat view.
+// TestShellChromeWindowTitle checks the window's title, as LobeHub's
+// useDesktopDocumentTitle writes it: "<active tab title> · LobeHub" for the
+// active tab's route on every screen — Home, the Agents directory, an
+// agent's new chat (the agent's name), a conversation ("<topic> · <agent>")
+// — and the bare brand LobeHub only when the title is empty or is the brand.
+// It follows the active tab, a rename and the route changes.
 func TestShellChromeWindowTitle(t *testing.T) {
 	f := tabsFixture(t, nil)
-	if got := f.sh.WindowTitle(); got != Brand {
-		t.Errorf("window title at start = %q, want %q", got, Brand)
+	if got := f.sh.WindowTitle(); got != "Home · "+Brand {
+		t.Errorf("window title at start = %q, want %q", got, "Home · "+Brand)
 	}
 
-	if err := f.tt.Click("Agents"); err != nil {
-		t.Fatalf("click Agents: %v", err)
-	}
+	clickShellRow(t, f.tt, "Agents")
 	eventually(t, f.tt, "the agents to load", func() bool { return f.tt.HasExactText("Researcher") })
-	if got := f.sh.WindowTitle(); got != Brand {
-		t.Errorf("window title in the Agents list = %q, want %q", got, Brand)
+	if got := f.sh.WindowTitle(); got != "Agents · "+Brand {
+		t.Errorf("window title in the Agents list = %q, want %q", got, "Agents · "+Brand)
 	}
 
-	// Entering an agent's chat with no active tab keeps the bare brand.
+	// Entering an agent's chat: its new-chat route's title is the agent's name.
 	if err := f.tt.Click("Researcher"); err != nil {
 		t.Fatalf("click Researcher: %v", err)
 	}
 	f.tt.Frame()
 	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
-	if got := f.sh.WindowTitle(); got != Brand {
-		t.Errorf("window title in a chat with no active tab = %q, want %q", got, Brand)
-	}
+	eventually(t, f.tt, "the window title for the agent's new chat", func() bool {
+		return f.sh.WindowTitle() == "Researcher · "+Brand
+	})
 
-	// Selecting a conversation shows its title in the window title.
+	// Selecting a conversation shows its title and the agent's name.
 	clickConversationRow(t, f.tt, "Alpha chat")
 	eventually(t, f.tt, "the window title for Alpha chat", func() bool {
-		return f.sh.WindowTitle() == "Alpha chat · LobeHub"
+		return f.sh.WindowTitle() == "Alpha chat · Researcher · "+Brand
 	})
 
-	// Selecting another tab changes it.
-	if err := f.tt.Click("Beta chat"); err != nil {
-		t.Fatalf("click Beta chat: %v", err)
-	}
-	f.tt.Frame()
+	// A second tab on Beta chat: the window title follows the active tab.
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
 	eventually(t, f.tt, "the window title for Beta chat", func() bool {
-		return f.sh.WindowTitle() == "Beta chat · LobeHub"
+		return f.sh.WindowTitle() == "Beta chat · Researcher · "+Brand
 	})
 
-	// The New chat tab is titled "New chat".
+	// A new Home tab shows Home's title.
 	if err := f.tt.Click("New tab"); err != nil {
 		t.Fatalf("click New tab: %v", err)
 	}
 	f.tt.Frame()
-	eventually(t, f.tt, "the window title for New chat", func() bool {
-		return f.sh.WindowTitle() == "New chat · LobeHub"
+	eventually(t, f.tt, "the window title for Home", func() bool {
+		return f.sh.WindowTitle() == "Home · "+Brand
 	})
 
-	// Back to a conversation: renaming it changes the window title.
-	if err := f.tt.Click("Alpha chat"); err != nil {
+	// Back on a conversation: renaming it changes the window title.
+	if err := f.tt.Click("Alpha chat · Researcher"); err != nil {
 		t.Fatalf("click Alpha chat tab: %v", err)
 	}
 	f.tt.Frame()
 	eventually(t, f.tt, "the window title for Alpha chat again", func() bool {
-		return f.sh.WindowTitle() == "Alpha chat · LobeHub"
+		return f.sh.WindowTitle() == "Alpha chat · Researcher · "+Brand
 	})
 	startRename(t, f.tt, "Alpha chat")
 	replaceFieldText(f.tt, "Renamed chat")
 	f.tt.Key(0, ui.KeyEnter)
 	eventually(t, f.tt, "the window title after the rename", func() bool {
-		return f.sh.WindowTitle() == "Renamed chat · LobeHub"
+		return f.sh.WindowTitle() == "Renamed chat · Researcher · "+Brand
 	})
 
-	// Leaving the chat view (the agent sidebar's Back button takes the agent
-	// route back to the Agents directory it was opened from) shows the bare
-	// brand again; opening the agent again shows the title again; closing
-	// the chat shows the brand.
+	// Leaving the chat view (the agent sidebar's Back button returns to the
+	// page the chat was entered from — Home, since the Home tab was visited
+	// in between) shows that page's title; Back to agents shows the Agents
+	// directory's title.
 	clickAgentSidebarBack(t, f.tt)
-	if got := f.sh.WindowTitle(); got != Brand {
-		t.Errorf("window title after leaving the chat view = %q, want %q", got, Brand)
-	}
-	if err := f.tt.Click("Researcher"); err != nil {
-		t.Fatalf("click Researcher: %v", err)
-	}
-	f.tt.Frame()
-	eventually(t, f.tt, "the window title back on the chat view", func() bool {
-		return f.sh.WindowTitle() == "Renamed chat · LobeHub"
+	eventually(t, f.tt, "the window title on Home after Back", func() bool {
+		return f.sh.WindowTitle() == "Home · "+Brand
 	})
-	if err := f.tt.Click("Back to agents"); err != nil {
-		t.Fatalf("click Back to agents: %v", err)
-	}
-	f.tt.Frame()
-	eventually(t, f.tt, "the window title after closing the chat", func() bool {
-		return f.sh.WindowTitle() == Brand
+	eventually(t, f.tt, "the agents directory with a tab", func() bool { return f.tt.HasExactText("Agents") })
+	clickShellRow(t, f.tt, "Agents")
+	eventually(t, f.tt, "the window title on the Agents directory", func() bool {
+		return f.sh.WindowTitle() == "Agents · "+Brand
 	})
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
-// TestShellChromeHistoryClosedTab checks that closing a conversation's tab
-// takes its views out of the app's history: no entry names the closed tab,
-// so an enabled Back moves to the previous view in one press instead of
-// stopping on a view that cannot be shown, and Forward walks the views
-// that remain.
+// TestShellChromeHistoryClosedTab checks that closing a tab leaves no
+// entry naming its conversation in any tab's history, so an enabled Back
+// moves to the previous view in one press instead of stopping on a view
+// that is gone, and Forward walks the views that remain.
 func TestShellChromeHistoryClosedTab(t *testing.T) {
 	f := tabsFixture(t, nil)
+	const (
+		alpha = "Alpha chat · Researcher"
+		beta  = "Beta chat · Researcher"
+	)
 	openChat(t, f, "Researcher")
 	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
 	clickConversationRow(t, f.tt, "Alpha chat")
 	eventually(t, f.tt, "Alpha chat's messages", func() bool { return f.tt.HasText("Alpha answer") })
-	clickConversationRow(t, f.tt, "Beta chat")
+	openTopicInNewTab(t, f, "Researcher", "Beta chat")
 	eventually(t, f.tt, "Beta chat's messages", func() bool { return f.tt.HasText("Beta answer") })
-	waitSelectedTab(t, f, "Beta chat active", "Beta chat")
+	waitTabs(t, f, "Alpha and Beta chat tabs", alpha, beta)
+	waitSelectedTab(t, f, "Beta chat active", beta)
 	if got := headingName(f.tt); got != "Beta chat" {
 		t.Fatalf("heading with Beta chat open = %q, want Beta chat", got)
 	}
 
-	// Close the active tab: the chat returns to its neighbour Alpha chat.
-	closeBtn, ok := f.tt.AccessByRole(ui.RoleButton, "Close Beta chat")
+	// Close the active tab: its neighbour Alpha chat becomes active.
+	closeBtn, ok := f.tt.AccessByRole(ui.RoleButton, "Close "+beta)
 	if !ok {
 		t.Fatalf("Close Beta chat button missing; texts %q", f.tt.Texts())
 	}
@@ -807,31 +782,29 @@ func TestShellChromeHistoryClosedTab(t *testing.T) {
 	eventually(t, f.tt, "Alpha chat shown after the close", func() bool {
 		return headingName(f.tt) == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
-	waitSelectedTab(t, f, "Alpha chat active after the close", "Alpha chat")
+	waitTabs(t, f, "Alpha chat's tab left", alpha)
+	waitSelectedTab(t, f, "Alpha chat active after the close", alpha)
 
-	// No history entry keeps the closed tab, and Back still has somewhere
-	// to go.
-	for _, v := range f.sh.nav {
-		if v.tab == "t-2" {
-			t.Errorf("view history keeps the closed tab's entry: %+v", f.sh.nav)
+	// No history entry keeps the closed conversation, and Back still has
+	// somewhere to go.
+	for _, h := range f.sh.tabHistories {
+		for _, v := range h.entries {
+			if v.topic == "t-2" {
+				t.Errorf("view history keeps the closed conversation's entry: %+v", h.entries)
+			}
 		}
 	}
 	if chromeButton(t, f.tt, "Back").Disabled {
-		t.Fatalf("Back disabled right after the close; history %+v at %d", f.sh.nav, f.sh.navAt)
+		t.Fatalf("Back disabled right after the close")
 	}
 
-	// One Back press leaves the conversation for the agent's new-chat view
-	// with no active tab: the press is not spent on the closed tab.
+	// One Back press leaves the conversation for the agent's new-chat
+	// view: the press is not spent on the closed tab.
 	clickChromeButton(t, f.tt, "Back")
 	if got := headingName(f.tt); got != "Researcher" {
 		t.Errorf("heading after Back = %q, want Researcher (new chat view)", got)
 	}
-	if names := selectedChatTabNames(f.tt); len(names) != 0 {
-		t.Errorf("selected tabs after Back = %q, want none", names)
-	}
-	if got := f.sh.WindowTitle(); got != Brand {
-		t.Errorf("window title after Back = %q, want %q", got, Brand)
-	}
+	waitTabs(t, f, "the tab on the new-chat route after Back", "Researcher")
 
 	// Back walks on to the Agents list, then to the Home section.
 	clickChromeButton(t, f.tt, "Back")
@@ -846,7 +819,7 @@ func TestShellChromeHistoryClosedTab(t *testing.T) {
 		t.Errorf("Back enabled at the start of the history")
 	}
 
-	// Forward walks the views that remain: Agents, the chat, then Alpha.
+	// Forward walks the views that remain: Agents, the new chat, then Alpha.
 	clickChromeButton(t, f.tt, "Forward")
 	eventually(t, f.tt, "the Agents list after Forward", func() bool { return headingName(f.tt) == "Agents" })
 	clickChromeButton(t, f.tt, "Forward")
@@ -857,7 +830,7 @@ func TestShellChromeHistoryClosedTab(t *testing.T) {
 	eventually(t, f.tt, "Alpha chat after Forward", func() bool {
 		return headingName(f.tt) == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
-	waitSelectedTab(t, f, "Alpha chat active after Forward", "Alpha chat")
+	waitSelectedTab(t, f, "Alpha chat active after Forward", alpha)
 	if !chromeButton(t, f.tt, "Forward").Disabled {
 		t.Errorf("Forward enabled at the newest view")
 	}
@@ -866,11 +839,12 @@ func TestShellChromeHistoryClosedTab(t *testing.T) {
 	}
 }
 
-// TestShellChromeHistoryClaimedNewTab checks that the first send from the
-// New chat tab — which claims the tab, giving it the created conversation's
-// id — retargets the history's entries for it: no entry keeps the claimed
-// New chat id, and Back and Forward each move the view in one press,
-// without a dead press on the claimed tab.
+// TestShellChromeHistoryClaimedNewTab checks that the first send from a
+// new-chat route, which creates the conversation, replaces the new-chat
+// route with the created conversation's route in the tab's history (as
+// LobeHub's route sync replaces the new-chat url with the topic url): no
+// entry keeps the empty new chat, and Back and Forward each move the view
+// in one press.
 func TestShellChromeHistoryClaimedNewTab(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -882,48 +856,36 @@ func TestShellChromeHistoryClaimedNewTab(t *testing.T) {
 		return hasEmptyTopicsRow(f.tt)
 	})
 
-	// Open the New chat tab and send its first message.
-	if err := f.tt.Click("New tab"); err != nil {
-		t.Fatalf("click New tab: %v", err)
-	}
-	f.tt.Frame()
-	waitTabs(t, f, "the New chat tab", "New chat")
-	waitSelectedTab(t, f, "the New chat tab active", "New chat")
+	// Send the new chat's first message: its route becomes the created
+	// conversation's route and title.
 	sendChatMessage(t, f, "Clean question")
 	eventually(t, f.tt, "the created conversation's tab", func() bool {
-		return !f.sh.chatStreaming.Peek() && f.sh.chatTabActive.Peek() == "t-new-1" &&
+		return !f.sh.chatStreaming.Peek() && activeTabTopic(f.sh) == "t-new-1" &&
 			f.tt.HasText("Answer received.") && len(trpcRequestsFor(f.stub, "topic.createTopic")) == 1
 	})
-	waitTabs(t, f, "the tab titled from the first send", "Clean question")
-	waitSelectedTab(t, f, "the claimed tab active", "Clean question")
+	waitTabs(t, f, "the tab titled from the first send", "Clean question · Researcher")
+	waitSelectedTab(t, f, "the claimed tab active", "Clean question · Researcher")
 	f.stub.SetMessages("t-new-1", sessiontest.Message{
 		Id: "m-new-1", Role: "assistant", Content: strptr("Answer received."),
 	})
 
-	// The claim turned the history's `new` entry into the created
-	// conversation's entry.
-	for _, v := range f.sh.nav {
-		if v.tab == chatTabNewID {
-			t.Errorf("view history keeps the claimed New chat tab's entry: %+v", f.sh.nav)
+	// The claim turned the tab's new-chat entry into the created
+	// conversation's entry: no entry names an empty new chat.
+	for _, h := range f.sh.tabHistories {
+		for _, v := range h.entries {
+			if v.section == "agents" && v.agent != "" && v.topic == "" {
+				t.Errorf("view history keeps a new-chat entry: %+v", h.entries)
+			}
 		}
 	}
 
-	// One Back press leaves the conversation for the new-chat view with no
-	// active tab; it is not spent on the claimed New chat tab.
+	// One Back press leaves the conversation for the Agents list; it is
+	// not spent on the claimed new chat.
 	clickChromeButton(t, f.tt, "Back")
-	if got := headingName(f.tt); got != "Researcher" {
-		t.Errorf("heading after Back = %q, want Researcher (new chat view)", got)
+	if got := headingName(f.tt); got != "Agents" {
+		t.Errorf("heading after Back = %q, want Agents (the Agents list)", got)
 	}
-	if names := selectedChatTabNames(f.tt); len(names) != 0 {
-		t.Errorf("selected tabs after Back = %q, want none", names)
-	}
-	if got := f.sh.WindowTitle(); got != Brand {
-		t.Errorf("window title after Back = %q, want %q", got, Brand)
-	}
-
-	// Back walks on to the Agents list and the Home section.
-	clickChromeButton(t, f.tt, "Back")
-	eventually(t, f.tt, "the Agents list after Back", func() bool { return headingName(f.tt) == "Agents" })
+	// Back walks on to the Home section.
 	clickChromeButton(t, f.tt, "Back")
 	if got := headingName(f.tt); got != f.sh.homeGreetingPeek() {
 		t.Errorf("heading after the last Back = %q, want the Home greeting %q", got, f.sh.homeGreetingPeek())
@@ -932,19 +894,15 @@ func TestShellChromeHistoryClaimedNewTab(t *testing.T) {
 		t.Errorf("Back enabled at the start of the history")
 	}
 
-	// Forward walks forward in one press each: the Agents list, the chat
-	// with no active tab, then the conversation the first send created.
+	// Forward walks forward in one press each: the Agents list, then the
+	// conversation the first send created.
 	clickChromeButton(t, f.tt, "Forward")
 	eventually(t, f.tt, "the Agents list after Forward", func() bool { return headingName(f.tt) == "Agents" })
-	clickChromeButton(t, f.tt, "Forward")
-	if got := headingName(f.tt); got != "Researcher" {
-		t.Errorf("heading after Forward = %q, want Researcher (new chat view)", got)
-	}
 	clickChromeButton(t, f.tt, "Forward")
 	eventually(t, f.tt, "the claimed conversation after Forward", func() bool {
 		return headingName(f.tt) == "Clean question" && f.tt.HasText("Answer received.")
 	})
-	waitSelectedTab(t, f, "the claimed conversation's tab active after Forward", "Clean question")
+	waitSelectedTab(t, f, "the claimed conversation's tab active after Forward", "Clean question · Researcher")
 	if !chromeButton(t, f.tt, "Forward").Disabled {
 		t.Errorf("Forward enabled at the newest view")
 	}

@@ -35,34 +35,51 @@ The shell's tests drive the view headlessly through `ui.Tester`.
 Across the top of the window, above the sidebar and the content, is a 38 DIP
 title bar row (`chrome-bar`, `TitleBarHeight` = 38 as the Electron app's
 `TITLE_BAR_HEIGHT`): the brand `LobeHub` at the left and the controls at the
-right. While an agent's chat is open, the chat's **tab strip** fills the title
-bar between the brand and the controls, as LobeHub's `TabBar` sits in its
-window `TitleBar`: the open conversations' tabs in order (pinned pills first,
-then the flow tabs, the active one selected), the **New tab** `+` button after
-them and the overflow control when the tabs do not all fit. The conversation
-header — the agent's title, its ⋯ topic menu and the working panel toggles —
-is drawn below the title bar at the top of the content column, as LobeHub's
-conversation header sits below the title bar inside the conversation route.
-**Back** (`ArrowLeft`) and **Forward** (`ArrowRight`) walk the app's
-view history — every view change (the sidebar section, an agent's chat, a
-selected conversation or chat tab, the Docs surface's place) is recorded,
-the buttons are disabled when there is no entry in that direction, and a new
-navigation after going back discards the views ahead. A closed conversation's
-views leave the history with its tab, the New chat tab a first send claims
-becomes the created conversation's entry, and navigation skips a view that
-can no longer be shown, so an enabled Back or Forward always changes the
-view. **Reload** re-reads the current view's data as opening it does: a chat
-conversation's conversations and its selected conversation's messages from
-the server, the agents list in the Agents view, the Docs surface's lists in
-the Library view, and nothing in the views with no server data; a
-conversation's Browser tab reloads its page with its own Reload control.
-**Zoom out**, the level text (e.g. `100%`) and **Zoom in** step the window's
-zoom through LobeHub's steps (100 → 110 → 125 → 150 → 175 → 200, and 100 →
-90 → 80 → 75 → 67 → 50); clicking the level resets it to 100%, the zoom
-scales the native UI and stays across view changes. The OS window title is
-`<tab title> · LobeHub` while the chat view has an active conversation tab
-with a title (a conversation's title or `New chat`), and bare `LobeHub`
-otherwise, as LobeHub's `useDesktopDocumentTitle` writes it.
+right. The window's **tab strip** fills the title bar between the brand and
+the controls on every screen, as LobeHub's `TabBar` sits in its window
+`TitleBar`: every tab the window holds, in order (pinned pills first, then the
+flow tabs, the active one selected), the **New tab** `+` button after them
+and the overflow control when the tabs do not all fit. The tabs are
+window-global route tabs, as LobeHub's `TabBar`/`tabPages` store has them:
+each tab is a route (a screen) — Home, the Agents directory, an agent's new
+chat or a conversation, a Docs section or page, a Settings tab — titled by
+its route's meta (`Home`, `Agents`, the agent's name for its new chat,
+`<conversation> · <agent>` for a conversation, the Docs section or item,
+`My account` for the settings profile and the settings row's label
+otherwise) and led by its route's icon (the agent's avatar on agent routes,
+the screen's Lucide icon elsewhere). Navigating inside the window changes the
+active tab's route in place (its title and icon follow); the **New tab** `+`
+always opens a fresh **Home** tab at the end of the strip and activates it; a
+closed tab joins the window's closed stack, and Reopen closed tab (or
+Ctrl+Shift+T) restores the newest group at its old places with its pinned
+state kept, reusing a tab already open on that route. A lone tab is not
+closable. A window opens on one Home tab, and signing out resets the tabs to
+one tab on the screen shown. The conversation header — the agent's title, its
+⋯ topic menu and the working panel toggles — is drawn below the title bar at
+the top of the content column, as LobeHub's conversation header sits below
+the title bar inside the conversation route.
+**Back** (`ArrowLeft`) and **Forward** (`ArrowRight`) walk the active tab's
+own view history, as LobeHub's per-tab routers do: every view change the tab
+shows (its sidebar section, an agent's chat, a conversation, the Docs
+surface's place, a settings tab) is recorded in that tab's history, switching
+tabs leaves every tab's history where it was, the buttons are disabled when
+there is no entry in that direction, and a new navigation after going back
+discards the views ahead. The new-chat route a first send claims becomes the
+created conversation's entry in the tab's history, clearing or deleting a
+conversation turns its tabs over to the agent's new-chat route and drops the
+views that named it, and navigation skips a view that can no longer be shown,
+so an enabled Back or Forward always changes the view. **Reload** re-reads
+the current view's data as opening it does: a chat conversation's
+conversations and its selected conversation's messages from the server, the
+agents list in the Agents view, the Docs surface's lists in the Library view,
+and nothing in the views with no server data; a conversation's Browser tab
+reloads its page with its own Reload control. **Zoom out**, the level text
+(e.g. `100%`) and **Zoom in** step the window's zoom through LobeHub's steps
+(100 → 110 → 125 → 150 → 175 → 200, and 100 → 90 → 80 → 75 → 67 → 50);
+clicking the level resets it to 100%, the zoom scales the native UI and stays
+across view changes. The OS window title is `<active tab title> · LobeHub`
+for the active tab's route, and bare `LobeHub` when the title is empty or is
+the brand, as LobeHub's `useDesktopDocumentTitle` writes it.
 
 ## Sign in
 
@@ -310,8 +327,8 @@ The agent sidebar holds, from the top:
 - the **shared footer** (Help and Settings), outside the swapped content.
 
 Switching to another section (or closing the chat with **Back to agents**)
-brings the global sidebar back; the title bar's tab strip, the conversation
-header and the message column are unchanged.
+brings the global sidebar back and turns the active tab's route to the
+section shown; the title bar's tab strip stays in place.
 
 ## Home
 
@@ -342,14 +359,15 @@ no agent is loaded, and for an agent that names none — the card then notes `No
 model configured`. Enter sends, Shift+Enter adds a newline and Cmd+Enter
 submits too.
 
-Sending is the chat composer's send: the prompt leaves the field, the home
-agent's new chat opens in the **Agents** section (`New chat` tab active, the
-agent's title as the heading), the user message shows and the request goes to
-`/webapi/chat/<provider>`; the first send creates the conversation with
-`topic.createTopic` (title from the prompt), saves the user message with
-`message.createMessage`, streams the reply and saves it when it completes, and
-claims the new chat tab as the created conversation's tab. Back on the title
-bar returns to the Home surface, Forward returns to the conversation. A
+Sending is the chat composer's send: the prompt leaves the field, the active
+tab navigates to the home agent's new-chat route in the **Agents** section
+(the tab titled by the agent's name, the agent's title as the heading), the
+user message shows and the request goes to `/webapi/chat/<provider>`; the
+first send creates the conversation with `topic.createTopic` (title from the
+prompt), saves the user message with `message.createMessage`, streams the
+reply and saves it when it completes, and turns the tab's new-chat route into
+the created conversation's route and title (`<prompt> · <agent>`). Back on the
+title bar returns to the Home surface, Forward returns to the conversation. A
 prompt with no agent to answer it (signed out, no agents loaded, an agent
 without a model) stays in the field.
 

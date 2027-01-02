@@ -259,11 +259,14 @@ type Shell struct {
 	// hist loads the open agent's conversations and the selected topic's
 	// messages; nil leaves the chat without conversation history.
 	hist *history.Manager
-	// chatTabs is the open agent's tab strip: its open conversations, in
-	// the order it opened them, as the strip shows them, and chatTabActive
-	// is the active tab's id ("" for the new-chat view with no active
-	// tab). chatTabsByAgent keeps every agent's tabs and active tab, so
-	// switching back to an agent restores them; signing out clears them.
+	// chatTabs is the window's tab strip — every tab the window holds in
+	// the order it holds them, each a route (a screen) — as the strip shows
+	// them, and chatTabActive is the active tab's id. winTabs is the tab
+	// list the signals mirror, winTabActive the active tab's id, winClosed
+	// the closed stack the Reopen closed tab control undoes, tabHistories
+	// each tab's own view history (for Back and Forward) and winNewChat an
+	// agent's unsaved new-chat view kept while its route is not shown.
+	// Signing out resets the window to one tab on the screen shown.
 	// chatTabsSize is the width the strip measured (Element.Size) for the
 	// tab layout, and chatTabOverflowOpen whether the overflow control's
 	// menu of the tabs that did not fit shows.
@@ -275,12 +278,22 @@ type Shell struct {
 	// chatTabsStrip the strip the drag measures its pointer from.
 	chatTabs            *ui.Signal[[]chatTab]
 	chatTabActive       *ui.Signal[string]
-	chatTabsByAgent     map[string]*agentTabState
 	chatTabsSize        ui.Reader[ui.Size]
 	chatTabOverflowOpen *ui.Signal[bool]
 	chatTabDrop         *ui.Signal[chatTabDrop]
 	chatTabDrag         *chatTabDrag
 	chatTabsStrip       ui.Element
+	winTabs             []chatTab
+	winTabActive        string
+	winTabSeq           int
+	winClosed           [][]chatClosedTab
+	tabHistories        map[string]*tabHistory
+	winNewChat          map[string]chatNewState
+	// topicTitles remembers each conversation's title the shell has seen —
+	// from the loaded conversations, a selected row or a rename — so a tab's
+	// title resolves while the agent's list is loading or closed (as
+	// LobeHub's tab cache keeps tab titles).
+	topicTitles map[string]string
 
 	// chatOpen is whether the Agents section shows an open chat.
 	chatOpen  *ui.Signal[bool]
@@ -291,27 +304,33 @@ type Shell struct {
 	// chatAgentID mirrors chatAgentId as a signal: the view history follows
 	// it, so switching from one agent's chat to another's (the section and
 	// the chat open unchanged) is recorded as a view of its own.
-	chatAgent          chat.Agent
-	chatAgentId        string
-	chatAgentID        *ui.Signal[string]
-	chatAgentTitle     string
-	chatAgentInfo      agents.Agent
-	chatMessages       *ui.Signal[[]*chatMessage]
-	chatInput          *ui.Signal[string]
-	chatError          *ui.Signal[string]
-	chatFailed         *chatFailedAttempt
-	chatStreaming      *ui.Signal[bool]
-	chatMD             markdown.Options
-	chatList           *ui.ListElement[*chatMessage, int]
-	chatCtx            *ui.Context
-	chatNext           int
-	chatSeq            int
-	chatCancel         context.CancelFunc
-	chatTopics         *ui.Signal[[]history.Topic]
-	chatTopicsStatus   *ui.Signal[history.Status]
-	chatTopicsError    *ui.Signal[string]
-	chatTopicsTotal    *ui.Signal[int]
-	chatTopicId        *ui.Signal[string]
+	chatAgent        chat.Agent
+	chatAgentId      string
+	chatAgentID      *ui.Signal[string]
+	chatAgentTitle   string
+	chatAgentInfo    agents.Agent
+	chatMessages     *ui.Signal[[]*chatMessage]
+	chatInput        *ui.Signal[string]
+	chatError        *ui.Signal[string]
+	chatFailed       *chatFailedAttempt
+	chatStreaming    *ui.Signal[bool]
+	chatMD           markdown.Options
+	chatList         *ui.ListElement[*chatMessage, int]
+	chatCtx          *ui.Context
+	chatNext         int
+	chatSeq          int
+	chatCancel       context.CancelFunc
+	chatTopics       *ui.Signal[[]history.Topic]
+	chatTopicsStatus *ui.Signal[history.Status]
+	chatTopicsError  *ui.Signal[string]
+	chatTopicsTotal  *ui.Signal[int]
+	chatTopicId      *ui.Signal[string]
+	// chatRouteTopic is the route topic of the open chat: the selected
+	// conversation's id (chatTopicId), or the topic the first send created
+	// (chatSaveTopicId) before it is selected, "" for a new chat. The view
+	// watch follows it, so an agent tab's route is the conversation the chat
+	// shows.
+	chatRouteTopic     *ui.Signal[string]
 	chatMessagesStatus *ui.Signal[history.Status]
 	chatMessagesErr    *ui.Signal[string]
 	chatHistoryMsgs    []history.Message
@@ -635,6 +654,7 @@ func New() *Shell {
 	sh.initAgents()
 	sh.initSettings()
 	sh.initDocs()
+	sh.initChatTabs()
 	return sh
 }
 
@@ -699,6 +719,7 @@ func (sh *Shell) View() {
 		sh.bindSession()
 	}
 	sh.bindDocs()
+	sh.bindTabs()
 	sh.bindChrome()
 	ui.Column().Style(windowLayout).Children(func() {
 		sh.titleBarView()
