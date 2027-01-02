@@ -101,7 +101,7 @@ func (sh *Shell) draftText(key string) string {
 }
 
 // hasDraft reports whether the open agent's conversation topicId holds a
-// draft; it reads draftsRev so the Conversations column's [Draft] hint
+// draft; it reads draftsRev so the Topics rows' [Draft] hint
 // follows drafts appearing and clearing.
 func (sh *Shell) hasDraft(topicId string) bool {
 	if sh.draftsRev != nil {

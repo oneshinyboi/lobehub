@@ -209,9 +209,9 @@ func TestShellSidebarRecentsShowsChatsAndPages(t *testing.T) {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Quarterly planning" && f.tt.HasText("Hi there")
 	})
-	if got := selectedItems(f.tt); len(got) != 1 || got[0] != "Agents" {
-		t.Errorf("selected section after a recent chat row = %q, want [Agents]", got)
-	}
+	// The chat's sidebar is the agent's own sidebar; Back returns to Home,
+	// where the global sidebar (and its Recents) is back.
+	assertAgentSidebar(t, f.tt)
 	loadedTopic := ""
 	for _, req := range f.stub.TRPCRequests() {
 		if req.Procedure == "message.getMessages" {
@@ -223,6 +223,9 @@ func TestShellSidebarRecentsShowsChatsAndPages(t *testing.T) {
 	if loadedTopic != "tpc-1" {
 		t.Errorf("message.getMessages topicId = %q, want tpc-1", loadedTopic)
 	}
+	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "the Recents group back on Home", func() bool { return sidebarShowsRecents(f.tt) })
+	second = recentsRowButton(t, f.tt, "Design notes")
 
 	// Clicking a page row opens its Docs page in the Library section.
 	f.tt.ClickAt(second.Bounds.Center())
@@ -498,9 +501,7 @@ func TestShellSidebarRecentsMoreDrawerAndSearch(t *testing.T) {
 		_, drawerOpen := f.tt.AccessByRole(ui.RoleDialog, "Recents")
 		return len(hs) == 1 && hs[0] == "Chat 12" && !drawerOpen
 	})
-	if got := selectedItems(f.tt); len(got) != 1 || got[0] != "Agents" {
-		t.Errorf("selected section after a drawer chat row = %q, want [Agents]", got)
-	}
+	assertAgentSidebar(t, f.tt)
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}

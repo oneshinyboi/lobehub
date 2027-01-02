@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -17,60 +16,11 @@ var (
 		s.Gap(2),
 		s.Align(s.Center),
 	)
-	// conversationsHeading is the conversations column's heading row: the
-	// "Topics" title and, beside it while the agent has conversations, its
-	// count, as LobeHub's Topic section shows topic:sidebar.title with the
-	// topic count next to it.
-	conversationsHeading = s.Of(
-		s.Direction(s.Horizontal),
-		s.Gap(4),
-		s.Align(s.Center),
-	)
-	// conversationsCount is the count beside the "Topics" heading: small and
-	// muted, as LobeHub's section count (topic:sidebar.title with
-	// fontSize 11, type secondary) shows it.
-	conversationsCount = s.Of(
-		s.FontSize(11),
-		s.TextColor(s.Palette.TextMuted),
-	)
-	// chatStartNewTopic is the conversations column's Start new topic entry:
-	// a full-width sidebar row above the heading and search field whose
-	// MessageSquarePlus glyph and title come from LobeHub's NavItem for
-	// topic:actions.addNewTopic, with the row's hover and disabled look.
-	chatStartNewTopic = s.Of(
-		s.Direction(s.Horizontal),
-		s.Gap(8),
-		s.Align(s.Center),
-		s.Justify(s.Start),
-		s.Width(s.Fill),
-		s.Padding(6, 8),
-		s.Radius(8),
-		s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
-		s.Disabled(s.Cursor(s.CursorDefault)),
-	)
-	// chatStartNewTopicLabel is the Start new topic entry's title.
-	chatStartNewTopicLabel = s.Of(
-		s.FontSize(14),
-		s.TextColor(s.Palette.Text),
-		s.Grow(1),
-		s.SingleLine(true),
-	)
 	// topicSmallButton is the compact style of the Confirm and Cancel
 	// buttons of a row's delete confirmation.
 	topicSmallButton = s.Of(
 		s.Padding(2, 8),
 		s.Radius(6),
-	)
-	// conversationsScroll is the conversations column's scrolled list: it
-	// fills the column's room and scrolls when the agent has more
-	// conversations than fit, so the Show more button under the loaded rows
-	// is reached by scrolling.
-	conversationsScroll = s.Of(
-		s.Grow(1),
-		s.MinHeight(0),
-		s.Align(s.Stretch),
-		s.Gap(8),
 	)
 	// draftHint is the red [Draft] hint a saved conversation row shows
 	// before its title while its topic holds an unsent composer draft.
@@ -91,75 +41,13 @@ var pinIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" wi
 var pinOffIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89"/><path d="m2 2 20 20"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"/></svg>`))
 
 // messageSquarePlusIcon is Lucide's message-square-plus icon, the glyph of
-// the conversations column's Start new topic entry (LobeHub's NavItem icon
-// for topic:actions.addNewTopic).
+// the agent sidebar's Start new topic row (LobeHub's NavItem icon for
+// topic:actions.addNewTopic).
 var messageSquarePlusIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M12 8v6"/><path d="M9 11h6"/></svg>`))
 
-// conversationsColumnView is the conversations column of the open chat: the
-// Start new topic entry, the "Topics" heading with the agent's topic count
-// beside it while the count is greater than zero, the search field above the
-// rows, the loading, empty and error states, or the agent's topics in server
-// order, each with its Pin, Rename and Delete actions, the Show more button
-// under the loaded rows while the agent has more conversations than are
-// loaded, and the error line of a failed conversation action. While a search
-// shows, its rows take the place of the list (topicSearchResultsView).
-func (sh *Shell) conversationsColumnView() {
-	ui.Column().Style(conversationsColumn).Key("chat-topics").Children(func() {
-		sh.startNewTopicEntry()
-		ui.Row().Style(conversationsHeading).Children(func() {
-			ui.Text("Topics").Key("chat-topics-title").Style(conversationsTitle)
-			ui.Show(func() bool { return sh.chatTopicsTotal != nil && sh.chatTopicsTotal.Get() > 0 }, func() {
-				ui.Text(func() string { return strconv.Itoa(sh.chatTopicsTotal.Get()) }).
-					Key("chat-topics-count").
-					Style(conversationsCount)
-			})
-		})
-		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Ready }, func() {
-			sh.topicSearchField()
-		})
-		ui.Show(sh.topicsLoading, func() {
-			ui.Text("Loading conversations…").Key("chat-topics-loading").Style(placeholder)
-		})
-		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Ready }, func() {
-			ui.Show(sh.topicSearchActive, func() {
-				sh.topicSearchResultsView()
-			}, func() {
-				sh.topicsList()
-			})
-		})
-		ui.Show(func() bool { return sh.chatTopicActionErr.Get() != "" }, func() {
-			ui.Text(func() string { return sh.chatTopicActionErr.Get() }).Key("chat-topics-action-error").Style(alertText)
-		})
-		ui.Show(func() bool { return sh.chatTopicsStatus.Get() == history.Error }, func() {
-			ui.Text(func() string { return sh.chatTopicsError.Get() }).Key("chat-topics-error").Style(alertText)
-			ui.Button("Retry").Key("chat-topics-retry").OnClick(sh.retryTopics)
-		})
-	})
-}
-
-// startNewTopicEntry is the conversations column's Start new topic entry at
-// the top of the column: LobeHub's NavItem for topic:actions.addNewTopic,
-// its MessageSquarePlus glyph beside the title. It opens the open agent's
-// new chat — the same result as the chat's New chat control and the tab
-// strip's + (the New chat tab is added when absent and made active, the
-// new-chat view shows) — and is disabled while the composer is disabled (a
-// selected conversation's messages loading, or after their load failed), as
-// the other chat controls are.
-func (sh *Shell) startNewTopicEntry() {
-	btn := ui.ButtonBase().
-		Key("chat-start-new-topic").
-		Label("Start new topic").
-		Style(chatStartNewTopic).
-		Disabled(func() bool { return sh.chatComposerDisabled() }).
-		OnClick(sh.newChat)
-	btn.Children(func() {
-		ui.Icon(messageSquarePlusIcon).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-		ui.Text("Start new topic").Style(chatStartNewTopicLabel)
-	})
-}
-
-// topicsLoading reports, for a binding, whether the column shows its loading
-// line: the agent's conversations are loading, or a search is in flight.
+// topicsLoading reports, for a binding, whether the topics list shows its
+// loading line: the agent's conversations are loading, or a search is in
+// flight.
 func (sh *Shell) topicsLoading() bool {
 	if sh.chatTopicsStatus == nil {
 		return false
@@ -170,52 +58,56 @@ func (sh *Shell) topicsLoading() bool {
 	return sh.chatTopicSearchStatus != nil && sh.chatTopicSearchStatus.Get() == history.Loading
 }
 
-// topicSearchActive reports, for a binding, whether the column shows a
+// topicSearchActive reports, for a binding, whether the topics list shows a
 // search's outcome in place of the conversation list: a search ran and was
 // neither cleared nor reset since — in flight, failed or showing its rows.
 func (sh *Shell) topicSearchActive() bool {
 	return sh.chatTopicSearchStatus != nil && sh.chatTopicSearchStatus.Get() != history.Idle
 }
 
-// topicsList is the agent's conversations as the column lists them at rest:
-// "No conversations yet" when the agent has none, otherwise the rows with
-// their actions and the Show more button under them.
+// topicsList is the agent's conversations as the agent sidebar lists them at
+// rest: "No conversations yet" when the agent has none, otherwise the
+// conversation rows in LobeHub's groups — the Pinned favourites first, then
+// the updated-time buckets (Today, Yesterday, This week, This month, then the
+// months and years before) — and the Show more button under them while the
+// agent has more conversations than are loaded.
 func (sh *Shell) topicsList() {
 	ui.Show(func() bool { return len(sh.chatTopics.Get()) == 0 }, func() {
 		ui.Text("No conversations yet").Key("chat-topics-empty").Style(placeholder)
 	}, func() {
-		ui.ScrollView().Style(conversationsScroll).Children(func() {
-			ui.Column().Style(conversationsList).Children(func() {
-				ui.For(sh.chatTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
-					sh.conversationRow(t)
-				})
-			})
+		ui.Column().Style(topicsListStyle).Children(func() {
+			ui.For(func() []topicGroup { return sh.topicGroups() },
+				func(g topicGroup) string { return g.id },
+				func(g topicGroup) { sh.topicGroupView(g) })
 			sh.topicsMoreButton()
 		})
 	})
 }
 
-// topicSearchField is the Conversations column's search field, above the
-// rows: MyGo's search field (magnifier, and a clear control once it holds
-// text) carrying LobeHub's topic search placeholder and the accessible name
-// "Search topics". Typing only changes the field's text. Enter searches the
-// open agent's conversations for the trimmed keyword through
+// topicSearchField is the agent sidebar's topic search field, under the
+// Topics header: MyGo's search field (magnifier, and a clear control once it
+// holds text) carrying LobeHub's topic search placeholder and the accessible
+// name "Search topics". Typing only changes the field's text. Enter searches
+// the open agent's conversations for the trimmed keyword through
 // topic.searchTopics, or, for empty trimmed text, leaves search mode; the
-// field's clear control empties the field and leaves search mode too.
+// field's clear control empties the field and leaves search mode too. The
+// Search navigation row gives the field the focus.
 func (sh *Shell) topicSearchField() {
+	ui.OnCleanup(func() { sh.topicSearchInput = nil })
 	field := ui.SearchField(sh.chatTopicSearch)
 	field.Key("chat-topics-search")
 	field.Label("Search topics")
 	field.Placeholder("Search topics...")
 	field.OnSubmit(sh.startTopicSearch)
 	field.OnChange(sh.onTopicSearchChange)
+	sh.topicSearchInput = field
 }
 
-// topicSearchResultsView is what the column shows while a search is the one
-// on show: a failed search's error line with a Retry button that repeats the
-// same keyword, or the search's rows — the same conversation rows as the
-// list, without Show more — or, when nothing matched, the muted text "No
-// search results found.". A search in flight shows the column's loading
+// topicSearchResultsView is what the Topics section shows while a search is
+// the one on show: a failed search's error line with a Retry button that
+// repeats the same keyword, or the search's rows — the same conversation rows
+// as the list, without Show more — or, when nothing matched, the muted text
+// "No search results found.". A search in flight shows the list's loading
 // line, above.
 func (sh *Shell) topicSearchResultsView() {
 	ui.Show(func() bool { return sh.chatTopicSearchStatus.Get() == history.Error }, func() {
@@ -226,18 +118,16 @@ func (sh *Shell) topicSearchResultsView() {
 		ui.Show(func() bool { return len(sh.chatTopicSearchTopics.Get()) == 0 }, func() {
 			ui.Text("No search results found.").Key("chat-topics-search-empty").Style(placeholder)
 		}, func() {
-			ui.ScrollView().Style(conversationsScroll).Children(func() {
-				ui.Column().Style(conversationsList).Children(func() {
-					ui.For(sh.chatTopicSearchTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
-						sh.conversationRow(t)
-					})
+			ui.Column().Style(topicsListStyle).Children(func() {
+				ui.For(sh.chatTopicSearchTopics, func(t history.Topic) string { return t.Id }, func(t history.Topic) {
+					sh.conversationRow(t)
 				})
 			})
 		})
 	})
 }
 
-// startTopicSearch runs the Conversations column's search from the field's
+// startTopicSearch runs the Topics search field's search from the field's
 // text when Enter is pressed: a trimmed-empty keyword leaves search mode —
 // the field emptied and the normal conversation list back — and any other
 // keyword searches the open agent's conversations through topic.searchTopics
@@ -263,7 +153,7 @@ func (sh *Shell) startTopicSearch() {
 
 // runTopicSearch starts a search of the open agent's conversations for
 // keyword through the history manager's topic.searchTopics call and shows
-// the column's loading line until it answers. A search in flight is
+// the section's loading line until it answers. A search in flight is
 // superseded and its answer dropped.
 func (sh *Shell) runTopicSearch(keyword string) {
 	if sh.hist == nil || sh.chatAgentId == "" || sh.chatCtx == nil || sh.chatTopicSearchStatus == nil {
@@ -331,7 +221,7 @@ func (sh *Shell) onTopicSearchChange() {
 }
 
 // resetTopicSearch leaves search mode: the field empties, the search's
-// keyword, rows and error line go, the column's normal conversation list
+// keyword, rows and error line go, the section's normal conversation list
 // shows again, and an answer still on its way is dropped. It runs when the
 // search is cleared, and when a chat opens or closes — switching agents or
 // signing out starts with an empty field and the normal list.
@@ -393,7 +283,7 @@ func (sh *Shell) removeTopicSearchRow(topicId string) {
 	}
 }
 
-// resetTopicActions clears the conversations column's inline rename and
+// resetTopicActions clears the Topics section's inline rename and
 // delete state: the row being renamed and its draft, the row awaiting delete
 // confirmation, the row with a request in flight, the Show more request in
 // flight and the error line. It runs when a chat opens or closes and when
@@ -412,8 +302,8 @@ func (sh *Shell) resetTopicActions() {
 	}
 }
 
-// conversationRow is one saved conversation in the Conversations column: its
-// title (clicking the row selects the conversation) with the small Pin,
+// conversationRow is one saved conversation of the agent sidebar's Topics
+// section: its title (clicking the row selects the conversation) with the small Pin,
 // Rename and Delete actions; while being renamed the title is an editable
 // single line field, and while being deleted the row asks to Confirm or
 // Cancel.
@@ -528,9 +418,9 @@ func (sh *Shell) pinTopicButton(t history.Topic) {
 // toggleFavoriteTopic pins or unpins the conversation through
 // topic.updateTopic {id, value: {favorite: !t.Favorite}} and reloads the
 // agent's conversations so the server's order applies (favourites first). It
-// clears the column's error line, ignores clicks while another conversation
+// clears the section's error line, ignores clicks while another conversation
 // request is in flight, and marks the conversation busy until the reload
-// answered; a failure shows the column's error line and keeps the list as it
+// answered; a failure shows the section's error line and keeps the list as it
 // was.
 func (sh *Shell) toggleFavoriteTopic(t history.Topic) {
 	if sh.chatTopicBusy == nil || sh.chatTopicActionErr == nil || sh.hist == nil {
@@ -557,7 +447,7 @@ func (sh *Shell) toggleFavoriteTopic(t history.Topic) {
 // finishFavoriteTopic ends a pin or unpin once topic.updateTopic and the
 // reload of the conversation list answered: the busy lock goes, a success
 // shows the new pin state on the conversation's search result row when one
-// shows, and a failure's message becomes the column's error line. A finish
+// shows, and a failure's message becomes the section's error line. A finish
 // whose row is no longer the one in flight (the chat closed or the app
 // signed out) is ignored.
 func (sh *Shell) finishFavoriteTopic(id string, favorite bool, err error) {
@@ -634,7 +524,7 @@ func (sh *Shell) cancelRenameTopic() {
 // cancels, and an edit already saving ignores further submits. While the
 // request is in flight the field is disabled; on success the row (and the
 // header, when that conversation is selected) shows the trimmed title; a
-// failure shows an error line in the column and keeps the old title.
+// failure shows an error line in the section and keeps the old title.
 func (sh *Shell) saveRenameTopic() {
 	if sh.chatTopicEdit == nil || sh.chatTopicBusy == nil || sh.hist == nil {
 		return
@@ -721,7 +611,7 @@ func (sh *Shell) cancelDeleteTopic() {
 // topic.removeTopic {id}. While the request is in flight the row's buttons
 // are disabled; on success the conversation leaves the list (and, when it
 // was selected, the chat returns to a new chat); a failure shows an error
-// line in the column and keeps the row.
+// line in the section and keeps the row.
 func (sh *Shell) confirmDeleteTopic() {
 	if sh.chatTopicConfirm == nil || sh.chatTopicBusy == nil || sh.hist == nil {
 		return
@@ -747,7 +637,7 @@ func (sh *Shell) confirmDeleteTopic() {
 
 // finishDeleteTopic ends the delete once topic.removeTopic answered: the
 // confirmation closes, the deleted conversation's search result row and
-// draft go and a failure's message becomes the column's error line with the
+// draft go and a failure's message becomes the section's error line with the
 // row kept. A finish whose row is no longer the one in flight (the chat
 // closed or the app signed out) is ignored.
 func (sh *Shell) finishDeleteTopic(id string, err error) {
@@ -768,7 +658,7 @@ func (sh *Shell) finishDeleteTopic(id string, err error) {
 	sh.refreshRecents()
 }
 
-// topicsMoreButton is the conversations column's Show more button under the
+// topicsMoreButton is the Topics section's Show more button under the
 // list: it shows while the agent has more conversations on the server than
 // are loaded (len(Topics) < TopicsTotal), is disabled while the next page
 // loads, and is gone once every conversation is loaded.
@@ -786,7 +676,7 @@ func (sh *Shell) topicsMoreButton() {
 // loadMoreTopics loads the next page of the open agent's conversations: the
 // Show more button requests it through the history manager, which appends
 // the rows not yet listed and updates the total. It ignores clicks while the
-// request is in flight; a failure shows the column's error line and keeps
+// request is in flight; a failure shows the section's error line and keeps
 // the loaded rows.
 func (sh *Shell) loadMoreTopics() {
 	if sh.hist == nil || sh.chatTopicsMore == nil || sh.chatTopicActionErr == nil {

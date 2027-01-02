@@ -802,7 +802,7 @@ func (sh *Shell) restoreAgentTabs(agentId string) {
 // openTopicTab opens the conversation t as a tab of the open agent — added
 // at the end of the strip when it is not open yet, its title refreshed when
 // it is — and makes it the active tab. selectTopic calls it for every
-// conversation opened (from the Conversations column, a tab press, or a
+// conversation opened (from the agent sidebar's Topics list, a tab press, or a
 // branch).
 func (sh *Shell) openTopicTab(t history.Topic) {
 	if sh.chatTabs == nil || sh.chatAgentId == "" {
@@ -1124,7 +1124,7 @@ func (sh *Shell) renameChatTab(id, title string) {
 }
 
 // dropDeletedTopicTab closes the tab of a conversation deleted from the
-// Conversations column: an inactive tab goes leaving the active tab as it
+// Topics list (or the tab strip): an inactive tab goes leaving the active tab as it
 // is; the active tab falls to its neighbour, as closing it does, or to the
 // agent's new-chat view with no tabs.
 func (sh *Shell) dropDeletedTopicTab(id string) {

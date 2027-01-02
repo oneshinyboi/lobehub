@@ -461,17 +461,24 @@ func TestShellSidebarAgentOpensChat(t *testing.T) {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Researcher" && f.tt.HasExactText("Send")
 	})
-	if got := selectedItems(f.tt); len(got) != 1 || got[0] != "Agents" {
-		t.Errorf("selected section after choosing an agent in the sidebar = %q, want [Agents]", got)
-	}
+	// The chat's sidebar is the agent's own sidebar.
+	assertAgentSidebar(t, f.tt)
 	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); !ok {
 		t.Errorf("chat composer missing after choosing an agent in the sidebar; texts %q", f.tt.Texts())
 	}
 
-	// A second agent opens its chat too.
-	writer := sidebarAgentRow(t, f.tt, "Writer")
-	f.tt.ClickAt(writer.Bounds.Center())
-	eventually(t, f.tt, "Writer's chat opened from the sidebar", func() bool {
+	// The agent header's switch lists the workspace's agents: choosing
+	// Writer opens its chat too.
+	trigger := findSidebarButton(t, f.tt, "Researcher")
+	f.tt.ClickAt(trigger.Bounds.Center())
+	f.tt.Frame()
+	if _, ok := f.tt.AccessByRole(ui.RoleList, agentSwitchListLabel); !ok {
+		t.Fatalf("agent switch popover missing; texts %q", f.tt.Texts())
+	}
+	if err := f.tt.Click("Writer"); err != nil {
+		t.Fatalf("pick Writer in the agent switch: %v", err)
+	}
+	eventually(t, f.tt, "Writer's chat opened from the agent switch", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Writer"
 	})
@@ -499,9 +506,12 @@ func TestShellSidebarRecentsFollowServerList(t *testing.T) {
 	f.tt.Frame()
 
 	// Opening an agent's chat does not add the agent to Recents: the group
-	// lists the server's topics and pages.
+	// lists the server's topics and pages. The chat's sidebar is the agent's
+	// own; its Back button shows Home, where the global sidebar is back.
 	f.tt.ClickAt(sidebarAgentRow(t, f.tt, "Writer").Bounds.Center())
 	eventually(t, f.tt, "Writer's chat", func() bool { return headingName(f.tt) == "Writer" })
+	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "the Recents group after returning Home", func() bool { return sidebarShowsRecents(f.tt) })
 	recents := sidebarRecentsHeading(t, f.tt)
 	for _, name := range []string{"Writer", "Researcher"} {
 		if rows := sidebarGroupRows(f.tt, name, recents, nil); len(rows) != 0 {
@@ -573,13 +583,17 @@ func TestShellSidebarFavorites(t *testing.T) {
 		t.Errorf("favorite toggle of the starred agent = %+v, want Remove from favorites and checked", toggle)
 	}
 
-	// The Favorites row opens the agent's chat.
+	// The Favorites row opens the agent's chat; the chat's sidebar is the
+	// agent's own, and its Back button brings the global sidebar back.
 	starred := sidebarGroupRows(f.tt, "Researcher", favorites, &agentsHeading)[0]
 	f.tt.ClickAt(starred.Bounds.Center())
 	eventually(t, f.tt, "Researcher's chat opened from Favorites", func() bool {
 		hs := headings(f.tt)
 		return len(hs) == 1 && hs[0] == "Researcher"
 	})
+	assertAgentSidebar(t, f.tt)
+	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "the Favorites group back after Home", func() bool { return sidebarHasText(f.tt, "Favorites") })
 
 	// Unstarring it empties the group, so — as LobeHub shows empty
 	// favorites — the Favorites heading is gone.

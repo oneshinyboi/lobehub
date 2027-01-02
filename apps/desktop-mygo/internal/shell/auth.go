@@ -49,6 +49,7 @@ func NewWithAuth(svc *auth.Service) *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID), authSvc: svc}
 	sh.initChrome()
 	sh.initSidebar()
+	sh.initAgentSidebar()
 	sh.initHome()
 	sh.initAgents()
 	sh.initSettings()

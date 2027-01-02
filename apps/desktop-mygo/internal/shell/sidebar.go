@@ -188,6 +188,7 @@ func (sh *Shell) resetSidebarState() {
 		sh.sidebarFavorites.Set(nil)
 	}
 	sh.resetRecentsState()
+	sh.resetAgentSidebarState()
 	sh.closeSidebarMenus()
 }
 

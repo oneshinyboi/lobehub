@@ -354,7 +354,7 @@ type Shell struct {
 	chatClearSeq     int
 
 	// chatTopicEdit is the conversation whose title is edited inline in the
-	// Conversations column, "" for none, and chatTopicDraft is the editor's
+	// agent sidebar's Topics section, "" for none, and chatTopicDraft is the editor's
 	// text. chatTopicConfirm is the conversation awaiting delete
 	// confirmation, "" for none. chatTopicBusy is the conversation whose
 	// rename, pin or delete request is in flight, "" for none, and
@@ -369,7 +369,7 @@ type Shell struct {
 	// Show more button) is loading: the button is disabled while it is.
 	chatTopicsMore *ui.Signal[bool]
 
-	// chatTopicSearch is the Conversations column's search field's text:
+	// chatTopicSearch is the Topics search field's text:
 	// what the user typed. chatTopicSearchFor is the keyword of the search
 	// whose outcome the column shows, "" while the column is not in search
 	// mode. chatTopicSearchStatus is where that search stands — Idle (no
@@ -384,6 +384,20 @@ type Shell struct {
 	chatTopicSearchErr    *ui.Signal[string]
 	chatTopicSearchTopics *ui.Signal[[]history.Topic]
 	chatTopicSearchSeq    int
+
+	// agentSwitchOpen and agentSwitchQuery are the agent sidebar header's
+	// switch popover: whether it shows and its search field's text. It lists
+	// the loaded agents to open another agent's chat from the agent route.
+	agentSwitchOpen  *ui.Signal[bool]
+	agentSwitchQuery *ui.Signal[string]
+	// topicsCollapsed is whether the agent sidebar's Topics section is
+	// collapsed and collapsedTopicGroups the topic groups that are, by group
+	// id (the Pinned favourites group and the updated-time buckets).
+	topicsCollapsed      *ui.Signal[bool]
+	collapsedTopicGroups *ui.Signal[map[string]bool]
+	// topicSearchInput is the agent sidebar's Topics search field, so the
+	// Search row can give it the focus; nil while the field is not shown.
+	topicSearchInput *ui.TextInputElement
 
 	// chatTopicMenuOpen is whether the chat header's ⋯ topic menu shows — the
 	// open topic's information and its actions — and chatWorkingPanelOpen the
@@ -462,8 +476,8 @@ type Shell struct {
 	// agent's new chat (no topic selected) and each saved topic, separately
 	// per agent. draftsPath is drafts.json in the app's user data directory
 	// ("" keeps drafts in memory only), draftsRev counts changes to the set
-	// of conversations holding a draft so the Conversations column's
-	// [Draft] hints follow, and draftsClock is the last timestamp used to
+	// of conversations holding a draft so the Topics rows' [Draft] hints
+	// follow, and draftsClock is the last timestamp used to
 	// order the oldest draft.
 	drafts      map[string]draftEntry
 	draftsPath  string
@@ -601,6 +615,7 @@ func New() *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID)}
 	sh.initChrome()
 	sh.initSidebar()
+	sh.initAgentSidebar()
 	sh.initHome()
 	sh.initAgents()
 	sh.initSettings()
@@ -674,16 +689,20 @@ func (sh *Shell) View() {
 		sh.titleBarView()
 		ui.Row().Style(layout).Children(func() {
 			ui.Sidebar(sh.selected, func() {
-				sh.sidebarHeader()
-				ui.Column().Style(sidebarScroll).Children(func() {
-					for _, sec := range Sections {
-						if isDocsSection(sec.ID) {
-							sh.docsShellItem(sec)
-							continue
+				ui.Show(sh.agentSidebarShown, func() {
+					sh.agentSidebarView()
+				}, func() {
+					sh.sidebarHeader()
+					ui.Column().Style(sidebarScroll).Children(func() {
+						for _, sec := range Sections {
+							if isDocsSection(sec.ID) {
+								sh.docsShellItem(sec)
+								continue
+							}
+							ui.SidebarItem(sec.ID, sec.Icon, sec.Label)
 						}
-						ui.SidebarItem(sec.ID, sec.Icon, sec.Label)
-					}
-					sh.sidebarGroups()
+						sh.sidebarGroups()
+					})
 				})
 				sh.sidebarFooter()
 			}).Label("Sections").Style(sidebar)

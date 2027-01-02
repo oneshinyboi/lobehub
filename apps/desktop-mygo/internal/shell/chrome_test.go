@@ -240,11 +240,10 @@ func TestShellTitleBarCarriesChatTabs(t *testing.T) {
 	})
 
 	// Another section hides the strip from the title bar, as it did from
-	// the chat view; returning restores it with its tabs.
-	if err := f.tt.Click("Home"); err != nil {
-		t.Fatalf("click Home: %v", err)
-	}
-	f.tt.Frame()
+	// the chat view; returning restores it with its tabs. The agent route's
+	// sidebar is the agent's own sidebar: its Back button shows Home.
+	clickAgentSidebarBack(t, f.tt)
+	assertSection(t, f.tt, "Home")
 	if _, ok := tabStrip(f.tt); ok {
 		t.Errorf("tab strip shown in the title bar on the Home section")
 	}
@@ -429,10 +428,7 @@ func TestShellChromeChatHistory(t *testing.T) {
 	// A new navigation after going back discards the views ahead.
 	clickChromeButton(t, f.tt, "Back")
 	waitSelectedTab(t, f, "New chat after Back again", "New chat")
-	if err := f.tt.Click("Home"); err != nil {
-		t.Fatalf("click Home: %v", err)
-	}
-	f.tt.Frame()
+	clickAgentSidebarBack(t, f.tt)
 	assertSection(t, f.tt, "Home")
 	if !chromeButton(t, f.tt, "Forward").Disabled {
 		t.Errorf("Forward enabled after navigating to Home from a view behind")
@@ -747,10 +743,9 @@ func TestShellChromeWindowTitle(t *testing.T) {
 
 	// Leaving the chat view (another section) shows the bare brand again;
 	// returning shows the title again; closing the chat shows the brand.
-	if err := f.tt.Click("Home"); err != nil {
-		t.Fatalf("click Home: %v", err)
-	}
-	f.tt.Frame()
+	// The agent route's sidebar is the agent's own sidebar: its Back button
+	// shows Home.
+	clickAgentSidebarBack(t, f.tt)
 	if got := f.sh.WindowTitle(); got != Brand {
 		t.Errorf("window title after leaving the chat view = %q, want %q", got, Brand)
 	}

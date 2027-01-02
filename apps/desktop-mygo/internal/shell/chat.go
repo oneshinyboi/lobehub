@@ -20,17 +20,20 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session"
 )
 
-// conversationsColumnWidth is the width of the conversations column inside
-// the chat split, in DIPs.
-const conversationsColumnWidth = 240
-
-// chatSplitGap is the gap between the conversations column, the message
-// column and the right-hand working panel.
+// chatSplitGap is the gap between the message column and the right-hand
+// working panel.
 const chatSplitGap = 16
 
 var (
+	// agentRow is a conversation row of the agent sidebar's topic list: the
+	// 36 DIP row of LobeHub's NavItem, its title and actions beside each
+	// other with its [Draft] hint before the title.
 	agentRow = s.Of(
-		s.Padding(6, 8),
+		s.Direction(s.Horizontal),
+		s.Gap(8),
+		s.Align(s.Center),
+		s.MinHeight(36),
+		s.Padding(0, 4),
 		s.Radius(8),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
@@ -55,28 +58,10 @@ var (
 		s.Gap(chatSplitGap),
 		s.Align(s.Stretch),
 	)
-	conversationsColumn = s.Of(
-		s.Width(conversationsColumnWidth),
-		s.MinHeight(0),
-		s.Gap(8),
-		s.Align(s.Stretch),
-		s.Padding(0, 12, 0, 0),
-		s.BorderWidth(0, 1, 0, 0),
-		s.BorderColor(s.Palette.Border),
-	)
-	conversationsTitle = s.Of(
-		s.FontSize(14),
-		s.FontWeight(s.Bold),
-		s.TextColor(s.Palette.Text),
-	)
-	conversationsList = s.Of(
-		s.Gap(4),
-		s.Align(s.Stretch),
-	)
-	// chatMain is the message column between the conversations column and the
-	// right-hand working panel. It takes the room they leave and may narrow
-	// below its content's width (MinWidth 0) so the row never overflows the
-	// window when the working panel shows.
+	// chatMain is the message column beside the right-hand working panel. It
+	// takes the room the panel leaves and may narrow below its content's
+	// width (MinWidth 0) so the row never overflows the window when the
+	// working panel shows.
 	chatMain = s.Of(
 		s.Grow(1),
 		s.MinWidth(0),
@@ -393,6 +378,7 @@ func (sh *Shell) openAgentChat(a agents.Agent) bool {
 	if sh.chatSvc == nil || sh.chatOpen == nil {
 		return false
 	}
+	sh.closeAgentSwitch()
 	sh.storeComposerDraft()
 	sh.cancelChatStream()
 	sh.chatAgent = chat.FromAgent(a)
@@ -439,6 +425,7 @@ func (sh *Shell) closeChat() {
 	if sh.chatOpen == nil {
 		return
 	}
+	sh.closeAgentSwitch()
 	sh.storeComposerDraft()
 	sh.leaveChatTabs()
 	sh.cancelChatStream()
@@ -731,20 +718,21 @@ func (sh *Shell) retryChatSend() {
 	sh.startChatReply(failed.history, failed.userText, false)
 }
 
-// chatView is the Agents section with a chat open: the conversations
-// column left of the message column, the message list, the error lines, the
-// F-052 composer (disabled while a selected conversation's messages load or
-// after their load failed) and, for a selected conversation, the New chat
-// control. The agent's tab strip is not drawn here: it lives in the window's
-// title bar (titleBarView), above the conversation header the content column
-// draws over this view.
+// chatView is the Agents section with a chat open: the message column and
+// the right-hand working panel, the message list, the error lines, the F-052
+// composer (disabled while a selected conversation's messages load or after
+// their load failed) and, for a selected conversation, the New chat control.
+// The agent's conversations are not a column of their own here: the nav panel
+// is the agent's sidebar (agentSidebarView), which lists the agent's topics.
+// The agent's tab strip is not drawn here: it lives in the window's title bar
+// (titleBarView), above the conversation header the content column draws over
+// this view.
 func (sh *Shell) chatView() {
 	ui.Column().Style(chatColumn).Children(func() {
 		ui.Row().Style(chatRow).Children(func() {
 			ui.Button("Back to agents").Key("chat-back").OnClick(sh.closeChat)
 		})
 		ui.Row().Style(chatSplit).Children(func() {
-			sh.conversationsColumnView()
 			ui.Column().Style(chatMain).Children(func() {
 				ui.Column().Style(chatMessages).Children(func() {
 					sh.chatList = ui.List(sh.chatMessages, func(m *chatMessage) int { return m.id }, func(m *chatMessage, _ ui.ListRow) {

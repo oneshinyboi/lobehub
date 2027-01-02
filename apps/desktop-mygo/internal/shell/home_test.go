@@ -286,10 +286,9 @@ func TestShellHomeSendStartsChat(t *testing.T) {
 			f.tt.HasText("Here is the answer.") && !f.sh.chatStreaming.Peek()
 	})
 
-	// The chat view is the Agents section with the conversation open.
-	if sel := selectedItems(f.tt); !slices.Equal(sel, []string{"Agents"}) {
-		t.Errorf("selected sidebar items %q, want [Agents]", sel)
-	}
+	// The chat view is the Agents section with the conversation open, its
+	// sidebar the agent's own sidebar.
+	assertAgentSidebar(t, f.tt)
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Researcher" {
 		t.Errorf("headings %q, want [Researcher] with the chat open", hs)
 	}
@@ -456,11 +455,9 @@ func TestShellHomeSendFreshAfterSavedTopic(t *testing.T) {
 		return f.tt.HasText("Old answer")
 	})
 
-	// Back to Home and send a prompt.
-	if err := f.tt.Click("Home"); err != nil {
-		t.Fatalf("click Home: %v", err)
-	}
-	f.tt.Frame()
+	// Back to Home and send a prompt: the agent sidebar's Back button shows
+	// the Home section.
+	clickAgentSidebarBack(t, f.tt)
 	eventually(t, f.tt, "the Home prompt field", func() bool {
 		_, ok := f.tt.AccessByRole(ui.RoleTextField, "Prompt")
 		return ok
@@ -477,9 +474,7 @@ func TestShellHomeSendFreshAfterSavedTopic(t *testing.T) {
 			len(saveCalls(f.stub)) == 3
 	})
 
-	if sel := selectedItems(f.tt); !slices.Equal(sel, []string{"Agents"}) {
-		t.Errorf("selected sidebar items %q, want [Agents]", sel)
-	}
+	assertAgentSidebar(t, f.tt)
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "Researcher" {
 		t.Errorf("headings %q, want [Researcher] with the fresh chat open", hs)
 	}

@@ -216,11 +216,11 @@ const workingOverviewWidth = 340
 const workingPanelMinMessageWidth = 300
 
 // chatSplitChromeWidth is what the chat split takes besides the message
-// column: the conversations column, the split's two gaps, the content
-// column's padding on both sides and the working panel. With the panel open
-// the message column is the content column's width less this: window - 900
-// DIP.
-const chatSplitChromeWidth = conversationsColumnWidth + 2*chatSplitGap + 2*contentPadding + workingOverviewWidth
+// column: the gap between the message column and the working panel, the
+// content column's padding on both sides and the working panel. With the
+// panel open the message column is the content column's width less this:
+// window - 644 DIP.
+const chatSplitChromeWidth = chatSplitGap + 2*contentPadding + workingOverviewWidth
 
 // initChatTopicHeader sets up the chat view's topic header state: whether the
 // ⋯ topic menu shows, whether the right-hand working panel shows and which
@@ -512,11 +512,11 @@ func (sh *Shell) chatWorkingPanelToggles() {
 // keeps workingPanelMinMessageWidth (LobeHub's MIN_PANEL_WIDTH, 300 DIP)
 // beside the working panel. With the panel open the message column is the
 // content column's width (the window minus the 240 DIP sidebar) less
-// chatSplitChromeWidth: conversations column 240 + the split's two 16 DIP
-// gaps + the content column's 24 DIP padding each side + the panel 340 =
-// 660 DIP, so window - 900 DIP. The panel shows from a 1200 DIP window up.
-// It reads the content column's measured width, so the answer follows the
-// window as it resizes.
+// chatSplitChromeWidth: the 16 DIP gap between the message column and the
+// panel + the content column's 24 DIP padding each side + the panel 340 =
+// 404 DIP, so window - 644 DIP. The panel shows from a 944 DIP window up (the
+// window's minimum is 960 DIP). It reads the content column's measured
+// width, so the answer follows the window as it resizes.
 func (sh *Shell) chatWorkingPanelFits() bool {
 	if sh.contentSize == nil {
 		return false

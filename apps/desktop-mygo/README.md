@@ -255,6 +255,51 @@ shows the Settings section; the Settings section's own Sign out keeps working.
 Being outside the scrolling section list, the footer stays reachable without
 scrolling it.
 
+## Agent sidebar (the nav panel on the agent route)
+
+The left nav panel is one per-route panel, as LobeHub's: every non-agent route
+shows the global sidebar described above (sections, Favorites / Agents /
+Recents, footer), and the agent route — the Agents section with an agent's
+chat open — swaps its content for the **agent's sidebar**, as LobeHub's
+`NavPanel` shows `AgentSidebar` on `/agent/:id`. There is no second
+conversations column: the agent's topics are listed in this sidebar and the
+message column starts right at the content column's padding.
+
+The agent sidebar holds, from the top:
+
+- **Header** — a **Back** button (`ChevronLeft`, "Back to home") that shows
+  the Home section, the **agent switch** trigger (the agent's avatar, its name
+  at 14 DIP weight 500 and a chevrons icon) and, on click, its popover: a
+  `Search agent...` field over the loaded agents (avatar and name; the open
+  agent marked), a pick opening that agent's chat.
+- **Navigation rows** (36 DIP high, an 18 DIP icon in a 28 DIP box, label at
+  14 DIP) — **Start new topic** (`MessageSquarePlus`; opens the agent's new
+  chat, disabled while the composer is disabled) and **Search** (`Search`),
+  which gives the Topics search field the focus.
+- **Topics** — the section's collapse trigger: the `Topics` title (12 DIP
+  weight 500) and the agent's conversation count (11 DIP, hidden at zero),
+  expanded at start. Under it the topic search field (`Search topics...`,
+  Enter searches `topic.searchTopics`, clearing leaves search mode), the
+  loading line `Loading conversations…`, the load error with Retry, the empty
+  line `No conversations yet`, and the agent's conversations grouped as
+  LobeHub groups an agent's topics: the favourite conversations under
+  **Pinned** first, then the updated-time buckets — **Today**, **Yesterday**,
+  **This week**, **This month**, then each earlier month of the current year
+  under its name and each earlier year under the year — newest bucket first.
+  Each group is an accordion (its 32 DIP header collapses and expands its
+  rows). A row is 36 DIP high: the red `[Draft]` hint while the conversation
+  holds an unsent draft, its title, and its **Pin** / **Rename** / **Delete**
+  actions (an inline rename field on Rename, Confirm and Cancel on Delete);
+  clicking a row selects the conversation. **Show more** loads the next page
+  of conversations while the agent has more than are loaded. A search's
+  results take the place of the groups; a failed conversation action shows
+  its error line.
+- the **shared footer** (Help and Settings), outside the swapped content.
+
+Switching to another section (or closing the chat with **Back to agents**)
+brings the global sidebar back; the title bar's tab strip, the conversation
+header and the message column are unchanged.
+
 ## Home
 
 The **Home** section (id `chats`) is LobeHub's Home screen, the way the web
@@ -355,9 +400,10 @@ active tab's content under it. The chat header's right end carries the
 the Overview tab, or closes it), and, while the panel is not rendered, the
 **Working panel** button, which opens the panel on the tab it last had. The
 panel renders only while the message column keeps LobeHub's 300 DIP minimum
-beside it — from a 1200 DIP window up, since the sidebar, the conversations
-column, the gaps, the padding and the 340 DIP panel take 900 DIP — and below
-that the user's choice is kept, so the panel returns when the window widens.
+beside it — from a 944 DIP window up, since the sidebar, the gap, the padding
+and the 340 DIP panel take 644 DIP (the agent's topics are listed in the
+sidebar, not in a conversations column) — and below that the user's choice is
+kept, so the panel returns when the window widens.
 
 The **Overview** tab shows the Overview heading over LobeHub's empty state:
 `Ready to work` and `Workspace activity and outputs will appear here as the

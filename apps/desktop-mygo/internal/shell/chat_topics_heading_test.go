@@ -10,24 +10,34 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
-// numericTextNames returns the names of the window's RoleText elements that
-// are a bare number: the "Topics" heading's count label among them.
-func numericTextNames(tt *ui.Tester) []string {
+// numericShownTexts returns the window's texts that are a bare number: the
+// topic count in the "Topics" trigger and any numeric time group title.
+func numericShownTexts(tt *ui.Tester) []string {
 	var out []string
-	for _, a := range tt.AccessAll() {
-		if a.Role != ui.RoleText {
-			continue
-		}
-		if _, err := strconv.Atoi(a.Name); err == nil {
-			out = append(out, a.Name)
+	for _, s := range tt.Texts() {
+		if _, err := strconv.Atoi(s); err == nil {
+			out = append(out, s)
 		}
 	}
 	return out
 }
 
-// TestShellChatTopicsHeadingAndCount checks the conversations column's
-// heading: it reads "Topics" (LobeHub's topic:sidebar.title, not
-// "Conversations"), with the agent's topic count shown beside it while the
+// topicsHeaderButton returns the agent sidebar's "Topics" section trigger:
+// the button naming the section, with the agent's topic count and the
+// collapse indicator beside its title.
+func topicsHeaderButton(t *testing.T, tt *ui.Tester) ui.AccessInfo {
+	t.Helper()
+	btn, ok := tt.AccessByRole(ui.RoleButton, "Topics")
+	if !ok {
+		t.Fatalf("Topics heading missing; texts %q", tt.Texts())
+	}
+	return btn
+}
+
+// TestShellChatTopicsHeadingAndCount checks the agent sidebar's Topics
+// section header: it reads "Topics" (LobeHub's topic:sidebar.title, not
+// "Conversations"), is the section's collapse trigger — expanded while the
+// topics show — and shows the agent's topic count beside the title while the
 // count is greater than zero.
 func TestShellChatTopicsHeadingAndCount(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
@@ -47,24 +57,19 @@ func TestShellChatTopicsHeadingAndCount(t *testing.T) {
 	if f.tt.HasExactText("Conversations") {
 		t.Errorf("old Conversations heading still shown; texts %q", f.tt.Texts())
 	}
-	headingBox, ok := f.tt.Find("Topics")
-	if !ok {
-		t.Fatalf("Topics heading missing; texts %q", f.tt.Texts())
+	header := topicsHeaderButton(t, f.tt)
+	if !header.Expanded {
+		t.Errorf("Topics trigger = %+v, want expanded while the conversations show", header)
 	}
-	count, ok := f.tt.AccessByRole(ui.RoleText, "3")
+	countBox, ok := f.tt.Find("3")
 	if !ok {
 		t.Fatalf("topic count 3 missing beside the heading; texts %q", f.tt.Texts())
 	}
-	if count.Bounds.Empty() {
-		t.Errorf("topic count has no visible bounds: %+v", count)
+	if countBox.Empty() {
+		t.Errorf("topic count has no visible bounds: %+v", countBox)
 	}
-	if count.Bounds.X < headingBox.X+headingBox.W {
-		t.Errorf("topic count at x=%v is not right of the heading ending at x=%v",
-			count.Bounds.X, headingBox.X+headingBox.W)
-	}
-	if c := count.Bounds.Center(); c.Y < headingBox.Y || c.Y > headingBox.Y+headingBox.H {
-		t.Errorf("topic count centre y=%v is not beside the heading [%v, %v]",
-			c.Y, headingBox.Y, headingBox.Y+headingBox.H)
+	if c := countBox.Center(); !insideBox(countBox, header.Bounds) {
+		t.Errorf("topic count at %+v is not inside the Topics trigger %+v", c, header.Bounds)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -88,7 +93,7 @@ func TestShellChatTopicsCountShowsServerTotal(t *testing.T) {
 	if st := f.sh.hist.State(); len(st.Topics) != 50 || st.TopicsTotal != 60 {
 		t.Fatalf("history = %d of %d, want 50 of 60", len(st.Topics), st.TopicsTotal)
 	}
-	if _, ok := f.tt.AccessByRole(ui.RoleText, "50"); ok {
+	if f.tt.HasExactText("50") {
 		t.Errorf("count shows the loaded row count 50 instead of the server total 60; texts %q", f.tt.Texts())
 	}
 	if f.tt.HasExactText("Chat 51") {
@@ -101,8 +106,18 @@ func TestShellChatTopicsCountShowsServerTotal(t *testing.T) {
 	eventually(t, f.tt, "every conversation loaded", func() bool {
 		return f.tt.HasExactText("Chat 60") && len(buttonsNamed(f.tt, "Show more")) == 0
 	})
-	if got := numericTextNames(f.tt); !slices.Equal(got, []string{"60"}) {
-		t.Errorf("numeric texts after Show more = %q, want [60] (the server total)", got)
+	if !f.tt.HasExactText("60") {
+		t.Errorf("the server total 60 left the Topics header after Show more; texts %q", f.tt.Texts())
+	}
+	groups := map[string]bool{}
+	for _, g := range f.sh.topicGroups() {
+		groups[g.title] = true
+	}
+	for _, n := range numericShownTexts(f.tt) {
+		if n == "60" || groups[n] {
+			continue
+		}
+		t.Errorf("numeric text %q after Show more, want only the count 60 and the time group titles", n)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -141,7 +156,10 @@ func TestShellChatTopicsCountHiddenAtZero(t *testing.T) {
 	eventually(t, f.tt, "Empty's empty conversations state", func() bool {
 		return f.tt.HasExactText("No conversations yet") && f.tt.HasExactText("Topics")
 	})
-	if got := numericTextNames(f.tt); len(got) != 0 {
+	if f.tt.HasExactText("2") {
+		t.Errorf("the count 2 is still shown with no conversations; texts %q", f.tt.Texts())
+	}
+	if got := numericShownTexts(f.tt); len(got) != 0 {
 		t.Errorf("numeric texts with no conversations = %q, want none (count hidden at zero)", got)
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
