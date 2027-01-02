@@ -7766,6 +7766,21 @@
       ],
       "contractHash": "b9ca6f485018e22fc49b91848d68557d7cee66336cf58df70296ee0f78ce6775",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-114",
+      "title": "Window title bar: match LobeHub's chrome",
+      "description": "Remaining part of A-001 finding 4 (window chrome, .loop/audits/A-001.md): the chrome-bar still diverges from LobeHub's Electron titlebar. Reference is LobeHub itself; map it (decision 034).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-114.json",
+      "branch": "feature/F-114-a1",
+      "origin": {
+        "stampedAt": "2027-01-02T03:59:18.971Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

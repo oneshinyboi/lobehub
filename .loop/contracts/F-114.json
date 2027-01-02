@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "F-114",
+  "title": "Window title bar: match LobeHub's chrome",
+  "goal": "After this ships, the window's title bar matches LobeHub's in what it shows and where each control sits, and everything the title bar, its controls and the tab strip do today still works.",
+  "goalRef": ".loop/audits/A-001.md (finding 4) + decision 034 — the goal is the specification; the reference is LobeHub: its source and the running app. Map it yourself before building and before judging.",
+  "description": "Remaining part of A-001 finding 4 (window chrome): the chrome-bar built before decision 034 still diverges from LobeHub's Electron titlebar. The reference is LobeHub itself (src/features/Electron/titlebar and wherever LobeHub offers the actions the native bar shows) — map it yourself and make the native title bar match, leaving the rest as it is.",
+  "base": "9850bf737e76f2dcae09a749d13154bdf6262502",
+  "branch": "feature/F-114-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo",
+    ".loop/maps"
+  ],
+  "invariants": [
+    "Everything the tab strip does today keeps working (window-level tabs across routes, switching, closing, pinning, drag reorder, context menu, reopen closed, hotkeys, overflow) and so do navigation Back/Forward and the views' own screens.",
+    "Reload and zoom stay reachable the way LobeHub offers them (or by the app's own menu or keys), and moving, resizing, maximising and closing the window still work.",
+    "All product changes stay under apps/desktop-mygo (plus the reference map in .loop/maps/); server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "tab-bar follow-ups still open: hover preview, split view, running/unread dots, tab persistence across restarts",
+    "the rest of the A-001 findings (chat view rest, composer rest, settings tabs content, Docs sections, browser agent control, Search/Tasks/Marketplace/Scheduled screens)",
+    "server, web app and Electron app changes"
+  ]
+}
