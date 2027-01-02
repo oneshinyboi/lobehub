@@ -56,6 +56,15 @@ func NewWith(opts auth.Options) *App {
 	return &App{Auth: svc, Session: sess, Shell: shell.NewWithSession(svc, sess)}
 }
 
+// ApplyTheme gives the saved theme choice to the app's appearance: the main
+// thread calls it as the app starts, before the window opens, so the window
+// draws in the saved theme.
+func (a *App) ApplyTheme() {
+	if a.Shell != nil {
+		a.Shell.ApplyTheme()
+	}
+}
+
 // Start begins the app's background work: refreshing the access token when
 // it is near expiry, and checking it while the app runs.
 func (a *App) Start() {

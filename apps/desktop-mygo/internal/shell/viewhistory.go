@@ -45,6 +45,9 @@ func (sh *Shell) initChrome() {
 	sh.connectionOpen = ui.NewSignal(false)
 	sh.connectionShowEndpoint = ui.NewSignal(false)
 	sh.connectionEndpoint = ui.NewSignal("")
+	sh.connectionSignInMethod = ui.NewSignal("")
+	sh.connectionSignInError = ui.NewSignal("")
+	sh.signInRemaining = ui.NewSignal(0)
 	sh.agentTrails = map[string][]agentTrailEntry{}
 }
 

@@ -63,6 +63,7 @@ func NewWithAuth(svc *auth.Service) *Shell {
 		sh.authError = ui.NewSignal(st.Error)
 		sh.serverInput = ui.NewSignal(st.ServerURL)
 	}
+	sh.initTheme(svc)
 	return sh
 }
 
@@ -83,11 +84,34 @@ func (sh *Shell) bindAuth() {
 // applyAuth mirrors a service state into the view's signals. It runs on the
 // main thread, from a handler or a posted callback.
 func (sh *Shell) applyAuth(st auth.State) {
+	prev := sh.phase.Peek()
 	wasSignedIn := sh.profilePhase == auth.SignedIn
 	sh.profilePhase = st.Phase
 	sh.phase.Set(st.Phase)
 	sh.serverURL.Set(st.ServerURL)
 	sh.authError.Set(st.Error)
+	// The Connection drawer's sign-in states follow the service: a waiting
+	// sign-in counts its remaining time down and its end stops the count;
+	// an error the drawer's own attempt met is kept for its Alert.
+	if st.Phase == auth.Waiting && prev != auth.Waiting {
+		sh.startSignInCountdown()
+	}
+	if st.Phase != auth.Waiting && st.Phase != auth.Verifying {
+		sh.stopSignInCountdown()
+	}
+	if sh.connectionSignInMethod != nil && sh.connectionSignInMethod.Peek() != "" {
+		switch {
+		case st.Phase == auth.SignedOut && st.Error != "":
+			if sh.connectionSignInError != nil {
+				sh.connectionSignInError.Set(st.Error)
+			}
+		case st.Phase == auth.SignedIn:
+			if sh.connectionSignInError != nil {
+				sh.connectionSignInError.Set("")
+			}
+			sh.connectionSignInMethod.Set("")
+		}
+	}
 	if sh.serverInput.Peek() == "" || st.Phase == auth.SignedIn {
 		sh.serverInput.Set(st.ServerURL)
 	}

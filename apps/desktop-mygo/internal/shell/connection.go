@@ -2,8 +2,10 @@ package shell
 
 import (
 	_ "embed"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -46,10 +48,10 @@ const (
 	connectionCloudDesc     = "Agents, groups, settings, and context are syncing across all your devices."
 	connectionSyncPrefix    = "Syncing agents, groups, settings, and context with "
 	connectionSignOutLabel  = "Sign out"
+	connectionSigningOut    = "Signing out..."
 	connectionDoneLabel     = "Done"
 
 	connectionEndpointLabel  = "Server URL"
-	connectionSignInTitle    = "Sign in to sync across devices"
 	connectionSignInDesc     = "Sign in to sync agents, groups, settings, and context across all devices."
 	connectionCloudButton    = "Sign in to LobeHub Cloud"
 	connectionSelfhostToggle = "Connect to your own LobeHub server instance"
@@ -57,14 +59,40 @@ const (
 	connectionConnectButton  = "Connect to server"
 	connectionOrLabel        = "OR"
 	connectionSigningInLabel = "Signing in..."
+	connectionConnecting     = "Connecting..."
 	connectionCancelLabel    = "Cancel"
-	connectionWaitingText    = "Browser opened, please sign in..."
-	connectionVerifyingText  = "Verifying credentials..."
+	connectionTryAgain       = "Try again"
 	connectionAnonymousName  = "Anonymous user"
+
+	// LoginStep's sign-in phases (screen5.auth.phase.*) and remaining time.
+	connectionPhaseBrowserOpened = "Browser opened, please sign in..."
+	connectionPhaseWaiting       = "Waiting for authorization..."
+	connectionPhaseVerifying     = "Verifying credentials..."
+
+	// LoginStep's failure Alert (authResult.failed.*) and its timeout line
+	// (screen5.errors.timedOut).
+	connectionFailedTitle = "Authorization failed"
+	connectionFailedDesc  = "Please try again or switch to a different sign-in method"
+	connectionTimedOut    = "Authorization timed out, please try again"
+
+	// connectionMethodCloud and connectionMethodSelfhost name the sign-in
+	// methods the drawer's buttons start, as LoginStep's LoginMethod has them.
+	connectionMethodCloud    = "cloud"
+	connectionMethodSelfhost = "selfhost"
 )
 
-// cloudIcon and logOutIcon are Lucide's cloud and log-out icons: the sign-in
-// to LobeHub Cloud button's glyph and the Sign out button's.
+// connectionSignInTitles are the three sentences LobeMessage's typewriter
+// cycles in the signed-out drawer (screen5.title, title2, title3).
+var connectionSignInTitles = []string{
+	"Sign in to sync across devices",
+	"Keep your data synchronized everywhere",
+	"Your data stays in your control",
+}
+
+// cloudIcon, logOutIcon and serverIcon are Lucide's cloud, log-out and
+// server icons: the sign-in to LobeHub Cloud button's and its loading and
+// error buttons' glyph, the Sign out button's, and the self-hosted method's
+// field, loading and error glyph.
 var (
 	cloudIcon  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"/></svg>`))
 	logOutIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>`))
@@ -122,25 +150,42 @@ var (
 		s.Align(s.Stretch),
 		s.Gap(32),
 	)
-	// connectionIntro is the mascot, the title and the line under it:
-	// LobeMessage's 48 DIP logo and 24 DIP bold title, then the description.
+	// connectionIntro is LobeMessage's block: the 48 DIP mascot, the
+	// typewriter heading with its pulse cursor, and the line under them.
 	connectionIntro = s.Of(
 		s.Direction(s.Vertical),
 		s.Align(s.Start),
-		s.Gap(8),
+	)
+	// connectionTitleRow is the heading's row, 8 DIPs below the mascot: 40
+	// DIPs high, as LobeHub's h1 is with its 30 DIP line and its cursor.
+	connectionTitleRow = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Height(40),
+		s.MarginTop(8),
 	)
 	connectionTitleStyle = s.Of(
 		s.FontSize(24),
 		s.FontWeight(s.Bold),
+		s.LineHeight(30.0/24.0),
 		s.TextColor(s.Palette.Text),
+	)
+	// connectionCursorBox is the LoadingDots pulse cursor's room: the 24 DIP
+	// dot inside 4 DIPs of padding, 32 DIPs square.
+	connectionCursorBox = s.Of(
+		s.Width(32),
+		s.Height(32),
+		s.NoShrink(true),
 	)
 	connectionDescStyle = s.Of(
 		s.FontSize(14),
+		s.LineHeight(22.0/14.0),
+		s.MarginTop(12),
 		s.TextColor(s.Palette.Text),
 	)
 	// connectionAccountCard is the signed-in account's card: the avatar and
-	// the names at its start, 12 DIPs padded, on the secondary fill, rounded
-	// 8, 560 wide as the panel is.
+	// the names at its start, the ThemeButton at its end, 12 DIPs padded, on
+	// the secondary fill, rounded 8, 560 wide as the panel is.
 	connectionAccountCard = s.Of(
 		s.Direction(s.Horizontal),
 		s.Align(s.Center),
@@ -209,7 +254,7 @@ var (
 		s.Hover(s.Background(s.Palette.AccentHover)),
 	)
 	// connectionBlockPrimary is a signed-out view's main button, filling the
-	// 560 DIP panel as LobeHub's large block buttons do.
+	// 560 DIP panel as LobeHub's large block buttons do: 40 DIPs high.
 	connectionBlockPrimary = s.Of(
 		s.Direction(s.Horizontal),
 		s.Align(s.Center),
@@ -224,17 +269,109 @@ var (
 		s.TextColor(s.Palette.AccentText),
 		s.Hover(s.Background(s.Palette.AccentHover)),
 	)
+	// connectionRetryButton is the self-hosted method's Try again button: a
+	// primary button of the default size, 28 DIPs high, stretched to the
+	// panel as LoginStep's is.
+	connectionRetryButton = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Gap(6),
+		s.Height(28),
+		s.Padding(1, 14),
+		s.Radius(6),
+		s.Width(s.Fill),
+		s.Cursor(s.CursorPointer),
+		s.Background(s.Palette.Accent),
+		s.TextColor(s.Palette.AccentText),
+		s.Hover(s.Background(s.Palette.AccentHover)),
+	)
 	// connectionButtonText is a Connection button's label: 13 DIPs medium,
 	// as LobeHub's buttons are.
 	connectionButtonText = s.Of(
 		s.FontSize(13),
 		s.FontWeight(s.Medium),
 	)
-	// connectionMethods stacks the signed-out view's methods 16 DIPs apart.
+	// connectionMethods is LoginStep's method column under the heading: its
+	// slots 16 DIPs apart.
 	connectionMethods = s.Of(
 		s.Direction(s.Vertical),
 		s.Align(s.Stretch),
 		s.Gap(16),
+	)
+	// connectionSlotColumn is one method's slot: an Alert and its button, or
+	// the self-hosted form, 16 DIPs apart.
+	connectionSlotColumn = s.Of(
+		s.Direction(s.Vertical),
+		s.Align(s.Stretch),
+		s.Gap(16),
+	)
+	// connectionSlotTight is a sign-in in progress: the loading button, the
+	// phase line and the remaining row, 8 DIPs apart.
+	connectionSlotTight = s.Of(
+		s.Direction(s.Vertical),
+		s.Align(s.Stretch),
+		s.Gap(8),
+	)
+	// connectionPhaseRow is the loading slot's last row: Remaining: Ns at
+	// the start and Cancel at the end.
+	connectionPhaseRow = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.SpaceBetween),
+	)
+	// connectionSecondaryText is LoginStep's phase and remaining text: 14
+	// DIPs in the description colour.
+	connectionSecondaryText = s.Of(
+		s.FontSize(14),
+		s.LineHeight(22.0/14.0),
+		s.TextColor(s.Palette.TextMuted),
+	)
+	// connectionSmallGhost is the small ghost Cancel button: 24 DIPs high.
+	connectionSmallGhost = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Height(24),
+		s.Padding(1, 8),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.TextColor(s.Palette.Text),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	// connectionAlert is LobeHub's Alert: the warning triangle beside the
+	// title and the message, 12 by 14 DIPs padded, rounded 8, on the light
+	// secondary fill.
+	connectionAlert = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Start),
+		s.Gap(10),
+		s.Padding(12, 14),
+		s.Radius(8),
+		s.Width(s.Fill),
+		s.Background(s.Palette.Surface),
+	)
+	connectionAlertIcon = s.Of(
+		s.Width(18),
+		s.Height(18),
+		s.NoShrink(true),
+		s.TextColor(s.Palette.TextMuted),
+	)
+	connectionAlertText = s.Of(
+		s.Direction(s.Vertical),
+		s.Align(s.Start),
+		s.Grow(1),
+	)
+	connectionAlertTitle = s.Of(
+		s.FontSize(14),
+		s.FontWeight(s.Medium),
+		s.LineHeight(20.0/14.0),
+		s.TextColor(s.Palette.Text),
+	)
+	connectionAlertDesc = s.Of(
+		s.FontSize(13),
+		s.LineHeight(20.0/13.0),
+		s.TextColor(s.Palette.TextMuted),
 	)
 	// connectionSelfhostToggleStyle is the ghost button that reveals the
 	// self-hosted server's URL field, centred in the panel.
@@ -248,11 +385,14 @@ var (
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
 	)
 	// connectionOrRow is the "OR" divider between the two methods: a 1 DIP
-	// line each side of the word.
+	// line each side of the word, 16 DIPs clear above and below on top of
+	// the column's 16.
 	connectionOrRow = s.Of(
 		s.Direction(s.Horizontal),
 		s.Align(s.Center),
 		s.Gap(12),
+		s.MarginTop(16),
+		s.MarginBottom(16),
 	)
 	connectionOrLine = s.Of(
 		s.Height(1),
@@ -267,13 +407,55 @@ var (
 	// above its URL field.
 	connectionEndpointHintStyle = s.Of(
 		s.FontSize(14),
+		s.LineHeight(22.0/14.0),
 		s.TextColor(s.Palette.TextMuted),
 	)
-	// connectionErrorStyle is the sign-in error under the methods.
-	connectionErrorStyle = s.Of(
-		s.FontSize(13),
-		s.TextColor(s.Palette.Danger),
+	// connectionThemeButtonStyle is the account card's ThemeButton: 28.8 DIPs
+	// square — LobeHub's ActionIcon at size 16 — rounded 4, in the secondary
+	// text colour.
+	connectionThemeButtonStyle = s.Of(
+		s.Width(28.8),
+		s.Height(28.8),
+		s.NoShrink(true),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Radius(4),
+		s.Cursor(s.CursorPointer),
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
 	)
+	// connectionThemeMenuPanel is the ThemeButton's menu list: 140 DIPs wide,
+	// 4 DIPs padded, as LobeHub's DropdownMenu panels are.
+	connectionThemeMenuPanel = s.Of(
+		s.Width(140),
+		s.Padding(4),
+		s.Gap(0),
+		s.Align(s.Stretch),
+	)
+	// connectionThemeMenuItem is one theme choice: its glyph and label, 32
+	// DIPs high, rounded 6.
+	connectionThemeMenuItem = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(8),
+		s.Height(32),
+		s.Padding(6, 12),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.TextColor(s.Palette.Text),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	connectionThemeMenuItemText = s.Of(
+		s.FontSize(14),
+	)
+)
+
+// The slot states a sign-in method shows: its buttons (idle), a sign-in in
+// progress (loading) or its failure (error).
+const (
+	connectionSlotIdle    = "idle"
+	connectionSlotLoading = "loading"
+	connectionSlotError   = "error"
 )
 
 // connectionOverlayView draws the Connection drawer over the window while it
@@ -289,8 +471,8 @@ func (sh *Shell) connectionOverlayView() {
 
 // connectionDrawerView is LobeHub's Connection drawer: a top drawer across
 // the whole window — its close X 46 DIPs down at the right — with the
-// Connection panel centred in it: the signed-in account, its Sign out and
-// Done, or the sign-in methods while signed out. Escape closes it.
+// Connection panel centred in it: the signed-in account, its Sign out, Done
+// and ThemeButton, or the sign-in methods while signed out. Escape closes it.
 func (sh *Shell) connectionDrawerView() {
 	panel := ui.Column().Style(connectionDrawer).Key("connection-drawer")
 	panel.Role(ui.RoleDialog).Label(connectionDialogLabel)
@@ -322,13 +504,19 @@ func (sh *Shell) connectionCloseView() {
 	})
 }
 
-// connectionIntro is the Connection panel's heading block: the mascot, the
-// title and its description, each read as a binding so the lines follow the
-// server and the profile.
-func (sh *Shell) connectionIntro(title, desc func() string) {
+// connectionIntro is LobeMessage: the mascot over the typewriter heading —
+// its sentences typed and deleted on a loop, the LoadingDots pulse cursor
+// after the text — and the description under it.
+func (sh *Shell) connectionIntro(sentences []string, desc func() string) {
+	msg := newLobeMessage(ui.Current(), sentences)
 	ui.Column().Style(connectionIntro).Key("connection-intro").Children(func() {
 		ui.Image(connectionLogo()).Style(s.Width(48), s.Height(48)).Label("LobeHub")
-		ui.Text(title).Key("connection-title").Style(connectionTitleStyle)
+		ui.Row().Style(connectionTitleRow).Key("connection-title-row").Children(func() {
+			ui.Text(func() string { return msg.text.Get() }).Key("connection-title").Style(connectionTitleStyle)
+			ui.Show(func() bool { return msg.cursor.Get() }, func() {
+				ui.Box().Key("connection-cursor").Style(connectionCursorBox).Draw(lobeCursor)
+			})
+		})
 		ui.Text(desc).Key("connection-desc").Style(connectionDescStyle)
 	})
 }
@@ -357,20 +545,21 @@ func (sh *Shell) connectionSyncLine() string {
 
 // connectionCloud reports whether the signed-in server is LobeHub Cloud: the
 // default server URL, as LobeHub's dataSyncConfig tells its cloud from a
-// self-hosted server.
+// self-hosted server. It reads the server as it is, for the heading picked
+// when the panel is made.
 func (sh *Shell) connectionCloud() bool {
 	if sh.serverURL == nil {
 		return false
 	}
-	return strings.TrimRight(strings.TrimSpace(sh.serverURL.Get()), "/") == auth.DefaultServerURL
+	return strings.TrimRight(strings.TrimSpace(sh.serverURL.Peek()), "/") == auth.DefaultServerURL
 }
 
 // connectionAccountView is the Connection drawer signed in: the connection's
-// mascot and title, the syncing line, the account card with the user's
-// avatar, name and handle, and Sign out and Done.
+// mascot and typewriter title, the syncing line, the account card with the
+// user's avatar, name and handle and the ThemeButton, and Sign out and Done.
 func (sh *Shell) connectionAccountView() {
 	ui.Column().Style(connectionBody).Key("connection-body").Children(func() {
-		sh.connectionIntro(sh.connectionHeading, sh.connectionSyncLine)
+		sh.connectionIntro([]string{sh.connectionHeading()}, sh.connectionSyncLine)
 		ui.Row().Style(connectionAccountCard).Key("connection-account").Children(func() {
 			ui.Row().Style(connectionAccountMain).Children(func() {
 				sh.connectionAvatar()
@@ -385,6 +574,7 @@ func (sh *Shell) connectionAccountView() {
 					})
 				})
 			})
+			sh.connectionThemeButton()
 		})
 		ui.Row().Style(connectionActions).Key("connection-actions").Children(func() {
 			sh.connectionActionButton("connection-sign-out", connectionSignOutLabel, logOutIcon, connectionGhostButton, sh.connectionSignOut)
@@ -438,42 +628,38 @@ func (sh *Shell) connectionActionButton(key, label string, icon *ui.SVG, style s
 	})
 }
 
-// connectionSignInView is the Connection drawer signed out: LobeHub's
-// LoginStep sign-in methods — Sign in to LobeHub Cloud, or the self-hosted
-// server's URL — with the phase while a sign-in runs and an inline error
-// when one failed.
+// connectionSignInView is the Connection drawer signed out: LobeMessage over
+// the three sign-in sentences, then LoginStep's methods — Sign in to LobeHub
+// Cloud, the self-hosted server's URL field — each showing its sign-in in
+// progress (the loading button, phase, remaining time and Cancel) or its
+// failure (the Alert and Try again).
 func (sh *Shell) connectionSignInView() {
 	ui.Column().Style(connectionBody).Key("connection-sign-in").Children(func() {
-		sh.connectionIntro(func() string { return connectionSignInTitle }, func() string { return connectionSignInDesc })
-		ui.Show(func() bool { return sh.authPhase() == auth.SignedOut }, func() {
-			sh.connectionMethodsView()
-		})
-		ui.Show(func() bool { return sh.authPhase() == auth.Waiting }, func() {
-			sh.connectionPhaseView(connectionWaitingText, sh.cancelSignIn)
-		})
-		ui.Show(func() bool { return sh.authPhase() == auth.Verifying }, func() {
-			sh.connectionPhaseView(connectionVerifyingText, nil)
-		})
-		ui.Show(func() bool { return sh.authError != nil && sh.authError.Get() != "" }, func() {
-			ui.Text(func() string { return sh.authError.Get() }).
-				Key("connection-error").
-				Style(connectionErrorStyle)
-		})
-	})
-}
-
-// connectionMethodsView is the signed-out view's methods: the cloud sign-in
-// button and the ghost button that reveals the self-hosted server's URL
-// field — the ghost button replaced by the "OR" divider, the field and
-// Connect to server once chosen, as LoginStep swaps them.
-func (sh *Shell) connectionMethodsView() {
-	ui.Column().Style(connectionMethods).Key("connection-methods").Children(func() {
-		sh.connectionActionButton("connection-sign-in-cloud", connectionCloudButton, cloudIcon, connectionBlockPrimary, sh.connectionSignInCloud)
-		ui.Show(func() bool { return !sh.connectionEndpointShown() }, func() {
-			sh.connectionSelfhostToggleView()
-		})
-		ui.Show(sh.connectionEndpointShown, func() {
-			sh.connectionEndpointView()
+		sh.connectionIntro(connectionSignInTitles, func() string { return connectionSignInDesc })
+		ui.Column().Style(connectionMethods).Key("connection-methods").Children(func() {
+			ui.Show(func() bool { return sh.connectionSlotState(connectionMethodCloud) == connectionSlotError }, func() {
+				sh.connectionCloudErrorView()
+			})
+			ui.Show(func() bool { return sh.connectionSlotState(connectionMethodCloud) == connectionSlotLoading }, func() {
+				sh.connectionLoadingView(true)
+			})
+			ui.Show(func() bool { return sh.connectionSlotState(connectionMethodCloud) == connectionSlotIdle }, func() {
+				sh.connectionActionButton("connection-sign-in-cloud", connectionCloudButton, cloudIcon, connectionBlockPrimary, sh.connectionSignInCloud)
+			})
+			ui.Show(func() bool { return !sh.connectionEndpointShown() }, func() {
+				sh.connectionSelfhostToggleView()
+			}, func() {
+				sh.connectionOrView()
+				ui.Show(func() bool { return sh.connectionSlotState(connectionMethodSelfhost) == connectionSlotError }, func() {
+					sh.connectionSelfhostErrorView()
+				})
+				ui.Show(func() bool { return sh.connectionSlotState(connectionMethodSelfhost) == connectionSlotLoading }, func() {
+					sh.connectionLoadingView(false)
+				})
+				ui.Show(func() bool { return sh.connectionSlotState(connectionMethodSelfhost) == connectionSlotIdle }, func() {
+					sh.connectionEndpointFormView()
+				})
+			})
 		})
 	})
 }
@@ -482,6 +668,37 @@ func (sh *Shell) connectionMethodsView() {
 // shows the self-hosted server's URL field.
 func (sh *Shell) connectionEndpointShown() bool {
 	return sh.connectionShowEndpoint != nil && sh.connectionShowEndpoint.Get()
+}
+
+// connectionMethod is the method the drawer's last attempt used: "" for none.
+func (sh *Shell) connectionMethod() string {
+	if sh.connectionSignInMethod == nil {
+		return ""
+	}
+	return sh.connectionSignInMethod.Get()
+}
+
+// connectionFailure is the drawer's failed sign-in message: "" for none.
+func (sh *Shell) connectionFailure() string {
+	if sh.connectionSignInError == nil {
+		return ""
+	}
+	return sh.connectionSignInError.Get()
+}
+
+// connectionSlotState returns what method's slot shows now: error when its
+// attempt failed, loading while its sign-in runs, idle otherwise.
+func (sh *Shell) connectionSlotState(method string) string {
+	if sh.connectionMethod() != method {
+		return connectionSlotIdle
+	}
+	if sh.connectionFailure() != "" {
+		return connectionSlotError
+	}
+	if p := sh.authPhase(); p == auth.Waiting || p == auth.Verifying {
+		return connectionSlotLoading
+	}
+	return connectionSlotIdle
 }
 
 // connectionSelfhostToggleView is the ghost button labelled with the
@@ -498,15 +715,21 @@ func (sh *Shell) connectionSelfhostToggleView() {
 	})
 }
 
-// connectionEndpointView is the revealed self-hosted method: the "OR"
-// divider, its description, the server's URL field and Connect to server.
-func (sh *Shell) connectionEndpointView() {
-	ui.Column().Style(connectionMethods).Key("connection-endpoint").Children(func() {
-		ui.Row().Style(connectionOrRow).Children(func() {
-			ui.Box().Style(connectionOrLine)
-			ui.Text(connectionOrLabel).Style(connectionOrText)
-			ui.Box().Style(connectionOrLine)
-		})
+// connectionOrView is LoginStep's "OR" divider between the cloud method and
+// the self-hosted one.
+func (sh *Shell) connectionOrView() {
+	ui.Row().Style(connectionOrRow).Key("connection-or").Children(func() {
+		ui.Box().Style(connectionOrLine)
+		ui.Text(connectionOrLabel).Style(connectionOrText)
+		ui.Box().Style(connectionOrLine)
+	})
+}
+
+// connectionEndpointFormView is the self-hosted method's form: its
+// description, the server URL field and Connect to server, disabled while
+// the field is empty.
+func (sh *Shell) connectionEndpointFormView() {
+	ui.Column().Style(connectionSlotColumn).Key("connection-endpoint").Children(func() {
 		ui.Text(connectionSelfhostToggle).Style(connectionEndpointHintStyle)
 		field := ui.TextInput(sh.connectionEndpoint)
 		field.Key("connection-endpoint-input")
@@ -527,31 +750,126 @@ func (sh *Shell) connectionEndpointView() {
 	})
 }
 
-// connectionPhaseView is the sign-in view while a sign-in runs: the spinner
-// and the phase's line, with Cancel while it can be cancelled.
-func (sh *Shell) connectionPhaseView(text string, cancel func()) {
-	ui.Column().Style(connectionMethods).Key("connection-phase").Children(func() {
-		ui.Row().Style(statusRow).Children(func() {
-			ui.Spinner().Label(connectionSigningInLabel)
-			ui.Text(text).Style(statusText)
+// connectionLoadingView is LoginStep's sign-in in progress: the disabled
+// primary button with its spinner — Signing in... for the cloud, Connecting...
+// for a server — the phase line under it, and the remaining time of the wait
+// with Cancel.
+func (sh *Shell) connectionLoadingView(cloud bool) {
+	label, key := connectionConnecting, "connection-connecting"
+	if cloud {
+		label, key = connectionSigningInLabel, "connection-signing-in"
+	}
+	ui.Column().Style(connectionSlotTight).Key("connection-loading").Children(func() {
+		btn := ui.ButtonBase().Key(key).Label(label).Style(connectionBlockPrimary)
+		btn.Disabled(true)
+		btn.Children(func() {
+			ui.Spinner().Style(s.Width(14), s.Height(14))
+			ui.Text(label).Style(connectionButtonText)
 		})
-		if cancel != nil {
-			ui.Row().Style(actions).Children(func() {
-				ui.Button(connectionCancelLabel).Key("connection-cancel").OnClick(cancel)
+		ui.Text(func() string { return connectionPhaseText(sh.authPhase()) }).
+			Key("connection-phase-text").
+			Style(connectionSecondaryText)
+		ui.Row().Style(connectionPhaseRow).Children(func() {
+			ui.Show(func() bool { return sh.signInRemaining != nil && sh.signInRemaining.Get() > 0 }, func() {
+				ui.Text(func() string { return connectionRemainingText(sh.signInRemaining.Get()) }).
+					Key("connection-remaining").
+					Style(connectionSecondaryText)
+			}, func() {
+				ui.Box()
 			})
-		}
+			sh.connectionCancelView()
+		})
 	})
 }
 
-// openConnection shows the Connection drawer: the status icon's click.
-func (sh *Shell) openConnection() {
-	if sh.connectionOpen != nil {
-		sh.connectionOpen.Set(true)
-	}
+// connectionCancelView is the loading slot's small ghost Cancel button.
+func (sh *Shell) connectionCancelView() {
+	btn := ui.ButtonBase().
+		Key("connection-cancel").
+		Label(connectionCancelLabel).
+		Style(connectionSmallGhost)
+	btn.OnClick(sh.connectionCancelSignIn)
+	btn.Children(func() {
+		ui.Text(connectionCancelLabel).Style(connectionButtonText)
+	})
 }
 
-// closeConnection hides the Connection drawer and its self-hosted field: its
-// close X, Done and Escape.
+// connectionCloudErrorView is LoginStep's cloud failure: the Alert and the
+// block primary Try again button with the cloud's glyph.
+func (sh *Shell) connectionCloudErrorView() {
+	ui.Column().Style(connectionSlotColumn).Key("connection-cloud-error").Children(func() {
+		sh.connectionAlertView()
+		sh.connectionActionButton("connection-try-again-cloud", connectionTryAgain, cloudIcon, connectionBlockPrimary, sh.connectionRetrySignIn)
+	})
+}
+
+// connectionSelfhostErrorView is LoginStep's self-hosted failure: the Alert
+// and the primary Try again button with the server's glyph.
+func (sh *Shell) connectionSelfhostErrorView() {
+	ui.Column().Style(connectionSlotColumn).Key("connection-selfhost-error").Children(func() {
+		sh.connectionAlertView()
+		sh.connectionActionButton("connection-try-again", connectionTryAgain, serverIcon, connectionRetryButton, sh.connectionRetrySignIn)
+	})
+}
+
+// connectionAlertView is LobeHub's Alert: the warning triangle beside the
+// Authorization failed title and the failure's message.
+func (sh *Shell) connectionAlertView() {
+	ui.Row().Style(connectionAlert).Key("connection-alert").Role(ui.RoleAlert).Children(func() {
+		ui.Icon(alertTriangleIcon).Style(connectionAlertIcon)
+		ui.Column().Style(connectionAlertText).Children(func() {
+			ui.Text(connectionFailedTitle).Style(connectionAlertTitle)
+			ui.Text(func() string { return connectionFailureText(sh.connectionFailure()) }).Style(connectionAlertDesc)
+		})
+	})
+}
+
+// connectionPhaseText is a sign-in's phase line: Verifying credentials...
+// while the tokens are checked, Waiting for authorization... while the
+// browser's page is awaited.
+func connectionPhaseText(p auth.Phase) string {
+	if p == auth.Verifying {
+		return connectionPhaseVerifying
+	}
+	return connectionPhaseWaiting
+}
+
+// connectionRemainingText is the loading slot's remaining time line.
+func connectionRemainingText(seconds int) string {
+	return "Remaining: " + strconv.Itoa(seconds) + "s"
+}
+
+// connectionFailureText is the failure Alert's description: LoginStep's
+// timeout line when the failure timed out, the failure's own message
+// otherwise, and its default line when there is none.
+func connectionFailureText(message string) string {
+	msg := strings.TrimSpace(message)
+	switch {
+	case msg == "":
+		return connectionFailedDesc
+	case strings.Contains(strings.ToLower(msg), "timed out"), strings.Contains(strings.ToLower(msg), "timeout"):
+		return connectionTimedOut
+	}
+	return msg
+}
+
+// openConnection shows the Connection drawer, fresh: the status icon's click.
+func (sh *Shell) openConnection() {
+	if sh.connectionOpen == nil {
+		return
+	}
+	if sh.connectionSignInError != nil {
+		sh.connectionSignInError.Set("")
+	}
+	if sh.connectionSignInMethod != nil {
+		sh.connectionSignInMethod.Set("")
+	}
+	sh.connectionOpen.Set(true)
+}
+
+// closeConnection hides the Connection drawer and forgets what its LoginStep
+// held — the self-hosted field and its text, the failure, any countdown — as
+// LobeHub unmounts the drawer: its close X, Done and Escape.
 func (sh *Shell) closeConnection() {
 	if sh.connectionOpen != nil {
 		sh.connectionOpen.Set(false)
@@ -559,6 +877,16 @@ func (sh *Shell) closeConnection() {
 	if sh.connectionShowEndpoint != nil {
 		sh.connectionShowEndpoint.Set(false)
 	}
+	if sh.connectionEndpoint != nil {
+		sh.connectionEndpoint.Set("")
+	}
+	if sh.connectionSignInError != nil {
+		sh.connectionSignInError.Set("")
+	}
+	if sh.connectionSignInMethod != nil {
+		sh.connectionSignInMethod.Set("")
+	}
+	sh.stopSignInCountdown()
 }
 
 // connectionShowSelfhostEndpoint reveals the self-hosted server's URL field
@@ -574,6 +902,8 @@ func (sh *Shell) connectionSignInCloud() {
 	if sh.authSvc == nil {
 		return
 	}
+	sh.connectionSignInError.Set("")
+	sh.connectionSignInMethod.Set(connectionMethodCloud)
 	_ = sh.authSvc.SignIn(auth.DefaultServerURL)
 	sh.applyAuth(sh.authSvc.State())
 }
@@ -584,15 +914,79 @@ func (sh *Shell) connectionConnectServer() {
 	if sh.authSvc == nil || sh.connectionEndpoint == nil {
 		return
 	}
+	sh.connectionSignInError.Set("")
+	sh.connectionSignInMethod.Set(connectionMethodSelfhost)
 	_ = sh.authSvc.SignIn(sh.connectionEndpoint.Peek())
 	sh.applyAuth(sh.authSvc.State())
 }
 
-// connectionSignOut signs out from the Connection drawer: the drawer stays
-// and shows its sign-in view, as LobeHub's does.
+// connectionCancelSignIn is LoginStep's Cancel: the sign-in stops and its
+// method shows its form again.
+func (sh *Shell) connectionCancelSignIn() {
+	sh.cancelSignIn()
+	if sh.connectionSignInMethod != nil {
+		sh.connectionSignInMethod.Set("")
+	}
+	if sh.connectionSignInError != nil {
+		sh.connectionSignInError.Set("")
+	}
+	sh.stopSignInCountdown()
+}
+
+// connectionRetrySignIn is LoginStep's Try again: the failure clears and its
+// method shows its form again, the server URL kept as it was.
+func (sh *Shell) connectionRetrySignIn() {
+	if sh.connectionSignInError != nil {
+		sh.connectionSignInError.Set("")
+	}
+	if sh.connectionSignInMethod != nil {
+		sh.connectionSignInMethod.Set("")
+	}
+}
+
+// connectionSignOut signs out from the drawer and closes it, forgetting its
+// server URL, as LobeHub's Sign out leaves the drawer for the sign-in screen.
 func (sh *Shell) connectionSignOut() {
 	sh.signOut()
-	if sh.connectionShowEndpoint != nil {
-		sh.connectionShowEndpoint.Set(false)
+	sh.closeConnection()
+}
+
+// startSignInCountdown begins the loading slot's "Remaining: Ns": the
+// seconds left of the sign-in wait, auth.PollTimeout long, a second at a
+// time.
+func (sh *Shell) startSignInCountdown() {
+	if sh.signInRemaining == nil {
+		return
+	}
+	if sh.signInCancel != nil {
+		sh.signInCancel()
+		sh.signInCancel = nil
+	}
+	ctx := sh.zoomCtx
+	if ctx == nil {
+		return
+	}
+	sh.signInRemaining.Set(int((auth.PollTimeout + time.Second - 1) / time.Second))
+	var tick func()
+	tick = func() {
+		left := sh.signInRemaining.Peek() - 1
+		if left <= 0 {
+			sh.signInRemaining.Set(0)
+			return
+		}
+		sh.signInRemaining.Set(left)
+		sh.signInCancel = ctx.After(time.Second, tick)
+	}
+	sh.signInCancel = ctx.After(time.Second, tick)
+}
+
+// stopSignInCountdown stops the countdown, hiding it.
+func (sh *Shell) stopSignInCountdown() {
+	if sh.signInCancel != nil {
+		sh.signInCancel()
+		sh.signInCancel = nil
+	}
+	if sh.signInRemaining != nil && sh.signInRemaining.Peek() != 0 {
+		sh.signInRemaining.Set(0)
 	}
 }

@@ -655,10 +655,27 @@ type Shell struct {
 	// connectionOpen is whether the Connection drawer shows — the title bar's
 	// status icon opens it — with connectionShowEndpoint whether its sign-in
 	// view shows the self-hosted server's URL field and connectionEndpoint
-	// that field's text.
+	// that field's text. connectionSignInMethod names the sign-in method the
+	// drawer's last attempt used ("cloud" or "selfhost", "" for none),
+	// connectionSignInError its failure for the Alert, and signInRemaining
+	// the seconds left of a waiting sign-in (0 hides the countdown).
 	connectionOpen         *ui.Signal[bool]
 	connectionShowEndpoint *ui.Signal[bool]
 	connectionEndpoint     *ui.Signal[string]
+	connectionSignInMethod *ui.Signal[string]
+	connectionSignInError  *ui.Signal[string]
+	signInRemaining        *ui.Signal[int]
+	signInCancel           func()
+
+	// themeMode is the ThemeButton's choice (mygo.ThemeSystem, ThemeLight or
+	// ThemeDark), themeMenuOpen whether its Automatic / Light / Dark menu
+	// shows, themePath the appearance.json file the choice is saved in ("" in
+	// memory only) and themeApply hands the choice to the app's appearance
+	// (nil uses MyGo's theme module); tests replace it with a recorder.
+	themeMode     *ui.Signal[string]
+	themeMenuOpen *ui.Signal[bool]
+	themePath     string
+	themeApply    func(string)
 
 	// canBack and canForward say whether the active tab's history has an
 	// entry in that direction — the title bar's Back and Forward enabled
@@ -679,6 +696,7 @@ func New() *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID)}
 	sh.initChrome()
 	sh.initTitlebarPages(nil)
+	sh.initTheme(nil)
 	sh.initSidebar()
 	sh.initAgentSidebar()
 	sh.initHome()

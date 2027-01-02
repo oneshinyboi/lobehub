@@ -20,6 +20,7 @@ func main() {
 	a := app.New()
 	mygo.App.WhenReady(func() {
 		a.Start()
+		a.ApplyTheme()
 		mygo.NewWindow(app.WindowOptions(a.Shell))
 	})
 	mygo.App.OnQuit(a.Stop)

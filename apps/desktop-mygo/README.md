@@ -113,24 +113,49 @@ Clicking the status icon opens LobeHub's **Connection drawer** (`Connection.tsx`
 → `LoginStep mode="status"`): a top drawer across the whole window, its
 background the window's, with a 32 DIP close **X** 46 DIPs down at the right
 (Escape closes it too) and the Connection panel centred in the window, 560
-DIPs wide, its blocks 32 DIPs apart. Signed in, the panel holds the LobeHub
-mascot (48 DIPs) above the 24 DIP bold title `Connected to your own server`
-— or `Connected to LobeHub Cloud` when the server is the cloud — the line
-under it (`Syncing agents, groups, settings, and context with <server>.` for
-a self-hosted server, the cloud's syncing sentence otherwise), the account
-card (the user's avatar in a 36 DIP square, their name and handle on the
-secondary fill, rounded 8) and a last row with **Sign out** (ghost, `LogOut`)
-at its start and **Done** (primary) at its end; Sign out leaves the drawer
-open on its sign-in view and Done closes it. Signed out, the panel is
-LobeHub's LoginStep sign-in view: the mascot over `Sign in to sync across
-devices` and its description, a block primary **Sign in to LobeHub Cloud**
-button (`Cloud`), the ghost `Connect to your own LobeHub server instance`
-button that reveals the **OR** divider, the self-hosted server's URL field
+DIPs wide, its blocks 32 DIPs apart. The heading is LobeMessage's
+`TypewriterEffect`: the mascot (48 DIPs) over a 24 DIP bold line typed a
+grapheme every 64 ms, held 16 s, deleted a grapheme every 32 ms after a 1 s
+empty-line pause and typed again on a loop, with the LoadingDots pulse
+cursor after the text (one 24 DIP accent dot pulsing over 1.2 s, hidden on
+the complete held sentence) and the description line 12 DIPs under the 40
+DIP heading row.
+
+Signed in, the heading is `Connected to your own server` — or `Connected to
+LobeHub Cloud` when the server is the cloud — and the line under it is
+`Syncing agents, groups, settings, and context with <server>.` (the cloud's
+syncing sentence otherwise). Below (gap 32) sits the account card: the
+user's avatar in a 36 DIP square, their name and handle on the secondary
+fill rounded 8, and at the card's end the **ThemeButton** — a 28.8 DIP icon
+button showing Lucide `Monitor` (Automatic), `Sun` (Light) or `Moon` (Dark)
+whose click opens the Automatic / Light / Dark menu 140 DIPs wide to the
+right of the button, centred on it; a pick calls MyGo's theme module
+(`ThemeSystem`, `ThemeLight`, `ThemeDark`), is saved to `appearance.json` in
+the user data directory and is applied again as the app starts. The last
+row (64 DIPs below the card) holds **Sign out** (ghost, `LogOut`) at its
+start and **Done** (primary) at its end; Done and the X close the drawer,
+and Sign out signs out, closes the drawer and forgets its state (the
+self-hosted URL field included), as LobeHub's Sign out leaves the drawer.
+
+Signed out, the heading cycles LobeMessage's three sentences — `Sign in to
+sync across devices`, `Keep your data synchronized everywhere`, `Your data
+stays in your control` — over `Sign in to sync agents, groups, settings,
+and context across all devices.`, and the method column holds a block
+primary **Sign in to LobeHub Cloud** button (`Cloud`), the ghost `Connect to
+your own LobeHub server instance` button and, once that is chosen in its
+place, the **OR** divider, the description line again, the server URL field
 (`Server URL`, placeholder `Enter your server URL (e.g.,
 https://your-server.com)`) and the block primary **Connect to server**
-(disabled while the field is empty), the waiting phase (`Browser opened,
-please sign in...` with Cancel) and its verifying step while a sign-in runs,
-and any sign-in error inline.
+(disabled while the field is empty). While a sign-in runs that method's
+slot shows a disabled loading button — `Signing in...` for the cloud,
+`Connecting...` for a server — over the phase line (`Waiting for
+authorization...`, `Verifying credentials...`), the `Remaining: Ns`
+countdown from the 120 s wait ticking down each second and a small ghost
+**Cancel**; a failed attempt shows LobeHub's Alert — the warning triangle,
+`Authorization failed` and the failure's message (the timeout line
+`Authorization timed out, please try again` for a timeout) — with **Try
+again**, which returns to that method's form with its URL kept. There is no
+bottom row until signed in.
 
 The row carries **no brand** (the brand is in the sidebar header), no Reload
 button and no zoom controls. As in LobeHub, where those are application-menu
