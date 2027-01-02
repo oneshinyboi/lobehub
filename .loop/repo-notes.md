@@ -140,6 +140,11 @@ Durable knowledge for every implementer session. Keep it short.
 - Skills are versioned (`agent_skill_versions`); the update path must go through the existing importer, not write `content` directly.
 - A GitHub-imported skill is stored with `source: 'market'` (see `saveGitHubSkill` and `findGitHubInstalls`). The client's GitHub grouping only reads `source === 'user'`, which is the bug F-002 fixes on the client side.
 
+- **The native app's lambda tRPC calls need the `Oidc-Auth` header, not `Authorization`.** The server's lambda tRPC
+  context (`packages/trpc/src/lambda/context.ts`) authenticates only from `Oidc-Auth`
+  (`LOBE_CHAT_OIDC_AUTH_HEADER`); `Authorization: Bearer` is for the REST `/api/v1` clients and `/trpc/lambda/*`
+  answers 401 to it. The Electron app's backend proxy sets `Oidc-Auth` on proxied requests. (F-110 evaluator, 2027-01-01.)
+
 ## Dead ends
 
 - A scheduler/cron for update checks: this deployment may not run one.
