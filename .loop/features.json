@@ -7511,8 +7511,8 @@
       "id": "F-111",
       "title": "Tab strip in the window title bar, conversation header below it",
       "description": "Known parity gap G2 (design/ui-parity-workflow.md). Under decision 034 the reference is LobeHub — its source and the running app; map what LobeHub renders for the title bar, the tab strip and the conversation header before changing anything.",
-      "passes": false,
-      "state": "open",
+      "passes": true,
+      "state": "done",
       "evidence": null,
       "contract": ".loop/contracts/F-111.json",
       "branch": "feature/F-111-a1",
@@ -7520,7 +7520,44 @@
         "stampedAt": "2027-01-02T00:34:26.995Z",
         "topicId": "tpc_OaiKXzgo37eC",
         "agentId": "agt_K53pT283AoL6"
-      }
+      },
+      "attempts": [
+        {
+          "id": "F-111-a1",
+          "number": 1,
+          "base": "0ff3dc2352471adbc47c873c0a34cfe85ffb4893",
+          "branch": "feature/F-111-a1",
+          "worktree": "/home/diamond/Projects/AI/lobehub/.loop/worktrees/F-111-a1",
+          "contractHash": "fd6cbae3352fb0cc4ed98a363df8f96dc1f479510cd6fa4f5f63c20d641f22b9",
+          "state": "landed",
+          "createdAt": "2027-01-02T00:34:40.896Z",
+          "implementTaskId": "task_H1FN6V9tGzMo",
+          "implementTaskIdentifier": "T-441",
+          "head": "03bef5dbce083c01a9019bc5b2cbc95468c529e1",
+          "candidate": ".loop/candidates/F-111-a1.json",
+          "verifications": [
+            {
+              "round": 1,
+              "taskId": "task_RXt6vDegkhNX",
+              "taskIdentifier": "T-442",
+              "sha": "03bef5dbce083c01a9019bc5b2cbc95468c529e1",
+              "at": "2027-01-02T00:52:47.039Z"
+            }
+          ],
+          "evaluatorTaskId": "task_RXt6vDegkhNX",
+          "evaluatorTaskIdentifier": "T-442",
+          "verificationRound": 1,
+          "mergeSha": "03bef5dbce083c01a9019bc5b2cbc95468c529e1",
+          "receipt": ".loop/evaluations/F-111-a1-03bef5dbce08.json",
+          "outcome": {
+            "kind": "pass",
+            "comment": "F-111 a1: PASS at 03bef5dbce083c01a9019bc5b2cbc95468c529e1. Tabs now sit in the window title bar above the conversation header, matching LobeHub; strip and header behaviours preserved (live, same desk as the reference)\n\n# F-111 evaluation — candidate 03bef5dbce083c01a9019bc5b2cbc95468c529e1 (base 0ff3dc2352)\n\n**Goal:** tabs sit in the window title bar above the conversation header, as in LobeHub; the tab strip and\nthe conversation header keep every behaviour they have today.\n\n**Method:** one headless desk `f111eval` (2560×1440), isolated copies side by side, each with its own\nprofile/config/CDP port or automation socket. Reference: LobeHub Desktop 2.3.11-fork.19 (installed\nElectron app) with an isolated copy of the signed-in profile (user_6zXz… on chat.veryshiny.net), CDP\n9473, DOM probes + screenshot. Candidate and base: `go build` of the exact SHA from the candidate\nworktree / base checkout (`go build -o … ./cmd/lobehub-desktop`), driven over `MYGO_AUTOMATION` with\n`mygo-automation` (`snapshot`, `press`/`click`/`key`, `screenshot`), signed in through the app's own\nOIDC flow against a seeded `sessiontest` server (workspace Acme; agents Researcher/Writer; topics\nDeep dive, Pinned chat, Topic three…twelve; messages each). DeskWide screenshots via `grim`.\n\n## Reference (what LobeHub does — live + source)\n\n- Title bar `[0, 0, 1256, 38]`, full window width, above the nav panel and the routed content.\n  Inside: NavigationBar (Back, Forward, History; x≈224–300) → TabBar `[308, 6, 775, 26]` (strip\n  `[308, 6, 745, 26]` + New tab at `[1055, 8, 26, 22]`) → right cluster (Connection, divider,\n  WinControl).\n- Active tab `[355, 6, 150, 26]` (`data-active`, tier `full`); compact tabs ~97–98 DIP, gap 2;\n  pinned tabs 32×26 pills at the head with a 6-clear divider; overflow control when hidden > 0.\n- Right-click a tab → Pin tab / Close tab / Close other tabs / Close tabs to the left / Close tabs to\n  the right / Reopen closed tab.\n- Conversation header (live, conversation route `/agent/…/tpc_…`): container\n  `[321, 39, 926, 44/45]` — the top of the conversation column, directly under the 38 DIP title bar\n  (y=39). Topic title `[337, 50, 301, 22]`, ⋯ More actions `[646, 49, 24, 24]`, right end Share\n  `[1147, 47]`, Overview `[1179, 47]`, Working panel `[1211, 47]`.\n- Source: `src/features/Electron/titlebar/TitleBar.tsx` (NavigationBar, TabBar, right cluster),\n  `titlebar/TabBar/index.tsx` + `styles.ts` (strip flex 1, New tab, overflow), `tabLayout.ts`\n  (tiers/widths), `TabItem.tsx` (data-active/pinned/tier, context menu); conversation header from\n  `src/routes/(main)/agent/(chat)/_layout/index.tsx` → `ConversationWorkspace header={<ChatHeader/>}`\n  and `src/routes/(main)/agent/features/Conversation/Header/index.tsx`.\n\n## Candidate (live, same desk, same state)\n\n- Title bar `chrome-bar` (banner) `[0, 0, 1256, 38]`. On an open chat it contains: brand `LobeHub`\n  `[12, 10.7, 53.7, 15.6]` → **`chat-tabs` tabList `[69.7, 5.5, 996.6, 26]`** → Back/Forward/Reload/\n  Zoom out/100%/Zoom in at the right (x 1070–1244).\n- Tabs 26 DIP high, y=5.5, inside the 38 bar (`tab \"Deep dive\"` w=200 alone, 150 when crowded,\n  shrinking to 66/41 at 13 tabs; New tab 26×22 after the last tab).\n- Conversation header stays in the content column directly under the title bar: heading\n  `[264, 62, 108, 28.8]` (y=62 > 38), `More actions` (`chat-topic-menu`), `Overview` and\n  `Working panel` toggles, then divider → chat view (Back to agents, topics column, messages, composer).\n- **Base (0ff3dc2352), same desk/seed:** no tabs in `chrome-bar`; heading `[264, 62]`; `chat-tabs`\n  tabList `[264, 115.8, 968, 33]` — drawn below the header inside the chat view. Confirms the move.\n\n### Behaviours exercised live (candidate)\n\n- Opening the agent chat shows the strip in the title bar (tabList \"Chat tabs\" + New tab only).\n- Opening conversation rows adds tabs (`Deep dive` → checked/active); `New tab` adds \"New chat\"\n  (checked/active, heading changes to the agent title); clicking a tab switches (tab `checked`,\n  heading + messages follow); hotkey `Ctrl+2` switches tab.\n- Right-click a tab → popup with Pin tab / Close tab / Close other tabs / Close tabs to the left /\n  Close tabs to the right / Reopen closed tab; choosing Close tab closed \"Deep dive\" and the strip\n  re-laid its tabs.\n- 13 tabs shrink (66 DIP at 1256, 41 DIP at 960 where the window is resized via the desk's own niri\n  layout) with no overlap of the right controls; the strip end stays before Back.\n- `Overview` toggled the working panel (`chat-working-panel` region with Overview/Browser tabs; the\n  Overview button shows checked, the Working panel button hides); toggled back closed.\n- Switching to Home removes the strip from the title bar; returning to Agents restores it with tabs.\n- Sidebar, Agents directory, conversations column, messages and composer unchanged vs base\n  (screenshots cand vs base).\n\n## Not exercised live (covered by the candidate's Go tests, rerun by the verdict)\n\n- Overflow control at an extreme tab count (test: 16 tabs at 960 → \"4 more tabs\", menu lists them).\n- Pin via context-menu click and drag reorder pointer gesture (tests cover pinned pill 32 DIP,\n  divider, order, drag).\n- Reopen closed tab (the GTK popup is not reachable through the automation tree/keyboard reliably).\n- The conversation header's ⋯ topic menu popup contents (button present in the tree and positioned\n  below the title bar; tests cover).\n\n## Scope / hygiene\n\n- Diff: `.loop/maps/F-111.md`, `apps/desktop-mygo/README.md`, `internal/shell/{chrome.go, chat.go,\n  chat_tabs.go, chat_tabs_layout.go}` + tests (`chrome_test.go` new test `TestShellTitleBarCarriesChatTabs`,\n  `chat_tabs_test.go`, `chat_tabs_pinned_test.go`). No deletions, no Skip/Only; nothing outside\n  apps/desktop-mygo and the map. Acceptance commands left to the verdict command.\n- Cleanup: candidate/base/ref apps, seed server, keyring daemon stopped by exact PID; desk\n  `f111eval` stopped (`desk list` = []); the user's own LobeHub (PID 3967615) untouched.\n\n## Verdict\n\n**pass** — tabs now sit in the window title bar (`chrome-bar`) above the conversation header\n(`heading [264,62]`, controls below the 38 DIP bar), as LobeHub does (TabBar in the TitleBar; header\nat the top of the conversation column under it); the strip and header behaviours observed live match\ntoday's (and the reference's) behaviour.\n Landed as 03bef5dbce083c01a9019bc5b2cbc95468c529e1.",
+            "from": 1
+          }
+        }
+      ],
+      "contractHash": "fd6cbae3352fb0cc4ed98a363df8f96dc1f479510cd6fa4f5f63c20d641f22b9",
+      "currentAttempt": 1
     }
   ]
 }

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "feature": "F-111",
+  "attempt": 1,
+  "attemptId": "F-111-a1",
+  "base": "0ff3dc2352471adbc47c873c0a34cfe85ffb4893",
+  "head": "03bef5dbce083c01a9019bc5b2cbc95468c529e1",
+  "branch": "feature/F-111-a1",
+  "contractHash": "fd6cbae3352fb0cc4ed98a363df8f96dc1f479510cd6fa4f5f63c20d641f22b9",
+  "tree": "clean",
+  "changedFiles": [
+    ".loop/maps/F-111.md",
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_layout.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_pinned_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_test.go",
+    "apps/desktop-mygo/internal/shell/chrome.go",
+    "apps/desktop-mygo/internal/shell/chrome_test.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        ".loop/maps/F-111.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_layout.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_pinned_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chrome.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chrome_test.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-02T00:52:40.880Z"
+}
