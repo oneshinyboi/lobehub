@@ -168,10 +168,11 @@ func (sh *Shell) authPanel() {
 
 		ui.Show(func() bool { return sh.phase.Get() == auth.SignedOut }, func() {
 			ui.Field("Server URL", func() {
-				ui.TextInput(sh.serverInput).
+				field := ui.TextInput(sh.serverInput).
 					Placeholder(auth.DefaultServerURL).
 					OnSubmit(sh.signIn).
 					Key("server-url")
+				sh.clockKey(field)
 			}).Description("The LobeHub server to sign in to.").Error(sh.authError)
 			ui.Row().Style(actions).Children(func() {
 				ui.PrimaryButton("Sign in").Key("sign-in").OnClick(sh.signIn)

@@ -69,7 +69,10 @@ Left to right the row holds:
   `pinned-pages.json` in the user data directory beside `drafts.json`, loaded
   on start) and **Unpin** moves it back to the front of Recent Pages — both
   from the row's own action, as LobeHub's Pin/Unpin do. Clicking a row shows
-  that page and closes the popover. Ctrl+Y toggles the popover.
+  that page and closes the popover. Ctrl+Y toggles the popover wherever the
+  keyboard focus is — including inside the composer and the other text
+  fields, which take the key before their own editing does (MyGo's text
+  fields take Ctrl+Y as redo).
 - The window's **tab strip**, filling the room between NavigationBar and the
   right cluster on every screen, as LobeHub's `TabBar` sits in its window
   `TitleBar`: every tab the window holds, in order (pinned pills first, then
@@ -97,7 +100,7 @@ Left to right the row holds:
   DIP button named and tooltipped as LobeHub's `RemoteStatus` is — Wifi
   "Currently using cloud sync" while signed in, WifiOff "Currently using
   local storage" signed out, Loader "Initializing..." while a sign-in is
-  checked; clicking it shows the Settings section's account), a 1 by 14 DIP
+  checked; clicking it opens the Connection drawer below), a 1 by 14 DIP
   divider 8 DIPs clear either side, and the **window controls** — LobeHub's
   `WinControl`, 112 DIPs wide with three 28 DIP buttons: **Minimize window**
   (`Minus`), **Maximize window** / **Restore window** (`Maximize2`,
@@ -105,6 +108,29 @@ Left to right the row holds:
   the danger fill while hovered). The controls call the window's own minimize,
   toggle-maximize and close; the maximize button follows the window's
   maximize state.
+
+Clicking the status icon opens LobeHub's **Connection drawer** (`Connection.tsx`
+→ `LoginStep mode="status"`): a top drawer across the whole window, its
+background the window's, with a 32 DIP close **X** 46 DIPs down at the right
+(Escape closes it too) and the Connection panel centred in the window, 560
+DIPs wide, its blocks 32 DIPs apart. Signed in, the panel holds the LobeHub
+mascot (48 DIPs) above the 24 DIP bold title `Connected to your own server`
+— or `Connected to LobeHub Cloud` when the server is the cloud — the line
+under it (`Syncing agents, groups, settings, and context with <server>.` for
+a self-hosted server, the cloud's syncing sentence otherwise), the account
+card (the user's avatar in a 36 DIP square, their name and handle on the
+secondary fill, rounded 8) and a last row with **Sign out** (ghost, `LogOut`)
+at its start and **Done** (primary) at its end; Sign out leaves the drawer
+open on its sign-in view and Done closes it. Signed out, the panel is
+LobeHub's LoginStep sign-in view: the mascot over `Sign in to sync across
+devices` and its description, a block primary **Sign in to LobeHub Cloud**
+button (`Cloud`), the ghost `Connect to your own LobeHub server instance`
+button that reveals the **OR** divider, the self-hosted server's URL field
+(`Server URL`, placeholder `Enter your server URL (e.g.,
+https://your-server.com)`) and the block primary **Connect to server**
+(disabled while the field is empty), the waiting phase (`Browser opened,
+please sign in...` with Cancel) and its verifying step while a sign-in runs,
+and any sign-in error inline.
 
 The row carries **no brand** (the brand is in the sidebar header), no Reload
 button and no zoom controls. As in LobeHub, where those are application-menu

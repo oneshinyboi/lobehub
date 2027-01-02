@@ -567,6 +567,7 @@ func (sh *Shell) browserToolbarView(b *browserTab) {
 		Placeholder(browserAddressPlaceholder).
 		OnSubmit(func() { sh.browserGoAddress(b.key, b) })
 	address.Label("Address").Key("browser-address").Style(browserAddress)
+	sh.clockKey(address.Element)
 	open := ui.ButtonBase().
 		Key("browser-open-external").
 		Label(browserOpenExternalLabel).

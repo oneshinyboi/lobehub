@@ -358,27 +358,26 @@ func (sh *Shell) statusIcon() *ui.SVG {
 
 // titleBarStatusButton is the title bar's connection status icon: a 24 DIP
 // icon button whose glyph and tooltip follow the sign-in state. Clicking it
-// shows the connection's surface — the Settings section, where the account
-// and the server are shown (LobeHub opens its Connection drawer).
+// opens LobeHub's Connection drawer.
 func (sh *Shell) titleBarStatusButton() {
 	btn := ui.ButtonBase().
 		Key("chrome-status").
 		Label(sh.statusLabel).
 		Tooltip(sh.statusLabel).
 		Style(titleBarButton)
-	btn.OnClick(sh.openConnectionStatus)
+	btn.OnClick(sh.openConnection)
 	btn.Children(func() {
 		ui.Icon(sh.statusIcon).Style(titleBarIcon)
 	})
 }
 
-// openConnectionStatus shows the connection's surface: the Settings section
-// and its account tab, as the status icon's click.
-func (sh *Shell) openConnectionStatus() {
-	sh.showSettings()
-	if sh.settingsTab != nil {
-		sh.settingsTab.Set(settingsTabProfile)
-	}
+// clockKey gives a text field the Clock's Ctrl+Y: LobeHub's NavigationBar
+// toggles its RecentlyViewed popover on Ctrl+Y wherever the focus is, while
+// MyGo's text fields take Ctrl+Y as redo. A field's own key handler runs
+// before its editing, so taking the key here keeps it from the field; the
+// caller hands over the field's Element, its node.
+func (sh *Shell) clockKey(field ui.Element) {
+	field.OnShortcut(ui.Cmd, ui.KeyY, sh.toggleClock)
 }
 
 // windowControlView is WinControl: minimize, maximize (restore while the

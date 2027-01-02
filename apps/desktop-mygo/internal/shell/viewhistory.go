@@ -42,6 +42,9 @@ func (sh *Shell) initChrome() {
 	sh.canForward = ui.NewSignal(false)
 	sh.windowTitle = ui.NewSignal(Brand)
 	sh.windowMaximized = ui.NewSignal(false)
+	sh.connectionOpen = ui.NewSignal(false)
+	sh.connectionShowEndpoint = ui.NewSignal(false)
+	sh.connectionEndpoint = ui.NewSignal("")
 	sh.agentTrails = map[string][]agentTrailEntry{}
 }
 

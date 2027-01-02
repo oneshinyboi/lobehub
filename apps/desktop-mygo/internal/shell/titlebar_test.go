@@ -358,8 +358,8 @@ func TestShellTitleBarWindowControls(t *testing.T) {
 // TestShellTitleBarStatusIcon checks the title bar's connection status icon:
 // its name and glyph follow the sign-in state (currently using local storage
 // signed out, cloud sync signed in, Initializing... while a sign-in is being
-// checked), and clicking it shows the connection's surface — the Settings
-// section, where the account and the server are shown.
+// checked), and clicking it opens LobeHub's Connection drawer without
+// leaving the screen the window shows.
 func TestShellTitleBarStatusIcon(t *testing.T) {
 	// Signed out: local storage.
 	tt := newTester(t)
@@ -371,7 +371,15 @@ func TestShellTitleBarStatusIcon(t *testing.T) {
 		t.Errorf("cloud sync shown while signed out")
 	}
 	clickChromeButton(t, tt, statusLocalLabel)
-	assertSection(t, tt, "Settings")
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleDialog, connectionDialogLabel); !ok {
+		t.Errorf("clicking the status icon does not open the Connection drawer; texts %q", tt.Texts())
+	}
+	if got := selectedItems(tt); len(got) != 1 || got[0] != "Home" {
+		t.Errorf("clicking the status icon moved the window to %q, want Home kept", got)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
 
 	// Signed in: cloud sync.
 	f := tabsFixture(t, nil)
@@ -388,6 +396,78 @@ func TestShellTitleBarStatusIcon(t *testing.T) {
 	f.tt.Frame()
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, statusInitLabel); !ok {
 		t.Errorf("no Initializing... status icon while the sign-in is checked; texts %q", f.tt.Texts())
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// TestShellClockCtrlYInTextFields checks Ctrl+Y — LobeHub's NavigationBar
+// shortcut for the RecentlyViewed popover — toggles the Clock from wherever
+// the keyboard focus is, including inside the composer fields (Home's prompt
+// and a chat's composer), which MyGo's text fields would otherwise take as
+// redo.
+func TestShellClockCtrlYInTextFields(t *testing.T) {
+	tt := newTester(t)
+	prompt, ok := tt.AccessByRole(ui.RoleTextField, homePromptLabel)
+	if !ok {
+		t.Fatalf("Home prompt missing; texts %q", tt.Texts())
+	}
+	if !prompt.Focused {
+		t.Fatalf("Home prompt is not focused at start; access %+v", prompt)
+	}
+	tt.Key(ui.Cmd, ui.KeyY)
+	tt.Frame()
+	if !tt.HasExactText(clockRecentTitle) {
+		t.Errorf("Ctrl+Y in the Home prompt did not open the Clock popover; texts %q", tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.KeyY)
+	tt.Frame()
+	if tt.HasExactText(clockRecentTitle) {
+		t.Errorf("Ctrl+Y again in the Home prompt did not close the Clock popover; texts %q", tt.Texts())
+	}
+
+	// In a chat's composer.
+	f := tabsFixture(t, nil)
+	openChat(t, f, "Researcher")
+	composer, ok := f.tt.AccessByRole(ui.RoleTextField, "Message")
+	if !ok {
+		t.Fatalf("chat composer missing; texts %q", f.tt.Texts())
+	}
+	if !composer.Focused {
+		t.Fatalf("chat composer is not focused; access %+v", composer)
+	}
+	f.tt.Key(ui.Cmd, ui.KeyY)
+	f.tt.Frame()
+	if !f.tt.HasExactText(clockRecentTitle) {
+		t.Errorf("Ctrl+Y in the chat composer did not open the Clock popover; texts %q", f.tt.Texts())
+	}
+	f.tt.Key(ui.Cmd, ui.KeyY)
+	f.tt.Frame()
+	if f.tt.HasExactText(clockRecentTitle) {
+		t.Errorf("Ctrl+Y again in the chat composer did not close the Clock popover; texts %q", f.tt.Texts())
+	}
+
+	// In a search field: back in the Agents directory.
+	if err := f.tt.Click("Back to agents"); err != nil {
+		t.Fatalf("click Back to agents: %v", err)
+	}
+	eventually(t, f.tt, "the Agents search field", func() bool {
+		_, ok := f.tt.AccessByRole(ui.RoleTextField, agentsSearchLabel)
+		return ok
+	})
+	if err := f.tt.Click(agentsSearchLabel); err != nil {
+		t.Fatalf("focus the Agents search field: %v", err)
+	}
+	f.tt.Frame()
+	search, ok := f.tt.AccessByRole(ui.RoleTextField, agentsSearchLabel)
+	if !ok || !search.Focused {
+		t.Fatalf("Agents search field is not focused; access %+v", search)
+	}
+	f.tt.Key(ui.Cmd, ui.KeyY)
+	f.tt.Frame()
+	if !f.tt.HasExactText(clockRecentTitle) {
+		t.Errorf("Ctrl+Y in the Agents search field did not open the Clock popover; texts %q", f.tt.Texts())
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

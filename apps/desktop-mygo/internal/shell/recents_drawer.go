@@ -45,6 +45,7 @@ func (sh *Shell) recentsDrawerView() {
 		})
 		ui.Row().Style(recentsDrawerSearchRow).Children(func() {
 			field := ui.SearchField(sh.recentsDrawerQuery)
+			sh.clockKey(field.Element)
 			field.Key("recents-drawer-search")
 			field.Label(recentsSearchPlaceholder)
 			field.Placeholder(recentsSearchPlaceholder)
@@ -174,6 +175,7 @@ func (sh *Shell) recentsRenameDialog() {
 		panel.Label(recentsRenameTitle)
 		ui.Text(recentsRenameTitle).Style(recentsDialogTitle)
 		field := ui.TextInput(sh.recentsRenameDraft)
+		sh.clockKey(field.Element)
 		field.Key("recents-rename-input")
 		field.Label("Title")
 		field.AutoFocus()

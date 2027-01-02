@@ -652,6 +652,14 @@ type Shell struct {
 	toggleMaximizeWindow func()
 	closeWindow          func()
 
+	// connectionOpen is whether the Connection drawer shows — the title bar's
+	// status icon opens it — with connectionShowEndpoint whether its sign-in
+	// view shows the self-hosted server's URL field and connectionEndpoint
+	// that field's text.
+	connectionOpen         *ui.Signal[bool]
+	connectionShowEndpoint *ui.Signal[bool]
+	connectionEndpoint     *ui.Signal[string]
+
 	// canBack and canForward say whether the active tab's history has an
 	// entry in that direction — the title bar's Back and Forward enabled
 	// state. windowTitle is the OS window title the shell set last.
@@ -810,6 +818,7 @@ func (sh *Shell) View() {
 			})
 		})
 		sh.recentsOverlayView()
+		sh.connectionOverlayView()
 		sh.recentsDialogs()
 	})
 }

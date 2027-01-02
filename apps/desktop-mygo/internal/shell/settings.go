@@ -405,6 +405,7 @@ func (sh *Shell) settingsSidebarHeaderView() {
 // filters the setting rows as it goes.
 func (sh *Shell) settingsSearchFieldView() {
 	field := ui.SearchField(sh.settingsQuery)
+	sh.clockKey(field.Element)
 	field.Key("settings-search")
 	field.Label(settingsSearchLabel)
 	field.Placeholder(settingsSearchPlaceholder)

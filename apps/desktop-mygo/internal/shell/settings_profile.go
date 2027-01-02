@@ -311,6 +311,7 @@ func (sh *Shell) profileNameRowView() {
 	sh.profileRow(profileFullNameRow, func() {
 		ui.Column().Style(profileFieldColumnStyle).Children(func() {
 			in := ui.TextInput(sh.profileNameDraft)
+			sh.clockKey(in.Element)
 			in.Key("profile-full-name")
 			in.Label(profileFullNameRow)
 			in.Placeholder(profileFullNameRow)
@@ -338,6 +339,7 @@ func (sh *Shell) profileUsernameRowView() {
 	sh.profileRow(profileUsernameRow, func() {
 		ui.Column().Style(profileFieldColumnStyle).Children(func() {
 			in := ui.TextInput(sh.profileUsernameDraft)
+			sh.clockKey(in.Element)
 			in.Key("profile-username")
 			in.Label(profileUsernameRow)
 			in.Placeholder(profileUsernamePlaceholder)
@@ -375,6 +377,7 @@ func (sh *Shell) profileInterestsRowView() {
 			})
 			ui.Show(func() bool { return sh.profileInterestInput.Get() }, func() {
 				in := ui.TextInput(sh.profileInterestDraft)
+				sh.clockKey(in.Element)
 				in.Key("profile-interest-input")
 				in.Placeholder(interestPlaceholder)
 				in.Style(profileInterestInputStyle)

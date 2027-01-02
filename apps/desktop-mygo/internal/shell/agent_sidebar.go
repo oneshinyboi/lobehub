@@ -529,6 +529,7 @@ func (sh *Shell) agentSwitchPanelView() {
 	ui.Column().Style(agentSwitchPanel).Children(func() {
 		ui.Column().Style(agentSwitchSearchBox).Children(func() {
 			field := ui.SearchField(sh.agentSwitchQuery)
+			sh.clockKey(field.Element)
 			field.Key("agent-switch-search")
 			field.Label(agentSwitchSearchLabel)
 			field.Placeholder(agentSwitchSearchHint)

@@ -539,6 +539,7 @@ func (sh *Shell) homeComposerView() {
 	col := ui.Column().Style(homeField).Key("home-composer")
 	col.Children(func() {
 		ta := ui.TextArea(sh.homeInput).Lines(1, 8).Placeholder(homePlaceholder)
+		sh.clockKey(ta.Element)
 		ta.Key("home-prompt")
 		ta.Style(homePromptStyle)
 		ta.Label(homePromptLabel)

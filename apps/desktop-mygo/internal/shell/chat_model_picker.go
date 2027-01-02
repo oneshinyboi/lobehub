@@ -301,6 +301,7 @@ func (sh *Shell) modelPickerView() {
 			sh.modelPickerRail()
 			ui.Column().Style(modelPickerMain).Children(func() {
 				search := ui.TextInput(sh.chatModelQuery)
+				sh.clockKey(search.Element)
 				search.Label(modelSearchLabel)
 				search.Placeholder(modelSearchPlaceholder)
 				search.Key("model-search")

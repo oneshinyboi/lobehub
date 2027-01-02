@@ -78,6 +78,7 @@ func (sh *Shell) chatComposerView() {
 			sh.chatTypoBarView()
 			ui.Column().Style(chatComposerField).Children(func() {
 				ta := ui.TextArea(sh.chatInput).Lines(1, 6)
+				sh.clockKey(ta.Element)
 				ta.Placeholder(func() string { return sh.chatPlaceholderText() })
 				// The placeholder draws as chatPlaceholderView over the
 				// field, its keys included; the field's own placeholder

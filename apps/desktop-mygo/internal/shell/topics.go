@@ -194,6 +194,7 @@ func (sh *Shell) topicsEmptyRow() {
 func (sh *Shell) topicSearchField() {
 	ui.OnCleanup(func() { sh.topicSearchInput = nil })
 	field := ui.SearchField(sh.chatTopicSearch)
+	sh.clockKey(field.Element)
 	field.Key("chat-topics-search")
 	field.Label("Search topics")
 	field.Placeholder("Search topics...")
@@ -631,6 +632,7 @@ func (sh *Shell) renameTopicRow(t history.Topic) {
 			ui.Box().Style(topicRowIconSlot)
 		})
 		field := ui.TextInput(sh.chatTopicDraft)
+		sh.clockKey(field.Element)
 		field.Key("chat-topic-title-" + t.Id)
 		field.Label("Conversation title")
 		field.Style(s.Grow(1))

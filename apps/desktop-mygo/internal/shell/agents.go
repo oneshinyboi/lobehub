@@ -486,6 +486,7 @@ func (sh *Shell) agentsDirectoryView() {
 // technology and capped at 240 DIP. Typing filters the cards as it goes.
 func (sh *Shell) agentsSearchField() {
 	field := ui.SearchField(sh.agentQuery)
+	sh.clockKey(field.Element)
 	field.Key("agents-search")
 	field.Label(agentsSearchLabel)
 	field.Placeholder(agentsSearchPlaceholder)
