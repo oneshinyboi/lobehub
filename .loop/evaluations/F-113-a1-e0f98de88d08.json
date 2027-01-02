@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-113",
+  "attempt": 1,
+  "attemptId": "F-113-a1",
+  "round": 1,
+  "sha": "e0f98de88d08f0e47fbaa8bd8a4f3633b51d4bf2",
+  "base": "9bff54646c9fa8c669c3fc6d7df546e27805c2fa",
+  "contractHash": "b9ca6f485018e22fc49b91848d68557d7cee66336cf58df70296ee0f78ce6775",
+  "changedFiles": "A\t.loop/maps/F-113.md\nM\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/internal/shell/agent_sidebar.go\nM\tapps/desktop-mygo/internal/shell/agent_sidebar_test.go\nM\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/browser.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_avatar_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_closed_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_context_menu_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_drag.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_drag_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_menu.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_pinned_test.go\nA\tapps/desktop-mygo/internal/shell/chat_tabs_routes_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_test.go\nA\tapps/desktop-mygo/internal/shell/chat_tabs_view.go\nM\tapps/desktop-mygo/internal/shell/chat_topic_header_test.go\nM\tapps/desktop-mygo/internal/shell/chat_topics_heading_test.go\nM\tapps/desktop-mygo/internal/shell/chat_upload_test.go\nM\tapps/desktop-mygo/internal/shell/chrome.go\nM\tapps/desktop-mygo/internal/shell/chrome_test.go\nM\tapps/desktop-mygo/internal/shell/docs.go\nM\tapps/desktop-mygo/internal/shell/docs_test.go\nM\tapps/desktop-mygo/internal/shell/drafts_test.go\nM\tapps/desktop-mygo/internal/shell/home.go\nM\tapps/desktop-mygo/internal/shell/home_test.go\nM\tapps/desktop-mygo/internal/shell/session.go\nM\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/shell_test.go\nM\tapps/desktop-mygo/internal/shell/topics.go\nM\tapps/desktop-mygo/internal/shell/viewhistory.go",
+  "createdAt": "2027-01-02T03:50:23.588Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-113-a1-e0f98de88d08.log"
+}
