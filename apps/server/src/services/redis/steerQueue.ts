@@ -18,9 +18,19 @@ const PROCESSING_LEASE_MS = 5 * 60 * 1000;
 
 /**
  * Upper bound on follow-ups waiting behind one turn, counting the ones a run
- * has taken but not yet delivered (they may still come back).
+ * has taken but not yet delivered (they may still come back). The default;
+ * a deployment can override it per process with `AGENT_STEER_QUEUE_MAX_ENTRIES`.
  */
 export const STEER_QUEUE_MAX_ENTRIES = 20;
+
+/** Env var name for overriding {@link STEER_QUEUE_MAX_ENTRIES}. */
+export const STEER_QUEUE_MAX_ENTRIES_ENV = 'AGENT_STEER_QUEUE_MAX_ENTRIES';
+
+/** The configured follow-up queue bound, read at call time; defaults to 20. */
+export const getSteerQueueMaxEntries = (): number => {
+  const value = Number(process.env[STEER_QUEUE_MAX_ENTRIES_ENV]);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : STEER_QUEUE_MAX_ENTRIES;
+};
 
 /**
  * One user's queue on one conversation surface: the topic's main spine, or one
@@ -467,7 +477,7 @@ export const steerQueue = {
         entry.id,
         encode(entry, operationId),
         QUEUE_TTL_SECONDS,
-        STEER_QUEUE_MAX_ENTRIES,
+        getSteerQueueMaxEntries(),
       );
       if (Number(length) === -2) return 'taken' as const;
       return Number(length) < 0 ? ('full' as const) : Number(length);

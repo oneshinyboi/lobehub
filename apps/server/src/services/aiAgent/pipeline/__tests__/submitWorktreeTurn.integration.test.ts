@@ -12,7 +12,7 @@ import { TopicModel } from '@/database/models/topic';
 import { TopicRepository } from '@/database/repositories/topic';
 import { agents, messages, topics, users } from '@/database/schemas';
 
-import { AgentRelayHopLimitError, MAX_AGENT_RELAY_HOPS } from '../../sourceAttribution';
+import { AGENT_RELAY_MAX_HOPS_ENV, AgentRelayHopLimitError } from '../../sourceAttribution';
 import { submitWorktreeTurn } from '../submitWorktreeTurn';
 
 const { mockResolveExecAgentExtensions } = vi.hoisted(() => ({
@@ -134,17 +134,22 @@ describe('submitWorktreeTurn', () => {
     });
   });
 
-  it('refuses an agent → agent send past the relay bound before writing anything', async () => {
-    const input = { ...request(), sourceOperationId: 'op_sender' };
-    const resolveAgentSender = vi.fn(async (): Promise<AgentSenderMetadata> => ({
-      agentId: 'agt_sender',
-      hop: MAX_AGENT_RELAY_HOPS + 1,
-    }));
+  it('refuses an agent → agent send past the configured relay bound before writing anything', async () => {
+    vi.stubEnv(AGENT_RELAY_MAX_HOPS_ENV, '5');
+    try {
+      const input = { ...request(), sourceOperationId: 'op_sender' };
+      const resolveAgentSender = vi.fn(async (): Promise<AgentSenderMetadata> => ({
+        agentId: 'agt_sender',
+        hop: 6,
+      }));
 
-    await expect(submitWorktreeTurn({ ...deps, resolveAgentSender }, input)).rejects.toBeInstanceOf(
-      AgentRelayHopLimitError,
-    );
-    expect(await topicModel.findById(input.topicId)).toBeUndefined();
+      await expect(
+        submitWorktreeTurn({ ...deps, resolveAgentSender }, input),
+      ).rejects.toBeInstanceOf(AgentRelayHopLimitError);
+      expect(await topicModel.findById(input.topicId)).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('keeps the worktree request when the run consumes its reservation', async () => {

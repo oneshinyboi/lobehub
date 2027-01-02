@@ -449,6 +449,17 @@ describe('redisService.steerQueue', () => {
     await expect(q.append(scope, entry('over'), 'op-1')).resolves.toBe('full');
   });
 
+  it('reads the bound from AGENT_STEER_QUEUE_MAX_ENTRIES when set', async () => {
+    vi.stubEnv('AGENT_STEER_QUEUE_MAX_ENTRIES', '2');
+    try {
+      await expect(q.append(scope, entry('a'), 'op-1')).resolves.toBe(1);
+      await expect(q.append(scope, entry('b'), 'op-1')).resolves.toBe(2);
+      await expect(q.append(scope, entry('over'), 'op-1')).resolves.toBe('full');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('reports no Redis instead of an empty queue', async () => {
     getRedisServiceClient.mockResolvedValue(null);
 

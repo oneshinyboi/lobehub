@@ -7,7 +7,7 @@ import type * as ModelBankModule from 'model-bank';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as InternalJwtModule from '@/libs/trpc/utils/internalJwt';
-import { MAX_AGENT_RELAY_HOPS } from '@/server/services/aiAgent/sourceAttribution';
+import { AGENT_RELAY_MAX_HOPS_ENV } from '@/server/services/aiAgent/sourceAttribution';
 
 import { aiAgentRouter } from '../aiAgent';
 import { cleanupTestUser, createTestUser } from './integration/setup';
@@ -141,6 +141,7 @@ describe('aiAgent router - agent relay hops', () => {
 
   afterEach(async () => {
     await cleanupTestUser(serverDB, userId);
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -199,9 +200,11 @@ describe('aiAgent router - agent relay hops', () => {
   // which woke it back, with nothing to stop the pair.
   //
   // Before: every agent → agent send started a run.
-  // After: a send past MAX_AGENT_RELAY_HOPS in a row is refused.
-  it('refuses a send past the relay bound and starts nothing', async () => {
-    const { operationId } = await seedSendingRun(MAX_AGENT_RELAY_HOPS);
+  // After: a send past the configured AGENT_RELAY_MAX_HOPS in a row is refused;
+  // the bound is off unless an operator sets it.
+  it('refuses a send past the configured relay bound and starts nothing', async () => {
+    vi.stubEnv(AGENT_RELAY_MAX_HOPS_ENV, '5');
+    const { operationId } = await seedSendingRun(5);
 
     await expect(send(operationId)).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
 
@@ -210,5 +213,12 @@ describe('aiAgent router - agent relay hops', () => {
       .from(topics)
       .where(eq(topics.agentId, verifierAgentId));
     expect(verifierTopics).toHaveLength(0);
+  });
+
+  it('does not refuse an agent send when the relay bound is off (the default)', async () => {
+    vi.stubEnv(AGENT_RELAY_MAX_HOPS_ENV, undefined);
+    const { operationId } = await seedSendingRun(999);
+
+    await expect(send(operationId)).resolves.toBeDefined();
   });
 });

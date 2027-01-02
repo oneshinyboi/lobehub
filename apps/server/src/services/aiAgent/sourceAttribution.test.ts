@@ -2,9 +2,9 @@ import type { AgentOperationStatus } from '@lobechat/types';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  AGENT_RELAY_MAX_HOPS_ENV,
   AgentRelayHopLimitError,
   assertAgentRelayHop,
-  MAX_AGENT_RELAY_HOPS,
   resolveAgentSenderFromOperation,
 } from './sourceAttribution';
 
@@ -457,14 +457,39 @@ describe('resolveAgentSenderFromOperation', () => {
       });
     });
 
-    it('refuses a send past the bound, and nothing up to it', () => {
-      expect(() => assertAgentRelayHop(undefined)).not.toThrow();
-      expect(() =>
-        assertAgentRelayHop({ agentId: 'agt-coco', hop: MAX_AGENT_RELAY_HOPS }),
-      ).not.toThrow();
-      expect(() =>
-        assertAgentRelayHop({ agentId: 'agt-coco', hop: MAX_AGENT_RELAY_HOPS + 1 }),
-      ).toThrow(AgentRelayHopLimitError);
+    it('does not bound agent sends when the env var is unset', () => {
+      vi.stubEnv(AGENT_RELAY_MAX_HOPS_ENV, undefined);
+      try {
+        expect(() => assertAgentRelayHop(undefined)).not.toThrow();
+        expect(() => assertAgentRelayHop({ agentId: 'agt-coco', hop: 999 })).not.toThrow();
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
+
+    it('refuses a send past the bound configured in the env var, and nothing up to it', () => {
+      vi.stubEnv(AGENT_RELAY_MAX_HOPS_ENV, '5');
+      try {
+        expect(() => assertAgentRelayHop(undefined)).not.toThrow();
+        expect(() => assertAgentRelayHop({ agentId: 'agt-coco', hop: 5 })).not.toThrow();
+        expect(() => assertAgentRelayHop({ agentId: 'agt-coco', hop: 6 })).toThrow(
+          AgentRelayHopLimitError,
+        );
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it.each(['0', '-1', 'not-a-number', ''])(
+      'treats AGENT_RELAY_MAX_HOPS=%j as disabled',
+      (value) => {
+        vi.stubEnv(AGENT_RELAY_MAX_HOPS_ENV, value);
+        try {
+          expect(() => assertAgentRelayHop({ agentId: 'agt-coco', hop: 999 })).not.toThrow();
+        } finally {
+          vi.unstubAllEnvs();
+        }
+      },
+    );
   });
 });

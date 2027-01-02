@@ -5,27 +5,42 @@ import debug from 'debug';
 const log = debug('lobe-server:ai-agent-source-attribution');
 
 /**
- * How many agent → agent sends may follow each other before a person has to
- * step in. Each send started by an agent turn that was itself started by
- * another agent's send counts one more (`AgentSenderMetadata.hop`); without a
- * bound, two agents told to report back to each other wake each other forever.
+ * Optional cap on consecutive agent → agent sends, read from
+ * `AGENT_RELAY_MAX_HOPS`. Off by default: an automated multi-agent workflow
+ * legitimately runs through many hand-offs (planner → implementer → evaluator
+ * → planner …), so the depth of the chain since the last human message is not
+ * a bound worth dead-ending. An operator who wants the guard sets the variable
+ * to a positive integer; unset, empty, zero or an invalid value disables it.
  */
-export const MAX_AGENT_RELAY_HOPS = 5;
+export const AGENT_RELAY_MAX_HOPS_ENV = 'AGENT_RELAY_MAX_HOPS';
 
-/** A send would exceed {@link MAX_AGENT_RELAY_HOPS}; the run is not started. */
+/** The configured relay bound, or `undefined` when the check is off. */
+export const getAgentRelayHopLimit = (): number | undefined => {
+  const raw = process.env[AGENT_RELAY_MAX_HOPS_ENV]?.trim();
+  if (!raw) return undefined;
+  const limit = Number(raw);
+  return Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : undefined;
+};
+
+/** A send would exceed the configured relay bound; the run is not started. */
 export class AgentRelayHopLimitError extends Error {
-  constructor(readonly hop: number) {
+  constructor(
+    readonly hop: number,
+    readonly limit: number,
+  ) {
     super(
-      `Agent relay limit reached: this would be agent-to-agent send #${hop} in a row (at most ${MAX_AGENT_RELAY_HOPS}). Ask the user how to continue instead of sending again.`,
+      `Agent relay limit reached: this would be agent-to-agent send #${hop} in a row (at most ${limit}). Ask the user how to continue instead of sending again. Set ${AGENT_RELAY_MAX_HOPS_ENV} to raise the bound, or unset it to disable it.`,
     );
     this.name = 'AgentRelayHopLimitError';
   }
 }
 
-/** Refuse a resolved sender past the relay bound — see {@link MAX_AGENT_RELAY_HOPS}. */
+/** Refuse a resolved sender past the configured relay bound, when one is set. */
 export const assertAgentRelayHop = (sender: AgentSenderMetadata | undefined) => {
-  if (sender?.hop && sender.hop > MAX_AGENT_RELAY_HOPS) {
-    throw new AgentRelayHopLimitError(sender.hop);
+  const limit = getAgentRelayHopLimit();
+  if (!limit) return;
+  if (sender?.hop && sender.hop > limit) {
+    throw new AgentRelayHopLimitError(sender.hop, limit);
   }
 };
 

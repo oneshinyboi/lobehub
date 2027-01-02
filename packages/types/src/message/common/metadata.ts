@@ -359,8 +359,9 @@ export interface AgentSenderMetadata {
   /**
    * How many agent → agent sends in a row led to this message: 1 when the
    * sending turn was started by a person, one more than the message that
-   * started the sending turn otherwise. The server refuses a send past
-   * `MAX_AGENT_RELAY_HOPS`, so two agents cannot keep waking each other.
+   * started the sending turn otherwise. The server can refuse a send past the
+   * optional `AGENT_RELAY_MAX_HOPS` bound (off by default), so two agents
+   * cannot keep waking each other when an operator turns it on.
    */
   hop?: number;
   /** Sending agent's personal name at send time; resolve the label with `agentDisplayName`. */
