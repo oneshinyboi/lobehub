@@ -35,7 +35,15 @@ The shell's tests drive the view headlessly through `ui.Tester`.
 Across the top of the window, above the sidebar and the content, is a 38 DIP
 title bar row (`chrome-bar`, `TitleBarHeight` = 38 as the Electron app's
 `TITLE_BAR_HEIGHT`): the brand `LobeHub` at the left and the controls at the
-right. **Back** (`ArrowLeft`) and **Forward** (`ArrowRight`) walk the app's
+right. While an agent's chat is open, the chat's **tab strip** fills the title
+bar between the brand and the controls, as LobeHub's `TabBar` sits in its
+window `TitleBar`: the open conversations' tabs in order (pinned pills first,
+then the flow tabs, the active one selected), the **New tab** `+` button after
+them and the overflow control when the tabs do not all fit. The conversation
+header — the agent's title, its ⋯ topic menu and the working panel toggles —
+is drawn below the title bar at the top of the content column, as LobeHub's
+conversation header sits below the title bar inside the conversation route.
+**Back** (`ArrowLeft`) and **Forward** (`ArrowRight`) walk the app's
 view history — every view change (the sidebar section, an agent's chat, a
 selected conversation or chat tab, the Docs surface's place) is recorded,
 the buttons are disabled when there is no entry in that direction, and a new

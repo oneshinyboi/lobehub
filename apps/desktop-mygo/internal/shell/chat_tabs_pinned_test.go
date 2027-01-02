@@ -130,10 +130,10 @@ func TestShellChatTabPinUnpinOrder(t *testing.T) {
 // run never shrinking nor going behind the overflow control — whose count
 // and list cover the unpinned tabs only.
 func TestShellChatTabPinnedLayout(t *testing.T) {
-	f := avatarTabsFixture(t, 16)
-	openTopicTabs(t, f, 16)
-	eventually(t, f.tt, "the 16 tabs", func() bool { return len(chatTabs(f.tt)) == 16 })
-	waitSelectedTab(t, f, "Topic 16 active", "Topic 16")
+	f := avatarTabsFixture(t, 18)
+	openTopicTabs(t, f, 18)
+	eventually(t, f.tt, "the 18 tabs", func() bool { return len(chatTabs(f.tt)) == 18 })
+	waitSelectedTab(t, f, "Topic 18 active", "Topic 18")
 
 	// Pin Topic 02 and Topic 05: the pinned run leads the strip in that
 	// order, the flow tabs follow.
@@ -143,7 +143,7 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 		"Topic 02", "Topic 05",
 		"Topic 01", "Topic 03", "Topic 04", "Topic 06", "Topic 07",
 		"Topic 08", "Topic 09", "Topic 10", "Topic 11", "Topic 12",
-		"Topic 13", "Topic 14", "Topic 15", "Topic 16",
+		"Topic 13", "Topic 14", "Topic 15", "Topic 16", "Topic 17", "Topic 18",
 	}
 	eventually(t, f.tt, "the pinned run at the head", func() bool {
 		got := chatTabNames(f.tt)
@@ -213,7 +213,7 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 	}
 
 	// The flow tabs: allocateTabWidths over the strip width less the
-	// pinned run and the New tab button, the active Topic 16 held at 150
+	// pinned run and the New tab button, the active Topic 18 held at 150
 	// DIP, the first flow tab starting pinnedCount*(32+2) + 13 in.
 	flow := wantOrder[2:]
 	widths := wantFlowWidths(strip.Bounds.W, 2, len(flow), len(flow)-1)
@@ -231,8 +231,8 @@ func TestShellChatTabPinnedLayout(t *testing.T) {
 		}
 		x += r.W + chatTabGap
 	}
-	if got := bounds["Topic 16"].W; got != chatTabActiveMinWidth {
-		t.Errorf("active flow tab Topic 16 width = %v, want the %d DIP active hold", got, chatTabActiveMinWidth)
+	if got := bounds["Topic 18"].W; got != chatTabActiveMinWidth {
+		t.Errorf("active flow tab Topic 18 width = %v, want the %d DIP active hold", got, chatTabActiveMinWidth)
 	}
 
 	// The pinned pills carry LobeHub's tabPinned surface, so an inactive

@@ -197,6 +197,12 @@ func allocateChatTabWidths(activeIndex, count int, usableWidth float32) ([]int, 
 	if count <= 0 {
 		return nil, nil, 0
 	}
+	// The strip's measured width can carry a fraction — the title bar's text
+	// and controls leave one — while the tabs' widths are whole DIPs. Lay the
+	// tabs out over the whole-DIP part so the leftover DIPs stay whole and
+	// the remainder handed back can't overshoot the budget and push a strip
+	// that fits into the overflow.
+	usableWidth = float32(math.Floor(float64(usableWidth)))
 	full := attemptChatTabs(count, usableWidth, count, activeIndex)
 	if full.total <= usableWidth {
 		return full.indices, full.widths, 0

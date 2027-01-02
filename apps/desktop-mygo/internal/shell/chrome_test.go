@@ -152,6 +152,131 @@ func TestShellTitleBarRow(t *testing.T) {
 	}
 }
 
+// TestShellTitleBarCarriesChatTabs checks the chat tab strip sits in the
+// window's title bar, above the conversation header, as LobeHub's TabBar sits
+// in its TitleBar with the conversation header below it in the conversation
+// route: the strip and its New tab button lie inside the title bar while an
+// agent's chat is open, the strip stands above the conversation header (the
+// heading and its topic menu and working panel controls, which lie below the
+// title bar), a tab clicked in the title bar still switches the conversation,
+// and leaving the chat view takes the strip out of the title bar.
+func TestShellTitleBarCarriesChatTabs(t *testing.T) {
+	f := tabsFixture(t, nil)
+	openChat(t, f, "Researcher")
+	waitConversations(t, f, "Alpha chat", "Beta chat", "Gamma chat")
+
+	bar := titleBarBounds(t, f.tt)
+	strip, ok := tabStrip(f.tt)
+	if !ok {
+		t.Fatalf("tab strip missing in the open chat; texts %q", f.tt.Texts())
+	}
+	if strip.Bounds.X < bar.X || strip.Bounds.Y < bar.Y ||
+		strip.Bounds.X+strip.Bounds.W > bar.X+bar.W || strip.Bounds.Y+strip.Bounds.H > bar.Y+bar.H {
+		t.Errorf("tab strip %+v is not inside the title bar %+v", strip.Bounds, bar)
+	}
+	brand := titleBarBrand(t, f.tt).Bounds
+	if strip.Bounds.X < brand.X+brand.W {
+		t.Errorf("tab strip at x=%.1f starts before the brand ends at %.1f", strip.Bounds.X, brand.X+brand.W)
+	}
+	back := chromeButton(t, f.tt, "Back").Bounds
+	if strip.Bounds.X+strip.Bounds.W > back.X {
+		t.Errorf("tab strip ends at %.1f, past the Back control at %.1f", strip.Bounds.X+strip.Bounds.W, back.X)
+	}
+	add, ok := f.tt.AccessByRole(ui.RoleButton, "New tab")
+	if !ok {
+		t.Fatalf("New tab button missing; texts %q", f.tt.Texts())
+	}
+	if !inBox(bar, add.Bounds) {
+		t.Errorf("New tab button %+v is not inside the title bar %+v", add.Bounds, bar)
+	}
+
+	// Opening a conversation adds its tab to the title-bar strip above the
+	// conversation header: the heading, the topic menu button and the
+	// working panel controls all lie below the title bar.
+	clickConversationRow(t, f.tt, "Alpha chat")
+	eventually(t, f.tt, "Alpha chat's messages in its tab", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	})
+	tab, ok := tabBounds(f.tt)["Alpha chat"]
+	if !ok {
+		t.Fatalf("no tab titled Alpha chat; tabs %q", chatTabNames(f.tt))
+	}
+	if !inBox(bar, tab) {
+		t.Errorf("chat tab %+v is not inside the title bar %+v", tab, bar)
+	}
+	heading, ok := f.tt.AccessByRole(ui.RoleHeading, "Alpha chat")
+	if !ok {
+		t.Fatalf("conversation header heading missing; texts %q", f.tt.Texts())
+	}
+	if heading.Bounds.Y < bar.Y+bar.H {
+		t.Errorf("conversation header heading at y=%.1f is not below the title bar's bottom %.1f",
+			heading.Bounds.Y, bar.Y+bar.H)
+	}
+	if tab.Y+tab.H > heading.Bounds.Y {
+		t.Errorf("tab at y=%.1f is not above the conversation header at y=%.1f", tab.Y, heading.Bounds.Y)
+	}
+	for _, name := range []string{"More actions", "Overview", "Working panel"} {
+		a, ok := f.tt.AccessByRole(ui.RoleButton, name)
+		if !ok {
+			t.Fatalf("%s control missing; texts %q", name, f.tt.Texts())
+		}
+		if a.Bounds.Y < bar.Y+bar.H {
+			t.Errorf("%s control at y=%.1f is not below the title bar's bottom %.1f",
+				name, a.Bounds.Y, bar.Y+bar.H)
+		}
+	}
+
+	// A tab clicked in the title bar switches the conversation as before.
+	clickConversationRow(t, f.tt, "Beta chat")
+	waitSelectedTab(t, f, "Beta chat active", "Beta chat")
+	if err := f.tt.Click("Alpha chat"); err != nil {
+		t.Fatalf("click Alpha chat tab: %v", err)
+	}
+	waitSelectedTab(t, f, "Alpha chat active from its title bar tab", "Alpha chat")
+	eventually(t, f.tt, "Alpha chat's messages after the switch", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
+	})
+
+	// Another section hides the strip from the title bar, as it did from
+	// the chat view; returning restores it with its tabs.
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
+	}
+	f.tt.Frame()
+	if _, ok := tabStrip(f.tt); ok {
+		t.Errorf("tab strip shown in the title bar on the Home section")
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New tab"); ok {
+		t.Errorf("New tab button shown in the title bar on the Home section")
+	}
+	if err := f.tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the title-bar strip back on the chat view", func() bool {
+		_, ok := tabStrip(f.tt)
+		return ok && slices.Equal(chatTabNames(f.tt), []string{"Alpha chat", "Beta chat"})
+	})
+
+	// Closing the chat takes the strip out of the title bar again.
+	if err := f.tt.Click("Back to agents"); err != nil {
+		t.Fatalf("click Back to agents: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the agents list", func() bool { return f.tt.HasExactText("Researcher") })
+	if _, ok := tabStrip(f.tt); ok {
+		t.Errorf("tab strip shown in the title bar after closing the chat")
+	}
+	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New tab"); ok {
+		t.Errorf("New tab button shown in the title bar after closing the chat")
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
 // TestShellChromeHistory checks the title bar's Back and Forward over the
 // app's view history: switching sections records views, Back returns to
 // the previous one and Forward to the next, each is disabled when there is

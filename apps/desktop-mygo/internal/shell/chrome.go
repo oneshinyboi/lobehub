@@ -85,11 +85,18 @@ var (
 // the window, above the sidebar and the content, with the brand LobeHub at
 // the left and the controls at the right — the app's view history's Back
 // and Forward, Reload, and the zoom controls — as LobeHub's Electron title
-// bar carries them.
+// bar carries them. While an agent's chat is open its tab strip fills the
+// room between the brand and the controls, as LobeHub's TabBar fills the
+// TitleBar between its navigation controls and the window controls; the
+// conversation header sits below it in the content column.
 func (sh *Shell) titleBarView() {
 	ui.Row().Style(titleBarStyle).Key("chrome-bar").Role(ui.RoleBanner).Children(func() {
 		ui.Text(Brand).Style(titleBarBrandStyle)
-		ui.Spacer()
+		ui.Show(sh.chatTabsShown, func() {
+			sh.chatTabsView()
+		}, func() {
+			ui.Spacer()
+		})
 		sh.chromeIconButton("chrome-back", "Back", arrowLeftIcon,
 			func() bool { return !sh.canGoBack() }, sh.goBack)
 		sh.chromeIconButton("chrome-forward", "Forward", arrowRightIcon,

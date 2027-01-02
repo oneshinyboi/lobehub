@@ -731,14 +731,15 @@ func (sh *Shell) retryChatSend() {
 	sh.startChatReply(failed.history, failed.userText, false)
 }
 
-// chatView is the Agents section with a chat open: the tab strip of the
-// agent's open conversations, the conversations column left of the message
-// column, the message list, the error lines, the F-052 composer (disabled
-// while a selected conversation's messages load or after their load failed)
-// and, for a selected conversation, the New chat control.
+// chatView is the Agents section with a chat open: the conversations
+// column left of the message column, the message list, the error lines, the
+// F-052 composer (disabled while a selected conversation's messages load or
+// after their load failed) and, for a selected conversation, the New chat
+// control. The agent's tab strip is not drawn here: it lives in the window's
+// title bar (titleBarView), above the conversation header the content column
+// draws over this view.
 func (sh *Shell) chatView() {
 	ui.Column().Style(chatColumn).Children(func() {
-		sh.chatTabsView()
 		ui.Row().Style(chatRow).Children(func() {
 			ui.Button("Back to agents").Key("chat-back").OnClick(sh.closeChat)
 		})

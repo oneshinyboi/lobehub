@@ -111,8 +111,8 @@ func waitSelectedTab(t *testing.T, f *sessionFixture, what, name string) {
 }
 
 // TestShellChatTabsStripAfterOpeningAgent checks that opening an agent's
-// chat shows the browser-style tab strip above the chat view — a tab list
-// with its New tab button and no tabs yet — above the conversations and
+// chat shows the browser-style tab strip in the window's title bar — a tab
+// list with its New tab button and no tabs yet — above the conversations and
 // message columns.
 func TestShellChatTabsStripAfterOpeningAgent(t *testing.T) {
 	f := tabsFixture(t, nil)
@@ -868,17 +868,17 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 	// the active tab still shown — and the strip's content ends at its
 	// edge instead of running past it.
 	f.tt.Resize(960, 600)
-	eventually(t, f.tt, "the 5 more tabs overflow control", func() bool {
+	eventually(t, f.tt, "the 4 more tabs overflow control", func() bool {
 		ov, ok := overflowControl(f.tt)
-		return ok && ov.Name == "5 more tabs"
+		return ok && ov.Name == "4 more tabs"
 	})
 	strip, ok := tabStrip(f.tt)
 	if !ok {
 		t.Fatalf("tab strip missing; texts %q", f.tt.Texts())
 	}
 	visible := chatTabNames(f.tt)
-	if len(visible) != 11 {
-		t.Errorf("visible tabs at 960 DIPs = %q, want 11 of the 16", visible)
+	if len(visible) != 12 {
+		t.Errorf("visible tabs at 960 DIPs = %q, want 12 of the 16", visible)
 	}
 	if len(visible) == 0 || visible[len(visible)-1] != "Topic 16" {
 		t.Errorf("visible tabs at 960 DIPs = %q, want the active last tab (Topic 16) shown", visible)
@@ -903,7 +903,7 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 			hidden = append(hidden, name)
 		}
 	}
-	if want := []string{"Topic 11", "Topic 12", "Topic 13", "Topic 14", "Topic 15"}; !slices.Equal(hidden, want) {
+	if want := []string{"Topic 12", "Topic 13", "Topic 14", "Topic 15"}; !slices.Equal(hidden, want) {
 		t.Errorf("tabs hidden behind the overflow control = %q, want %q", hidden, want)
 	}
 	ov, _ := overflowControl(f.tt)
@@ -915,7 +915,7 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 	// The overflow control reaches the hidden tabs: its menu lists them in
 	// strip order, and picking one activates that tab, which the strip
 	// then shows as its active tab.
-	if err := f.tt.Click("5 more tabs"); err != nil {
+	if err := f.tt.Click("4 more tabs"); err != nil {
 		t.Fatalf("click the overflow control: %v", err)
 	}
 	var menu []string
@@ -924,7 +924,7 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 			menu = append(menu, a.Name)
 		}
 	}
-	if want := []string{"Topic 11", "Topic 12", "Topic 13", "Topic 14", "Topic 15"}; !slices.Equal(menu, want) {
+	if want := []string{"Topic 12", "Topic 13", "Topic 14", "Topic 15"}; !slices.Equal(menu, want) {
 		t.Errorf("overflow menu items = %q, want the hidden tabs %q", menu, want)
 	}
 	item, ok := f.tt.AccessByRole(ui.RoleMenuItem, "Topic 13")

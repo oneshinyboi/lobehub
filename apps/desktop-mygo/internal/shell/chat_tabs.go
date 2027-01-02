@@ -66,20 +66,18 @@ const (
 )
 
 var (
-	// chatTabsRow is the browser-style tab strip above the chat view: the
-	// open conversations' tabs in the order they were opened, the New tab
-	// button after them and, when the tabs cannot all fit, the overflow
-	// control that reaches the rest, and a border under the strip. The
-	// strip spans the chat view's width, measured to lay its tabs out.
+	// chatTabsRow is the browser-style tab strip in the window's title bar:
+	// the open conversations' tabs in the order they were opened, the New
+	// tab button after them and, when the tabs cannot all fit, the overflow
+	// control that reaches the rest. It takes the room the title bar leaves
+	// between the brand and the controls — as LobeHub's TabBar fills its
+	// TitleBar — and is measured to lay its tabs out.
 	chatTabsRow = s.Of(
 		s.Direction(s.Horizontal),
 		s.Gap(chatTabGap),
 		s.Align(s.Center),
-		s.Width(s.Fill),
+		s.Grow(1),
 		s.MinWidth(0),
-		s.Padding(0, 0, 6, 0),
-		s.BorderWidth(0, 0, 1, 0),
-		s.BorderColor(s.Palette.Border),
 	)
 	// chatTabSlot is one tab's box in the strip: as wide as the strip's
 	// layout allots it — LobeHub's 200 DIPs at most, shrinking toward 40
@@ -432,9 +430,20 @@ func (sh *Shell) chatTabStripRows() []chatTabStripRow {
 	return rows
 }
 
-// chatTabsView is the browser-style tab strip above the chat view: one tab
-// per open conversation of the open agent — the agent's avatar leading its
-// title while the tab is wide enough — the pinned run of 32 DIP pills at
+// chatTabsShown reports, for a binding, whether the tab strip shows in the
+// window's title bar: the Agents section with an open chat, whose tabs the
+// strip holds. The strip is hidden on the other sections and with no chat
+// open, as it was while it was drawn inside the chat view.
+func (sh *Shell) chatTabsShown() bool {
+	if sh.chatOpen == nil || sh.selected == nil {
+		return false
+	}
+	return sh.current().ID == "agents" && sh.chatOpen.Get()
+}
+
+// chatTabsView is the browser-style tab strip in the window's title bar: one
+// tab per open conversation of the open agent — the agent's avatar leading
+// its title while the tab is wide enough — the pinned run of 32 DIP pills at
 // the head of the strip with the separator after it while any tab is
 // pinned, then the flow tabs each with a close button while the agent has
 // more than one tab and the tab is wide enough to show it (LobeHub's
@@ -443,6 +452,10 @@ func (sh *Shell) chatTabStripRows() []chatTabStripRow {
 // flow tabs cannot all fit at LobeHub's 40 DIP minimum, the overflow
 // control that reaches the flow tabs behind it. Pinned tabs never shrink
 // and never hide behind the overflow control.
+//
+// The strip fills the title bar's room between the brand and the controls,
+// as LobeHub's TabBar fills its TitleBar, and sits above the conversation
+// header the content column draws.
 //
 // The strip is one keyed list of its rows — the tabs of both runs and the
 // divider between them — so a drag previewing another order moves and
