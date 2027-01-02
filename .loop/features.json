@@ -7662,6 +7662,21 @@
       ],
       "contractHash": "b531fa8b20518012e87fa7a8f51b0463184f0025f75dd53381ae6cfa5db48530",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-113",
+      "title": "Window-level tabs across routes; New tab opens Home",
+      "description": "A-001 remaining finding 5/6/8 (design: .loop/audits/A-001.md): tabs are chat-only and per-agent today; LobeHub's tabs are window-global across routes with New tab -> Home. Map LobeHub's tab model yourself (decision 034).",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-113.json",
+      "branch": "feature/F-113-a1",
+      "origin": {
+        "stampedAt": "2027-01-02T02:34:08.861Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

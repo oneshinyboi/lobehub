@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "F-113",
+  "title": "Window-level tabs across routes; New tab opens Home",
+  "goal": "After this ships, tabs in the window's title bar work across the whole app as in LobeHub — any screen the user opens can sit in a tab, and a new tab opens Home — and everything the tab strip and the screens do today still works.",
+  "goalRef": ".loop/audits/A-001.md (findings 5, 6, 8) + decision 034 — the goal is the specification; the reference is LobeHub: its source and the running app. Map it yourself before building and before judging.",
+  "description": "Remaining A-001 UI divergence: tabs are chat-only and per-agent today (the strip disappears on Home, Agents, Library and Settings, and + opens a New chat of the current agent), where LobeHub's tabs are window-global across routes. The reference is LobeHub itself — map its tab model (resolved tabs, tab store, TabBar, route meta) and make the native window match, leaving the rest as it is.",
+  "base": "00aa6f14765c4005e8f5a3f31ba849ca7ab25399",
+  "branch": "feature/F-113-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo",
+    ".loop/maps"
+  ],
+  "invariants": [
+    "Everything the tab strip does today keeps working (open, switch, close, pinned tabs, drag reorder, context menu, reopen closed, hotkeys, overflow, lone-tab rule), and so do the screens (Home, Agents, Library, Settings, conversations, working panel, composer, drafts).",
+    "Per-conversation state (drafts, working panel, browser, a tab's conversation) stays intact when switching tabs and routes.",
+    "All product changes stay under apps/desktop-mygo (plus the reference map in .loop/maps/); server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "other tab-bar follow-ups: hover preview, split view, running/unread dots",
+    "the rest of the A-001 findings (chat view, composer, settings tabs content, Docs sections, browser agent control, Search/Tasks/Marketplace/Scheduled screens)",
+    "server, web app and Electron app changes"
+  ]
+}
