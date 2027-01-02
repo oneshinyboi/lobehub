@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "F-112",
+  "title": "Sidebar: one per-route nav panel — AgentSidebar replaces HomeSidebar; no conversations column",
+  "goal": "After this ships, the sidebar is one per-route nav panel as in LobeHub: inside a conversation it is the agent's sidebar, which lists that agent's topics — there is no separate conversations column — and everything the chat, the topic list and the sidebar do today still works.",
+  "goalRef": ".loop/design/ui-parity-workflow.md (Known parity gaps, G3) + decision 034 — the goal is the specification; the reference is LobeHub: its source and the running app. Map it yourself before building and before judging.",
+  "description": "Known parity gap G3 from the user's screenshot review (2027-01-01): the native shell shows two left columns (global sidebar plus a conversations column) where LobeHub has one nav panel whose content swaps by route — on an agent route it is the agent's sidebar. The reference is LobeHub itself — map its NavPanel, AgentSidebar and the agent route composition yourself and make the native shell match them, leaving the other surfaces as they are.",
+  "base": "12afc1f4226b3174e75a20d40700ed14ac99ce31",
+  "branch": "feature/F-112-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo",
+    ".loop/maps"
+  ],
+  "invariants": [
+    "Every behaviour the topics list, the chat view, the sidebar (sections, groups, Recents, footer) and the conversation header have today keeps working: topic switch, new topic, search, pin, rename, delete, drafts, tabs, working panel.",
+    "The Home, Agents, Library and Settings surfaces stay as they are.",
+    "All product changes stay under apps/desktop-mygo (plus the reference map in .loop/maps/); server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go",
+      "apps/desktop-mygo/internal/app/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "AgentSidebar sections and tools beyond the agent's topic list and navigation (Tasks and goals, Scheduled, management entries)",
+    "sidebar customisation entries",
+    "the Home, Agents, Library and Settings surfaces",
+    "server, web app and Electron app changes"
+  ]
+}

@@ -7558,6 +7558,21 @@
       ],
       "contractHash": "fd6cbae3352fb0cc4ed98a363df8f96dc1f479510cd6fa4f5f63c20d641f22b9",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-112",
+      "title": "Sidebar: one per-route nav panel — AgentSidebar replaces HomeSidebar; no conversations column",
+      "description": "Known parity gap G3 (design/ui-parity-workflow.md), decision 034 — map LobeHub's NavPanel/AgentSidebar yourself.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-112.json",
+      "branch": "feature/F-112-a1",
+      "origin": {
+        "stampedAt": "2027-01-02T01:07:35.404Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }
