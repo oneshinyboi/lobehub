@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-114",
+  "attempt": 1,
+  "attemptId": "F-114-a1",
+  "round": 1,
+  "sha": "bd96b7af30fbb5077429a7d98cf9cbe7ce90b7e9",
+  "base": "5c11e8181195503fb74acf87e56b182a296b8be4",
+  "contractHash": "fadbbc8299c1ed20cc9a80ea67aabb2a66aebcc93b0e2af325c2430bc3450543",
+  "changedFiles": "A\t.loop/maps/F-114.md\nM\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/internal/app/app.go\nM\tapps/desktop-mygo/internal/app/app_test.go\nM\tapps/desktop-mygo/internal/shell/agent_sidebar_test.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_avatar_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_drag_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_pinned_test.go\nM\tapps/desktop-mygo/internal/shell/chat_tabs_test.go\nM\tapps/desktop-mygo/internal/shell/chrome.go\nM\tapps/desktop-mygo/internal/shell/chrome_test.go\nM\tapps/desktop-mygo/internal/shell/docs_test.go\nM\tapps/desktop-mygo/internal/shell/session_test.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/sidebar_test.go\nA\tapps/desktop-mygo/internal/shell/titlebar_pages.go\nA\tapps/desktop-mygo/internal/shell/titlebar_test.go\nM\tapps/desktop-mygo/internal/shell/viewhistory.go",
+  "createdAt": "2027-01-02T04:51:19.801Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-114-a1-bd96b7af30fb.log"
+}

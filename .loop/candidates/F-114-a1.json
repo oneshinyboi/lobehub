@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "feature": "F-114",
+  "attempt": 1,
+  "attemptId": "F-114-a1",
+  "base": "5c11e8181195503fb74acf87e56b182a296b8be4",
+  "head": "3bad00d69eb062fb20e973312f7c03fd903ac52e",
+  "branch": "feature/F-114-a1",
+  "contractHash": "fadbbc8299c1ed20cc9a80ea67aabb2a66aebcc93b0e2af325c2430bc3450543",
+  "tree": "clean",
+  "changedFiles": [
+    ".loop/maps/F-114.md",
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/cmd/lobehub-desktop/main.go",
+    "apps/desktop-mygo/internal/app/app.go",
+    "apps/desktop-mygo/internal/app/app_test.go",
+    "apps/desktop-mygo/internal/shell/agent_sidebar.go",
+    "apps/desktop-mygo/internal/shell/agent_sidebar_test.go",
+    "apps/desktop-mygo/internal/shell/agents.go",
+    "apps/desktop-mygo/internal/shell/assets/logo-3d.png",
+    "apps/desktop-mygo/internal/shell/auth.go",
+    "apps/desktop-mygo/internal/shell/browser.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_composer.go",
+    "apps/desktop-mygo/internal/shell/chat_model_picker.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_avatar_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_drag_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_pinned_test.go",
+    "apps/desktop-mygo/internal/shell/chat_tabs_test.go",
+    "apps/desktop-mygo/internal/shell/chrome.go",
+    "apps/desktop-mygo/internal/shell/chrome_test.go",
+    "apps/desktop-mygo/internal/shell/connection.go",
+    "apps/desktop-mygo/internal/shell/connection_test.go",
+    "apps/desktop-mygo/internal/shell/docs_test.go",
+    "apps/desktop-mygo/internal/shell/home.go",
+    "apps/desktop-mygo/internal/shell/lobemessage.go",
+    "apps/desktop-mygo/internal/shell/recents_drawer.go",
+    "apps/desktop-mygo/internal/shell/session_test.go",
+    "apps/desktop-mygo/internal/shell/settings.go",
+    "apps/desktop-mygo/internal/shell/settings_profile.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/sidebar_test.go",
+    "apps/desktop-mygo/internal/shell/theme.go",
+    "apps/desktop-mygo/internal/shell/titlebar_pages.go",
+    "apps/desktop-mygo/internal/shell/titlebar_test.go",
+    "apps/desktop-mygo/internal/shell/topics.go",
+    "apps/desktop-mygo/internal/shell/viewhistory.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        ".loop/maps/F-114.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/cmd/lobehub-desktop/main.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/app.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/app_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/agent_sidebar.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/agent_sidebar_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/agents.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/assets/logo-3d.png"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/auth.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/browser.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_composer.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_model_picker.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_avatar_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_drag_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_pinned_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_tabs_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chrome.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chrome_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/connection.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/connection_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/docs_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/home.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/lobemessage.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/recents_drawer.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/session_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/settings.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/settings_profile.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/sidebar_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/theme.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/titlebar_pages.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/titlebar_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/topics.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/viewhistory.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-02T06:09:52.104Z"
+}
