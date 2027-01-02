@@ -732,18 +732,18 @@ func TestShellChromeWindowTitle(t *testing.T) {
 		return f.sh.WindowTitle() == "Renamed chat · Researcher · "+Brand
 	})
 
-	// Leaving the chat view (the agent sidebar's Back button returns to the
-	// page the chat was entered from — Home, since the Home tab was visited
-	// in between) shows that page's title; Back to agents shows the Agents
-	// directory's title.
+	// Leaving the chat view: the agent sidebar's Back button returns to the
+	// page this tab's chat was entered from — the Agents directory, as the
+	// tab's own origin trail kept it (the other tabs visited in between do
+	// not change this tab's origin) — and the title follows; Home's row
+	// shows Home's title.
 	clickAgentSidebarBack(t, f.tt)
-	eventually(t, f.tt, "the window title on Home after Back", func() bool {
-		return f.sh.WindowTitle() == "Home · "+Brand
-	})
-	eventually(t, f.tt, "the agents directory with a tab", func() bool { return f.tt.HasExactText("Agents") })
-	clickShellRow(t, f.tt, "Agents")
-	eventually(t, f.tt, "the window title on the Agents directory", func() bool {
+	eventually(t, f.tt, "the window title on the Agents directory after Back", func() bool {
 		return f.sh.WindowTitle() == "Agents · "+Brand
+	})
+	clickShellRow(t, f.tt, "Home")
+	eventually(t, f.tt, "the window title on Home", func() bool {
+		return f.sh.WindowTitle() == "Home · "+Brand
 	})
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

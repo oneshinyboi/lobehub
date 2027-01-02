@@ -534,6 +534,9 @@ func (sh *Shell) forgetTabState(tab chatTab) {
 	if sh.tabHistories != nil {
 		delete(sh.tabHistories, tab.id)
 	}
+	if sh.agentTrails != nil {
+		delete(sh.agentTrails, tab.id)
+	}
 	if tab.route.section == "agents" && tab.route.agent != "" && tab.route.topic == "" {
 		if sh.winNewChat != nil {
 			delete(sh.winNewChat, tab.route.agent)
@@ -623,6 +626,7 @@ func (sh *Shell) clearChatTabs() {
 	sh.winClosed = nil
 	sh.winNewChat = map[string]chatNewState{}
 	sh.tabHistories = map[string]*tabHistory{}
+	sh.agentTrails = map[string][]agentTrailEntry{}
 	sh.topicTitles = map[string]string{}
 	route := sh.currentViewPeek()
 	if route.section == "" {
@@ -632,6 +636,7 @@ func (sh *Shell) clearChatTabs() {
 	sh.winTabs = []chatTab{tab}
 	sh.winTabActive = tab.id
 	sh.tabHistories[tab.id] = &tabHistory{entries: []viewState{route}, at: 0}
+	sh.agentTrails[tab.id] = pushAgentTrail(nil, route)
 	sh.publishTabs()
 	sh.syncChrome()
 }

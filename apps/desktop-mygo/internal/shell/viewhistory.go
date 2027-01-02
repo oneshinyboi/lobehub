@@ -41,7 +41,7 @@ func (sh *Shell) initChrome() {
 	sh.canBack = ui.NewSignal(false)
 	sh.canForward = ui.NewSignal(false)
 	sh.windowTitle = ui.NewSignal(Brand)
-	sh.agentTrail = []agentTrailEntry{{section: DefaultID}}
+	sh.agentTrails = map[string][]agentTrailEntry{}
 }
 
 // bindChrome follows the view the shell shows and its document title: every
@@ -469,43 +469,63 @@ type agentTrailEntry struct {
 // LobeHub's MAX_STACK (50).
 const agentTrailMax = 50
 
-// recordAgentTrail records the view v in the trail that led to the open
-// agent's chat, as LobeHub's backOrigin recorder does: a page — a view
-// outside any agent's chat — starts a new trail; entering an agent's chat
-// appends it, or cuts the trail back to the agent's earlier entry when the
-// agent is already on the trail, so hopping between two agents and back
-// leaves toward the page they were opened from.
+// recordAgentTrail records the view v in the active tab's back-origin trail,
+// as LobeHub's backOrigin recorder does per owner (the Electron tab id):
+// each tab keeps its own trail, so switching tabs — showing another tab's
+// route — is not a navigation of this tab and leaves this tab's trail as it
+// was. A page — a view outside any agent's chat — starts a new trail;
+// entering an agent's chat appends it, or cuts the trail back to the agent's
+// earlier entry when the agent is already on the trail, so hopping between
+// two agents and back leaves toward the page they were opened from.
 func (sh *Shell) recordAgentTrail(v viewState) {
-	if v.section == "agents" && v.agent != "" {
-		for i := len(sh.agentTrail) - 1; i >= 0; i-- {
-			if sh.agentTrail[i].agent == v.agent {
-				sh.agentTrail = sh.agentTrail[:i+1]
-				return
-			}
-		}
-		sh.agentTrail = append(sh.agentTrail, agentTrailEntry{section: v.section, agent: v.agent})
-		if len(sh.agentTrail) > agentTrailMax {
-			sh.agentTrail = sh.agentTrail[len(sh.agentTrail)-agentTrailMax:]
-		}
+	if sh.winTabActive == "" {
 		return
 	}
-	sh.agentTrail = []agentTrailEntry{{section: v.section}}
+	if sh.agentTrails == nil {
+		sh.agentTrails = map[string][]agentTrailEntry{}
+	}
+	sh.agentTrails[sh.winTabActive] = pushAgentTrail(sh.agentTrails[sh.winTabActive], v)
+}
+
+// pushAgentTrail returns trail with the view v recorded: an agent's chat is
+// appended, or the trail cut back to the agent's earlier entry, and a page
+// starts a new trail; the trail keeps at most agentTrailMax entries, the
+// oldest dropped.
+func pushAgentTrail(trail []agentTrailEntry, v viewState) []agentTrailEntry {
+	if v.section == "agents" && v.agent != "" {
+		for i := len(trail) - 1; i >= 0; i-- {
+			if trail[i].agent == v.agent {
+				return trail[:i+1]
+			}
+		}
+		trail = append(trail, agentTrailEntry{section: v.section, agent: v.agent})
+		if len(trail) > agentTrailMax {
+			trail = trail[len(trail)-agentTrailMax:]
+		}
+		return trail
+	}
+	return []agentTrailEntry{{section: v.section}}
 }
 
 // agentBackOrigin returns the entry the agent sidebar's Back button goes
-// to: the entry before the open agent's own in the trail — the page the
-// agent was opened from, or the agent entered before this one. ok is false
-// when nothing is before it (the chat opened with no trail), and Back then
-// goes Home, as LobeHub's agent sidebar back falls back to the home page.
+// to: the entry before the open agent's own in the active tab's trail — the
+// page the agent was opened from, or the agent entered before this one. ok
+// is false when nothing is before it (the chat opened with no trail), and
+// Back then goes Home, as LobeHub's agent sidebar back falls back to the
+// home page.
 func (sh *Shell) agentBackOrigin() (agentTrailEntry, bool) {
-	for i := len(sh.agentTrail) - 1; i >= 0; i-- {
-		if sh.agentTrail[i].agent != sh.chatAgentId {
+	if sh.winTabActive == "" || sh.agentTrails == nil {
+		return agentTrailEntry{}, false
+	}
+	trail := sh.agentTrails[sh.winTabActive]
+	for i := len(trail) - 1; i >= 0; i-- {
+		if trail[i].agent != sh.chatAgentId {
 			continue
 		}
 		if i == 0 {
 			return agentTrailEntry{}, false
 		}
-		return sh.agentTrail[i-1], true
+		return trail[i-1], true
 	}
 	return agentTrailEntry{}, false
 }

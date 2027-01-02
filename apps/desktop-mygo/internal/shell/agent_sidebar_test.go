@@ -919,3 +919,71 @@ func TestSwitcherRecentsCap(t *testing.T) {
 		t.Errorf("switcher recents kept %d ids, want at most %d", len(got), switcherRecentCap)
 	}
 }
+
+// TestShellAgentSidebarBackOriginPerTab checks that the agent sidebar's
+// Back origin belongs to the tab, as LobeHub's backOrigin stacks are keyed
+// by the Electron tab: a tab entered from the Agents directory keeps that
+// origin after switching to another tab and back — Back still goes to the
+// Agents directory, not to the other tab's route — and the other tab keeps
+// its own origin (Home), so each tab's Back returns to where that tab's
+// agent was opened from.
+func TestShellAgentSidebarBackOriginPerTab(t *testing.T) {
+	f := tabsFixture(t, nil)
+	const alpha = "Alpha chat · Researcher"
+
+	// Tab A: the Agents directory -> Researcher -> Alpha chat.
+	openFirstTopic(t, f, "Researcher", "Alpha chat")
+	waitTabs(t, f, "Alpha chat's tab", alpha)
+	waitSelectedTab(t, f, "Alpha chat active", alpha)
+
+	// Tab B from Home: the Home sidebar's agent row opens Writer, whose
+	// origin is the Home page.
+	newHomeTab(t, f)
+	waitTabs(t, f, "the Home tab beside Alpha chat", alpha, "Home")
+	waitSelectedTab(t, f, "the Home tab active", "Home")
+	eventually(t, f.tt, "the Home sidebar's agent rows", func() bool {
+		_, ok := sidebarAgentRowOK(f.tt, "Writer")
+		return ok
+	})
+	wrow, _ := sidebarAgentRowOK(f.tt, "Writer")
+	f.tt.ClickAt(wrow.Bounds.Center())
+	eventually(t, f.tt, "Writer's chat from the Home sidebar", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Writer" && f.sh.chatAgentId == "agt-2" && f.sh.chatOpen.Peek()
+	})
+	waitTabs(t, f, "Writer's chat in the second tab", alpha, "Writer")
+	waitSelectedTab(t, f, "Writer's tab active", "Writer")
+
+	// Switch back to tab A (Alpha chat): its origin is still the Agents
+	// directory, not the other tab's Home.
+	if err := f.tt.Click(alpha); err != nil {
+		t.Fatalf("click Alpha chat tab: %v", err)
+	}
+	waitSelectedTab(t, f, "Alpha chat active again", alpha)
+	eventually(t, f.tt, "Alpha chat's messages", func() bool { return f.tt.HasText("Alpha answer") })
+	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "the Agents directory after Back on tab A", func() bool {
+		return f.sh.chatOpen != nil && !f.sh.chatOpen.Peek() && f.tt.HasExactText("Researcher")
+	})
+	waitTabs(t, f, "tab A turned over to the Agents directory", "Agents", "Writer")
+	waitSelectedTab(t, f, "the Agents tab active", "Agents")
+
+	// Tab B keeps its own origin: Back from Writer's chat goes Home.
+	if err := f.tt.Click("Writer"); err != nil {
+		t.Fatalf("click Writer tab: %v", err)
+	}
+	waitSelectedTab(t, f, "Writer's tab active again", "Writer")
+	eventually(t, f.tt, "Writer's chat", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Writer"
+	})
+	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "the Home surface after Back on tab B", func() bool {
+		_, ok := f.tt.AccessByRole(ui.RoleTextField, "Prompt")
+		return ok && !f.sh.chatOpen.Peek()
+	})
+	waitTabs(t, f, "tab B turned over to Home", "Agents", "Home")
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}

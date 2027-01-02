@@ -289,7 +289,9 @@ The agent sidebar holds, from the top:
   directory when the agent was opened from the agent list (the chat closes),
   Home when opened from Home's sidebar or a prompt, the section the agent was
   opened in (Library, Settings), the agent opened before this one after an
-  agent switch; opened with nothing before it, Home. Then the **agent switch**
+  agent switch; opened with nothing before it, Home. The trail belongs to the
+  tab, as LobeHub's `backOrigin` stacks are keyed by the tab: switching tabs
+  and coming back leaves this tab's Back going to its own origin. Then the **agent switch**
   trigger (the agent's avatar, its name at 14 DIP weight 500 and a chevrons
   icon) and, on click, its popover: a `Search agent...` field; while it is
   empty, the recently used agents under the **Recent** label (`Recent`, at

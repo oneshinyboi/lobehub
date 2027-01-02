@@ -629,16 +629,15 @@ type Shell struct {
 	zoom    *ui.Signal[int]
 	zoomCtx *ui.Context
 
-	// nav is the app's view history — the views the shell showed, with
-	// navAt the view shown — and canBack and canForward say whether the
-	// title bar's Back and Forward are enabled. windowTitle is the OS
-	// window title the shell set last. agentTrail is the trail that led to
-	// the open agent's chat — the last page outside an agent chat and each
-	// agent chat entered from it — which the agent sidebar's Back button
-	// walks back to its origin, as LobeHub's backOrigin does.
-	nav         []viewState
-	agentTrail  []agentTrailEntry
-	navAt       int
+	// canBack and canForward say whether the active tab's history has an
+	// entry in that direction — the title bar's Back and Forward enabled
+	// state. windowTitle is the OS window title the shell set last.
+	// agentTrails is each tab's back-origin trail — the last page outside
+	// an agent chat and each agent chat entered from it in that tab — which
+	// the agent sidebar's Back button walks back to its origin, as
+	// LobeHub's per-owner backOrigin does: switching tabs is not a
+	// navigation, so each tab keeps its own trail.
+	agentTrails map[string][]agentTrailEntry
 	canBack     *ui.Signal[bool]
 	canForward  *ui.Signal[bool]
 	windowTitle *ui.Signal[string]
