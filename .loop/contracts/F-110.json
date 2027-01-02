@@ -33,8 +33,10 @@
     "skipOrOnly": "forbidden",
     "allowedModifications": [
       "apps/desktop-mygo/internal/shell/*_test.go",
-      "apps/desktop-mygo/internal/app/history_test.go",
-      "apps/desktop-mygo/internal/app/branch_test.go"
+      "apps/desktop-mygo/internal/app/*_test.go",
+      "apps/desktop-mygo/internal/trpc/*_test.go",
+      "apps/desktop-mygo/internal/history/*_test.go",
+      "apps/desktop-mygo/internal/session/*_test.go"
     ]
   },
   "outOfScope": [
