@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "F-110",
+  "attempt": 1,
+  "attemptId": "F-110-a1",
+  "round": 3,
+  "sha": "2323177434c1a90b4af5d59da2e00464d2e8af61",
+  "base": "b79d05153e67add9aa43c2aa37f8b909be3980fe",
+  "contractHash": "2f9961014f2186f987221f6281b24425507e1f2d7296dfa630da7424cbc2747a",
+  "changedFiles": "A\t.loop/maps/F-110.md\nM\tapps/desktop-mygo/README.md\nM\tapps/desktop-mygo/internal/app/branch_test.go\nM\tapps/desktop-mygo/internal/app/history_test.go\nA\tapps/desktop-mygo/internal/recent/recent.go\nA\tapps/desktop-mygo/internal/recent/recent_test.go\nA\tapps/desktop-mygo/internal/session/sessiontest/recents.go\nM\tapps/desktop-mygo/internal/session/sessiontest/sessiontest.go\nM\tapps/desktop-mygo/internal/session/sessiontest/topics.go\nM\tapps/desktop-mygo/internal/session/sessiontest/trpc.go\nM\tapps/desktop-mygo/internal/shell/auth.go\nM\tapps/desktop-mygo/internal/shell/chat.go\nM\tapps/desktop-mygo/internal/shell/chat_clear.go\nM\tapps/desktop-mygo/internal/shell/chat_save.go\nM\tapps/desktop-mygo/internal/shell/chrome.go\nM\tapps/desktop-mygo/internal/shell/docs.go\nA\tapps/desktop-mygo/internal/shell/recents_drawer.go\nM\tapps/desktop-mygo/internal/shell/shell.go\nM\tapps/desktop-mygo/internal/shell/sidebar.go\nA\tapps/desktop-mygo/internal/shell/sidebar_recents.go\nA\tapps/desktop-mygo/internal/shell/sidebar_recents_test.go\nM\tapps/desktop-mygo/internal/shell/sidebar_test.go\nM\tapps/desktop-mygo/internal/shell/topics.go\nM\tapps/desktop-mygo/internal/trpc/client.go\nA\tapps/desktop-mygo/internal/trpc/oidc_auth_test.go",
+  "createdAt": "2027-01-02T00:33:03.069Z",
+  "result": "pass",
+  "commands": [
+    {
+      "command": "cd apps/desktop-mygo && go build ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && go test -count=1 ./...",
+      "exit": 0
+    },
+    {
+      "command": "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\"",
+      "exit": 0
+    }
+  ],
+  "treeBefore": "",
+  "treeAfter": "",
+  "log": ".loop/evaluations/F-110-a1-r3-2323177434c1.log"
+}

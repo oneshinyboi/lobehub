@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "feature": "F-110",
+  "attempt": 1,
+  "attemptId": "F-110-a1",
+  "base": "0863000d2145b357859a70ef941fb62645605004",
+  "head": "805f534a73dbb19d44ee3066aef84c439ec293db",
+  "branch": "feature/F-110-a1",
+  "contractHash": "2f9961014f2186f987221f6281b24425507e1f2d7296dfa630da7424cbc2747a",
+  "tree": "clean",
+  "changedFiles": [
+    ".loop/maps/F-110.md",
+    "apps/desktop-mygo/README.md",
+    "apps/desktop-mygo/internal/app/branch_test.go",
+    "apps/desktop-mygo/internal/app/history_test.go",
+    "apps/desktop-mygo/internal/recent/recent.go",
+    "apps/desktop-mygo/internal/recent/recent_test.go",
+    "apps/desktop-mygo/internal/session/sessiontest/recents.go",
+    "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go",
+    "apps/desktop-mygo/internal/session/sessiontest/topics.go",
+    "apps/desktop-mygo/internal/session/sessiontest/trpc.go",
+    "apps/desktop-mygo/internal/shell/auth.go",
+    "apps/desktop-mygo/internal/shell/chat.go",
+    "apps/desktop-mygo/internal/shell/chat_clear.go",
+    "apps/desktop-mygo/internal/shell/chat_save.go",
+    "apps/desktop-mygo/internal/shell/chrome.go",
+    "apps/desktop-mygo/internal/shell/docs.go",
+    "apps/desktop-mygo/internal/shell/recents_drawer.go",
+    "apps/desktop-mygo/internal/shell/shell.go",
+    "apps/desktop-mygo/internal/shell/sidebar.go",
+    "apps/desktop-mygo/internal/shell/sidebar_recents.go",
+    "apps/desktop-mygo/internal/shell/sidebar_recents_test.go",
+    "apps/desktop-mygo/internal/shell/sidebar_test.go",
+    "apps/desktop-mygo/internal/shell/topics.go"
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "files": [
+        ".loop/maps/F-110.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/README.md"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/branch_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/app/history_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/recent/recent.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/recent/recent_test.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/recents.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/sessiontest.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/topics.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/session/sessiontest/trpc.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/auth.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_clear.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chat_save.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/chrome.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/docs.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/recents_drawer.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/shell.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/sidebar.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/sidebar_recents.go"
+      ]
+    },
+    {
+      "status": "A",
+      "files": [
+        "apps/desktop-mygo/internal/shell/sidebar_recents_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/sidebar_test.go"
+      ]
+    },
+    {
+      "status": "M",
+      "files": [
+        "apps/desktop-mygo/internal/shell/topics.go"
+      ]
+    }
+  ],
+  "createdAt": "2027-01-01T23:42:06.754Z"
+}
