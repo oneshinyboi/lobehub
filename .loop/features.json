@@ -7506,6 +7506,21 @@
       ],
       "contractHash": "2f9961014f2186f987221f6281b24425507e1f2d7296dfa630da7424cbc2747a",
       "currentAttempt": 1
+    },
+    {
+      "id": "F-111",
+      "title": "Tab strip in the window title bar, conversation header below it",
+      "description": "Known parity gap G2 (design/ui-parity-workflow.md). Under decision 034 the reference is LobeHub — its source and the running app; map what LobeHub renders for the title bar, the tab strip and the conversation header before changing anything.",
+      "passes": false,
+      "state": "open",
+      "evidence": null,
+      "contract": ".loop/contracts/F-111.json",
+      "branch": "feature/F-111-a1",
+      "origin": {
+        "stampedAt": "2027-01-02T00:34:26.995Z",
+        "topicId": "tpc_OaiKXzgo37eC",
+        "agentId": "agt_K53pT283AoL6"
+      }
     }
   ]
 }

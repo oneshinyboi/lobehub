@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "F-111",
+  "title": "Tab strip in the window title bar, conversation header below it",
+  "goal": "After this ships, the tabs sit in the window's title bar above the conversation header, as in LobeHub, and the tab strip and the conversation header keep every behaviour they have today.",
+  "goalRef": ".loop/design/ui-parity-workflow.md (Known parity gaps, G2) + decision 034 \u2014 the goal is the specification; the reference is LobeHub: its source and the running app. Map it yourself before building and before judging.",
+  "description": "Known parity gap G2 from the user's screenshot review (2027-01-01): the tab strip and the conversation header are not where LobeHub puts them. The reference is LobeHub itself \u2014 map what it renders (the window's top bar, where the tabs and the conversation header sit, how they behave) and make the native window match it, leaving the rest of the shell as it is.",
+  "base": "4a369e47d1d5d1e09921c4e59b330cb763ca5dad",
+  "branch": "feature/F-111-a1",
+  "status": "draft",
+  "paths": [
+    "apps/desktop-mygo",
+    ".loop/maps"
+  ],
+  "invariants": [
+    "Every behaviour the tab strip and the conversation header have today keeps working: tabs (open, switch, close, pinned, drag reorder, context menu, reopen closed, hotkeys, overflow), the conversation header (title, \u22ef topic menu, working panel toggles).",
+    "The rest of the shell \u2014 sidebar, chat columns, message view, composer \u2014 stays as it is apart from where the strip and the header sit.",
+    "All product changes stay under apps/desktop-mygo (plus the reference map in .loop/maps/); server, web app, Electron app, generated contracts and catalogs are untouched.",
+    "go build ./..., go vet ./..., go test -count=1 ./... and gofmt stay green."
+  ],
+  "acceptance": {
+    "commands": [
+      "cd apps/desktop-mygo && go build ./...",
+      "cd apps/desktop-mygo && go vet ./...",
+      "cd apps/desktop-mygo && go test -count=1 ./...",
+      "cd apps/desktop-mygo && test -z \"$(gofmt -l .)\""
+    ],
+    "manual": []
+  },
+  "testPolicy": {
+    "newTests": "allowed",
+    "modifyExisting": "allowed",
+    "delete": "forbidden",
+    "skipOrOnly": "forbidden",
+    "allowedModifications": [
+      "apps/desktop-mygo/internal/shell/*_test.go"
+    ]
+  },
+  "outOfScope": [
+    "tab strip and conversation header behaviour changes beyond their placement",
+    "the sidebar, chat columns, message view and composer",
+    "server, web app and Electron app changes"
+  ]
+}
