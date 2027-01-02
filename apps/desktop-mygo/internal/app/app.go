@@ -86,14 +86,20 @@ func MainWindow() mygo.WindowOptions {
 
 // WindowOptions returns the options of the main window showing sh: one
 // native window titled LobeHub, 1280x800 by default and no smaller than
-// 960x600, with no web page.
+// 960x600, with no web page. The window is frameless under its own title
+// bar, as LobeHub's Electron window on Linux is: the shell draws the 38 DIP
+// title bar row (its tab strip, NavigationBar and WinControl) and the
+// window keeps its shadow, rounded corners and resizing edges.
 func WindowOptions(sh *shell.Shell) mygo.WindowOptions {
 	return mygo.WindowOptions{
-		Title:     Title,
-		Width:     DefaultWidth,
-		Height:    DefaultHeight,
-		MinWidth:  MinWidth,
-		MinHeight: MinHeight,
-		Content:   ui.View(sh.View),
+		Title:             Title,
+		Width:             DefaultWidth,
+		Height:            DefaultHeight,
+		MinWidth:          MinWidth,
+		MinHeight:         MinHeight,
+		Content:           ui.View(sh.View),
+		TitleBarStyle:     mygo.TitleBarHidden,
+		HideWindowButtons: true,
+		TitleBarHeight:    shell.TitleBarHeight,
 	}
 }

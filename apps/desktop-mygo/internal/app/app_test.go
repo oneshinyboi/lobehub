@@ -7,6 +7,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/apptest"
+
+	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/shell"
 )
 
 // TestMain runs the tests on MyGo's fake desktop, where the credential
@@ -47,5 +49,17 @@ func TestMainWindow(t *testing.T) {
 	}
 	if opts.StateKey != "" {
 		t.Errorf("StateKey = %q, want no persisted window state", opts.StateKey)
+	}
+	// The window is frameless under the shell's own title bar, as LobeHub's
+	// Electron window on Linux is: no OS title bar, no system window buttons
+	// over the view, and the 38 DIP title bar height the view draws.
+	if opts.TitleBarStyle != mygo.TitleBarHidden {
+		t.Errorf("TitleBarStyle = %q, want %q (the shell draws the title bar)", opts.TitleBarStyle, mygo.TitleBarHidden)
+	}
+	if !opts.HideWindowButtons {
+		t.Errorf("HideWindowButtons = false, want the view's own window controls")
+	}
+	if opts.TitleBarHeight != shell.TitleBarHeight {
+		t.Errorf("TitleBarHeight = %d, want the %d DIP title bar", opts.TitleBarHeight, shell.TitleBarHeight)
 	}
 }

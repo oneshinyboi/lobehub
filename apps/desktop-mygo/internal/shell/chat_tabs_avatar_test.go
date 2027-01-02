@@ -229,6 +229,7 @@ func TestShellChatTabTierCompactAndNarrow(t *testing.T) {
 	}
 
 	narrow := avatarTabsFixture(t, 12)
+	resizeForStrip(t, narrow.tt, 1026)
 	openTopicTabs(t, narrow, 12)
 	eventually(t, narrow.tt, "the 12 tabs", func() bool { return len(chatTabs(narrow.tt)) == 12 })
 	nb := tabBounds(narrow.tt)

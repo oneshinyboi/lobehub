@@ -346,7 +346,7 @@ func TestShellDocsSharedDocsInWorkspace(t *testing.T) {
 		sessiontest.Document{Id: "doc-2", Title: "Team handbook", Creator: "others"},
 		sessiontest.Document{Id: "doc-3", Title: "Release checklist", Creator: "others"},
 	)
-	clickChromeButton(t, f.tt, "Reload")
+	pressReload(t, f.tt)
 	eventually(t, f.tt, "the reloaded Shared docs", func() bool {
 		return f.tt.HasExactText("Release checklist")
 	})
@@ -667,7 +667,7 @@ func TestShellDocsReload(t *testing.T) {
 		sessiontest.KnowledgeBase{Id: "kb-1", Name: "Homeserver"},
 		sessiontest.KnowledgeBase{Id: "kb-2", Name: "Field notes"},
 	)
-	clickChromeButton(t, f.tt, "Reload")
+	pressReload(t, f.tt)
 	eventually(t, f.tt, "the reloaded knowledge bases", func() bool {
 		return f.tt.HasExactText("Field notes") &&
 			slices.Equal(docsCardNames(f.tt), []string{"Homeserver", "Field notes"})

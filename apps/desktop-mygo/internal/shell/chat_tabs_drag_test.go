@@ -637,10 +637,11 @@ func TestShellChatTabKeyboardMove(t *testing.T) {
 	if got := tabOrder(f); got != "t-2* t-1* t-3 " {
 		t.Errorf("tab order after ArrowLeft on the first flow tab = %q, want nothing moved across the pinned boundary", got)
 	}
-	// Other modifiers are not the shortcut.
-	f.tt.Key(ui.Alt, ui.KeyLeft)
+	// Other modifiers are not the shortcut (Alt+ArrowLeft is the History
+	// menu's Back; the tab move needs Alt+Shift).
+	f.tt.Key(ui.Ctrl, ui.KeyLeft)
 	if got := tabOrder(f); got != "t-2* t-1* t-3 " {
-		t.Errorf("tab order after Alt+ArrowLeft alone = %q, want unchanged", got)
+		t.Errorf("tab order after Ctrl+ArrowLeft = %q, want unchanged", got)
 	}
 	if got := tabBounds(f.tt)["Beta chat · Researcher"].W; got != chatTabPinnedWidth {
 		t.Errorf("moved pinned tab width = %.0f, want the %d DIP pill kept", got, chatTabPinnedWidth)

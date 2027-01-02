@@ -191,6 +191,7 @@ func (sh *Shell) syncTabTitles() {
 	if changed {
 		sh.publishTabs()
 	}
+	sh.syncClockTitles()
 }
 
 // joinTabTitle composes a conversation tab's title as LobeHub's

@@ -835,6 +835,22 @@ func TestShellChatTabsKeyboardShortcuts(t *testing.T) {
 	}
 }
 
+// resizeForStrip gives the window's tab strip width DIPs: the title bar
+// holds NavigationBar (titleBarNavWidth) at the left and the status icon, the
+// divider and the window controls at the right, with 12 DIPs of padding, so
+// the window is the strip width plus what those take.
+func resizeForStrip(t *testing.T, tt *ui.Tester, width float32) {
+	t.Helper()
+	tt.Resize(1280, 800)
+	tt.Frame()
+	strip, ok := tabStrip(tt)
+	if !ok {
+		t.Fatalf("tab strip missing; texts %q", tt.Texts())
+	}
+	tt.Resize(1280+width-strip.Bounds.W, 800)
+	tt.Frame()
+}
+
 // TestShellChatTabsSqueezeAndOverflow checks LobeHub's tab strip layout
 // under pressure: the tabs share the strip's width, shrinking from 200
 // DIPs toward a 40 DIP floor as more open — the active tab held at 150 —
@@ -880,17 +896,17 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 	// the active tab still shown — and the strip's content ends at its
 	// edge instead of running past it.
 	f.tt.Resize(960, 600)
-	eventually(t, f.tt, "the 4 more tabs overflow control", func() bool {
+	eventually(t, f.tt, "the 7 more tabs overflow control", func() bool {
 		ov, ok := overflowControl(f.tt)
-		return ok && ov.Name == "4 more tabs"
+		return ok && ov.Name == "7 more tabs"
 	})
 	strip, ok := tabStrip(f.tt)
 	if !ok {
 		t.Fatalf("tab strip missing; texts %q", f.tt.Texts())
 	}
 	visible := chatTabNames(f.tt)
-	if len(visible) != 12 {
-		t.Errorf("visible tabs at 960 DIPs = %q, want 12 of the 16", visible)
+	if len(visible) != 9 {
+		t.Errorf("visible tabs at 960 DIPs = %q, want 9 of the 16", visible)
 	}
 	if len(visible) == 0 || visible[len(visible)-1] != topicTabName(count) {
 		t.Errorf("visible tabs at 960 DIPs = %q, want the active last tab shown", visible)
@@ -915,7 +931,10 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 			hidden = append(hidden, name)
 		}
 	}
-	wantHidden := []string{topicTabName(12), topicTabName(13), topicTabName(14), topicTabName(15)}
+	wantHidden := []string{
+		topicTabName(9), topicTabName(10), topicTabName(11), topicTabName(12),
+		topicTabName(13), topicTabName(14), topicTabName(15),
+	}
 	if !slices.Equal(hidden, wantHidden) {
 		t.Errorf("tabs hidden behind the overflow control = %q, want %q", hidden, wantHidden)
 	}
@@ -928,7 +947,7 @@ func TestShellChatTabsSqueezeAndOverflow(t *testing.T) {
 	// The overflow control reaches the hidden tabs: its menu lists them in
 	// strip order, and picking one activates that tab, which the strip
 	// then shows as its active tab.
-	if err := f.tt.Click("4 more tabs"); err != nil {
+	if err := f.tt.Click("7 more tabs"); err != nil {
 		t.Fatalf("click the overflow control: %v", err)
 	}
 	var menu []string

@@ -41,6 +41,7 @@ func (sh *Shell) initChrome() {
 	sh.canBack = ui.NewSignal(false)
 	sh.canForward = ui.NewSignal(false)
 	sh.windowTitle = ui.NewSignal(Brand)
+	sh.windowMaximized = ui.NewSignal(false)
 	sh.agentTrails = map[string][]agentTrailEntry{}
 }
 
@@ -226,6 +227,7 @@ func (sh *Shell) recordView(v viewState) {
 		}
 	}
 	sh.syncTabRoute(v)
+	sh.recordRecentPage(v)
 	sh.syncChrome()
 }
 

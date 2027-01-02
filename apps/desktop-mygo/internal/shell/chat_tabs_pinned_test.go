@@ -121,6 +121,7 @@ func TestShellChatTabPinUnpinOrder(t *testing.T) {
 // and list cover the unpinned tabs only.
 func TestShellChatTabPinnedLayout(t *testing.T) {
 	f := avatarTabsFixture(t, 18)
+	resizeForStrip(t, f.tt, 1026)
 	openTopicTabs(t, f, 18)
 	eventually(t, f.tt, "the 18 tabs", func() bool { return len(chatTabs(f.tt)) == 18 })
 	waitSelectedTab(t, f, "Topic 18 active", topicTabName(18))

@@ -347,6 +347,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.initChatVault()
 	sh.initChatControlBar()
 	sh.initRecents(svc)
+	sh.initTitlebarPages(svc)
 }
 
 // headerLabel is the header's text: the agent's Title while its chat is

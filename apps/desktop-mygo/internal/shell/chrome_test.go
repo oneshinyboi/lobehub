@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -57,17 +56,36 @@ func clickChromeButton(t *testing.T, tt *ui.Tester, name string) {
 	tt.Frame()
 }
 
-// titleBarBrand returns the brand text shown in the title bar row.
-func titleBarBrand(t *testing.T, tt *ui.Tester) ui.AccessInfo {
+// pressReload presses the key LobeHub's application menu gives Reload
+// (CmdOrCtrl+R): the title bar carries no Reload button.
+func pressReload(t *testing.T, tt *ui.Tester) {
 	t.Helper()
-	bar := titleBarBounds(t, tt)
-	for _, a := range tt.AccessAll() {
-		if a.Role == ui.RoleText && a.Name == Brand && inBox(bar, a.Bounds) {
-			return a
+	tt.Key(ui.Cmd, ui.KeyR)
+	tt.Frame()
+}
+
+// titleBarAccess returns the accessible elements inside the title bar row
+// (the banner), in tree order.
+func titleBarAccess(tt *ui.Tester) []ui.AccessInfo {
+	all := tt.AccessAll()
+	var bar ui.Rect
+	found := false
+	for _, a := range all {
+		if a.Role == ui.RoleBanner {
+			bar, found = a.Bounds, true
+			break
 		}
 	}
-	t.Fatalf("brand %q not shown in the title bar; texts %q", Brand, tt.Texts())
-	return ui.AccessInfo{}
+	if !found {
+		return nil
+	}
+	var out []ui.AccessInfo
+	for _, a := range all {
+		if inBox(bar, a.Bounds) && a.Bounds.W > 0 && a.Bounds.H > 0 {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // headingBoundsOf returns the box of the window's heading named name.
@@ -92,9 +110,13 @@ func headingName(tt *ui.Tester) string {
 	return hs[0]
 }
 
-// TestShellTitleBarRow checks the title bar: a 38 DIP row across the top of
-// the window, above the sidebar and the content, with the brand LobeHub at
-// the left and at the right Back, Forward, Reload and the zoom controls.
+// TestShellTitleBarRow checks the title bar as LobeHub's Electron TitleBar
+// lays it out on Linux: a 38 DIP row across the top of the window, above the
+// sidebar and the content, with NavigationBar at its left — Back, Forward
+// and the RecentlyViewed Clock, grouped at the right end of the room above
+// the sidebar — the tab strip after them, and at the right the connection
+// status icon, a divider and the WinControl window buttons (minimize,
+// maximize, close). There is no brand, Reload or zoom control in the row.
 func TestShellTitleBarRow(t *testing.T) {
 	tt := newTester(t)
 
@@ -109,33 +131,89 @@ func TestShellTitleBarRow(t *testing.T) {
 		t.Errorf("title bar width = %v, want the window's 1280", bar.W)
 	}
 
-	// The brand at the left of the bar, the controls at the right.
-	brandBox := titleBarBrand(t, tt).Bounds
-	if brandBox.X > bar.W/2 {
-		t.Errorf("brand at x=%v is not on the left of the title bar", brandBox.X)
-	}
-	names := []string{"Back", "Forward", "Reload", "Zoom out", "100%", "Zoom in"}
+	// NavigationBar: Back, Forward and the Clock, 2 DIPs apart, 24 DIP
+	// squares inside the room above the sidebar and held to its right end
+	// (8 DIPs in from titleBarNavWidth).
+	back := chromeButton(t, tt, titleBarBackLabel)
+	forward := chromeButton(t, tt, titleBarForwardLabel)
+	clock := chromeButton(t, tt, titleBarClockLabel)
 	last := float32(-1)
-	for _, name := range names {
-		b := chromeButton(t, tt, name)
-		if b.Bounds.X <= bar.W/2 {
-			t.Errorf("%s at x=%v is not on the right of the title bar", name, b.Bounds.X)
+	for _, b := range []ui.AccessInfo{back, forward, clock} {
+		if b.Bounds.X+b.Bounds.W > titleBarNavWidth {
+			t.Errorf("%s at x=%v..%v lies outside the navigation area's %d DIPs", b.Name, b.Bounds.X, b.Bounds.X+b.Bounds.W, titleBarNavWidth)
 		}
 		if b.Bounds.X <= last {
-			t.Errorf("%s at x=%v is not after the control before it (x=%v)", name, b.Bounds.X, last)
+			t.Errorf("%s at x=%v is not after the control before it (x=%v)", b.Name, b.Bounds.X, last)
+		}
+		if b.Bounds.W != titleBarButtonSize || b.Bounds.H != titleBarButtonSize {
+			t.Errorf("%s is %vx%v, want the %d DIP title bar control", b.Name, b.Bounds.W, b.Bounds.H, titleBarButtonSize)
 		}
 		last = b.Bounds.X
 	}
+	if want := float32(titleBarNavWidth - titleBarNavGap); clock.Bounds.X+clock.Bounds.W != want {
+		t.Errorf("the Clock control ends at x=%v, want the navigation area's right end %v", clock.Bounds.X+clock.Bounds.W, want)
+	}
+	if d := forward.Bounds.X - (back.Bounds.X + back.Bounds.W); d != titleBarNavIconGap {
+		t.Errorf("Back and Forward %v DIPs apart, want %d", d, titleBarNavIconGap)
+	}
+
+	// The right cluster, after the tab strip: the connection status icon,
+	// the divider and the three window buttons, at the bar's right end.
+	status := chromeButton(t, tt, statusLocalLabel)
+	minimize := chromeButton(t, tt, windowMinimizeLabel)
+	maximize := chromeButton(t, tt, windowMaximizeLabel)
+	closeBtn := chromeButton(t, tt, windowCloseLabel)
+	if status.Bounds.X <= clock.Bounds.X+clock.Bounds.W {
+		t.Errorf("status icon at x=%v is not after the navigation controls", status.Bounds.X)
+	}
+	if status.Bounds.W != titleBarButtonSize || status.Bounds.H != titleBarButtonSize {
+		t.Errorf("status icon is %vx%v, want the %d DIP title bar control", status.Bounds.W, status.Bounds.H, titleBarButtonSize)
+	}
+	last = status.Bounds.X
+	for _, b := range []ui.AccessInfo{minimize, maximize, closeBtn} {
+		if b.Bounds.X <= last {
+			t.Errorf("%s at x=%v is not after the control before it (x=%v)", b.Name, b.Bounds.X, last)
+		}
+		if b.Bounds.W != windowButtonSize || b.Bounds.H != windowButtonSize {
+			t.Errorf("%s is %vx%v, want the %d DIP window button", b.Name, b.Bounds.W, b.Bounds.H, windowButtonSize)
+		}
+		last = b.Bounds.X
+	}
+	if want := bar.W - titleBarPaddingRight; closeBtn.Bounds.X+closeBtn.Bounds.W != want {
+		t.Errorf("the Close window button ends at x=%v, want the bar's inner right edge %v", closeBtn.Bounds.X+closeBtn.Bounds.W, want)
+	}
+	for _, pair := range [][2]ui.AccessInfo{{minimize, maximize}, {maximize, closeBtn}} {
+		if gap := pair[1].Bounds.X - (pair[0].Bounds.X + pair[0].Bounds.W); gap != windowButtonGap {
+			t.Errorf("%s is %v DIPs after %s, want %d", pair[1].Name, gap, pair[0].Name, windowButtonGap)
+		}
+	}
 
 	// Back and Forward are disabled: nothing to go back or forward to yet.
-	if !chromeButton(t, tt, "Back").Disabled {
+	// Every other control is enabled.
+	if !back.Disabled {
 		t.Errorf("Back enabled with no view behind the initial one")
 	}
-	if !chromeButton(t, tt, "Forward").Disabled {
+	if !forward.Disabled {
 		t.Errorf("Forward enabled with no view ahead of the initial one")
 	}
-	if chromeButton(t, tt, "Reload").Disabled {
-		t.Errorf("Reload disabled")
+	for _, b := range []ui.AccessInfo{clock, status, minimize, maximize, closeBtn} {
+		if b.Disabled {
+			t.Errorf("%s disabled", b.Name)
+		}
+	}
+
+	// The row carries no brand text, no Reload and no zoom controls —
+	// LobeHub's title bar has none of them.
+	var texts []string
+	for _, a := range titleBarAccess(tt) {
+		if a.Role == ui.RoleText || a.Role == ui.RoleButton {
+			texts = append(texts, a.Name)
+		}
+	}
+	for _, unwanted := range []string{Brand, "Reload", "Zoom in", "Zoom out", "100%"} {
+		if slices.Contains(texts, unwanted) {
+			t.Errorf("title bar shows %q; texts %q", unwanted, texts)
+		}
 	}
 
 	// The row stands above the sidebar and the content.
@@ -183,13 +261,14 @@ func TestShellTitleBarCarriesChatTabs(t *testing.T) {
 		strip.Bounds.X+strip.Bounds.W > bar.X+bar.W || strip.Bounds.Y+strip.Bounds.H > bar.Y+bar.H {
 		t.Errorf("tab strip %+v is not inside the title bar %+v", strip.Bounds, bar)
 	}
-	brand := titleBarBrand(t, f.tt).Bounds
-	if strip.Bounds.X < brand.X+brand.W {
-		t.Errorf("tab strip at x=%.1f starts before the brand ends at %.1f", strip.Bounds.X, brand.X+brand.W)
+	// The strip fills the room LobeHub's TitleBar leaves it: after
+	// NavigationBar at the left and before the right cluster.
+	if strip.Bounds.X != titleBarNavWidth {
+		t.Errorf("tab strip starts at x=%.1f, want %d DIPs in (after NavigationBar)", strip.Bounds.X, titleBarNavWidth)
 	}
-	back := chromeButton(t, f.tt, "Back").Bounds
-	if strip.Bounds.X+strip.Bounds.W > back.X {
-		t.Errorf("tab strip ends at %.1f, past the Back control at %.1f", strip.Bounds.X+strip.Bounds.W, back.X)
+	status := chromeButton(t, f.tt, statusCloudLabel).Bounds
+	if strip.Bounds.X+strip.Bounds.W > status.X {
+		t.Errorf("tab strip ends at %.1f, past the right cluster's status icon at %.1f", strip.Bounds.X+strip.Bounds.W, status.X)
 	}
 	add, ok := f.tt.AccessByRole(ui.RoleButton, "New tab")
 	if !ok {
@@ -455,7 +534,7 @@ func TestShellChromeReloadChat(t *testing.T) {
 
 	// The server has new data: Reload reads both lists again and shows them.
 	f.stub.SetMessages("t-1", sessiontest.Message{Id: "m-1", Role: "assistant", Content: strptr("Fresh answer")})
-	clickChromeButton(t, f.tt, "Reload")
+	pressReload(t, f.tt)
 	eventually(t, f.tt, "the reloaded conversation", func() bool {
 		return f.tt.HasText("Fresh answer")
 	})
@@ -480,7 +559,7 @@ func TestShellChromeReloadChat(t *testing.T) {
 	if got := trpcCount(nf.stub, "topic.getTopics"); got != 1 {
 		t.Fatalf("topic.getTopics requests after opening a new chat = %d, want 1", got)
 	}
-	clickChromeButton(t, nf.tt, "Reload")
+	pressReload(t, nf.tt)
 	eventually(t, nf.tt, "the reloaded conversations", func() bool {
 		return trpcCount(nf.stub, "topic.getTopics") == 2 && nf.tt.HasExactText("First chat")
 	})
@@ -514,7 +593,7 @@ func TestShellChromeReloadAgents(t *testing.T) {
 
 	f.stub.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""),
 		chatAgent("agt-2", "Writer", "openai", "gpt-4o", ""))
-	clickChromeButton(t, f.tt, "Reload")
+	pressReload(t, f.tt)
 	eventually(t, f.tt, "the reloaded agent list", func() bool {
 		return f.tt.HasExactText("Writer") && f.tt.HasExactText("Researcher")
 	})
@@ -531,7 +610,7 @@ func TestShellChromeReloadAgents(t *testing.T) {
 			t.Fatalf("click %s: %v", label, err)
 		}
 		f.tt.Frame()
-		clickChromeButton(t, f.tt, "Reload")
+		pressReload(t, f.tt)
 		time.Sleep(20 * time.Millisecond)
 	}
 	if got := len(f.stub.Requests()); got != before {
@@ -557,7 +636,7 @@ func TestShellChromeReloadWithBrowserPanel(t *testing.T) {
 	}
 
 	before := trpcCount(f.stub, "message.getMessages")
-	clickChromeButton(t, f.tt, "Reload")
+	pressReload(t, f.tt)
 	eventually(t, f.tt, "the reloaded conversation", func() bool {
 		return trpcCount(f.stub, "message.getMessages") > before
 	})
@@ -577,23 +656,27 @@ func TestShellChromeReloadWithBrowserPanel(t *testing.T) {
 	}
 }
 
-// TestShellChromeZoom checks the zoom controls: Zoom in and Zoom out step
-// through LobeHub's zoom steps, the level shows the current percentage and
-// clicking it resets the zoom to 100%, the zoom scales the window's content
-// and it stays across view changes.
+// TestShellChromeZoom checks the zoom, as LobeHub offers it from its View
+// menu: CmdOrCtrl+= (and CmdOrCtrl+Plus) zooms in, CmdOrCtrl+- zooms out and
+// CmdOrCtrl+0 resets the zoom to 100%, stepping through LobeHub's zoom steps;
+// the zoom scales the window's content and stays across view changes. The
+// title bar carries no zoom controls.
 func TestShellChromeZoom(t *testing.T) {
-	tt := newTester(t)
+	sh := New()
+	tt := ui.NewTester(sh.View, 1280, 800)
+	t.Cleanup(tt.Close)
 
-	if got := chromeButton(t, tt, "100%").Name; got != "100%" {
-		t.Fatalf("zoom level = %q at start, want 100%%", got)
+	if got := sh.zoomValue(); got != 100 {
+		t.Fatalf("zoom at start = %d, want 100", got)
 	}
 	base := headingBoundsOf(t, tt, guestHomeHeading())
 
 	steps := []int{110, 125, 150, 175, 200, 200}
 	for _, want := range steps {
-		clickChromeButton(t, tt, "Zoom in")
-		if got := chromeButton(t, tt, fmt.Sprintf("%d%%", want)).Name; got != fmt.Sprintf("%d%%", want) {
-			t.Fatalf("zoom level after Zoom in = %q, want %d%%", got, want)
+		tt.Key(ui.Cmd, ui.KeyEqual)
+		tt.Frame()
+		if got := sh.zoomValue(); got != want {
+			t.Fatalf("zoom after Cmd/Ctrl+= = %d, want %d", got, want)
 		}
 	}
 	// The zoom scaled the window's content: the heading grew with it.
@@ -601,10 +684,11 @@ func TestShellChromeZoom(t *testing.T) {
 		t.Errorf("heading height %v at 200%% is not larger than %v at 100%%", h.H, base.H)
 	}
 
-	// Clicking the zoom level resets the zoom to 100%.
-	clickChromeButton(t, tt, "200%")
-	if got := chromeButton(t, tt, "100%").Name; got != "100%" {
-		t.Fatalf("zoom level after clicking the level = %q, want 100%%", got)
+	// Cmd/Ctrl+0 resets the zoom to 100%: the View menu's Reset zoom.
+	tt.Key(ui.Cmd, ui.Key0)
+	tt.Frame()
+	if got := sh.zoomValue(); got != 100 {
+		t.Fatalf("zoom after Cmd/Ctrl+0 = %d, want 100", got)
 	}
 	if h := headingBoundsOf(t, tt, guestHomeHeading()); h.H != base.H || h.W != base.W || h.X != base.X || h.Y != base.Y {
 		t.Errorf("heading box %+v after the reset, want %+v at 100%%", h, base)
@@ -613,25 +697,31 @@ func TestShellChromeZoom(t *testing.T) {
 	// Zoom out steps down through the other half of the steps.
 	down := []int{90, 80, 75, 67, 50, 50}
 	for _, want := range down {
-		clickChromeButton(t, tt, "Zoom out")
-		if got := chromeButton(t, tt, fmt.Sprintf("%d%%", want)).Name; got != fmt.Sprintf("%d%%", want) {
-			t.Fatalf("zoom level after Zoom out = %q, want %d%%", got, want)
+		tt.Key(ui.Cmd, ui.KeyMinus)
+		tt.Frame()
+		if got := sh.zoomValue(); got != want {
+			t.Fatalf("zoom after Cmd/Ctrl+- = %d, want %d", got, want)
 		}
 	}
 	if h := headingBoundsOf(t, tt, guestHomeHeading()); h.H >= base.H {
 		t.Errorf("heading height %v at 50%% is not smaller than %v at 100%%", h.H, base.H)
 	}
-	// A click on the level resets from 50% too.
-	clickChromeButton(t, tt, "50%")
-	if got := chromeButton(t, tt, "100%").Name; got != "100%" {
-		t.Fatalf("zoom level after resetting from 50%% = %q, want 100%%", got)
+	// Cmd/Ctrl+0 resets from 50% too.
+	tt.Key(ui.Cmd, ui.Key0)
+	tt.Frame()
+	if got := sh.zoomValue(); got != 100 {
+		t.Fatalf("zoom after resetting from 50%% = %d, want 100", got)
+	}
+
+	// Cmd/Ctrl+Plus (Cmd/Ctrl+Shift+= on the US layout) zooms in as
+	// Cmd/Ctrl+= does.
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyEqual)
+	tt.Frame()
+	if got := sh.zoomValue(); got != 110 {
+		t.Fatalf("zoom after Cmd/Ctrl+Plus = %d, want 110", got)
 	}
 
 	// The zoom stays across view changes.
-	clickChromeButton(t, tt, "Zoom in")
-	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
-		t.Fatalf("zoom level after Zoom in = %q, want 110%%", got)
-	}
 	zoomed := headingBoundsOf(t, tt, guestHomeHeading())
 	if zoomed.H <= base.H {
 		t.Errorf("heading height %v at 110%% is not larger than %v at 100%%", zoomed.H, base.H)
@@ -640,28 +730,29 @@ func TestShellChromeZoom(t *testing.T) {
 		t.Fatalf("click Agents: %v", err)
 	}
 	tt.Frame()
-	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
-		t.Errorf("zoom level after switching to Agents = %q, want 110%%", got)
+	if got := sh.zoomValue(); got != 110 {
+		t.Errorf("zoom after switching to Agents = %d, want 110", got)
 	}
 	// The Agents heading is zoomed too: larger at 110% than the same heading
 	// at 100%.
 	agentsZoomed := headingBoundsOf(t, tt, "Agents")
-	clickChromeButton(t, tt, "110%")
-	agentsBase := headingBoundsOf(t, tt, "Agents")
-	if agentsZoomed.H <= agentsBase.H {
-		t.Errorf("Agents heading height %v at 110%% is not larger than %v at 100%%", agentsZoomed.H, agentsBase.H)
-	}
-	clickChromeButton(t, tt, "Zoom in")
-	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
-		t.Fatalf("zoom level after Zoom in again = %q, want 110%%", got)
-	}
 	clickChromeButton(t, tt, "Back")
 	assertSection(t, tt, "Home")
-	if got := chromeButton(t, tt, "110%").Name; got != "110%" {
-		t.Errorf("zoom level after Back = %q, want 110%%", got)
+	if got := sh.zoomValue(); got != 110 {
+		t.Errorf("zoom after Back = %d, want 110", got)
 	}
 	if h := headingBoundsOf(t, tt, guestHomeHeading()); h != zoomed {
 		t.Errorf("heading box after Back = %+v, want the zoomed %+v", h, zoomed)
+	}
+	tt.Key(ui.Cmd, ui.Key0)
+	tt.Frame()
+	if err := tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
+	}
+	tt.Frame()
+	agentsBase := headingBoundsOf(t, tt, "Agents")
+	if agentsZoomed.H <= agentsBase.H {
+		t.Errorf("Agents heading height %v at 110%% is not larger than %v at 100%%", agentsZoomed.H, agentsBase.H)
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

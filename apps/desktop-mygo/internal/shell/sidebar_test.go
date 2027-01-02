@@ -400,7 +400,7 @@ func TestShellSidebarGroups(t *testing.T) {
 		chatAgent("agt-c", "Coder", "openai", "gpt-4o", ""),
 		chatAgent("agt-a", "Researcher", "openai", "gpt-4o", ""),
 	)
-	clickChromeButton(t, f.tt, "Reload")
+	pressReload(t, f.tt)
 	eventually(t, f.tt, "the reloaded sidebar agents", func() bool {
 		return len(findSidebarButtons(f.tt, "Coder")) == 1 && len(findSidebarButtons(f.tt, "Writer")) == 0
 	})
@@ -528,7 +528,7 @@ func TestShellSidebarRecentsFollowServerList(t *testing.T) {
 		sessiontest.RecentItem{Id: "tpc-2", Type: "topic", Title: "Second chat", AgentId: "agt-b"},
 		sessiontest.RecentItem{Id: "doc-1", Type: "document", Title: "Design notes"},
 	)
-	clickChromeButton(t, f.tt, "Reload")
+	pressReload(t, f.tt)
 	eventually(t, f.tt, "the reloaded recents", func() bool {
 		return sidebarHasButton(f.tt, "Second chat") && sidebarHasButton(f.tt, "Design notes") &&
 			!sidebarHasButton(f.tt, "Planning chat")
@@ -536,7 +536,7 @@ func TestShellSidebarRecentsFollowServerList(t *testing.T) {
 
 	// An empty list hides the whole group, heading included.
 	f.stub.SetRecents()
-	clickChromeButton(t, f.tt, "Reload")
+	pressReload(t, f.tt)
 	eventually(t, f.tt, "the empty Recents group hidden", func() bool {
 		return !sidebarShowsRecents(f.tt) && !sidebarHasButton(f.tt, "Second chat")
 	})

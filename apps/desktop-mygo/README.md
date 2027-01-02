@@ -34,52 +34,95 @@ The shell's tests drive the view headlessly through `ui.Tester`.
 
 Across the top of the window, above the sidebar and the content, is a 38 DIP
 title bar row (`chrome-bar`, `TitleBarHeight` = 38 as the Electron app's
-`TITLE_BAR_HEIGHT`): the brand `LobeHub` at the left and the controls at the
-right. The window's **tab strip** fills the title bar between the brand and
-the controls on every screen, as LobeHub's `TabBar` sits in its window
-`TitleBar`: every tab the window holds, in order (pinned pills first, then the
-flow tabs, the active one selected), the **New tab** `+` button after them
-and the overflow control when the tabs do not all fit. The tabs are
-window-global route tabs, as LobeHub's `TabBar`/`tabPages` store has them:
-each tab is a route (a screen) — Home, the Agents directory, an agent's new
-chat or a conversation, a Docs section or page, a Settings tab — titled by
-its route's meta (`Home`, `Agents`, the agent's name for its new chat,
-`<conversation> · <agent>` for a conversation, the Docs section or item,
-`My account` for the settings profile and the settings row's label
-otherwise) and led by its route's icon (the agent's avatar on agent routes,
-the screen's Lucide icon elsewhere). Navigating inside the window changes the
-active tab's route in place (its title and icon follow); the **New tab** `+`
-always opens a fresh **Home** tab at the end of the strip and activates it; a
-closed tab joins the window's closed stack, and Reopen closed tab (or
-Ctrl+Shift+T) restores the newest group at its old places with its pinned
-state kept, reusing a tab already open on that route. A lone tab is not
-closable. A window opens on one Home tab, and signing out resets the tabs to
-one tab on the screen shown. The conversation header — the agent's title, its
-⋯ topic menu and the working panel toggles — is drawn below the title bar at
-the top of the content column, as LobeHub's conversation header sits below
-the title bar inside the conversation route.
-**Back** (`ArrowLeft`) and **Forward** (`ArrowRight`) walk the active tab's
-own view history, as LobeHub's per-tab routers do: every view change the tab
-shows (its sidebar section, an agent's chat, a conversation, the Docs
-surface's place, a settings tab) is recorded in that tab's history, switching
-tabs leaves every tab's history where it was, the buttons are disabled when
-there is no entry in that direction, and a new navigation after going back
-discards the views ahead. The new-chat route a first send claims becomes the
-created conversation's entry in the tab's history, clearing or deleting a
-conversation turns its tabs over to the agent's new-chat route and drops the
-views that named it, and navigation skips a view that can no longer be shown,
-so an enabled Back or Forward always changes the view. **Reload** re-reads
-the current view's data as opening it does: a chat conversation's
-conversations and its selected conversation's messages from the server, the
-agents list in the Agents view, the Docs surface's lists in the Library view,
-and nothing in the views with no server data; a conversation's Browser tab
-reloads its page with its own Reload control. **Zoom out**, the level text
-(e.g. `100%`) and **Zoom in** step the window's zoom through LobeHub's steps
-(100 → 110 → 125 → 150 → 175 → 200, and 100 → 90 → 80 → 75 → 67 → 50);
-clicking the level resets it to 100%, the zoom scales the native UI and stays
-across view changes. The OS window title is `<active tab title> · LobeHub`
-for the active tab's route, and bare `LobeHub` when the title is empty or is
-the brand, as LobeHub's `useDesktopDocumentTitle` writes it.
+`TITLE_BAR_HEIGHT`) laid out as LobeHub's Electron `TitleBar` is on Linux. The
+window has no OS title bar of its own: it is created with a hidden title bar
+and no system window buttons (`TitleBarStyle: hidden`, `HideWindowButtons`),
+and the row is the window's drag handle — a press on it, or on what it holds
+that takes no press of its own, moves the window and a double click maximises
+it.
+
+Left to right the row holds:
+
+- **NavigationBar** at the left, as wide as the sidebar less 12 DIPs (never
+  narrower than LobeHub's 150 DIP collapsed width), with its three controls
+  grouped at its right end: **Back** (`ArrowLeft`) and **Forward**
+  (`ArrowRight`) walk the active tab's own view history, as LobeHub's per-tab
+  routers do: every view change the tab shows (its sidebar section, an agent's
+  chat, a conversation, the Docs surface's place, a settings tab) is recorded
+  in that tab's history, switching tabs leaves every tab's history where it
+  was, the controls are disabled when there is no entry in that direction,
+  and a new navigation after going back discards the views ahead. The
+  new-chat route a first send claims becomes the created conversation's entry
+  in the tab's history, clearing or deleting a conversation turns its tabs
+  over to the agent's new-chat route and drops the views that named it, and
+  navigation skips a view that can no longer be shown, so an enabled Back or
+  Forward always changes the view. The third control is the **Clock**: it
+  opens the **RecentlyViewed** popover — LobeHub's `RecentlyViewed` list, 260
+  DIPs wide, at most 320 DIPs high, with a **Pinned** section above a
+  **Recent Pages** one (a divider between them while both show) and "No pages
+  yet" when there are no pages at all. The recent pages are the routes the
+  window has shown, newest first, deduplicated and cut to 20; a page's row
+  leads with its route's icon (the agent's avatar on agent routes, the
+  screen's Lucide icon elsewhere) and its title, the current page's row on the
+  surface, and its **Pin** action shows while the row is hovered. Pinning
+  moves a page out of Recent Pages into Pinned (at most 10, written to
+  `pinned-pages.json` in the user data directory beside `drafts.json`, loaded
+  on start) and **Unpin** moves it back to the front of Recent Pages — both
+  from the row's own action, as LobeHub's Pin/Unpin do. Clicking a row shows
+  that page and closes the popover. Ctrl+Y toggles the popover.
+- The window's **tab strip**, filling the room between NavigationBar and the
+  right cluster on every screen, as LobeHub's `TabBar` sits in its window
+  `TitleBar`: every tab the window holds, in order (pinned pills first, then
+  the flow tabs, the active one selected), the **New tab** `+` button after
+  them and the overflow control when the tabs do not all fit. The tabs are
+  window-global route tabs, as LobeHub's `TabBar`/`tabPages` store has them:
+  each tab is a route (a screen) — Home, the Agents directory, an agent's new
+  chat or a conversation, a Docs section or page, a Settings tab — titled by
+  its route's meta (`Home`, `Agents`, the agent's name for its new chat,
+  `<conversation> · <agent>` for a conversation, the Docs section or item,
+  `My account` for the settings profile and the settings row's label
+  otherwise) and led by its route's icon (the agent's avatar on agent routes,
+  the screen's Lucide icon elsewhere). Navigating inside the window changes
+  the active tab's route in place (its title and icon follow); the **New
+  tab** `+` always opens a fresh **Home** tab at the end of the strip and
+  activates it; a closed tab joins the window's closed stack, and Reopen
+  closed tab (or Ctrl+Shift+T) restores the newest group at its old places
+  with its pinned state kept, reusing a tab already open on that route. A
+  lone tab is not closable. A window opens on one Home tab, and signing out
+  resets the tabs to one tab on the screen shown. The conversation header —
+  the agent's title, its ⋯ topic menu and the working panel toggles — is
+  drawn below the title bar at the top of the content column, as LobeHub's
+  conversation header sits below the title bar inside the conversation route.
+- The **right cluster** at the bar's end: the connection status icon (a 24
+  DIP button named and tooltipped as LobeHub's `RemoteStatus` is — Wifi
+  "Currently using cloud sync" while signed in, WifiOff "Currently using
+  local storage" signed out, Loader "Initializing..." while a sign-in is
+  checked; clicking it shows the Settings section's account), a 1 by 14 DIP
+  divider 8 DIPs clear either side, and the **window controls** — LobeHub's
+  `WinControl`, 112 DIPs wide with three 28 DIP buttons: **Minimize window**
+  (`Minus`), **Maximize window** / **Restore window** (`Maximize2`,
+  `Minimize2` while the window is maximized) and **Close window** (`X`, on
+  the danger fill while hovered). The controls call the window's own minimize,
+  toggle-maximize and close; the maximize button follows the window's
+  maximize state.
+
+The row carries **no brand** (the brand is in the sidebar header), no Reload
+button and no zoom controls. As in LobeHub, where those are application-menu
+actions, they are the window's keys: **CmdOrCtrl+=** and **CmdOrCtrl+Plus**
+zoom in, **CmdOrCtrl+-** zooms out and **CmdOrCtrl+0** resets the zoom to
+100% (LobeHub's steps, 100 → 110 → 125 → 150 → 175 → 200 and 100 → 90 → 80 →
+75 → 67 → 50; the zoom scales the native UI and stays across view changes);
+**CmdOrCtrl+R** (and **CmdOrCtrl+Shift+R**) re-reads the current view's data
+as opening it does — a chat conversation's conversations and its selected
+conversation's messages from the server, the agents list in the Agents view,
+the Docs surface's lists in the Library view, and nothing in the views with
+no server data; a conversation's Browser tab reloads its page with its own
+Reload control; **Alt+Left** and **Alt+Right** walk Back and Forward as the
+History menu does.
+
+The OS window title is `<active tab title> · LobeHub` for the active tab's
+route, and bare `LobeHub` when the title is empty or is the brand, as
+LobeHub's `useDesktopDocumentTitle` writes it.
 
 ## Sign in
 
@@ -262,8 +305,8 @@ recent chats and pages under Recents:
 
 Choosing an agent in Favorites or Agents opens its chat as the Agents
 directory's cards do; the area follows the workspace and agents load (Reload
-or Retry reloads the rows; signing out clears the starred agents and the
-Recents rows).
+(CmdOrCtrl+R) or Retry reloads the rows; signing out clears the starred
+agents and the Recents rows).
 
 The **footer** at the bottom of the sidebar carries the **Help** (`?`) and
 **Settings** (gear) entries. Help opens the account menu — **Settings** and
@@ -507,8 +550,8 @@ Under the menu the sidebar lists, from the server (while signed in):
   "No pages shared by teammates yet" when none are.
 
 Opening the Docs surface while signed in loads the lists; a failed load shows
-the error with **Retry** in the sidebar, **Reload** in the title bar re-reads
-the lists, and signing out clears them.
+the error with **Retry** in the sidebar, Reload (CmdOrCtrl+R) re-reads the
+lists, and signing out clears them.
 
 The **Library** row lands on the **Knowledge bases** section — Library is
 the single entry to the Docs surface (LobeHub's `PagesToDocsRedirect` sends

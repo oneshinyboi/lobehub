@@ -48,7 +48,8 @@ func assertAgentSidebar(t *testing.T, tt *ui.Tester) {
 // button of the same name).
 func agentSidebarBackButton(tt *ui.Tester) (ui.AccessInfo, bool) {
 	for _, a := range tt.AccessAll() {
-		if a.Role == ui.RoleButton && a.Name == agentSidebarBackLabel && a.Bounds.X < SidebarWidth && !a.Bounds.Empty() {
+		if a.Role == ui.RoleButton && a.Name == agentSidebarBackLabel && a.Bounds.X < SidebarWidth &&
+			a.Bounds.Y >= TitleBarHeight && !a.Bounds.Empty() {
 			return a, true
 		}
 	}

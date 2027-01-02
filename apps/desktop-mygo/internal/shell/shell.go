@@ -624,10 +624,33 @@ type Shell struct {
 	// landing for that change so the restored Docs place stays.
 	docsRestoredSel string
 
-	// zoom is the window's zoom percentage, the title bar's zoom level: the
-	// window's content is zoomed by it through zoomCtx, the view's context.
+	// zoom is the window's zoom percentage: the window's content is zoomed
+	// by it through zoomCtx, the view's context. LobeHub's title bar shows no
+	// zoom level — zoom is an application-menu action, here the window's keys
+	// (registerTitleBarShortcuts).
 	zoom    *ui.Signal[int]
 	zoomCtx *ui.Context
+
+	// clockOpen is whether the title bar's Clock button shows its
+	// RecentlyViewed popover; clockRecent and clockPinned are the pages the
+	// popover lists — the window's recently viewed pages and the pages the
+	// user pinned — with pinnedPath the pinned-pages.json file they are
+	// written to ("" keeps the pinned pages in memory only).
+	clockOpen   *ui.Signal[bool]
+	clockRecent *ui.Signal[[]titlebarPage]
+	clockPinned *ui.Signal[[]titlebarPage]
+	pinnedPath  string
+
+	// windowMaximized is whether the window is maximized, as the title bar's
+	// maximize button shows it: the restore glyph and name while true. The
+	// window's OnMaximize and OnUnmaximize events set it.
+	// minimizeWindow, toggleMaximizeWindow and closeWindow are what the
+	// window control buttons do; nil acts on the window the shell runs in
+	// (SetWindowControls replaces them for tests).
+	windowMaximized      *ui.Signal[bool]
+	minimizeWindow       func()
+	toggleMaximizeWindow func()
+	closeWindow          func()
 
 	// canBack and canForward say whether the active tab's history has an
 	// entry in that direction — the title bar's Back and Forward enabled
@@ -647,6 +670,7 @@ type Shell struct {
 func New() *Shell {
 	sh := &Shell{selected: ui.NewSignal(DefaultID)}
 	sh.initChrome()
+	sh.initTitlebarPages(nil)
 	sh.initSidebar()
 	sh.initAgentSidebar()
 	sh.initHome()
@@ -701,6 +725,7 @@ func (sh *Shell) current() Section {
 // the bindings read the selected section again as the sidebar changes it.
 func (sh *Shell) View() {
 	sh.zoomCtx = ui.Current()
+	sh.watchWindowState()
 	if sh.chatSvc != nil {
 		sh.chatCtx = ui.Current()
 	}
