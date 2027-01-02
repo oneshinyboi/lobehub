@@ -181,14 +181,9 @@ func TestShellTopicSearchEnterReplacesRowsAndRendersThemNormally(t *testing.T) {
 	if got := len(buttonsNamed(f.tt, "Show more")); got != 0 {
 		t.Errorf("Show more buttons while search results show = %d, want 0", got)
 	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 2 {
-		t.Errorf("Rename buttons on search results = %d, want 2", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 2 {
-		t.Errorf("Delete buttons on search results = %d, want 2", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Pin")); got != 2 {
-		t.Errorf("Pin buttons on search results = %d, want 2", got)
+	assertNoRowActionsAtRest(t, f.tt)
+	if got := topicRowMenuLabels(t, f.tt, "Release notes"); !slices.Equal(got, []string{"Pin", "Rename", "-", "Delete"}) {
+		t.Errorf("a search result row's ⋯ menu = %q, want [Pin Rename - Delete]", got)
 	}
 	if got := draftHintCount(f.tt); got != 1 {
 		t.Errorf("[Draft] hints on search results = %d, want 1 (Release notes)", got)
@@ -223,7 +218,7 @@ func TestShellTopicSearchEnterReplacesRowsAndRendersThemNormally(t *testing.T) {
 	eventually(t, f.tt, "the second search results", func() bool {
 		return len(columnTitles(f.tt, []string{"Weekly sync"})) == 1 &&
 			len(columnTitles(f.tt, []string{"Release notes"})) == 0 &&
-			len(buttonsNamed(f.tt, "Rename")) == 1 && !f.tt.HasExactText("Loading conversations…")
+			!f.tt.HasExactText("Loading conversations…")
 	})
 	reqs = trpcRequestsFor(f.stub, "topic.searchTopics")
 	if input := trpcInput(t, reqs[1].Input); input["keywords"] != "weekly" || input["agentId"] != "agt-1" {
@@ -263,8 +258,8 @@ func TestShellTopicSearchDropsChannelResults(t *testing.T) {
 	if got := columnTitles(f.tt, want); !slices.Equal(got, want) {
 		t.Errorf("search results = %q, want %q in server order (channel dropped)", got, want)
 	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 3 {
-		t.Errorf("Delete buttons on results = %d, want 3 (the channel row dropped)", got)
+	if got := topicRowMenuLabels(t, f.tt, "Release webinar"); len(got) == 0 || got[len(got)-1] != "Delete" {
+		t.Errorf("a result row's ⋯ menu = %q, want Delete in it", got)
 	}
 
 	// A keyword whose only match is a channel conversation shows the
@@ -304,9 +299,7 @@ func TestShellTopicSearchEmptyShowsNoResults(t *testing.T) {
 			t.Errorf("%q still shown with no search results; texts %q", unwanted, f.tt.Texts())
 		}
 	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 0 {
-		t.Errorf("Delete buttons with no search results = %d, want 0", got)
-	}
+	assertNoRowActionsAtRest(t, f.tt)
 	if got := len(buttonsNamed(f.tt, "Show more")); got != 0 {
 		t.Errorf("Show more buttons with no search results = %d, want 0", got)
 	}
@@ -410,15 +403,10 @@ func TestShellTopicSearchClearReturnsToList(t *testing.T) {
 		if got := len(buttonsNamed(f.tt, "Show more")); got != 1 {
 			t.Errorf("%s: Show more buttons = %d, want 1", when, got)
 		}
-		if got := len(buttonsNamed(f.tt, "Rename")); got != 50 {
-			t.Errorf("%s: Rename buttons = %d, want 50", when, got)
+		if got := len(f.sh.hist.State().Topics); got != 50 {
+			t.Errorf("%s: loaded conversations = %d, want 50", when, got)
 		}
-		if got := len(buttonsNamed(f.tt, "Pin")); got != 50 {
-			t.Errorf("%s: Pin buttons = %d, want 50", when, got)
-		}
-		if got := len(buttonsNamed(f.tt, "Delete")); got != 50 {
-			t.Errorf("%s: Delete buttons = %d, want 50", when, got)
-		}
+		assertNoRowActionsAtRest(t, f.tt)
 		if f.tt.HasText("No search results found.") || f.tt.HasText("Could not search conversations") {
 			t.Errorf("%s: search state still shown; texts %q", when, f.tt.Texts())
 		}
@@ -592,14 +580,9 @@ func TestShellTopicSearchZeroStateUnchanged(t *testing.T) {
 	if got := columnTitles(f.tt, want); !slices.Equal(got, want) {
 		t.Errorf("conversations = %q, want %q in server order", got, want)
 	}
-	if got := len(buttonsNamed(f.tt, "Pin")); got != 2 {
-		t.Errorf("Pin buttons = %d, want 2", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 2 {
-		t.Errorf("Rename buttons = %d, want 2", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 2 {
-		t.Errorf("Delete buttons = %d, want 2", got)
+	assertNoRowActionsAtRest(t, f.tt)
+	if got := topicRowMenuLabels(t, f.tt, "First chat"); !slices.Equal(got, []string{"Pin", "Rename", "-", "Delete"}) {
+		t.Errorf("row menu = %q, want [Pin Rename - Delete]", got)
 	}
 	if got := len(buttonsNamed(f.tt, "Show more")); got != 0 {
 		t.Errorf("Show more buttons with every conversation loaded = %d, want 0", got)
@@ -626,7 +609,7 @@ func TestShellTopicSearchZeroStateUnchanged(t *testing.T) {
 		t.Fatalf("click Writer: %v", err)
 	}
 	eventually(t, f.tt, "the empty conversations state", func() bool {
-		return f.tt.HasExactText("No conversations yet")
+		return hasEmptyTopicsRow(f.tt)
 	})
 	if field, ok := searchField(f.tt); !ok || field.Value != "" {
 		t.Errorf("search field over the empty state = %+v (present %v), want present and empty", field, ok)
@@ -700,7 +683,7 @@ func TestShellTopicSearchResultRowActions(t *testing.T) {
 	})
 
 	// Rename the second result.
-	clickButtonNamed(t, f.tt, "Rename", 1)
+	chooseTopicRowAction(t, f.tt, "Release plan", "Rename")
 	if _, ok := renameField(f.tt); !ok {
 		t.Fatalf("rename field missing on the search result row; texts %q", f.tt.Texts())
 	}
@@ -716,27 +699,29 @@ func TestShellTopicSearchResultRowActions(t *testing.T) {
 	}
 
 	// Pin the first result.
-	clickButtonNamed(t, f.tt, "Pin", 0)
+	chooseTopicRowAction(t, f.tt, "Release notes", "Pin")
 	eventually(t, f.tt, "the pinned result row", func() bool {
-		return len(buttonsNamed(f.tt, "Unpin")) == 1 && len(buttonsNamed(f.tt, "Pin")) == 1 &&
-			len(trpcRequestsFor(f.stub, "topic.updateTopic")) == 2
+		return len(trpcRequestsFor(f.stub, "topic.updateTopic")) == 2
 	})
+	if got := topicRowMenuLabels(t, f.tt, "Release notes"); len(got) == 0 || got[0] != "Unpin" {
+		t.Errorf("pinned result row menu = %q, want Unpin first", got)
+	}
 
 	// Delete the first result, then the last one.
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "Release notes", "Delete")
 	if err := f.tt.Click("Confirm"); err != nil {
 		t.Fatalf("click Confirm: %v", err)
 	}
 	eventually(t, f.tt, "the first result deleted", func() bool {
 		return !f.tt.HasExactText("Release notes") && f.tt.HasExactText("Release roadmap") &&
-			len(buttonsNamed(f.tt, "Delete")) == 1 && len(trpcRequestsFor(f.stub, "topic.removeTopic")) == 1
+			len(trpcRequestsFor(f.stub, "topic.removeTopic")) == 1
 	})
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "Release roadmap", "Delete")
 	if err := f.tt.Click("Confirm"); err != nil {
 		t.Fatalf("click Confirm on the last result: %v", err)
 	}
 	eventually(t, f.tt, "the empty search results", func() bool {
-		return f.tt.HasExactText("No search results found.") && len(buttonsNamed(f.tt, "Delete")) == 0
+		return f.tt.HasExactText("No search results found.")
 	})
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)

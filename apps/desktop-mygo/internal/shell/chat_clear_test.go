@@ -433,7 +433,7 @@ func TestShellChatClearNewChatWithCreatedTopicRemovesMessagesAndTopic(t *testing
 	})
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the empty conversations", func() bool {
-		return f.tt.HasExactText("No conversations yet")
+		return hasEmptyTopicsRow(f.tt) && !f.tt.HasExactText("Loading conversations…")
 	})
 	sendChatMessage(t, f, "hello")
 	eventually(t, f.tt, "the reply and the saved conversation", func() bool {
@@ -463,7 +463,7 @@ func TestShellChatClearNewChatWithCreatedTopicRemovesMessagesAndTopic(t *testing
 		t.Errorf("draft of the cleared conversation = %q, want empty", got)
 	}
 	eventually(t, f.tt, "the empty conversations after the clear", func() bool {
-		return f.tt.HasExactText("No conversations yet") &&
+		return hasEmptyTopicsRow(f.tt) &&
 			!f.tt.HasExactText("hello") && f.sh.hist.State().TopicsStatus == history.Ready
 	})
 	if f.tt.HasText("Could not clear conversation") {
@@ -508,7 +508,7 @@ func TestShellChatClearEmptyNewChatReportsNoError(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the empty conversations", func() bool {
-		return f.tt.HasExactText("No conversations yet")
+		return hasEmptyTopicsRow(f.tt) && !f.tt.HasExactText("Loading conversations…")
 	})
 
 	openClearDialog(t, f.tt)

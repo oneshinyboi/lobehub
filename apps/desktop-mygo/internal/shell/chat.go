@@ -32,7 +32,7 @@ var (
 		s.Direction(s.Horizontal),
 		s.Gap(8),
 		s.Align(s.Center),
-		s.MinHeight(36),
+		s.MinHeight(topicRowHeight),
 		s.Padding(0, 4),
 		s.Radius(8),
 		s.Cursor(s.CursorPointer),
@@ -290,6 +290,7 @@ func (sh *Shell) initChat(svc *auth.Service) {
 	sh.chatSvc = chat.New(svc)
 	sh.hist = history.New(svc)
 	sh.chatOpen = ui.NewSignal(false)
+	sh.chatAgentID = ui.NewSignal("")
 	sh.chatTitle = ui.NewSignal("")
 	sh.chatMessages = ui.NewSignalFunc[[]*chatMessage](nil, nil)
 	sh.chatInput = ui.NewSignal("")
@@ -383,6 +384,7 @@ func (sh *Shell) openAgentChat(a agents.Agent) bool {
 	sh.cancelChatStream()
 	sh.chatAgent = chat.FromAgent(a)
 	sh.chatAgentId = a.Id
+	sh.chatAgentID.Set(a.Id)
 	sh.chatAgentTitle = session.AgentTitle(a)
 	sh.chatAgentInfo = a
 	sh.chatTitle.Set(sh.chatAgentTitle)
@@ -431,6 +433,7 @@ func (sh *Shell) closeChat() {
 	sh.cancelChatStream()
 	sh.chatAgent = chat.Agent{}
 	sh.chatAgentId = ""
+	sh.chatAgentID.Set("")
 	sh.chatAgentTitle = ""
 	sh.chatAgentInfo = agents.Agent{}
 	sh.chatTitle.Set("")

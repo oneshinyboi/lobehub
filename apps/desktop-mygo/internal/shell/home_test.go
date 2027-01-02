@@ -455,9 +455,18 @@ func TestShellHomeSendFreshAfterSavedTopic(t *testing.T) {
 		return f.tt.HasText("Old answer")
 	})
 
-	// Back to Home and send a prompt: the agent sidebar's Back button shows
-	// the Home section.
+	// Back to where the agent was opened from (the Agents directory) and
+	// then to Home, where the prompt field is: the agent sidebar's Back
+	// button goes to the origin page, and the global sidebar's Home row
+	// shows the Home section.
 	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "the Agents directory after Back", func() bool {
+		return f.sh.chatOpen != nil && !f.sh.chatOpen.Peek()
+	})
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
+	}
+	f.tt.Frame()
 	eventually(t, f.tt, "the Home prompt field", func() bool {
 		_, ok := f.tt.AccessByRole(ui.RoleTextField, "Prompt")
 		return ok

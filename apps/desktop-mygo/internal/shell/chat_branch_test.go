@@ -162,7 +162,7 @@ func TestShellChatBranchSuccessOpensNewTopic(t *testing.T) {
 	// The new conversation is listed and the loaded history keeps Copy and
 	// Branch only.
 	eventually(t, f.tt, "the new conversation's row and Branch buttons", func() bool {
-		return len(buttonsNamed(f.tt, "Rename")) == 2 && len(messageButtonsNamed(f.tt, "Branch")) == 2
+		return len(f.sh.chatTopics.Peek()) == 2 && len(messageButtonsNamed(f.tt, "Branch")) == 2
 	})
 	if got := len(messageButtonsNamed(f.tt, "Edit")); got != 0 {
 		t.Errorf("Edit buttons on the forked history = %d, want 0", got)
@@ -304,7 +304,7 @@ func TestShellChatBranchOnNewChatAfterFirstSave(t *testing.T) {
 	// The conversations list reloaded and now holds both the created and the
 	// forked conversation.
 	eventually(t, f.tt, "both conversations in the list", func() bool {
-		return len(buttonsNamed(f.tt, "Rename")) == 2
+		return len(f.sh.chatTopics.Peek()) == 2 && f.tt.HasExactText("Hello")
 	})
 	topics := f.sh.hist.State().Topics
 	if len(topics) != 2 || topics[0].Id != "t-fork-1" || topics[1].Id != "t-new-1" {

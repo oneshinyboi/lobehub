@@ -14,14 +14,14 @@ func renameField(tt *ui.Tester) (ui.AccessInfo, bool) {
 	return tt.AccessByRole(ui.RoleTextField, "Conversation title")
 }
 
-// startRename clicks the i-th conversation row's Rename action (top to
-// bottom) and checks the row turned into the focused inline editor.
-func startRename(t *testing.T, tt *ui.Tester, i int) ui.AccessInfo {
+// startRename opens the conversation row titled title's ⋯ menu, chooses
+// Rename and checks the row turned into the focused inline editor.
+func startRename(t *testing.T, tt *ui.Tester, title string) ui.AccessInfo {
 	t.Helper()
-	clickButtonNamed(t, tt, "Rename", i)
+	chooseTopicRowAction(t, tt, title, "Rename")
 	field, ok := renameField(tt)
 	if !ok {
-		t.Fatalf("rename field missing after clicking Rename; texts %q", tt.Texts())
+		t.Fatalf("rename field missing after choosing Rename; texts %q", tt.Texts())
 	}
 	return field
 }
@@ -53,11 +53,9 @@ func TestShellChatRenameTopicEnterSaves(t *testing.T) {
 	eventually(t, f.tt, "the conversations", func() bool {
 		return f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat")
 	})
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 2 {
-		t.Fatalf("Rename buttons = %d, want one per conversation", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 2 {
-		t.Fatalf("Delete buttons = %d, want one per conversation", got)
+	assertNoRowActionsAtRest(t, f.tt)
+	if got := topicRowMenuLabels(t, f.tt, "First chat"); !slices.Equal(got, []string{"Pin", "Rename", "-", "Delete"}) {
+		t.Fatalf("first row menu = %q, want [Pin Rename - Delete]", got)
 	}
 
 	// Select the conversation, so its title is the chat header too.
@@ -69,7 +67,7 @@ func TestShellChatRenameTopicEnterSaves(t *testing.T) {
 		return len(hs) == 1 && hs[0] == "First chat" && f.tt.HasText("Saved answer")
 	})
 
-	field := startRename(t, f.tt, 0)
+	field := startRename(t, f.tt, "First chat")
 	if field.Value != "First chat" {
 		t.Errorf("rename field value = %q, want the current title %q", field.Value, "First chat")
 	}
@@ -77,10 +75,7 @@ func TestShellChatRenameTopicEnterSaves(t *testing.T) {
 		t.Errorf("rename field is multiline: %+v", field)
 	}
 	if !f.tt.Focused("Conversation title") {
-		t.Errorf("rename field does not have the focus after clicking Rename")
-	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 1 {
-		t.Errorf("Rename buttons while editing = %d, want 1 (the other conversation)", got)
+		t.Errorf("rename field does not have the focus after choosing Rename")
 	}
 
 	replaceFieldText(f.tt, "Renamed chat")
@@ -101,9 +96,7 @@ func TestShellChatRenameTopicEnterSaves(t *testing.T) {
 	if _, ok := renameField(f.tt); ok {
 		t.Errorf("rename field still shown after saving; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 2 {
-		t.Errorf("Rename buttons after saving = %d, want 2", got)
-	}
+	assertNoRowActionsAtRest(t, f.tt)
 
 	reqs := trpcRequestsFor(f.stub, "topic.updateTopic")
 	if len(reqs) != 1 {
@@ -142,7 +135,7 @@ func TestShellChatRenameTopicEnterSaves(t *testing.T) {
 
 	// Renaming the other (unselected) conversation changes its row and keeps
 	// the selected conversation's header.
-	clickButtonNamed(t, f.tt, "Rename", 1)
+	startRename(t, f.tt, "Second chat")
 	replaceFieldText(f.tt, "Second renamed")
 	f.tt.Key(0, ui.KeyEnter)
 	eventually(t, f.tt, "the second conversation renamed", func() bool {
@@ -182,7 +175,7 @@ func TestShellChatRenameTopicEscapeCancels(t *testing.T) {
 		return f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat")
 	})
 
-	startRename(t, f.tt, 0)
+	startRename(t, f.tt, "First chat")
 	replaceFieldText(f.tt, "Should not save")
 	if field, _ := renameField(f.tt); field.Value != "Should not save" {
 		t.Fatalf("rename field value after typing = %q, want Should not save", field.Value)
@@ -197,9 +190,7 @@ func TestShellChatRenameTopicEscapeCancels(t *testing.T) {
 	if f.tt.HasExactText("Should not save") {
 		t.Errorf("the cancelled text is shown; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 2 {
-		t.Errorf("Rename buttons after Escape = %d, want 2", got)
-	}
+	assertNoRowActionsAtRest(t, f.tt)
 	if got := len(trpcRequestsFor(f.stub, "topic.updateTopic")); got != 0 {
 		t.Errorf("topic.updateTopic requests after Escape = %d, want 0", got)
 	}
@@ -217,7 +208,7 @@ func TestShellChatRenameTopicEmptyTitleIgnored(t *testing.T) {
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("First chat") })
 
-	startRename(t, f.tt, 0)
+	startRename(t, f.tt, "First chat")
 	replaceFieldText(f.tt, "   ")
 	f.tt.Key(0, ui.KeyEnter)
 	if _, ok := renameField(f.tt); ok {
@@ -247,7 +238,7 @@ func TestShellChatRenameTopicDisabledInFlight(t *testing.T) {
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("First chat") })
 
-	startRename(t, f.tt, 0)
+	startRename(t, f.tt, "First chat")
 	replaceFieldText(f.tt, "Renamed chat")
 	f.tt.Key(0, ui.KeyEnter)
 	eventually(t, f.tt, "the rename request in flight", func() bool {
@@ -300,7 +291,7 @@ func TestShellChatRenameTopicFailureKeepsTitle(t *testing.T) {
 		return len(hs) == 1 && hs[0] == "First chat" && f.tt.HasText("Saved answer")
 	})
 
-	startRename(t, f.tt, 0)
+	startRename(t, f.tt, "First chat")
 	replaceFieldText(f.tt, "Renamed chat")
 	f.tt.Key(0, ui.KeyEnter)
 	eventually(t, f.tt, "the rename error line", func() bool {
@@ -323,8 +314,8 @@ func TestShellChatRenameTopicFailureKeepsTitle(t *testing.T) {
 	if f.tt.HasExactText("Renamed chat") || f.tt.HasText("Renamed chat") {
 		t.Errorf("the failed title is shown; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 1 {
-		t.Errorf("Rename buttons after the failed rename = %d, want 1", got)
+	if got := topicRowMenuLabels(t, f.tt, "First chat"); len(got) == 0 || got[1] != "Rename" {
+		t.Errorf("row menu after the failed rename = %q, want Rename in it", got)
 	}
 	if got := len(trpcRequestsFor(f.stub, "topic.updateTopic")); got != 1 {
 		t.Errorf("topic.updateTopic requests = %d, want 1", got)
@@ -359,7 +350,7 @@ func TestShellChatDeleteTopicConfirmRemovesSelected(t *testing.T) {
 		return len(hs) == 1 && hs[0] == "First chat" && f.tt.HasText("Saved answer")
 	})
 
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Delete")
 	confirm, ok := f.tt.AccessByRole(ui.RoleButton, "Confirm")
 	if !ok {
 		t.Fatalf("Confirm button missing in the delete confirmation; texts %q", f.tt.Texts())
@@ -460,7 +451,7 @@ func TestShellChatDeleteTopicCancelRestoresRow(t *testing.T) {
 		return f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat")
 	})
 
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Delete")
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Confirm"); !ok {
 		t.Fatalf("Confirm button missing in the delete confirmation; texts %q", f.tt.Texts())
 	}
@@ -476,11 +467,9 @@ func TestShellChatDeleteTopicCancelRestoresRow(t *testing.T) {
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Cancel"); ok {
 		t.Errorf("Cancel still shown after Cancel; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 2 {
-		t.Errorf("Rename buttons after Cancel = %d, want 2", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 2 {
-		t.Errorf("Delete buttons after Cancel = %d, want 2", got)
+	assertNoRowActionsAtRest(t, f.tt)
+	if got := topicRowMenuLabels(t, f.tt, "First chat"); !slices.Equal(got, []string{"Pin", "Rename", "-", "Delete"}) {
+		t.Errorf("row menu after Cancel = %q, want [Pin Rename - Delete] again", got)
 	}
 	if !f.tt.HasExactText("First chat") || !f.tt.HasExactText("Second chat") {
 		t.Errorf("conversations missing after Cancel; texts %q", f.tt.Texts())
@@ -502,22 +491,17 @@ func TestShellChatDeleteTopicLastRowShowsEmpty(t *testing.T) {
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("Only chat") })
 
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "Only chat", "Delete")
 	if err := f.tt.Click("Confirm"); err != nil {
 		t.Fatalf("click Confirm: %v", err)
 	}
 	eventually(t, f.tt, "the empty conversations state", func() bool {
-		return f.tt.HasExactText("No conversations yet") && !f.tt.HasExactText("Only chat")
+		return hasEmptyTopicsRow(f.tt) && !f.tt.HasExactText("Only chat")
 	})
 	if f.tt.HasText("Loading conversations…") {
 		t.Errorf("Loading conversations… shown after the delete; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 0 {
-		t.Errorf("Delete buttons after deleting the last conversation = %d, want 0", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 0 {
-		t.Errorf("Rename buttons after deleting the last conversation = %d, want 0", got)
-	}
+	assertNoRowActionsAtRest(t, f.tt)
 	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); !ok {
 		t.Errorf("new chat composer missing after deleting the last conversation; texts %q", f.tt.Texts())
 	}
@@ -546,14 +530,14 @@ func TestShellChatDeleteTopicDisabledInFlight(t *testing.T) {
 	eventually(t, f.tt, "the conversations", func() bool {
 		return f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat")
 	})
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Delete")
 	if err := f.tt.Click("Confirm"); err != nil {
 		t.Fatalf("click Confirm: %v", err)
 	}
 	eventually(t, f.tt, "the delete request in flight", func() bool {
 		return len(trpcRequestsFor(f.stub, "topic.removeTopic")) == 1
 	})
-	for _, name := range []string{"Confirm", "Cancel", "Rename", "Delete"} {
+	for _, name := range []string{"Confirm", "Cancel"} {
 		for _, b := range buttonsNamed(f.tt, name) {
 			if !b.Disabled {
 				t.Errorf("%s button while the delete is in flight = %+v, want disabled", name, b)
@@ -603,7 +587,7 @@ func TestShellChatDeleteTopicFailureKeepsRow(t *testing.T) {
 		return len(hs) == 1 && hs[0] == "First chat" && f.tt.HasText("Saved answer")
 	})
 
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Delete")
 	if err := f.tt.Click("Confirm"); err != nil {
 		t.Fatalf("click Confirm: %v", err)
 	}
@@ -627,11 +611,9 @@ func TestShellChatDeleteTopicFailureKeepsRow(t *testing.T) {
 	if !f.tt.HasText("Saved answer") {
 		t.Errorf("the selected conversation's messages lost after the failed delete; texts %q", f.tt.Texts())
 	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 2 {
-		t.Errorf("Rename buttons after the failed delete = %d, want 2", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 2 {
-		t.Errorf("Delete buttons after the failed delete = %d, want 2", got)
+	assertNoRowActionsAtRest(t, f.tt)
+	if got := topicRowMenuLabels(t, f.tt, "First chat"); len(got) == 0 || got[len(got)-1] != "Delete" {
+		t.Errorf("row menu after the failed delete = %q, want Delete in it", got)
 	}
 	if got := len(trpcRequestsFor(f.stub, "topic.removeTopic")); got != 1 {
 		t.Errorf("topic.removeTopic requests after the failure = %d, want 1", got)
@@ -639,7 +621,7 @@ func TestShellChatDeleteTopicFailureKeepsRow(t *testing.T) {
 
 	// Once the server recovers the same row deletes.
 	f.stub.FailRemoveTopic(0, "")
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Delete")
 	if err := f.tt.Click("Confirm"); err != nil {
 		t.Fatalf("click Confirm after recovery: %v", err)
 	}

@@ -9,6 +9,10 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/history"
 )
 
+// topicRowHeight is the height of a conversation row, as LobeHub's NavItem
+// (36 DIP).
+const topicRowHeight = 36
+
 var (
 	// topicActions holds a conversation row's actions beside its title.
 	topicActions = s.Of(
@@ -23,14 +27,89 @@ var (
 		s.Radius(6),
 	)
 	// draftHint is the red [Draft] hint a saved conversation row shows
-	// before its title while its topic holds an unsent composer draft.
+	// before its title while its topic holds an unsent composer draft: 12 DIP
+	// in the danger colour, as LobeHub's title prefix shows it.
 	draftHint = s.Of(
-		s.FontSize(13),
+		s.FontSize(12),
 		s.TextColor(s.Palette.Danger),
 		s.SingleLine(true),
-		s.MarginRight(4),
+	)
+	// topicRowIconBox is a conversation row's leading slot: the 28 DIP box
+	// LobeHub's NavItem shows its row icon in — an empty 16 DIP placeholder
+	// for a topic without one — so every title starts at the same inset.
+	topicRowIconBox = s.Of(
+		s.Width(28),
+		s.Height(28),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.NoShrink(true),
+	)
+	// topicRowIconSlot is the 16 DIP placeholder inside the leading slot: an
+	// ordinary topic draws no glyph there (LobeHub's idleIconPlaceholder).
+	topicRowIconSlot = s.Of(
+		s.Width(16),
+		s.Height(16),
+		s.NoShrink(true),
+	)
+	// topicRowContent is the row's content beside the icon slot: the [Draft]
+	// hint when the topic holds one, then the title.
+	topicRowContent = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(8),
+		s.Grow(1),
+		s.MinWidth(0),
+	)
+	// topicRowMore is a conversation row's hover-revealed ⋯ menu button:
+	// LobeHub's 24 DIP borderless ActionIcon at the row's end.
+	topicRowMore = s.Of(
+		s.Width(24),
+		s.Height(24),
+		s.NoShrink(true),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	// topicEmptyRow is the empty Topics list's Start new topic row, as
+	// LobeHub's EmptyNavItem draws it: a 36 DIP row with the Plus glyph in
+	// the 28 DIP icon box and the title in the secondary text colour,
+	// disabled (and dimmed) while the composer is disabled.
+	topicEmptyRow = s.Of(
+		s.Direction(s.Horizontal),
+		s.Gap(8),
+		s.Align(s.Center),
+		s.Justify(s.Start),
+		s.Width(s.Fill),
+		s.Height(36),
+		s.Padding(0, 4),
+		s.Radius(8),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Disabled(s.Cursor(s.CursorDefault), s.Opacity(0.5)),
+	)
+	// topicEmptyLabel is the empty row's title: 14 DIP, secondary.
+	topicEmptyLabel = s.Of(
+		s.FontSize(14),
+		s.TextColor(s.Palette.TextMuted),
+		s.Grow(1),
+		s.SingleLine(true),
 	)
 )
+
+// The conversation row's ⋯ menu icons, from the row's Lucide glyphs: Pin or
+// PinOff, the rename pencil and the delete trash.
+var (
+	pinMenuIcon    = newMenuIcon(pinIcon)
+	pinOffMenuIcon = newMenuIcon(pinOffIcon)
+	pencilMenuIcon = newMenuIcon(pencilIcon)
+	trashMenuIcon  = newMenuIcon(trashIcon)
+)
+
+// topicRowMoreLabel is the accessible name of a conversation row's ⋯ menu
+// button, as the sidebar's other row menus name theirs.
+const topicRowMoreLabel = "More"
 
 // pinIcon is Lucide's pin icon, the glyph of a conversation's Pin action
 // while the conversation is not pinned.
@@ -66,14 +145,15 @@ func (sh *Shell) topicSearchActive() bool {
 }
 
 // topicsList is the agent's conversations as the agent sidebar lists them at
-// rest: "No conversations yet" when the agent has none, otherwise the
-// conversation rows in LobeHub's groups — the Pinned favourites first, then
-// the updated-time buckets (Today, Yesterday, This week, This month, then the
-// months and years before) — and the Show more button under them while the
-// agent has more conversations than are loaded.
+// rest: when the agent has none, LobeHub's EmptyNavItem — a Start new topic
+// row in place of the list — otherwise the conversation rows in LobeHub's
+// groups, the Pinned favourites first and then the updated-time buckets
+// (Today, Yesterday, This week, This month, then the months and years
+// before), and the Show more button under them while the agent has more
+// conversations than are loaded.
 func (sh *Shell) topicsList() {
 	ui.Show(func() bool { return len(sh.chatTopics.Get()) == 0 }, func() {
-		ui.Text("No conversations yet").Key("chat-topics-empty").Style(placeholder)
+		sh.topicsEmptyRow()
 	}, func() {
 		ui.Column().Style(topicsListStyle).Children(func() {
 			ui.For(func() []topicGroup { return sh.topicGroups() },
@@ -81,6 +161,25 @@ func (sh *Shell) topicsList() {
 				func(g topicGroup) { sh.topicGroupView(g) })
 			sh.topicsMoreButton()
 		})
+	})
+}
+
+// topicsEmptyRow is the empty Topics list's row, as LobeHub's EmptyNavItem
+// draws it: a Plus glyph in the 28 DIP icon box and "Start new topic", which
+// opens the agent's new chat; disabled while the composer is disabled, as
+// the Start new topic row above the list is.
+func (sh *Shell) topicsEmptyRow() {
+	btn := ui.ButtonBase().
+		Key("chat-topics-empty-new-topic").
+		Label(startNewTopicLabel).
+		Style(topicEmptyRow).
+		Disabled(func() bool { return sh.chatComposerDisabled() }).
+		OnClick(sh.newChat)
+	btn.Children(func() {
+		ui.Box().Style(topicRowIconBox).Children(func() {
+			ui.Icon(plusIcon).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
+		})
+		ui.Text(startNewTopicLabel).Style(topicEmptyLabel)
 	})
 }
 
@@ -300,13 +399,14 @@ func (sh *Shell) resetTopicActions() {
 	if sh.chatTopicsMore != nil {
 		sh.chatTopicsMore.Set(false)
 	}
+	if sh.topicRowHover != nil {
+		sh.topicRowHover.Set("")
+	}
 }
 
 // conversationRow is one saved conversation of the agent sidebar's Topics
-// section: its title (clicking the row selects the conversation) with the small Pin,
-// Rename and Delete actions; while being renamed the title is an editable
-// single line field, and while being deleted the row asks to Confirm or
-// Cancel.
+// section: while its title is edited it is the inline editor, otherwise the
+// row itself.
 func (sh *Shell) conversationRow(t history.Topic) {
 	ui.Show(func() bool { return sh.chatTopicEdit.Get() == t.Id }, func() {
 		sh.renameTopicRow(t)
@@ -315,13 +415,41 @@ func (sh *Shell) conversationRow(t history.Topic) {
 	})
 }
 
-// topicRow is a conversation row at rest or awaiting delete confirmation:
-// the red [Draft] hint when the topic holds a draft, the title, then either
-// the Pin, Rename and Delete actions or, in the confirmation state, Confirm
-// and Cancel. Clicking the row selects the conversation unless it is
-// confirming its delete.
+// chatOpenTopicId returns the id of the conversation the chat shows open —
+// the selected saved conversation, or the topic its first send created —
+// "" for a new chat. It reads the signals, so call it inside a binding.
+func (sh *Shell) chatOpenTopicId() string {
+	if sh.chatTopicId != nil {
+		if id := sh.chatTopicId.Get(); id != "" {
+			return id
+		}
+	}
+	return sh.chatSaveTopicId
+}
+
+// topicRow is one conversation of the Topics list, as LobeHub's NavItem
+// shows it: the 28 DIP leading icon slot (an ordinary topic draws no glyph),
+// the red [Draft] hint while the topic holds an unsent draft and the title;
+// the open conversation's row is filled. While the pointer is over the row
+// — or the row awaits its delete confirmation or a request for it — its
+// trailing actions show: the ⋯ menu of the conversation's actions, or
+// Confirm and Cancel. Clicking the row selects the conversation unless it is
+// confirming its delete or a request is in flight.
 func (sh *Shell) topicRow(t history.Topic) {
-	row := ui.Row().Style(agentRow).Key("chat-topic-" + t.Id)
+	row := ui.Row().
+		Style(agentRow, s.Checked(s.Background(s.Palette.SurfaceHover))).
+		Key("chat-topic-" + t.Id)
+	row.Checked(func() bool { return sh.chatOpenTopicId() == t.Id })
+	row.OnHover(func(in bool) {
+		if sh.topicRowHover == nil {
+			return
+		}
+		if in {
+			sh.topicRowHover.Set(t.Id)
+		} else if sh.topicRowHover.Peek() == t.Id {
+			sh.topicRowHover.Set("")
+		}
+	})
 	row.OnClick(func() {
 		if sh.chatTopicConfirm.Peek() == t.Id || sh.chatTopicBusy.Peek() != "" {
 			return
@@ -329,48 +457,83 @@ func (sh *Shell) topicRow(t history.Topic) {
 		sh.selectTopic(t)
 	})
 	row.Children(func() {
-		ui.Show(func() bool { return sh.showDraftHint(t) }, func() {
-			ui.Text("[Draft]").Style(draftHint)
+		ui.Box().Style(topicRowIconBox).Children(func() {
+			ui.Box().Style(topicRowIconSlot)
 		})
-		ui.Text(history.TopicLabel(t)).Style(agentTitle)
-		ui.Spacer()
-		ui.Show(func() bool { return sh.chatTopicConfirm.Get() == t.Id }, func() {
-			ui.Row().Style(topicActions).Children(func() {
-				ui.Button("Confirm").
-					Key("chat-topic-confirm-" + t.Id).
-					Style(topicSmallButton).
-					Disabled(func() bool { return sh.chatTopicBusy.Get() != "" }).
-					OnClick(sh.confirmDeleteTopic)
-				ui.Button("Cancel").
-					Key("chat-topic-cancel-" + t.Id).
-					Style(topicSmallButton).
-					Disabled(func() bool { return sh.chatTopicBusy.Get() != "" }).
-					OnClick(sh.cancelDeleteTopic)
+		ui.Row().Style(topicRowContent).Children(func() {
+			ui.Show(func() bool { return sh.showDraftHint(t) }, func() {
+				ui.Text("[Draft]").Style(draftHint)
 			})
-		}, func() {
-			ui.Row().Style(topicActions).Children(func() {
-				sh.pinTopicButton(t)
-				ui.ButtonBase().
-					Key("chat-topic-rename-" + t.Id).
-					Label("Rename").
-					Style(chatIconButton).
-					Disabled(func() bool { return sh.chatTopicBusy.Get() != "" }).
-					OnClick(func() { sh.startRenameTopic(t) }).
-					Children(func() {
-						ui.Icon(pencilIcon).Style(s.Width(14), s.Height(14))
-					})
-				ui.ButtonBase().
-					Key("chat-topic-delete-" + t.Id).
-					Label("Delete").
-					Style(chatIconButton).
-					Disabled(func() bool { return sh.chatTopicBusy.Get() != "" }).
-					OnClick(func() { sh.startDeleteTopic(t) }).
-					Children(func() {
-						ui.Icon(trashIcon).Style(s.Width(14), s.Height(14))
-					})
-			})
+			ui.Text(history.TopicLabel(t)).Style(agentTitle)
+		})
+		ui.Show(func() bool { return sh.topicRowActionsShown(t.Id) }, func() {
+			sh.topicRowActions(t)
 		})
 	})
+}
+
+// topicRowActionsShown reports, for a binding, whether the conversation row
+// id shows its trailing actions: while the pointer is over the row, as
+// LobeHub's NavItem reveals its actions on hover — and while the row awaits
+// its delete confirmation or a conversation request for it is in flight, so
+// the controls that started it stay offered.
+func (sh *Shell) topicRowActionsShown(id string) bool {
+	if sh.topicRowHover != nil && sh.topicRowHover.Get() == id {
+		return true
+	}
+	if sh.chatTopicConfirm != nil && sh.chatTopicConfirm.Get() == id {
+		return true
+	}
+	return sh.chatTopicBusy != nil && sh.chatTopicBusy.Get() == id
+}
+
+// topicRowActions is a conversation row's trailing actions: while the row
+// confirms its delete, Confirm and Cancel; otherwise the 24 DIP ⋯ menu
+// button whose menu holds the conversation's actions (Pin or Unpin, Rename
+// and Delete), as LobeHub's row ⋯ menu does.
+func (sh *Shell) topicRowActions(t history.Topic) {
+	ui.Show(func() bool { return sh.chatTopicConfirm.Get() == t.Id }, func() {
+		ui.Row().Style(topicActions).Children(func() {
+			ui.Button("Confirm").
+				Key("chat-topic-confirm-" + t.Id).
+				Style(topicSmallButton).
+				Disabled(func() bool { return sh.chatTopicBusy.Get() != "" }).
+				OnClick(sh.confirmDeleteTopic)
+			ui.Button("Cancel").
+				Key("chat-topic-cancel-" + t.Id).
+				Style(topicSmallButton).
+				Disabled(func() bool { return sh.chatTopicBusy.Get() != "" }).
+				OnClick(sh.cancelDeleteTopic)
+		})
+	}, func() {
+		btn := ui.ButtonBase().
+			Key("chat-topic-more-" + t.Id).
+			Label(topicRowMoreLabel).
+			Style(topicRowMore)
+		btn.Menu(func(m *ui.Menu) { sh.topicRowMenu(m, t) })
+		btn.Children(func() {
+			ui.Icon(moreIcon).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
+		})
+	})
+}
+
+// topicRowMenu fills a conversation row's ⋯ menu: Pin (Unpin while the
+// conversation is pinned), Rename and, under its divider, the danger Delete
+// — the conversation's actions a row offers, as LobeHub's row ⋯ menu
+// carries them. A request in flight disables the items.
+func (sh *Shell) topicRowMenu(m *ui.Menu, t history.Topic) {
+	busy := sh.chatTopicBusy != nil && sh.chatTopicBusy.Peek() != ""
+	glyph := pinMenuIcon
+	if t.Favorite {
+		glyph = pinOffMenuIcon
+	}
+	pinItem := m.Item(pinLabel(t.Favorite)).Icon(glyph).OnClick(func() { sh.toggleFavoriteTopic(t) })
+	pinItem.Disabled(busy)
+	renameItem := m.Item(topicRenameLabel).Icon(pencilMenuIcon).OnClick(func() { sh.startRenameTopic(t) })
+	renameItem.Disabled(busy)
+	m.Separator()
+	deleteItem := m.Item(topicDeleteLabel).Danger().Icon(trashMenuIcon).OnClick(func() { sh.startDeleteTopic(t) })
+	deleteItem.Disabled(busy)
 }
 
 // showDraftHint reports whether the conversation row for t shows its red
@@ -384,35 +547,14 @@ func (sh *Shell) showDraftHint(t history.Topic) bool {
 	return sh.hasDraft(t.Id)
 }
 
-// pinLabel returns the accessible name of a conversation's pin toggle: Pin
-// while the conversation is not pinned and Unpin while it is (Lobe's actions
-// labels of the same name).
+// pinLabel returns the accessible name of a conversation's pin action: Pin
+// while the conversation is not pinned and Unpin while it is (Lobe's
+// actions labels of the same name).
 func pinLabel(favorite bool) string {
 	if favorite {
 		return "Unpin"
 	}
 	return "Pin"
-}
-
-// pinTopicButton is a conversation row's pin toggle beside Rename and
-// Delete: a button named Pin when the conversation is not pinned and Unpin
-// when it is, with Lucide's Pin or PinOff glyph, disabled while a
-// conversation request is in flight. Clicking it pins or unpins the
-// conversation.
-func (sh *Shell) pinTopicButton(t history.Topic) {
-	glyph := pinIcon
-	if t.Favorite {
-		glyph = pinOffIcon
-	}
-	ui.ButtonBase().
-		Key("chat-topic-pin-" + t.Id).
-		Label(pinLabel(t.Favorite)).
-		Style(chatIconButton).
-		Disabled(func() bool { return sh.chatTopicBusy.Get() != "" }).
-		OnClick(func() { sh.toggleFavoriteTopic(t) }).
-		Children(func() {
-			ui.Icon(glyph).Style(s.Width(14), s.Height(14))
-		})
 }
 
 // toggleFavoriteTopic pins or unpins the conversation through
@@ -473,6 +615,9 @@ func (sh *Shell) finishFavoriteTopic(id string, favorite bool, err error) {
 // disabled.
 func (sh *Shell) renameTopicRow(t history.Topic) {
 	ui.Row().Style(agentRow).Key("chat-topic-" + t.Id).Children(func() {
+		ui.Box().Style(topicRowIconBox).Children(func() {
+			ui.Box().Style(topicRowIconSlot)
+		})
 		field := ui.TextInput(sh.chatTopicDraft)
 		field.Key("chat-topic-title-" + t.Id)
 		field.Label("Conversation title")

@@ -267,11 +267,19 @@ message column starts right at the content column's padding.
 
 The agent sidebar holds, from the top:
 
-- **Header** — a **Back** button (`ChevronLeft`, "Back to home") that shows
-  the Home section, the **agent switch** trigger (the agent's avatar, its name
-  at 14 DIP weight 500 and a chevrons icon) and, on click, its popover: a
-  `Search agent...` field over the loaded agents (avatar and name; the open
-  agent marked), a pick opening that agent's chat.
+- **Header** — a **Back** button (`ChevronLeft`) that leaves the agent's chat
+  for the page it was opened from, as LobeHub's `backOrigin` does: the Agents
+  directory when the agent was opened from the agent list (the chat closes),
+  Home when opened from Home's sidebar or a prompt, the section the agent was
+  opened in (Library, Settings), the agent opened before this one after an
+  agent switch; opened with nothing before it, Home. Then the **agent switch**
+  trigger (the agent's avatar, its name at 14 DIP weight 500 and a chevrons
+  icon) and, on click, its popover: a `Search agent...` field; while it is
+  empty, the recently used agents under the **Recent** label (`Recent`, at
+  most five, never the open agent) and the loaded agents under **All** (the
+  open agent's row filled and checked); a search narrows the All list alone
+  and a search matching no agent shows `No search results found`. A pick
+  opens that agent's chat.
 - **Navigation rows** (36 DIP high, an 18 DIP icon in a 28 DIP box, label at
   14 DIP) — **Start new topic** (`MessageSquarePlus`; opens the agent's new
   chat, disabled while the composer is disabled) and **Search** (`Search`),
@@ -280,18 +288,23 @@ The agent sidebar holds, from the top:
   weight 500) and the agent's conversation count (11 DIP, hidden at zero),
   expanded at start. Under it the topic search field (`Search topics...`,
   Enter searches `topic.searchTopics`, clearing leaves search mode), the
-  loading line `Loading conversations…`, the load error with Retry, the empty
-  line `No conversations yet`, and the agent's conversations grouped as
-  LobeHub groups an agent's topics: the favourite conversations under
-  **Pinned** first, then the updated-time buckets — **Today**, **Yesterday**,
-  **This week**, **This month**, then each earlier month of the current year
-  under its name and each earlier year under the year — newest bucket first.
-  Each group is an accordion (its 32 DIP header collapses and expands its
-  rows). A row is 36 DIP high: the red `[Draft]` hint while the conversation
-  holds an unsent draft, its title, and its **Pin** / **Rename** / **Delete**
-  actions (an inline rename field on Rename, Confirm and Cancel on Delete);
-  clicking a row selects the conversation. **Show more** loads the next page
-  of conversations while the agent has more than are loaded. A search's
+  loading line `Loading conversations…`, the load error with Retry, and the
+  agent's conversations grouped as LobeHub groups an agent's topics: the
+  favourite conversations under **Pinned** first, then the updated-time
+  buckets — **Today**, **Yesterday**, **This week**, **This month**, then each
+  earlier month of the current year under its name and each earlier year
+  under the year — newest bucket first; an agent with no conversations shows
+  LobeHub's `EmptyNavItem` in place of the list, a **Start new topic** row
+  (plus glyph, 36 DIP) that opens the agent's new chat. Each group is an
+  accordion (its 32 DIP header collapses and expands its rows). A conversation
+  row is LobeHub's 36 DIP `NavItem`: the 28 DIP leading icon slot (an ordinary
+  topic draws no glyph, so titles start 28 + 8 DIP in), the red `[Draft]` hint
+  (12 DIP) while the conversation holds an unsent draft and the title; the
+  open conversation's row is filled. No action buttons show at rest: hovering
+  the row reveals its 24 DIP `⋯` menu, holding **Pin** (Unpin while pinned),
+  **Rename** (an inline edit field) and **Delete** (Confirm and Cancel in the
+  row). Clicking a row selects the conversation. **Show more** loads the next
+  page of conversations while the agent has more than are loaded. A search's
   results take the place of the groups; a failed conversation action shows
   its error line.
 - the **shared footer** (Help and Settings), outside the swapped content.

@@ -283,7 +283,7 @@ func TestShellChatShowMoreHiddenAfterDeleteWhenAllLoaded(t *testing.T) {
 
 	// Delete the second conversation: with First chat left, every
 	// conversation is loaded.
-	clickButtonNamed(t, f.tt, "Delete", 1)
+	chooseTopicRowAction(t, f.tt, "Second chat", "Delete")
 	if err := f.tt.Click("Confirm"); err != nil {
 		t.Fatalf("click Confirm: %v", err)
 	}
@@ -324,7 +324,7 @@ func TestShellChatShowMoreStaysAfterDeleteWithMorePages(t *testing.T) {
 		return f.tt.HasExactText("Chat 1") && f.tt.HasExactText("Chat 50")
 	})
 
-	clickButtonNamed(t, f.tt, "Delete", 2)
+	chooseTopicRowAction(t, f.tt, "Chat 3", "Delete")
 	if err := f.tt.Click("Confirm"); err != nil {
 		t.Fatalf("click Confirm: %v", err)
 	}

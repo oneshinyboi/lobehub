@@ -814,7 +814,7 @@ func TestShellChatDeletedSelectedTopicStartsFresh(t *testing.T) {
 	})
 
 	// Delete the selected conversation from the list.
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Delete")
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Confirm"); !ok {
 		t.Fatalf("Confirm button missing after clicking the conversation's Delete; texts %q", f.tt.Texts())
 	}

@@ -399,7 +399,7 @@ func TestShellChatTabPinnedNewChatKeepsPin(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the empty conversations", func() bool {
-		return f.tt.HasExactText("No conversations yet")
+		return hasEmptyTopicsRow(f.tt)
 	})
 	if err := f.tt.Click("New tab"); err != nil {
 		t.Fatalf("click New tab: %v", err)

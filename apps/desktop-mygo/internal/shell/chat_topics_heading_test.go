@@ -154,7 +154,7 @@ func TestShellChatTopicsCountHiddenAtZero(t *testing.T) {
 		t.Fatalf("click Empty: %v", err)
 	}
 	eventually(t, f.tt, "Empty's empty conversations state", func() bool {
-		return f.tt.HasExactText("No conversations yet") && f.tt.HasExactText("Topics")
+		return hasEmptyTopicsRow(f.tt) && f.tt.HasExactText("Topics")
 	})
 	if f.tt.HasExactText("2") {
 		t.Errorf("the count 2 is still shown with no conversations; texts %q", f.tt.Texts())

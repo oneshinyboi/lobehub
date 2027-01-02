@@ -548,7 +548,7 @@ func TestShellChatTabsFirstSendBecomesTopicTab(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the empty conversations", func() bool {
-		return f.tt.HasExactText("No conversations yet")
+		return hasEmptyTopicsRow(f.tt)
 	})
 
 	// A send from the tab-less new-chat view opens the created

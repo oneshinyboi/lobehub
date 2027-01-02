@@ -33,6 +33,7 @@ func (sh *Shell) initChrome() {
 	sh.windowTitle = ui.NewSignal(Brand)
 	sh.nav = []viewState{{section: DefaultID}}
 	sh.navAt = 0
+	sh.agentTrail = []agentTrailEntry{{section: DefaultID}}
 }
 
 // bindChrome follows the view the shell shows and its document title: every
@@ -57,6 +58,9 @@ func (sh *Shell) currentView() viewState {
 		return v
 	}
 	v.agent = sh.chatAgentId
+	if sh.chatAgentID != nil {
+		v.agent = sh.chatAgentID.Get()
+	}
 	if sh.chatTabActive != nil {
 		v.tab = sh.chatTabActive.Get()
 	}
@@ -138,6 +142,7 @@ func (sh *Shell) navTarget(direction int) int {
 // shown records nothing, so a change that keeps the view leaves the history
 // as it was.
 func (sh *Shell) recordView(v viewState) {
+	sh.recordAgentTrail(v)
 	if len(sh.nav) == 0 {
 		sh.nav = []viewState{v}
 		sh.navAt = 0
@@ -401,4 +406,57 @@ func (sh *Shell) showTab(tab string) {
 		return
 	}
 	sh.activateTab(tab)
+}
+
+// agentTrailEntry is one step of the trail that led to the open agent's
+// chat: a page — a view outside any agent's chat, named by its section — or
+// an agent's chat, named by its agent id.
+type agentTrailEntry struct {
+	section string
+	agent   string
+}
+
+// agentTrailMax is how many entries the trail keeps, dropping the oldest:
+// LobeHub's MAX_STACK (50).
+const agentTrailMax = 50
+
+// recordAgentTrail records the view v in the trail that led to the open
+// agent's chat, as LobeHub's backOrigin recorder does: a page — a view
+// outside any agent's chat — starts a new trail; entering an agent's chat
+// appends it, or cuts the trail back to the agent's earlier entry when the
+// agent is already on the trail, so hopping between two agents and back
+// leaves toward the page they were opened from.
+func (sh *Shell) recordAgentTrail(v viewState) {
+	if v.section == "agents" && v.agent != "" {
+		for i := len(sh.agentTrail) - 1; i >= 0; i-- {
+			if sh.agentTrail[i].agent == v.agent {
+				sh.agentTrail = sh.agentTrail[:i+1]
+				return
+			}
+		}
+		sh.agentTrail = append(sh.agentTrail, agentTrailEntry{section: v.section, agent: v.agent})
+		if len(sh.agentTrail) > agentTrailMax {
+			sh.agentTrail = sh.agentTrail[len(sh.agentTrail)-agentTrailMax:]
+		}
+		return
+	}
+	sh.agentTrail = []agentTrailEntry{{section: v.section}}
+}
+
+// agentBackOrigin returns the entry the agent sidebar's Back button goes
+// to: the entry before the open agent's own in the trail — the page the
+// agent was opened from, or the agent entered before this one. ok is false
+// when nothing is before it (the chat opened with no trail), and Back then
+// goes Home, as LobeHub's agent sidebar back falls back to the home page.
+func (sh *Shell) agentBackOrigin() (agentTrailEntry, bool) {
+	for i := len(sh.agentTrail) - 1; i >= 0; i-- {
+		if sh.agentTrail[i].agent != sh.chatAgentId {
+			continue
+		}
+		if i == 0 {
+			return agentTrailEntry{}, false
+		}
+		return sh.agentTrail[i-1], true
+	}
+	return agentTrailEntry{}, false
 }

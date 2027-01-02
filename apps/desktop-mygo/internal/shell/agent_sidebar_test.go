@@ -23,7 +23,7 @@ func assertAgentSidebar(t *testing.T, tt *ui.Tester) {
 			t.Errorf("section row %q still in the sidebar on the agent route; texts %q", label, tt.Texts())
 		}
 	}
-	if _, ok := tt.AccessByRole(ui.RoleButton, agentSidebarBackLabel); !ok {
+	if _, ok := agentSidebarBackButton(tt); !ok {
 		t.Errorf("agent sidebar Back button missing; texts %q", tt.Texts())
 	}
 	if _, ok := tt.AccessByRole(ui.RoleButton, agentSidebarSearchLabel); !ok {
@@ -43,12 +43,133 @@ func assertAgentSidebar(t *testing.T, tt *ui.Tester) {
 	}
 }
 
+// agentSidebarBackButton returns the agent sidebar header's Back button: the
+// 28 DIP chevron button named "Back" in the sidebar (the title bar has a Back
+// button of the same name).
+func agentSidebarBackButton(tt *ui.Tester) (ui.AccessInfo, bool) {
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == agentSidebarBackLabel && a.Bounds.X < SidebarWidth && !a.Bounds.Empty() {
+			return a, true
+		}
+	}
+	return ui.AccessInfo{}, false
+}
+
 // clickAgentSidebarBack clicks the agent sidebar header's Back button, which
-// shows the Home section — LobeHub's AgentSidebar back link.
+// leaves the agent's chat for where it was opened from — LobeHub's
+// AgentSidebar back link.
 func clickAgentSidebarBack(t *testing.T, tt *ui.Tester) {
 	t.Helper()
-	if err := tt.Click(agentSidebarBackLabel); err != nil {
-		t.Fatalf("click %s: %v", agentSidebarBackLabel, err)
+	btn, ok := agentSidebarBackButton(tt)
+	if !ok {
+		t.Fatalf("agent sidebar Back button missing; texts %q", tt.Texts())
+	}
+	tt.ClickAt(btn.Bounds.Center())
+	tt.Frame()
+}
+
+// emptyTopicsRow returns the Topics list's empty-state row: the "Start new
+// topic" row under the Topics header (a second button of that name beside the
+// navigation row above the section), and whether the list is showing it.
+func emptyTopicsRow(tt *ui.Tester) (ui.AccessInfo, bool) {
+	btns := buttonsNamed(tt, "Start new topic")
+	if len(btns) < 2 {
+		return ui.AccessInfo{}, false
+	}
+	slices.SortFunc(btns, byPosition)
+	return btns[len(btns)-1], true
+}
+
+// hasEmptyTopicsRow reports whether the Topics list shows its empty-state
+// Start new topic row rather than conversation rows.
+func hasEmptyTopicsRow(tt *ui.Tester) bool {
+	_, ok := emptyTopicsRow(tt)
+	return ok
+}
+
+// rowButtonsNamed returns the sidebar's (the agent topic rows') buttons
+// named name, leaving out the title bar's and the message action bars' own.
+func rowButtonsNamed(tt *ui.Tester, name string) []ui.AccessInfo {
+	var out []ui.AccessInfo
+	for _, a := range buttonsNamed(tt, name) {
+		if a.Bounds.X < SidebarWidth && !a.Bounds.Empty() {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// assertNoRowActionsAtRest checks that no conversation row shows Pin, Unpin,
+// Rename or Delete buttons at rest: as in LobeHub, a row's actions live in
+// its ⋯ menu, revealed while the row is hovered.
+func assertNoRowActionsAtRest(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	for _, name := range []string{"Pin", "Unpin", "Rename", "Delete"} {
+		if got := len(rowButtonsNamed(tt, name)); got != 0 {
+			t.Errorf("%d %s buttons shown at rest, want none (a row's actions are in its hovered ⋯ menu)", got, name)
+		}
+	}
+}
+
+// topicRowTitlePoint returns the centre of the conversation row titled title
+// in the sidebar: its title text there (a tab or the conversation heading of
+// the same name is not the row).
+func topicRowTitlePoint(t *testing.T, tt *ui.Tester, title string) ui.Point {
+	t.Helper()
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleText && a.Name == title && a.Bounds.X < SidebarWidth && !a.Bounds.Empty() {
+			return a.Bounds.Center()
+		}
+	}
+	t.Fatalf("no conversation row titled %q in the sidebar; texts %q", title, tt.Texts())
+	return ui.Point{}
+}
+
+// hoverTopicRowMenuButton moves the pointer onto the conversation row titled
+// title in the sidebar, as a pointer hovering the row does — revealing the
+// row's ⋯ action — and returns that menu button.
+func hoverTopicRowMenuButton(t *testing.T, tt *ui.Tester, title string) ui.AccessInfo {
+	t.Helper()
+	tt.MoveTo(topicRowTitlePoint(t, tt, title))
+	tt.Frame()
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleMenuButton && a.Name == topicRowMoreLabel && a.Bounds.X < SidebarWidth && !a.Bounds.Empty() {
+			return a
+		}
+	}
+	t.Fatalf("no ⋯ action button on the hovered row %q; texts %q", title, tt.Texts())
+	return ui.AccessInfo{}
+}
+
+// openTopicRowMenu hovers the conversation row titled title, clicks its ⋯
+// action and returns the menu's labels.
+func openTopicRowMenu(t *testing.T, tt *ui.Tester, title string) []string {
+	t.Helper()
+	btn := hoverTopicRowMenuButton(t, tt, title)
+	tt.ClickAt(btn.Bounds.Center())
+	labels := tt.Menu()
+	if labels == nil {
+		t.Fatalf("no row menu for %q; texts %q", title, tt.Texts())
+	}
+	return labels
+}
+
+// topicRowMenuLabels returns the labels of the conversation row titled
+// title's ⋯ menu, closing it again without choosing an item.
+func topicRowMenuLabels(t *testing.T, tt *ui.Tester, title string) []string {
+	t.Helper()
+	labels := openTopicRowMenu(t, tt, title)
+	tt.CloseMenu()
+	return labels
+}
+
+// chooseTopicRowAction hovers the conversation row titled title, opens its ⋯
+// menu and chooses item.
+func chooseTopicRowAction(t *testing.T, tt *ui.Tester, title, item string) {
+	t.Helper()
+	openTopicRowMenu(t, tt, title)
+	if err := tt.ChooseMenuItem(item); err != nil {
+		t.Fatalf("choose %q on the row %q: %v", item, title, err)
 	}
 	tt.Frame()
 }
@@ -101,8 +222,8 @@ func TestShellAgentSidebarOnAgentRoute(t *testing.T) {
 // TestShellAgentSidebarSwapsBackOnLeavingChat checks the panel swaps by
 // route: the agent sidebar shows while the chat is open and the global
 // sidebar — sections, groups, Recents, footer — comes back when the chat
-// closes (Back to agents) or the section changes (Back to Home, the other
-// sections), as the reference swaps its nav panel per route.
+// closes (Back to agents) or the agent route is left for its origin page, as
+// the reference swaps its nav panel per route.
 func TestShellAgentSidebarSwapsBackOnLeavingChat(t *testing.T) {
 	f := savedTopicFixture(t, nil)
 	openChat(t, f, "Researcher")
@@ -119,7 +240,7 @@ func TestShellAgentSidebarSwapsBackOnLeavingChat(t *testing.T) {
 		info, ok := f.tt.AccessByRole(ui.RoleTreeItem, "Agents")
 		return ok && info.Selected
 	})
-	if _, ok := f.tt.AccessByRole(ui.RoleButton, agentSidebarBackLabel); ok {
+	if _, ok := agentSidebarBackButton(f.tt); ok {
 		t.Errorf("agent sidebar Back button still shown after closing the chat; texts %q", f.tt.Texts())
 	}
 
@@ -132,11 +253,16 @@ func TestShellAgentSidebarSwapsBackOnLeavingChat(t *testing.T) {
 		return ok
 	})
 
-	// The header's Back button shows Home: the global sidebar, Home selected.
+	// The header's Back button returns to the page the agent was opened from
+	// — the Agents directory here — closing the chat and bringing the global
+	// sidebar back with the Agents section selected.
 	clickAgentSidebarBack(t, f.tt)
-	assertSection(t, f.tt, "Home")
+	eventually(t, f.tt, "the Agents directory after Back", func() bool {
+		info, ok := f.tt.AccessByRole(ui.RoleTreeItem, "Agents")
+		return ok && info.Selected && f.sh.chatOpen != nil && !f.sh.chatOpen.Peek()
+	})
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, topicsSectionLabel); ok {
-		t.Errorf("agent sidebar Topics section still shown on Home; texts %q", f.tt.Texts())
+		t.Errorf("agent sidebar Topics section still shown on the Agents directory; texts %q", f.tt.Texts())
 	}
 
 	// Choosing another section keeps the global sidebar.
@@ -150,6 +276,127 @@ func TestShellAgentSidebarSwapsBackOnLeavingChat(t *testing.T) {
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
+}
+
+// TestShellAgentSidebarBackGoesToOrigin checks the agent sidebar's Back
+// button against LobeHub's backOrigin: it goes to the page the agent was
+// opened from — the Agents directory when opened from the agent list (the
+// chat closes), Home when opened from Home's sidebar or a prompt, Settings
+// when opened from Settings' sidebar — the current agent when opened by the
+// agent switch from another agent, and back to the origin page once the
+// trail returns to that agent; opened with nothing before it, Home.
+func TestShellAgentSidebarBackGoesToOrigin(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(
+			chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""),
+			chatAgent("agt-2", "Writer", "openai", "gpt-4o", ""),
+		)
+		s.SetTopics("agt-1", sessiontest.Topic{Id: "t-1", Title: strptr("First chat")})
+		s.SetTopics("agt-2", sessiontest.Topic{Id: "t-2", Title: strptr("Second chat")})
+	})
+	// From the Agents directory: Back closes the chat, back to the list.
+	openChat(t, f, "Researcher")
+	waitConversations(t, f, "First chat")
+	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "the Agents directory after Back", func() bool {
+		return f.sh.chatOpen != nil && !f.sh.chatOpen.Peek() && f.tt.HasExactText("Researcher")
+	})
+
+	// From Home's Agents group: Back goes Home, the chat still open behind it.
+	if err := f.tt.Click("Home"); err != nil {
+		t.Fatalf("click Home: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the Home sidebar's Agents group", func() bool {
+		_, ok := sidebarAgentRowOK(f.tt, "Researcher")
+		return ok
+	})
+	row, _ := sidebarAgentRowOK(f.tt, "Researcher")
+	f.tt.ClickAt(row.Bounds.Center())
+	eventually(t, f.tt, "Researcher's chat from the Home sidebar", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Researcher" && f.sh.chatOpen.Peek()
+	})
+	assertAgentSidebar(t, f.tt)
+	clickAgentSidebarBack(t, f.tt)
+	assertSection(t, f.tt, "Home")
+
+	// From the Settings section's sidebar: Back goes to Settings.
+	if err := f.tt.Click("Settings"); err != nil {
+		t.Fatalf("click Settings: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the Settings section's sidebar group", func() bool {
+		_, ok := sidebarAgentRowOK(f.tt, "Writer")
+		return ok
+	})
+	wrow, _ := sidebarAgentRowOK(f.tt, "Writer")
+	f.tt.ClickAt(wrow.Bounds.Center())
+	eventually(t, f.tt, "Writer's chat from the Settings sidebar", func() bool {
+		hs := headings(f.tt)
+		return len(hs) == 1 && hs[0] == "Writer" && f.sh.chatOpen.Peek()
+	})
+	assertAgentSidebar(t, f.tt)
+	clickAgentSidebarBack(t, f.tt)
+	if got := f.sh.selected.Peek(); got != "settings" {
+		t.Errorf("selected section after Back from a chat opened in Settings = %q, want settings", got)
+	}
+
+	// Opened from the Agents directory, then switched to Writer: Back goes
+	// to Researcher (the agent entered before this one), and from there to
+	// the Agents directory.
+	if err := f.tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "Writer's chat again from the Agents section", func() bool {
+		return f.sh.chatOpen.Peek() && f.sh.chatAgentId == "agt-2"
+	})
+	if err := f.tt.Click("Back to agents"); err != nil {
+		t.Fatalf("click Back to agents: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the Agents directory", func() bool {
+		return !f.sh.chatOpen.Peek() && f.tt.HasExactText("Researcher")
+	})
+	if err := f.tt.Click("Researcher"); err != nil {
+		t.Fatalf("click Researcher: %v", err)
+	}
+	eventually(t, f.tt, "Researcher's chat", func() bool { return f.sh.chatAgentId == "agt-1" && f.sh.chatOpen.Peek() })
+	trigger := findSidebarButton(t, f.tt, "Researcher")
+	f.tt.ClickAt(trigger.Bounds.Center())
+	f.tt.Frame()
+	if err := f.tt.Click("Writer"); err != nil {
+		t.Fatalf("switch to Writer: %v", err)
+	}
+	eventually(t, f.tt, "Writer's chat from the switch", func() bool { return f.sh.chatAgentId == "agt-2" })
+	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "Researcher's chat after Back from Writer", func() bool {
+		return f.sh.chatAgentId == "agt-1" && f.sh.chatOpen.Peek()
+	})
+	clickAgentSidebarBack(t, f.tt)
+	eventually(t, f.tt, "the Agents directory after Back from Researcher", func() bool {
+		return f.sh.chatOpen != nil && !f.sh.chatOpen.Peek()
+	})
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// sidebarAgentRowOK returns the sidebar's agent row button titled title (the
+// global sidebar's Agents group row), whether one shows.
+func sidebarAgentRowOK(tt *ui.Tester, title string) (ui.AccessInfo, bool) {
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == title && a.Bounds.X < SidebarWidth && !a.Bounds.Empty() {
+			// The rows of the Agents group carry the favorite toggle beside
+			// the open button; the open button is the one in the sidebar.
+			if a.Bounds.W > 0 {
+				return a, true
+			}
+		}
+	}
+	return ui.AccessInfo{}, false
 }
 
 // TestShellAgentSidebarSwitch checks the agent header's switch: the trigger
@@ -235,9 +482,65 @@ func TestShellAgentSidebarSwitch(t *testing.T) {
 	if btn := findSidebarButton(t, f.tt, "Writer"); btn.Bounds.X >= SidebarWidth {
 		t.Errorf("agent switch trigger after the switch at x=%v, want the sidebar's Writer trigger", btn.Bounds.X)
 	}
+
+	// Reopened, the popover lists the recently used agents under Recent and
+	// every agent under All, as LobeHub's switcher does: the open agent
+	// (Writer) is not repeated under Recent, and Researcher — the agent
+	// opened before — is.
+	trigger = findSidebarButton(t, f.tt, "Writer")
+	f.tt.ClickAt(trigger.Bounds.Center())
+	f.tt.Frame()
+	eventually(t, f.tt, "the switch popover's Recent and All sections", func() bool {
+		return f.tt.HasExactText(agentSwitchRecentLabel) && f.tt.HasExactText(agentSwitchAllLabel)
+	})
+	recentX, _ := f.tt.Find(agentSwitchRecentLabel)
+	allBox, _ := f.tt.Find(agentSwitchAllLabel)
+	recentRows := switchSectionRows(f.tt, recentX, allBox)
+	if !slices.Equal(recentRows, []string{"Researcher"}) {
+		t.Errorf("Recent rows = %q, want [Researcher] (the open Writer excluded)", recentRows)
+	}
+	writerY, _ := f.tt.Find("Writer")
+	if writerY.Y <= allBox.Y {
+		t.Errorf("Writer's All row at y=%v is not below the All label at y=%v", writerY.Y, allBox.Y)
+	}
+
+	// A search shows the All list narrowed, without the Recent section.
+	f.tt.Type("wri")
+	f.tt.Frame()
+	if f.tt.HasExactText(agentSwitchRecentLabel) || f.tt.HasExactText(agentSwitchAllLabel) {
+		t.Errorf("Recent/All labels shown while searching; texts %q", f.tt.Texts())
+	}
+	if got := len(buttonsNamed(f.tt, "Writer")); got != 2 {
+		t.Errorf("Writer buttons while searching wri = %d, want 2 (the header trigger and its row)", got)
+	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
+}
+
+// switchSectionRows returns the rows of a switch popover section: the agent
+// row buttons between the section label at labelY and the next label at
+// nextY (or the popover's end when nextY is zero).
+func switchSectionRows(tt *ui.Tester, labelBox, nextBox ui.Rect) []string {
+	var nodes []ui.AccessInfo
+	for _, a := range tt.AccessAll() {
+		if a.Role != ui.RoleButton || a.Bounds.Empty() || a.Bounds.X >= SidebarWidth {
+			continue
+		}
+		if a.Bounds.Y < labelBox.Y+labelBox.H {
+			continue
+		}
+		if nextBox.H > 0 && a.Bounds.Y >= nextBox.Y {
+			continue
+		}
+		nodes = append(nodes, a)
+	}
+	slices.SortFunc(nodes, byPosition)
+	out := make([]string, 0, len(nodes))
+	for _, n := range nodes {
+		out = append(out, n.Name)
+	}
+	return out
 }
 
 // TestShellAgentSidebarTopicsCollapse checks the Topics section's collapse
@@ -425,5 +728,189 @@ func TestShellAgentSidebarSearchRowFocusesField(t *testing.T) {
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// topicRowNode returns the conversation row's access node for the row titled
+// title: the box in the sidebar that holds the row's title text.
+func topicRowNode(t *testing.T, tt *ui.Tester, title string) ui.AccessInfo {
+	t.Helper()
+	text, ok := sidebarTopicTitle(tt, title)
+	if !ok {
+		t.Fatalf("no conversation row titled %q in the sidebar; texts %q", title, tt.Texts())
+	}
+	for _, a := range tt.AccessAll() {
+		if a.Bounds.X >= SidebarWidth || a.Bounds.Empty() || a.Role != 0 {
+			continue
+		}
+		if insideBox(text.Bounds, a.Bounds) && a.Bounds.H >= topicRowHeight-1 {
+			return a
+		}
+	}
+	t.Fatalf("no row box around the conversation title %q (%v); texts %q", title, text.Bounds, tt.Texts())
+	return ui.AccessInfo{}
+}
+
+// sidebarTopicTitle returns the conversation row's title text in the sidebar
+// (a tab or the conversation heading of the same name is not the row).
+func sidebarTopicTitle(tt *ui.Tester, title string) (ui.AccessInfo, bool) {
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleText && a.Name == title && a.Bounds.X < SidebarWidth && !a.Bounds.Empty() {
+			return a, true
+		}
+	}
+	return ui.AccessInfo{}, false
+}
+
+// TestShellAgentSidebarTopicRow checks a conversation row's structure and
+// states, as LobeHub's NavItem draws them: the 28 DIP leading icon slot (an
+// ordinary topic draws no glyph there, so its title starts 28 + 8 DIP in from
+// the row's inset), the title, no action buttons at rest, a 24 DIP ⋯ action
+// revealed while the row is hovered, and the open conversation's row filled.
+func TestShellAgentSidebarTopicRow(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+		s.SetTopics("agt-1",
+			sessiontest.Topic{Id: "t-1", Title: strptr("First chat")},
+			sessiontest.Topic{Id: "t-2", Title: strptr("Second chat")},
+		)
+		s.SetMessages("t-1", sessiontest.Message{Id: "m-1", Role: "assistant", Content: strptr("Saved answer")})
+	})
+	openChat(t, f, "Researcher")
+	waitConversations(t, f, "First chat", "Second chat")
+
+	// At rest: no row action buttons; the row starts at the sidebar's inset
+	// and the title after the 28 DIP icon slot and its 8 DIP gap.
+	assertNoRowActionsAtRest(t, f.tt)
+	row := topicRowNode(t, f.tt, "First chat")
+	title, _ := sidebarTopicTitle(f.tt, "First chat")
+	if got := title.Bounds.X - row.Bounds.X; got < 39 || got > 41 {
+		t.Errorf("title starts %v DIP into its row, want 40 (4 DIP inset + 28 DIP icon slot + 8 DIP gap)", got)
+	}
+	if row.Bounds.H != topicRowHeight {
+		t.Errorf("row height = %v, want %d DIP", row.Bounds.H, topicRowHeight)
+	}
+
+	// The hovered row reveals its 24 DIP ⋯ action at the row's end, whose
+	// menu holds the conversation's actions.
+	btn := hoverTopicRowMenuButton(t, f.tt, "First chat")
+	if btn.Bounds.W != 24 || btn.Bounds.H != 24 {
+		t.Errorf("hovered ⋯ action = %v, want 24×24 DIP", btn.Bounds)
+	}
+	if btn.Bounds.X+btn.Bounds.W > row.Bounds.X+row.Bounds.W {
+		t.Errorf("⋯ action ends at %v, past its row's end %v", btn.Bounds.X+btn.Bounds.W, row.Bounds.X+row.Bounds.W)
+	}
+	if got := f.tt.Menu(); got != nil {
+		t.Errorf("a menu opened without a click: %q", got)
+	}
+	// Moving the pointer off the row hides the action again.
+	f.tt.MoveTo(ui.Point{X: 1, Y: 1})
+	f.tt.Frame()
+	if _, ok := hoveredTopicRowMenuButton(f.tt); ok {
+		t.Errorf("the row's ⋯ action still shows with the pointer off every row; texts %q", f.tt.Texts())
+	}
+
+	// Selecting the conversation fills its row (checked); the other row
+	// stays unfilled.
+	if err := f.tt.Click("First chat"); err != nil {
+		t.Fatalf("click First chat: %v", err)
+	}
+	eventually(t, f.tt, "First chat's messages", func() bool { return f.tt.HasText("Saved answer") })
+	if !topicRowNode(t, f.tt, "First chat").Checked {
+		t.Errorf("the open conversation's row is not filled (checked); texts %q", f.tt.Texts())
+	}
+	if topicRowNode(t, f.tt, "Second chat").Checked {
+		t.Errorf("a closed conversation's row is filled (checked) while First chat is open; texts %q", f.tt.Texts())
+	}
+	if u := f.tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// hoveredTopicRowMenuButton returns the sidebar's visible ⋯ row action, the
+// one a hovered conversation row shows, if any.
+func hoveredTopicRowMenuButton(tt *ui.Tester) (ui.AccessInfo, bool) {
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleMenuButton && a.Name == topicRowMoreLabel && a.Bounds.X < SidebarWidth && !a.Bounds.Empty() {
+			return a, true
+		}
+	}
+	return ui.AccessInfo{}, false
+}
+
+// TestShellAgentSidebarEmptyState checks the Topics list's empty state, as
+// LobeHub's EmptyNavItem draws it: a Start new topic row — the Plus glyph in
+// the 28 DIP icon box and the title — in place of the list, below the search
+// field; clicking it opens the agent's new chat. The navigation row of the
+// same name stays above the section.
+func TestShellAgentSidebarEmptyState(t *testing.T) {
+	f := newSessionFixture(t, func(s *sessiontest.Server) {
+		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
+		s.SetAgents(chatAgent("agt-1", "Researcher", "openai", "gpt-4o", ""))
+	})
+	openChat(t, f, "Researcher")
+	eventually(t, f.tt, "the empty Topics list", func() bool {
+		return hasEmptyTopicsRow(f.tt) && !f.tt.HasText("Loading conversations…")
+	})
+	row, _ := emptyTopicsRow(f.tt)
+	if row.Disabled {
+		t.Errorf("empty Topics row disabled while nothing loads: %+v", row)
+	}
+	if row.Bounds.H != 36 {
+		t.Errorf("empty Topics row height = %v, want 36 DIP", row.Bounds.H)
+	}
+	if row.Bounds.X >= SidebarWidth {
+		t.Errorf("empty Topics row at x=%v is not in the sidebar", row.Bounds.X)
+	}
+	// The navigation row of the same name sits above the section; the
+	// empty-state row is below the search field.
+	navRow := buttonsNamed(f.tt, "Start new topic")[0]
+	field, _ := searchField(f.tt)
+	if navRow.Bounds.Y >= row.Bounds.Y {
+		t.Errorf("the navigation Start new topic row at y=%v is not above the empty-state row at y=%v",
+			navRow.Bounds.Y, row.Bounds.Y)
+	}
+	if row.Bounds.Y <= field.Bounds.Y {
+		t.Errorf("the empty-state row at y=%v is not below the search field at y=%v", row.Bounds.Y, field.Bounds.Y)
+	}
+	if f.tt.HasExactText("No conversations yet") {
+		t.Errorf("the old No conversations yet text is still shown; texts %q", f.tt.Texts())
+	}
+
+	if err := f.tt.Click("Start new topic"); err != nil {
+		t.Fatalf("click the empty-state Start new topic row: %v", err)
+	}
+	f.tt.Frame()
+	eventually(t, f.tt, "the agent's new chat tab", func() bool {
+		return slices.Equal(selectedChatTabNames(f.tt), []string{"New chat"})
+	})
+	if got := f.sh.chatTopicId.Peek(); got != "" {
+		t.Errorf("chatTopicId after the empty-state row = %q, want empty (new chat)", got)
+	}
+}
+
+// TestSwitcherRecentsCap checks the agent switch popover's recent agents:
+// touching an agent moves it to the front, the list keeps at most
+// switcherRecentCap ids (LobeHub's SWITCHER_RECENT_CAP, 8), and the popover
+// shows at most switcherRecentLimit of them (5), never the open agent.
+func TestSwitcherRecentsCap(t *testing.T) {
+	sh := New()
+	for _, id := range []string{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10"} {
+		sh.touchSwitcherRecent(id)
+	}
+	got := sh.agentSwitchRecents.Peek()
+	want := []string{"a10", "a9", "a8", "a7", "a6", "a5", "a4", "a3"}
+	if !slices.Equal(got, want) {
+		t.Errorf("switcher recents after ten touches = %q, want %q", got, want)
+	}
+	sh.touchSwitcherRecent("a5")
+	got = sh.agentSwitchRecents.Peek()
+	want = []string{"a5", "a10", "a9", "a8", "a7", "a6", "a4", "a3"}
+	if !slices.Equal(got, want) {
+		t.Errorf("switcher recents after touching a5 again = %q, want %q", got, want)
+	}
+	if len(got) > switcherRecentCap {
+		t.Errorf("switcher recents kept %d ids, want at most %d", len(got), switcherRecentCap)
 	}
 }

@@ -10,11 +10,11 @@ import (
 	"github.com/lobehub/lobehub/apps/desktop-mygo/internal/session/sessiontest"
 )
 
-// columnTitles returns the conversation titles the Conversations column
-// shows, top to bottom: the text nodes named in titles that lie left of the
-// Messages list — a message whose text equals a title, an open tab named
-// like a conversation, or the header heading (the selected conversation's
-// title heads the chat too) does not count.
+// columnTitles returns the conversation titles the Topics list shows, top to
+// bottom: the text nodes named in titles that lie left of the Messages list —
+// a message whose text equals a title, an open tab named like a conversation,
+// or the header heading (the selected conversation's title heads the chat too)
+// does not count.
 func columnTitles(tt *ui.Tester, titles []string) []string {
 	wanted := make(map[string]bool, len(titles))
 	for _, title := range titles {
@@ -39,14 +39,15 @@ func columnTitles(tt *ui.Tester, titles []string) []string {
 	return out
 }
 
-// TestShellChatPinTopicToggleReordersList checks pinning through the shell:
-// every conversation row has a pin toggle named Pin (Unpin when pinned)
-// beside Rename and Delete; clicking Second chat's Pin sends topic.updateTopic
-// {id, value: {favorite: true}} as a superjson POST with the Bearer token
-// and reloads the list with topic.getTopics so the server's favourite-first
-// order shows Second chat first while the selected conversation's header and
-// messages stay; the pinned row's toggle is named Unpin. Clicking Unpin sends
-// favorite: false and names it Pin again.
+// TestShellChatPinTopicToggleReordersList checks pinning through the agent
+// sidebar's topic rows: the row actions sit in the hovered row's ⋯ menu —
+// Pin (Unpin while pinned), Rename and Delete — and no row shows action
+// buttons at rest. Pin on Second chat sends topic.updateTopic {id, value:
+// {favorite: true}} as a superjson POST with the Bearer token and reloads the
+// list with topic.getTopics, so the Pinned group shows Second chat first
+// while the selected conversation's header and messages stay; Second chat's
+// menu then reads Unpin. Choosing Unpin sends favorite: false and moves it
+// back into its time group, its menu reading Pin again.
 func TestShellChatPinTopicToggleReordersList(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -61,17 +62,9 @@ func TestShellChatPinTopicToggleReordersList(t *testing.T) {
 	eventually(t, f.tt, "the conversations", func() bool {
 		return f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat")
 	})
-	if got := len(buttonsNamed(f.tt, "Pin")); got != 2 {
-		t.Fatalf("Pin buttons = %d, want one per conversation", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Unpin")); got != 0 {
-		t.Errorf("Unpin buttons before pinning = %d, want 0", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Rename")); got != 2 {
-		t.Errorf("Rename buttons = %d, want 2", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Delete")); got != 2 {
-		t.Errorf("Delete buttons = %d, want 2", got)
+	assertNoRowActionsAtRest(t, f.tt)
+	if got := topicRowMenuLabels(t, f.tt, "First chat"); !slices.Equal(got, []string{"Pin", "Rename", "-", "Delete"}) {
+		t.Errorf("unpinned row menu = %q, want [Pin Rename - Delete]", got)
 	}
 
 	// Select First chat: its header and messages must stay through the pin.
@@ -83,16 +76,21 @@ func TestShellChatPinTopicToggleReordersList(t *testing.T) {
 		return len(hs) == 1 && hs[0] == "First chat" && f.tt.HasText("Saved answer")
 	})
 
-	// Pin the second conversation: the second Pin button, top to bottom.
-	clickButtonNamed(t, f.tt, "Pin", 1)
-	eventually(t, f.tt, "the pinned conversation first and its Unpin toggle", func() bool {
-		return len(buttonsNamed(f.tt, "Unpin")) == 1 && len(buttonsNamed(f.tt, "Pin")) == 1 &&
-			len(trpcRequestsFor(f.stub, "topic.updateTopic")) == 1 &&
+	// Pin the second conversation through its row menu.
+	chooseTopicRowAction(t, f.tt, "Second chat", "Pin")
+	eventually(t, f.tt, "the pinned conversation first and its Unpin menu item", func() bool {
+		return len(trpcRequestsFor(f.stub, "topic.updateTopic")) == 1 &&
 			len(trpcRequestsFor(f.stub, "topic.getTopics")) == 2
 	})
 	want := []string{"Second chat", "First chat"}
 	if got := columnTitles(f.tt, want); !slices.Equal(got, want) {
-		t.Errorf("conversations after pinning = %q, want %q (the favourite first)", got, want)
+		t.Errorf("conversations after pinning = %q, want %q (the pinned group first)", got, want)
+	}
+	if got := topicRowMenuLabels(t, f.tt, "Second chat"); len(got) == 0 || got[0] != "Unpin" {
+		t.Errorf("pinned row menu = %q, want Unpin first", got)
+	}
+	if got := topicRowMenuLabels(t, f.tt, "First chat"); len(got) == 0 || got[0] != "Pin" {
+		t.Errorf("unpinned row menu = %q, want Pin first", got)
 	}
 	if hs := headings(f.tt); len(hs) != 1 || hs[0] != "First chat" {
 		t.Errorf("headings after pinning = %q, want [First chat] kept", hs)
@@ -142,14 +140,16 @@ func TestShellChatPinTopicToggleReordersList(t *testing.T) {
 		t.Errorf("server topics after pinning = %+v, want t-2 pinned first", stored)
 	}
 
-	// Unpin the same conversation: favorite false, the toggle named Pin
+	// Unpin the same conversation: favorite false, its menu reading Pin
 	// again.
-	clickButtonNamed(t, f.tt, "Unpin", 0)
+	chooseTopicRowAction(t, f.tt, "Second chat", "Unpin")
 	eventually(t, f.tt, "the unpinned list", func() bool {
-		return len(buttonsNamed(f.tt, "Pin")) == 2 && len(buttonsNamed(f.tt, "Unpin")) == 0 &&
-			len(trpcRequestsFor(f.stub, "topic.updateTopic")) == 2 &&
+		return len(trpcRequestsFor(f.stub, "topic.updateTopic")) == 2 &&
 			len(trpcRequestsFor(f.stub, "topic.getTopics")) == 3
 	})
+	if got := topicRowMenuLabels(t, f.tt, "Second chat"); len(got) == 0 || got[0] != "Pin" {
+		t.Errorf("unpinned row menu = %q, want Pin first", got)
+	}
 	reqs = trpcRequestsFor(f.stub, "topic.updateTopic")
 	input = trpcInput(t, reqs[1].Input)
 	if input["id"] != "t-2" {
@@ -172,8 +172,8 @@ func TestShellChatPinTopicToggleReordersList(t *testing.T) {
 }
 
 // TestShellChatPinTopicDisabledInFlight checks that while the pin request is
-// in flight the row's actions are disabled and a second click sends no second
-// request; once the server answers the toggle is Unpin.
+// in flight the row's ⋯ menu items are disabled and a second try sends no
+// second request; once the server answers the menu reads Unpin.
 func TestShellChatPinTopicDisabledInFlight(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -184,35 +184,34 @@ func TestShellChatPinTopicDisabledInFlight(t *testing.T) {
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the conversations", func() bool { return f.tt.HasExactText("First chat") })
 
-	clickButtonNamed(t, f.tt, "Pin", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Pin")
 	eventually(t, f.tt, "the pin request in flight", func() bool {
 		return len(trpcRequestsFor(f.stub, "topic.updateTopic")) == 1
 	})
-	pins := buttonsNamed(f.tt, "Pin")
-	if len(pins) != 1 || !pins[0].Disabled {
-		t.Errorf("Pin button while the pin is in flight = %+v, want one disabled", pins)
+	// The row stays busy: its actions stay shown and the menu's items are
+	// disabled, so choosing one sends nothing more.
+	labels := openTopicRowMenu(t, f.tt, "First chat")
+	if len(labels) == 0 {
+		t.Fatalf("row menu missing while the pin is in flight; texts %q", f.tt.Texts())
 	}
-	for _, name := range []string{"Rename", "Delete"} {
-		for _, b := range buttonsNamed(f.tt, name) {
-			if !b.Disabled {
-				t.Errorf("%s button while the pin is in flight = %+v, want disabled", name, b)
-			}
+	for _, item := range []string{"Pin", "Rename", "Delete"} {
+		if err := f.tt.ChooseMenuItem(item); err == nil {
+			t.Errorf("menu item %q could be chosen while the pin is in flight", item)
+		} else {
+			f.tt.CloseMenu()
 		}
 	}
-	// Clicking the same toggle again while in flight sends no second
-	// request.
-	clickButtonNamed(t, f.tt, "Pin", 0)
 	if got := len(trpcRequestsFor(f.stub, "topic.updateTopic")); got != 1 {
 		t.Errorf("topic.updateTopic requests while in flight = %d, want 1 (no double submit)", got)
 	}
 
 	f.stub.ReleaseUpdateTopic()
 	eventually(t, f.tt, "the pinned conversation", func() bool {
-		unpins := buttonsNamed(f.tt, "Unpin")
-		return len(unpins) == 1 && len(buttonsNamed(f.tt, "Pin")) == 0
+		return len(trpcRequestsFor(f.stub, "topic.getTopics")) == 2 &&
+			f.sh.chatTopicBusy.Peek() == ""
 	})
-	if unpins := buttonsNamed(f.tt, "Unpin"); unpins[0].Disabled {
-		t.Errorf("Unpin button after the pin = %+v, want enabled", unpins[0])
+	if got := topicRowMenuLabels(t, f.tt, "First chat"); len(got) == 0 || got[0] != "Unpin" {
+		t.Errorf("pinned row menu = %q, want Unpin first", got)
 	}
 	if got := len(trpcRequestsFor(f.stub, "topic.updateTopic")); got != 1 {
 		t.Errorf("topic.updateTopic requests after the pin = %d, want 1", got)
@@ -223,9 +222,9 @@ func TestShellChatPinTopicDisabledInFlight(t *testing.T) {
 }
 
 // TestShellChatPinTopicFailureShowsErrorLine checks that a failed pin shows
-// the column's error line with the server's message, keeps the toggle named
-// Pin and the list as it was, and that clicking again after the server
-// recovers clears the error line and pins the conversation.
+// the section's error line with the server's message, keeps the menu item
+// named Pin and the list as it was, and that choosing Pin again after the
+// server recovers clears the error line and pins the conversation.
 func TestShellChatPinTopicFailureShowsErrorLine(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -241,7 +240,7 @@ func TestShellChatPinTopicFailureShowsErrorLine(t *testing.T) {
 		return f.tt.HasExactText("First chat") && f.tt.HasExactText("Second chat")
 	})
 
-	clickButtonNamed(t, f.tt, "Pin", 1)
+	chooseTopicRowAction(t, f.tt, "Second chat", "Pin")
 	eventually(t, f.tt, "the pin error line", func() bool {
 		return f.tt.HasText("Could not update conversation")
 	})
@@ -250,11 +249,8 @@ func TestShellChatPinTopicFailureShowsErrorLine(t *testing.T) {
 			t.Errorf("error line does not show %q; texts %q", want, f.tt.Texts())
 		}
 	}
-	if got := len(buttonsNamed(f.tt, "Pin")); got != 2 {
-		t.Errorf("Pin buttons after the failed pin = %d, want 2 (still not pinned)", got)
-	}
-	if got := len(buttonsNamed(f.tt, "Unpin")); got != 0 {
-		t.Errorf("Unpin buttons after the failed pin = %d, want 0", got)
+	if got := topicRowMenuLabels(t, f.tt, "Second chat"); len(got) == 0 || got[0] != "Pin" {
+		t.Errorf("row menu after the failed pin = %q, want Pin first (still not pinned)", got)
 	}
 	wantOrder := []string{"First chat", "Second chat"}
 	if got := columnTitles(f.tt, wantOrder); !slices.Equal(got, wantOrder) {
@@ -270,17 +266,20 @@ func TestShellChatPinTopicFailureShowsErrorLine(t *testing.T) {
 		t.Errorf("history topics after the failed pin = %+v, want both unpinned kept", st.Topics)
 	}
 
-	// Once the server recovers the same toggle pins the conversation and
+	// Once the server recovers the same command pins the conversation and
 	// the error line goes.
 	f.stub.FailUpdateTopic(0, "")
-	clickButtonNamed(t, f.tt, "Pin", 1)
+	chooseTopicRowAction(t, f.tt, "Second chat", "Pin")
 	eventually(t, f.tt, "the pinned conversation after recovery", func() bool {
-		return len(buttonsNamed(f.tt, "Unpin")) == 1 && len(buttonsNamed(f.tt, "Pin")) == 1 &&
+		return len(trpcRequestsFor(f.stub, "topic.getTopics")) == 2 &&
 			!f.tt.HasText("Could not update conversation")
 	})
+	if got := topicRowMenuLabels(t, f.tt, "Second chat"); len(got) == 0 || got[0] != "Unpin" {
+		t.Errorf("row menu after the retried pin = %q, want Unpin first", got)
+	}
 	wantPinned := []string{"Second chat", "First chat"}
 	if got := columnTitles(f.tt, wantPinned); !slices.Equal(got, wantPinned) {
-		t.Errorf("conversations after the retried pin = %q, want %q (the favourite first)", got, wantPinned)
+		t.Errorf("conversations after the retried pin = %q, want %q (the pinned group first)", got, wantPinned)
 	}
 	if got := len(trpcRequestsFor(f.stub, "topic.updateTopic")); got != 2 {
 		t.Errorf("topic.updateTopic requests after the retry = %d, want 2", got)
@@ -288,9 +287,10 @@ func TestShellChatPinTopicFailureShowsErrorLine(t *testing.T) {
 }
 
 // TestShellChatPinnedStateAfterReload checks the pinned state after the list
-// reloads: a conversation the server sends as favorite shows its toggle as
-// Unpin above the unpinned ones, and reopening the agent's chat loads the
-// list again with the same pinned state read from topic.getTopics.
+// reloads: a conversation the server sends as favorite sits in the Pinned
+// group above the unpinned ones with its menu reading Unpin, and reopening the
+// agent's chat loads the list again with the same pinned state read from
+// topic.getTopics.
 func TestShellChatPinnedStateAfterReload(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -306,21 +306,15 @@ func TestShellChatPinnedStateAfterReload(t *testing.T) {
 	})
 	checkPinned := func(when string, getTopicsWanted int) {
 		t.Helper()
-		if got := len(buttonsNamed(f.tt, "Unpin")); got != 1 {
-			t.Errorf("%s: Unpin buttons = %d, want 1 (the pinned conversation)", when, got)
+		if got := topicRowMenuLabels(t, f.tt, "Second chat"); len(got) == 0 || got[0] != "Unpin" {
+			t.Errorf("%s: pinned row menu = %q, want Unpin first", when, got)
 		}
-		if got := len(buttonsNamed(f.tt, "Pin")); got != 1 {
-			t.Errorf("%s: Pin buttons = %d, want 1 (the unpinned conversation)", when, got)
-		}
-		unpins := buttonsNamed(f.tt, "Unpin")
-		pins := buttonsNamed(f.tt, "Pin")
-		if len(unpins) == 1 && len(pins) == 1 && unpins[0].Bounds.Y >= pins[0].Bounds.Y {
-			t.Errorf("%s: the Unpin toggle at y=%v is not above the Pin toggle at y=%v",
-				when, unpins[0].Bounds.Y, pins[0].Bounds.Y)
+		if got := topicRowMenuLabels(t, f.tt, "First chat"); len(got) == 0 || got[0] != "Pin" {
+			t.Errorf("%s: unpinned row menu = %q, want Pin first", when, got)
 		}
 		want := []string{"Second chat", "First chat"}
 		if got := columnTitles(f.tt, want); !slices.Equal(got, want) {
-			t.Errorf("%s: conversations = %q, want %q (the favourite first)", when, got, want)
+			t.Errorf("%s: conversations = %q, want %q (the pinned group first)", when, got, want)
 		}
 		if got := len(trpcRequestsFor(f.stub, "topic.getTopics")); got != getTopicsWanted {
 			t.Errorf("%s: topic.getTopics requests = %d, want %d", when, got, getTopicsWanted)

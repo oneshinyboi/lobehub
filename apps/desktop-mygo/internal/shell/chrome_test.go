@@ -239,19 +239,23 @@ func TestShellTitleBarCarriesChatTabs(t *testing.T) {
 		return len(hs) == 1 && hs[0] == "Alpha chat" && f.tt.HasText("Alpha answer")
 	})
 
-	// Another section hides the strip from the title bar, as it did from
-	// the chat view; returning restores it with its tabs. The agent route's
-	// sidebar is the agent's own sidebar: its Back button shows Home.
+	// Leaving the chat view hides the strip from the title bar, as it did
+	// before; the agent route's sidebar is the agent's own sidebar, whose
+	// Back button returns to where the agent was opened from — here the
+	// Agents directory, closing the chat. Opening the agent again restores
+	// the strip with its tabs.
 	clickAgentSidebarBack(t, f.tt)
-	assertSection(t, f.tt, "Home")
+	eventually(t, f.tt, "the Agents directory after Back", func() bool {
+		return f.sh.chatOpen != nil && !f.sh.chatOpen.Peek() && f.tt.HasExactText("Researcher")
+	})
 	if _, ok := tabStrip(f.tt); ok {
-		t.Errorf("tab strip shown in the title bar on the Home section")
+		t.Errorf("tab strip shown in the title bar on the Agents directory")
 	}
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "New tab"); ok {
-		t.Errorf("New tab button shown in the title bar on the Home section")
+		t.Errorf("New tab button shown in the title bar on the Agents directory")
 	}
-	if err := f.tt.Click("Agents"); err != nil {
-		t.Fatalf("click Agents: %v", err)
+	if err := f.tt.Click("Researcher"); err != nil {
+		t.Fatalf("click Researcher: %v", err)
 	}
 	f.tt.Frame()
 	eventually(t, f.tt, "the title-bar strip back on the chat view", func() bool {
@@ -425,13 +429,20 @@ func TestShellChromeChatHistory(t *testing.T) {
 		t.Errorf("Forward enabled at the newest view, want it disabled")
 	}
 
-	// A new navigation after going back discards the views ahead.
+	// A new navigation after going back discards the views ahead: the
+	// agent sidebar's footer Settings entry (the agent route's sidebar is
+	// the agent sidebar) leaves the chat for the Settings section.
 	clickChromeButton(t, f.tt, "Back")
 	waitSelectedTab(t, f, "New chat after Back again", "New chat")
-	clickAgentSidebarBack(t, f.tt)
-	assertSection(t, f.tt, "Home")
+	if err := f.tt.Click("Settings"); err != nil {
+		t.Fatalf("click the footer's Settings: %v", err)
+	}
+	f.tt.Frame()
+	if got := f.sh.selected.Peek(); got != "settings" {
+		t.Errorf("selected section after the footer's Settings = %q, want settings", got)
+	}
 	if !chromeButton(t, f.tt, "Forward").Disabled {
-		t.Errorf("Forward enabled after navigating to Home from a view behind")
+		t.Errorf("Forward enabled after navigating to Settings from a view behind")
 	}
 	if u := f.tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -734,23 +745,23 @@ func TestShellChromeWindowTitle(t *testing.T) {
 	eventually(t, f.tt, "the window title for Alpha chat again", func() bool {
 		return f.sh.WindowTitle() == "Alpha chat · LobeHub"
 	})
-	startRename(t, f.tt, 0)
+	startRename(t, f.tt, "Alpha chat")
 	replaceFieldText(f.tt, "Renamed chat")
 	f.tt.Key(0, ui.KeyEnter)
 	eventually(t, f.tt, "the window title after the rename", func() bool {
 		return f.sh.WindowTitle() == "Renamed chat · LobeHub"
 	})
 
-	// Leaving the chat view (another section) shows the bare brand again;
-	// returning shows the title again; closing the chat shows the brand.
-	// The agent route's sidebar is the agent's own sidebar: its Back button
-	// shows Home.
+	// Leaving the chat view (the agent sidebar's Back button takes the agent
+	// route back to the Agents directory it was opened from) shows the bare
+	// brand again; opening the agent again shows the title again; closing
+	// the chat shows the brand.
 	clickAgentSidebarBack(t, f.tt)
 	if got := f.sh.WindowTitle(); got != Brand {
 		t.Errorf("window title after leaving the chat view = %q, want %q", got, Brand)
 	}
-	if err := f.tt.Click("Agents"); err != nil {
-		t.Fatalf("click Agents: %v", err)
+	if err := f.tt.Click("Researcher"); err != nil {
+		t.Fatalf("click Researcher: %v", err)
 	}
 	f.tt.Frame()
 	eventually(t, f.tt, "the window title back on the chat view", func() bool {
@@ -868,7 +879,7 @@ func TestShellChromeHistoryClaimedNewTab(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the empty conversations", func() bool {
-		return f.tt.HasExactText("No conversations yet")
+		return hasEmptyTopicsRow(f.tt)
 	})
 
 	// Open the New chat tab and send its first message.

@@ -288,8 +288,12 @@ type Shell struct {
 	// chatAgent is the open agent's chat configuration, and chatAgentId,
 	// chatAgentTitle and chatAgentInfo its id, display title and the agent
 	// the Agents list holds — the one whose avatar its message headers draw.
+	// chatAgentID mirrors chatAgentId as a signal: the view history follows
+	// it, so switching from one agent's chat to another's (the section and
+	// the chat open unchanged) is recorded as a view of its own.
 	chatAgent          chat.Agent
 	chatAgentId        string
+	chatAgentID        *ui.Signal[string]
 	chatAgentTitle     string
 	chatAgentInfo      agents.Agent
 	chatMessages       *ui.Signal[[]*chatMessage]
@@ -388,8 +392,15 @@ type Shell struct {
 	// agentSwitchOpen and agentSwitchQuery are the agent sidebar header's
 	// switch popover: whether it shows and its search field's text. It lists
 	// the loaded agents to open another agent's chat from the agent route.
-	agentSwitchOpen  *ui.Signal[bool]
-	agentSwitchQuery *ui.Signal[string]
+	// agentSwitchRecents are the recently opened agents' ids, newest first
+	// (LobeHub's switcher recents): the popover's Recent rows.
+	agentSwitchOpen    *ui.Signal[bool]
+	agentSwitchQuery   *ui.Signal[string]
+	agentSwitchRecents *ui.Signal[[]string]
+	// topicRowHover is the conversation row the pointer is over (its topic
+	// id): a row shows its trailing actions while hovered, as LobeHub's
+	// NavItem reveals its actions on hover; "" while no row is hovered.
+	topicRowHover *ui.Signal[string]
 	// topicsCollapsed is whether the agent sidebar's Topics section is
 	// collapsed and collapsedTopicGroups the topic groups that are, by group
 	// id (the Pinned favourites group and the updated-time buckets).
@@ -602,8 +613,12 @@ type Shell struct {
 	// nav is the app's view history — the views the shell showed, with
 	// navAt the view shown — and canBack and canForward say whether the
 	// title bar's Back and Forward are enabled. windowTitle is the OS
-	// window title the shell set last.
+	// window title the shell set last. agentTrail is the trail that led to
+	// the open agent's chat — the last page outside an agent chat and each
+	// agent chat entered from it — which the agent sidebar's Back button
+	// walks back to its origin, as LobeHub's backOrigin does.
 	nav         []viewState
+	agentTrail  []agentTrailEntry
 	navAt       int
 	canBack     *ui.Signal[bool]
 	canForward  *ui.Signal[bool]

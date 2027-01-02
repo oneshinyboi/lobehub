@@ -21,7 +21,7 @@ import (
 // topic groups' titles — the Pinned favourites (topic:pinned) and the
 // updated-time buckets (topic:groupTitle.byTime.*).
 const (
-	agentSidebarBackLabel   = "Back to home"
+	agentSidebarBackLabel   = "Back"
 	agentSidebarSearchLabel = "Search"
 	topicsSectionLabel      = "Topics"
 	topicsPinnedTitle       = "Pinned"
@@ -33,7 +33,17 @@ const (
 	agentSwitchSearchLabel  = "Search agents"
 	agentSwitchSearchHint   = "Search agent..."
 	agentSwitchEmptyLabel   = "No search results found"
+	agentSwitchRecentLabel  = "Recent"
+	agentSwitchAllLabel     = "All"
 	startNewTopicLabel      = "Start new topic"
+)
+
+// The agent switch popover's recents, as LobeHub's switcher keeps them:
+// SWITCHER_RECENT_CAP ids remembered (most recent first) and at most
+// SWITCHER_RECENT_LIMIT shown under Recent, never the open agent.
+const (
+	switcherRecentCap   = 8
+	switcherRecentLimit = 5
 )
 
 // The topic groups' ids: the favourites group and LobeHub's fixed time
@@ -238,12 +248,29 @@ var (
 		s.Gap(2),
 	)
 	// agentSwitchPanel is the agent switch popover's panel: the search field
-	// over the agents list, as LobeHub's SwitcherMenu shows it.
+	// over its Recent and All sections, as LobeHub's SwitcherMenu shows them
+	// (6 DIP inset, the panel's width under the header trigger).
 	agentSwitchPanel = s.Of(
-		s.MinWidth(200),
-		s.Padding(8),
-		s.Gap(8),
+		s.Width(240),
+		s.Padding(6),
+		s.Gap(0),
 		s.Align(s.Stretch),
+	)
+	// agentSwitchSearchBox holds the popover's search field above its lists.
+	agentSwitchSearchBox = s.Of(
+		s.Padding(2, 8, 8, 8),
+		s.BorderWidth(0, 0, 1, 0),
+		s.BorderColor(s.Palette.Border),
+	)
+	// agentSwitchSection is a section label of the switch popover — Recent,
+	// All: 12 DIP weight 500 in the tertiary text colour, as LobeHub's
+	// switcher section headings.
+	agentSwitchSection = s.Of(
+		s.FontSize(12),
+		s.FontWeight(s.Medium),
+		s.TextColor(s.Palette.TextMuted),
+		s.Padding(6, 8, 2, 8),
+		s.SingleLine(true),
 	)
 	// agentSwitchList is the switch popover's agents list.
 	agentSwitchList = s.Of(
@@ -251,18 +278,26 @@ var (
 		s.Gap(1),
 		s.Align(s.Stretch),
 	)
-	// agentSwitchRow is one agent row of the switch popover: its avatar and
-	// its name.
+	// agentSwitchRow is one agent row of the switch popover: 36 DIP high,
+	// its 24 DIP avatar and its name; the open agent's row is filled.
 	agentSwitchRow = s.Of(
 		s.Direction(s.Horizontal),
 		s.Gap(8),
 		s.Align(s.Center),
 		s.Justify(s.Start),
 		s.Width(s.Fill),
-		s.Padding(4, 6),
-		s.Radius(6),
+		s.Height(36),
+		s.Padding(0, 8),
+		s.Radius(8),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	// agentSwitchRowLabel is an agent row's name: 14 DIP, growing beside the
+	// avatar; the open agent's row shows it in the text colour at weight 500.
+	agentSwitchRowLabel = s.Of(
+		s.FontSize(14),
+		s.Grow(1),
+		s.SingleLine(true),
 	)
 )
 
@@ -273,6 +308,8 @@ var (
 func (sh *Shell) initAgentSidebar() {
 	sh.agentSwitchOpen = ui.NewSignal(false)
 	sh.agentSwitchQuery = ui.NewSignal("")
+	sh.agentSwitchRecents = ui.NewSignalFunc[[]string](nil, nil)
+	sh.topicRowHover = ui.NewSignal("")
 	sh.topicsCollapsed = ui.NewSignal(false)
 	sh.collapsedTopicGroups = ui.NewSignalFunc[map[string]bool](nil, nil)
 }
@@ -286,6 +323,12 @@ func (sh *Shell) resetAgentSidebarState() {
 	}
 	if sh.agentSwitchQuery != nil {
 		sh.agentSwitchQuery.Set("")
+	}
+	if sh.agentSwitchRecents != nil {
+		sh.agentSwitchRecents.Set(nil)
+	}
+	if sh.topicRowHover != nil {
+		sh.topicRowHover.Set("")
 	}
 	if sh.topicsCollapsed != nil {
 		sh.topicsCollapsed.Set(false)
@@ -322,8 +365,8 @@ func (sh *Shell) agentSidebarView() {
 }
 
 // agentSidebarHeaderView is the agent sidebar's header row: the Back button
-// to Home and the agent switch trigger, as LobeHub's SideBarHeaderLayout
-// heads AgentSidebar.
+// and the agent switch trigger, as LobeHub's SideBarHeaderLayout heads
+// AgentSidebar.
 func (sh *Shell) agentSidebarHeaderView() {
 	ui.Row().Style(agentSidebarHeader).Key("agent-sidebar-header").Children(func() {
 		sh.agentSidebarBackButton()
@@ -333,27 +376,57 @@ func (sh *Shell) agentSidebarHeaderView() {
 }
 
 // agentSidebarBackButton is the agent header's Back link: a 28 DIP chevron
-// button that shows the Home section, as LobeHub's BackButton leaves the
-// agent route for "/".
+// button that leaves the agent's chat for where the agent was opened from,
+// as LobeHub's BackButton (useBackButtonProps) goes to the origin page — the
+// Agents directory, Home, the section the agent was opened from, or the
+// agent entered before this one; opened with nothing before it, it goes
+// Home.
 func (sh *Shell) agentSidebarBackButton() {
 	btn := ui.ButtonBase().
 		Key("agent-sidebar-back").
 		Label(agentSidebarBackLabel).
 		Tooltip(agentSidebarBackLabel).
 		Style(agentSidebarHeaderButton)
-	btn.OnClick(sh.backToHomeFromAgent)
+	btn.OnClick(sh.backFromAgentSidebar)
 	btn.Children(func() {
 		ui.Icon(chevronLeftIcon).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
-// backToHomeFromAgent shows the Home section: the agent header's Back
-// button. It is the same view change the sidebar's Home row makes, and it
-// closes the agent switch popover if it shows.
-func (sh *Shell) backToHomeFromAgent() {
+// backFromAgentSidebar goes back to where the agent's chat was entered from:
+// the agent sidebar's Back button. The trail the view history recorded says
+// where that is — the entry before the open agent's: the Agents directory (the
+// chat closes, back to its list), another section (Home, Library, Settings),
+// or the agent opened before this one. With no entry before it, Back goes
+// Home, as LobeHub's back falls back to the home page.
+func (sh *Shell) backFromAgentSidebar() {
 	sh.closeAgentSwitch()
+	origin, ok := sh.agentBackOrigin()
+	if !ok {
+		sh.showSection("chats")
+		return
+	}
+	if origin.agent != "" {
+		if a, ok := sh.agentByID(origin.agent); ok {
+			sh.openChat(a)
+			return
+		}
+		sh.showSection("chats")
+		return
+	}
+	if origin.section == "agents" {
+		// The Agents directory: close the chat, back to the agent list.
+		sh.closeChat()
+		return
+	}
+	sh.showSection(origin.section)
+}
+
+// showSection selects the sidebar section id: the agent sidebar's Back
+// button landing on a page outside the agent route.
+func (sh *Shell) showSection(id string) {
 	if sh.selected != nil {
-		sh.selected.Set("chats")
+		sh.selected.Set(id)
 	}
 }
 
@@ -404,11 +477,13 @@ func (sh *Shell) agentSidebarSwitch() {
 		panel.Key("agent-switch-panel")
 		panel.Style(agentSwitchPanel)
 		sh.agentSwitchPanelView()
-	}, ui.Placement{Side: ui.SideBottom, Offset: 4})
+	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 4})
 }
 
 // toggleAgentSwitch opens or closes the agent switch popover: the header
-// trigger's click. Opening it starts the search field empty.
+// trigger's click. Opening it starts the search field empty and remembers the
+// open agent as the newest of the switch's recent agents, as LobeHub's
+// SwitcherMenu touches the active agent as it shows.
 func (sh *Shell) toggleAgentSwitch() {
 	if sh.agentSwitchOpen == nil {
 		return
@@ -420,29 +495,103 @@ func (sh *Shell) toggleAgentSwitch() {
 	if sh.agentSwitchQuery != nil {
 		sh.agentSwitchQuery.Set("")
 	}
+	sh.touchSwitcherRecent(sh.chatAgentId)
 	sh.agentSwitchOpen.Set(true)
 }
 
-// agentSwitchPanelView fills the agent switch popover: a search field over
-// the loaded agents, as LobeHub's SwitcherMenu lists them — each row the
-// agent's avatar and name, the open agent marked, and a pick opening that
-// agent's chat.
+// touchSwitcherRecent moves the agent id to the front of the switch
+// popover's recent agents, keeping at most switcherRecentCap ids: LobeHub's
+// touchRecentId.
+func (sh *Shell) touchSwitcherRecent(id string) {
+	if sh.agentSwitchRecents == nil || id == "" {
+		return
+	}
+	cur := sh.agentSwitchRecents.Peek()
+	next := make([]string, 0, min(len(cur)+1, switcherRecentCap))
+	next = append(next, id)
+	for _, old := range cur {
+		if old == id || len(next) >= switcherRecentCap {
+			continue
+		}
+		next = append(next, old)
+	}
+	sh.agentSwitchRecents.Set(next)
+}
+
+// agentSwitchPanelView fills the agent switch popover, as LobeHub's
+// SwitcherMenu lists its agents: the search field on top, then — while the
+// field is empty — the recently used agents under the Recent label and the
+// loaded agents under the All label; a search narrows the All list alone,
+// and a search matching no agent shows "No search results found". Each row
+// is the agent's avatar and name, the open agent's row filled and checked; a
+// pick opens that agent's chat.
 func (sh *Shell) agentSwitchPanelView() {
 	ui.Column().Style(agentSwitchPanel).Children(func() {
-		field := ui.SearchField(sh.agentSwitchQuery)
-		field.Key("agent-switch-search")
-		field.Label(agentSwitchSearchLabel)
-		field.Placeholder(agentSwitchSearchHint)
-		field.AutoFocus()
-		ui.Column().Style(agentSwitchList).Role(ui.RoleList).Label(agentSwitchListLabel).Children(func() {
+		ui.Column().Style(agentSwitchSearchBox).Children(func() {
+			field := ui.SearchField(sh.agentSwitchQuery)
+			field.Key("agent-switch-search")
+			field.Label(agentSwitchSearchLabel)
+			field.Placeholder(agentSwitchSearchHint)
+			field.AutoFocus()
+		})
+		ui.Show(func() bool { return !sh.agentSwitchSearching() }, func() {
+			ui.Show(func() bool { return len(sh.switcherRecentAgents()) > 0 }, func() {
+				ui.Text(agentSwitchRecentLabel).Key("agent-switch-recent-label").Style(agentSwitchSection)
+				ui.Column().Style(agentSwitchList).Key("agent-switch-recent").Children(func() {
+					ui.For(func() []agents.Agent { return sh.switcherRecentAgents() }, agentID, func(a agents.Agent) {
+						sh.agentSwitchRowView(a)
+					})
+				})
+				ui.Text(agentSwitchAllLabel).Key("agent-switch-all-label").Style(agentSwitchSection)
+			})
+		})
+		ui.Column().Style(agentSwitchList).Role(ui.RoleList).Label(agentSwitchListLabel).Key("agent-switch-all").Children(func() {
 			ui.For(func() []agents.Agent { return sh.agentSwitchAgents() }, agentID, func(a agents.Agent) {
 				sh.agentSwitchRowView(a)
 			})
 		})
-		ui.Show(func() bool { return len(sh.agentSwitchAgents()) == 0 }, func() {
+		ui.Show(func() bool { return sh.agentSwitchSearching() && len(sh.agentSwitchAgents()) == 0 }, func() {
 			ui.Text(agentSwitchEmptyLabel).Key("agent-switch-empty").Style(sidebarEmptyText)
 		})
 	})
+}
+
+// agentSwitchSearching reports, for a binding, whether the switch popover's
+// search field holds a keyword: a search hides the Recent rows and narrows
+// the All list.
+func (sh *Shell) agentSwitchSearching() bool {
+	return sh.agentSwitchQuery != nil && strings.TrimSpace(sh.agentSwitchQuery.Get()) != ""
+}
+
+// switcherRecentAgents returns the agents the switch popover lists under
+// Recent: the remembered recent agents the loaded list still holds, newest
+// first, at most switcherRecentLimit and never the open agent — LobeHub's
+// pickRecentItems with the active agent excluded.
+func (sh *Shell) switcherRecentAgents() []agents.Agent {
+	if sh.agentSwitchRecents == nil || sh.agentList == nil {
+		return nil
+	}
+	ids := sh.agentSwitchRecents.Get()
+	list := sh.agentList.Get()
+	byID := make(map[string]agents.Agent, len(list))
+	for _, a := range list {
+		byID[a.Id] = a
+	}
+	out := make([]agents.Agent, 0, switcherRecentLimit)
+	for _, id := range ids {
+		if id == sh.chatAgentId {
+			continue
+		}
+		a, ok := byID[id]
+		if !ok {
+			continue
+		}
+		out = append(out, a)
+		if len(out) >= switcherRecentLimit {
+			break
+		}
+	}
+	return out
 }
 
 // agentSwitchAgents returns the agents the switch popover lists: the loaded
@@ -470,20 +619,33 @@ func (sh *Shell) agentSwitchAgents() []agents.Agent {
 	return out
 }
 
-// agentSwitchRowView is one agent of the switch popover: its avatar and its
-// name, marked selected while it is the open agent; clicking it opens that
-// agent's chat.
+// agentSwitchRowView is one agent of the switch popover, as LobeHub's
+// SwitcherRow draws it: its 24 DIP avatar and its name, and — while it is
+// the open agent — the filled row, the name in the text colour at weight 500
+// and a check mark at its end; clicking it opens that agent's chat.
 func (sh *Shell) agentSwitchRowView(a agents.Agent) {
 	title := session.AgentTitle(a)
 	row := ui.ButtonBase().
-		Key("agent-switch-row-" + a.Id).
+		Key("agent-switch-row-"+a.Id).
 		Label(title).
-		Style(agentSwitchRow)
-	row.AccessSelected(func() bool { return a.Id == sh.chatAgentId })
+		Style(agentSwitchRow, s.Checked(s.Background(s.Palette.SurfaceHover)))
+	row.Checked(func() bool { return a.Id == sh.chatAgentId })
 	row.OnClick(func() { sh.pickAgentSwitch(a) })
 	row.Children(func() {
-		sidebarAvatar(title, 22, false)
-		ui.Text(title).Style(sidebarRowLabel)
+		sidebarAvatar(title, 24, false)
+		ui.Text(title).Style(
+			agentSwitchRowLabel,
+			s.When(func() bool { return a.Id == sh.chatAgentId },
+				s.TextColor(s.Palette.Text),
+				s.FontWeight(s.Medium),
+			),
+			s.When(func() bool { return a.Id != sh.chatAgentId },
+				s.TextColor(s.Palette.TextMuted),
+			),
+		)
+		ui.Show(func() bool { return a.Id == sh.chatAgentId }, func() {
+			ui.Icon(checkIcon).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.Text))
+		})
 	})
 }
 
@@ -492,6 +654,7 @@ func (sh *Shell) agentSwitchRowView(a agents.Agent) {
 // closes the popover.
 func (sh *Shell) pickAgentSwitch(a agents.Agent) {
 	sh.closeAgentSwitch()
+	sh.touchSwitcherRecent(a.Id)
 	if a.Id == sh.chatAgentId {
 		return
 	}

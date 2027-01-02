@@ -149,8 +149,11 @@ func TestShellChatFirstSendSavesConversation(t *testing.T) {
 	// The Conversations list reloaded and shows the new conversation under
 	// the title from the first message, with its row actions.
 	eventually(t, f.tt, "the new conversation in the list", func() bool {
-		return f.tt.HasExactText(wantTitle) && len(buttonsNamed(f.tt, "Rename")) == 1
+		return f.tt.HasExactText(wantTitle)
 	})
+	if got := topicRowMenuLabels(t, f.tt, wantTitle); len(got) != 4 || got[0] != "Pin" || got[1] != "Rename" || got[3] != "Delete" {
+		t.Errorf("the new conversation's row menu = %q, want [Pin Rename - Delete]", got)
+	}
 	// The chat stays an in-memory, writable chat: the composer shows and no
 	// read-only note does.
 	if _, ok := f.tt.AccessByRole(ui.RoleTextField, "Message"); !ok {
@@ -568,7 +571,7 @@ func TestShellChatFailedTopicCreationSavesNothingAndNextSendRetries(t *testing.T
 		t.Errorf("the old save error line is still shown after the retry succeeded; texts %q", f.tt.Texts())
 	}
 	eventually(t, f.tt, "the new conversation in the list", func() bool {
-		return f.tt.HasExactText("Second question") && len(buttonsNamed(f.tt, "Rename")) == 1
+		return f.tt.HasExactText("Second question")
 	})
 }
 

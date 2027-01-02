@@ -67,7 +67,7 @@ func waitConversationColumn(t *testing.T, f *sessionFixture) {
 	topics := f.sh.hist.State().Topics
 	if len(topics) == 0 {
 		eventually(t, f.tt, "the empty Conversations column", func() bool {
-			return f.tt.HasExactText("No conversations yet") && !f.tt.HasExactText("Loading conversations…")
+			return hasEmptyTopicsRow(f.tt) && !f.tt.HasExactText("Loading conversations…")
 		})
 		return
 	}
@@ -501,7 +501,7 @@ func TestShellChatDraftHintOnConversationRow(t *testing.T) {
 
 	// The delete confirmation keeps today's state: title and Confirm/Cancel,
 	// without the [Draft] hint.
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Delete")
 	if _, ok := f.tt.AccessByRole(ui.RoleButton, "Confirm"); !ok {
 		t.Fatalf("Confirm missing in the delete confirmation; texts %q", f.tt.Texts())
 	}
@@ -520,7 +520,7 @@ func TestShellChatDraftHintOnConversationRow(t *testing.T) {
 
 	// The rename field keeps today's state: the title field with the title,
 	// without the [Draft] hint; Escape restores the row.
-	clickButtonNamed(t, f.tt, "Rename", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Rename")
 	field, ok := f.tt.AccessByRole(ui.RoleTextField, "Conversation title")
 	if !ok || field.Value != "First chat" {
 		t.Fatalf("rename field = %+v (present %v), want value First chat; texts %q", field, ok, f.tt.Texts())
@@ -745,7 +745,7 @@ func TestShellChatDraftDeletedWithConversation(t *testing.T) {
 	typeComposer(t, f, "second draft")
 
 	// Delete the non-selected First chat row: its draft goes.
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "First chat", "Delete")
 	clickButtonNamed(t, f.tt, "Confirm", 0)
 	eventually(t, f.tt, "First chat removed", func() bool {
 		return !f.tt.HasExactText("First chat") && f.sh.chatTopicBusy.Peek() == ""
@@ -759,7 +759,7 @@ func TestShellChatDraftDeletedWithConversation(t *testing.T) {
 
 	// Delete the selected Second chat: back to the new chat, whose draft
 	// fills the composer.
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "Second chat", "Delete")
 	clickButtonNamed(t, f.tt, "Confirm", 0)
 	eventually(t, f.tt, "the deleted conversation and the new chat", func() bool {
 		hs := headings(f.tt)

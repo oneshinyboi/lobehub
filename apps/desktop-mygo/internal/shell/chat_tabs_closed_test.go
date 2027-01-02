@@ -373,7 +373,7 @@ func TestShellChatTabDeleteAndClearNotRecorded(t *testing.T) {
 	// and is not recorded either.
 	clickConversationRow(t, f.tt, "Alpha chat")
 	waitSelectedTab(t, f, "Alpha chat active again", "Alpha chat")
-	clickButtonNamed(t, f.tt, "Delete", 0)
+	chooseTopicRowAction(t, f.tt, "Alpha chat", "Delete")
 	eventually(t, f.tt, "the delete confirmation", func() bool {
 		_, ok := f.tt.AccessByRole(ui.RoleButton, "Confirm")
 		return ok

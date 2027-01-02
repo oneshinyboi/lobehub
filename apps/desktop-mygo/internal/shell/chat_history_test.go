@@ -73,7 +73,10 @@ func TestShellChatConversationsLoadingAndReady(t *testing.T) {
 	if !f.tt.HasExactText("Loading conversations…") {
 		t.Errorf("Loading conversations… missing while loading; texts %q", f.tt.Texts())
 	}
-	for _, unwanted := range []string{"No conversations yet", "Planning", "Notes", "Untitled"} {
+	if hasEmptyTopicsRow(f.tt) {
+		t.Errorf("the empty-state Start new topic row shown while loading; texts %q", f.tt.Texts())
+	}
+	for _, unwanted := range []string{"Planning", "Notes", "Untitled"} {
 		if f.tt.HasText(unwanted) {
 			t.Errorf("%q shown while loading; texts %q", unwanted, f.tt.Texts())
 		}
@@ -90,10 +93,13 @@ func TestShellChatConversationsLoadingAndReady(t *testing.T) {
 	if got := shown(f.tt.Texts(), want); !slices.Equal(got, want) {
 		t.Errorf("conversations %q, want %q in server order; texts %q", got, want, f.tt.Texts())
 	}
-	for _, unwanted := range []string{"Loading conversations…", "No conversations yet"} {
+	for _, unwanted := range []string{"Loading conversations…"} {
 		if f.tt.HasExactText(unwanted) {
 			t.Errorf("%q shown with the conversations listed; texts %q", unwanted, f.tt.Texts())
 		}
+	}
+	if hasEmptyTopicsRow(f.tt) {
+		t.Errorf("the empty-state Start new topic row shown with the conversations listed; texts %q", f.tt.Texts())
 	}
 	if _, ok := f.tt.Find("Retry"); ok {
 		t.Errorf("Retry shown with the conversations listed; texts %q", f.tt.Texts())
@@ -138,7 +144,8 @@ func TestShellChatConversationsLoadingAndReady(t *testing.T) {
 	}
 }
 
-// TestShellChatConversationsEmpty checks the empty conversations state.
+// TestShellChatConversationsEmpty checks the empty conversations state:
+// LobeHub's EmptyNavItem — a Start new topic row in place of the list.
 func TestShellChatConversationsEmpty(t *testing.T) {
 	f := newSessionFixture(t, func(s *sessiontest.Server) {
 		s.SetWorkspaces(sessiontest.Workspace{Id: "ws-1", Name: "Acme"})
@@ -146,8 +153,19 @@ func TestShellChatConversationsEmpty(t *testing.T) {
 	})
 	openChat(t, f, "Researcher")
 	eventually(t, f.tt, "the empty conversations state", func() bool {
-		return f.tt.HasExactText("No conversations yet")
+		return hasEmptyTopicsRow(f.tt) && !f.tt.HasText("Loading conversations…")
 	})
+	row, _ := emptyTopicsRow(f.tt)
+	if row.Disabled {
+		t.Errorf("empty-state Start new topic row disabled with nothing loading: %+v", row)
+	}
+	if err := f.tt.Click("Start new topic"); err != nil {
+		t.Errorf("click the empty-state Start new topic row: %v", err)
+	}
+	f.tt.Frame()
+	if got := f.sh.chatTopicId.Peek(); got != "" {
+		t.Errorf("chatTopicId after the empty-state Start new topic row = %q, want empty (new chat)", got)
+	}
 	if !f.tt.HasExactText("Topics") {
 		t.Errorf("Topics heading missing; texts %q", f.tt.Texts())
 	}
@@ -185,7 +203,7 @@ func TestShellChatConversationsErrorRetry(t *testing.T) {
 	if _, ok := f.tt.Find("Retry"); !ok {
 		t.Errorf("Retry button missing on the error state; texts %q", f.tt.Texts())
 	}
-	for _, unwanted := range []string{"Loading conversations…", "No conversations yet", "First chat"} {
+	for _, unwanted := range []string{"Loading conversations…", "First chat"} {
 		if f.tt.HasExactText(unwanted) {
 			t.Errorf("%q shown on the error state; texts %q", unwanted, f.tt.Texts())
 		}
