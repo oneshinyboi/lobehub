@@ -277,14 +277,22 @@ export async function createAgentRuntime(
 ) {
   const state = agentState as AgentState | undefined;
   const modelRuntimeConfig = state?.modelRuntimeConfig;
+  // A DB-only model (custom or remote-added) has no bundled model-bank card,
+  // so `getModelPropertyWithFallback` cannot see its window and the 128k
+  // default would set the compression threshold far too early. The frozen
+  // user model row carries the `ai_models.context_window_tokens` value.
+  const frozenWindowTokens =
+    state?.modelRuntimeConfig?.modelFacts?.userModelRow?.contextWindowTokens;
   const contextWindowTokens =
-    modelRuntimeConfig?.model && modelRuntimeConfig?.provider
-      ? await getModelPropertyWithFallback<number | undefined>(
-          modelRuntimeConfig.model,
-          'contextWindowTokens',
-          modelRuntimeConfig.provider,
-        )
-      : undefined;
+    typeof frozenWindowTokens === 'number' && frozenWindowTokens > 0
+      ? frozenWindowTokens
+      : modelRuntimeConfig?.model && modelRuntimeConfig?.provider
+        ? await getModelPropertyWithFallback<number | undefined>(
+            modelRuntimeConfig.model,
+            'contextWindowTokens',
+            modelRuntimeConfig.provider,
+          )
+        : undefined;
 
   const world = state?.world;
   const origin = state?.origin;

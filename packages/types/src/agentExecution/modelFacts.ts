@@ -27,6 +27,11 @@ export interface UserModelRowFacts {
   /** Stored as untyped JSON; a non-empty object replaces the card's abilities. */
   abilities?: unknown;
   /**
+   * The row's own context window (`ai_models.context_window_tokens`); the
+   * runtime's compression threshold reads it before the bundled model bank.
+   */
+  contextWindowTokens?: number | null;
+  /**
    * User-configured deployment alias (`ai_models.config.deploymentName`).
    * Deployment-catalog providers (Azure, Volcengine Ark, Spark) address the
    * request model by it, so the frozen provider card merges this over the

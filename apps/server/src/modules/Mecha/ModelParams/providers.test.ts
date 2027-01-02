@@ -2,7 +2,7 @@
 import type { LobeDefaultAiModelListItem } from 'model-bank';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createServerModelParamsProviders } from './providers';
+import { createServerModelParamsProviders, toUserModelRowFacts } from './providers';
 
 vi.mock('@/database/models/aiModel', () => ({ AiModelModel: class {} }));
 vi.mock('@/database/models/topic', () => ({ TopicModel: class {} }));
@@ -35,5 +35,11 @@ describe('createServerModelParamsProviders', () => {
       expect.objectContaining({ id: 'claude-opus-5-5', maxOutput: 128_000 }),
       expect.objectContaining({ id: 'text-embedding-3-small', maxOutput: undefined }),
     ]);
+  });
+
+  it('keeps the user row context window on the frozen facts', () => {
+    expect(toUserModelRowFacts({ contextWindowTokens: 1_048_576 }).contextWindowTokens).toBe(
+      1_048_576,
+    );
   });
 });

@@ -37,6 +37,7 @@ const toModelCard = (item: LobeDefaultAiModelListItem): ModelCardFacts => {
 interface UserModelRow {
   abilities?: UserModelRowFacts['abilities'] | null;
   config?: unknown;
+  contextWindowTokens?: number | null;
   displayName?: string | null;
   settings?: AiModelSettings | null;
 }
@@ -48,6 +49,9 @@ interface UserModelRow {
  */
 export const toUserModelRowFacts = (row: UserModelRow): UserModelRowFacts => ({
   abilities: row.abilities ?? undefined,
+  // A model that only exists in ai_models (a custom or remote-added one) has
+  // no bundled card, so the runtime has nothing else to read the window from.
+  contextWindowTokens: row.contextWindowTokens ?? undefined,
   // Deployment-catalog providers resolve the request model by this alias
   // (merged over the bundled card when the facts freeze); without it the
   // transport injects the catalog default instead of the user's endpoint.
